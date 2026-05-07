@@ -1,150 +1,136 @@
+// components/TopVendors.tsx
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "framer-motion";
 
-const TopSellers = ({ vendors = [] }) => {
+const TopVendors = ({ vendors = [] }) => {
   const bannerSrc = "/images/store.png";
   const backupLogo = "/images/store-backup.png";
+  const topVendors = vendors.slice(0, 8); // Show up to 8 vendors
 
-  // Only take the top 5 vendors
-  const topVendors = vendors.slice(0, 5);
+  if (topVendors.length === 0) return null;
 
   return (
-    <div className="bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          {/* Header */}
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
-              Top Sellers
-            </h2>
-            <Link
-              href="/vendors"
-              className="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium transition-colors"
-            >
-              View All
-              <svg
-                className="w-4 h-4 ml-1"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </Link>
-          </div>
+    <section className="max-w-7xl mx-auto px-5 py-16 md:py-20">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:justify-between md:items-end mb-12 gap-4">
+        <div>
+          <span className="text-xs uppercase tracking-wider text-indigo-500 font-semibold">
+            Trusted Partners
+          </span>
+          <h2 className="text-4xl md:text-5xl font-black text-gray-900 mt-2 leading-tight">
+            Top Vendors
+          </h2>
+          <p className="text-gray-500 mt-3 max-w-md">
+            Shop from the best sellers on our platform.
+          </p>
+        </div>
+        <Link
+          href="/vendors"
+          className="inline-flex items-center gap-2 text-indigo-600 font-semibold hover:gap-3 transition-all"
+        >
+          View All Vendors
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+          </svg>
+        </Link>
+      </div>
 
-          {/* Horizontal scroll container */}
-          <div className="relative">
-            <div className="flex overflow-x-auto space-x-5 pb-4 scrollbar-hide">
-              {topVendors.map((seller, index) => (
-                <Link
-                  href={`/vendor/dashboard/${seller._id}`}
-                  key={seller._id}
-                  className="group block flex-shrink-0 w-[280px] sm:w-[300px]"
-                >
-                  <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                    {/* Banner with gradient overlay */}
-                    <div className="relative h-28 bg-gray-200">
+      {/* Grid – no horizontal scroll */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {topVendors.map((vendor, idx) => (
+          <motion.div
+            key={vendor._id}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.05 }}
+            viewport={{ once: true }}
+            className="group"
+          >
+            <Link href={`/vendor/dashboard/${vendor._id}`} className="block">
+              <div className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100">
+                {/* Banner with gradient overlay */}
+                <div className="relative h-28 bg-gradient-to-r from-gray-200 to-gray-100">
+                  <Image
+                    src={bannerSrc}
+                    alt={`${vendor.name} banner`}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 640px) 100vw, 300px"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                  
+                  {/* Avatar – overlapping banner */}
+                  <div className="absolute -bottom-8 left-4">
+                    <div className="relative w-16 h-16 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden">
                       <Image
-                        src={bannerSrc}
-                        alt={`${seller.name} banner`}
+                        src={vendor.avatar?.url || backupLogo}
+                        alt={`${vendor.name} logo`}
                         fill
-                        sizes="(max-width: 640px) 280px, 300px"
                         className="object-cover"
-                        priority={index === 0}
-                        loading={index === 0 ? "eager" : "lazy"}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+                    </div>
+                  </div>
+                </div>
 
-                      {/* Avatar - positioned overlapping banner and card */}
-                      <div className="absolute -bottom-10 left-4">
-                        <div className="w-20 h-20 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden">
-                          <Image
-                            src={seller.avatar?.url || backupLogo}
-                            alt={`${seller.name} logo`}
-                            width={80}
-                            height={80}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
+                {/* Content */}
+                <div className="pt-10 pb-5 px-4">
+                  <h3 className="text-lg font-bold text-gray-900 truncate group-hover:text-indigo-600 transition-colors">
+                    {vendor.name}
+                  </h3>
+
+                  {/* Rating with stars */}
+                  <div className="flex items-center mt-1">
+                    <div className="flex items-center">
+                      {[...Array(5)].map((_, i) => (
+                        <svg
+                          key={i}
+                          className={`w-4 h-4 ${
+                            i < Math.floor(vendor.rating || 0)
+                              ? "text-yellow-400"
+                              : "text-gray-300"
+                          }`}
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                        </svg>
+                      ))}
+                    </div>
+                    <span className="text-sm text-gray-500 ml-1">
+                      ({vendor.reviews || 0})
+                    </span>
+                  </div>
+
+                  {/* Stats with icons */}
+                  <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-gray-100">
+                    <div className="flex items-center gap-2">
+                      <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                      <div>
+                        <p className="font-bold text-gray-900">{vendor.reviews || 0}</p>
+                        <p className="text-xs text-gray-500">Reviews</p>
                       </div>
                     </div>
-
-                    {/* Content */}
-                    <div className="pt-12 pb-5 px-4">
-                      <h3 className="text-lg font-bold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
-                        {seller.name}
-                      </h3>
-
-                      {/* Rating */}
-                      <div className="flex items-center justify-center mt-1 text-sm">
-                        <span className="text-gray-700 font-medium">
-                          {seller.rating}
-                        </span>
-                        <div className="flex items-center ml-1 text-yellow-400">
-                          {[...Array(5)].map((_, i) => (
-                            <svg
-                              key={i}
-                              className={`w-4 h-4 ${
-                                i < Math.floor(seller.rating)
-                                  ? "text-yellow-400"
-                                  : "text-gray-300"
-                              }`}
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                            </svg>
-                          ))}
-                        </div>
-                        <span className="text-gray-500 ml-1">
-                          ({seller.reviews})
-                        </span>
-                      </div>
-
-                      {/* Stats */}
-                      <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-100 text-sm">
-                        <div className="text-center">
-                          <p className="font-bold text-gray-900">
-                            {seller.reviews}
-                          </p>
-                          <p className="text-gray-500">Reviews</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="font-bold text-gray-900">
-                            {seller.products}
-                          </p>
-                          <p className="text-gray-500">Products</p>
-                        </div>
+                    <div className="flex items-center gap-2">
+                      <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                      <div>
+                        <p className="font-bold text-gray-900">{vendor.products || 0}</p>
+                        <p className="text-xs text-gray-500">Products</p>
                       </div>
                     </div>
                   </div>
-                </Link>
-              ))}
-            </div>
-            {/* Optional fade edges for scroll hint - can add with pseudo-elements if needed */}
-          </div>
-        </div>
+                </div>
+              </div>
+            </Link>
+          </motion.div>
+        ))}
       </div>
-
-      {/* Hide scrollbar globally for this component (add to your global CSS if you prefer) */}
-      <style jsx>{`
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-      `}</style>
-    </div>
+    </section>
   );
 };
 
-export default TopSellers;
+export default TopVendors;

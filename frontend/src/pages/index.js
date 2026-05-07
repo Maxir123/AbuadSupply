@@ -3,26 +3,62 @@ import React from 'react';
 import axios from 'axios';
 import dynamic from 'next/dynamic';
 import FeatureBar from '@/components/routes/FeatureBar';
+import CategoryShowcase from '@/components/routes/CategoryShowcase';
+import BestSellers from '@/components/routes/BestSellers';
+import TopVendors from '@/components/routes/Sellers';
 
-// Lazy load components
-const HeaderPromo = dynamic(() => import('@/components/layout/HeaderPromo'));
-const Header = dynamic(() => import('@/components/layout/Header'));
-const HeroPage = dynamic(() => import('@/components/routes/HeroPage'), { ssr: false });
-const Categories = dynamic(() => import('@/components/routes/Categories'));
-const TopSellers = dynamic(() => import('@/components/routes/Sellers'), { ssr: false });
-const Brands = dynamic(() => import('@/components/routes/Brands'));
-const Sponsored = dynamic(() => import('@/components/routes/Sponsored'));
-const Footer = dynamic(() => import('@/components/layout/Footer'));
+// ✅ FIXED dynamic imports (force default export)
+const DashboardSections = dynamic(() =>
+  import('@/components/routes/Categories').then((mod) => mod.default)
+);
+
+const HeaderPromo = dynamic(() =>
+  import('@/components/layout/HeaderPromo').then((mod) => mod.default)
+);
+
+const Header = dynamic(() =>
+  import('@/components/layout/Header').then((mod) => mod.default)
+);
+
+const HeroPage = dynamic(
+  () => import('@/components/routes/HeroPage').then((mod) => mod.default),
+  { ssr: false }
+);
+
+const SurpriseDealsBanner = dynamic(
+  () => import('@/components/routes/SurpriseDealsBanner').then((mod) => mod.default),
+  { ssr: false }
+);
+
+const CategoryBlock = dynamic(
+  () => import('@/components/routes/CategoryBlock').then((mod) => mod.default),
+  { ssr: false }
+);
+
+const SignUpForm = dynamic(
+  () => import('@/components/routes/SignUpForm').then((mod) => mod.default),
+  { ssr: false }
+);
+
+const Footer = dynamic(() =>
+  import('@/components/layout/Footer').then((mod) => mod.default)
+);
+
+// ✅ safer helper
+const getActiveSales = (sales = []) => {
+  const now = new Date();
+  return sales.filter((sale) => {
+    const end = sale?.saleEnd ? new Date(sale.saleEnd) : null;
+    return end && end >= now;
+  });
+};
 
 const HomePage = ({
-  products,
-  categories,
-  vendors,
-  sales,
-  brands,
+  products = [],
+  categories = [],
   dealProduct,
-  bestSellersProducts,
-  newarrivalsProducts,
+  bestSellersProducts = [],
+  newestProduct,
 }) => {
   return (
     <div className="overflow-x-hidden">
@@ -35,22 +71,74 @@ const HomePage = ({
       />
 
       <HeroPage />
-
       <FeatureBar />
 
-      <Categories
+      {/* 🔥 CATEGORY BLOCK GRID */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 px-4 my-10">
+
+        <CategoryBlock
+          title="🎒 School Essentials"
+          products={products}
+          filterFn={(p) =>
+            ["fashion", "accessories"].includes(p.category?.toLowerCase())
+          }
+        />
+
+        <CategoryBlock
+          title="🔥 Hot Discounts"
+          products={products}
+          filterFn={(p) =>
+            p.originalPrice && p.discountPrice && p.discountPrice < p.originalPrice
+          }
+        />
+
+        <CategoryBlock
+          title="💄 Beauty Picks"
+          products={products}
+          filterFn={(p) =>
+            p.category?.toLowerCase() === "beauty"
+          }
+        />
+
+        <CategoryBlock
+          title="🧃 Food & Drinks"
+          products={products}
+          filterFn={(p) =>
+            p.category?.toLowerCase() === "food"
+          }
+        />
+
+        <CategoryBlock
+          title="🎧 Accessories"
+          products={products}
+          filterFn={(p) =>
+            p.category?.toLowerCase() === "accessories"
+          }
+        />
+
+        <CategoryBlock
+          title="📚 Back to School"
+          products={products}
+          filterFn={(p) =>
+            ["fashion", "food", "accessories"].includes(
+              p.category?.toLowerCase()
+            )
+          }
+        />
+
+      </div>
+
+      <SurpriseDealsBanner />
+
+      <CategoryShowcase categories={categories} />
+
+      <DashboardSections
         categories={categories}
         dealProduct={dealProduct}
         bestSellersProducts={bestSellersProducts}
-        newarrivalsProducts={newarrivalsProducts}
+        newestProduct={newestProduct}
       />
-
-      <TopSellers vendors={vendors} />
-
-      <Brands brands={brands} />
-
-      <Sponsored />
-
+      <SignUpForm />
       <Footer />
     </div>
   );
@@ -60,64 +148,51 @@ export async function getServerSideProps() {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
   try {
-    const [productsRes, categoriesRes, vendorsRes, salesRes, brandsRes] =
-      await Promise.all([
-        axios.get(`${baseURL}/api/products`).catch(() => null),
-        axios.get(`${baseURL}/api/categories`).catch(() => null),
-        axios.get(`${baseURL}/api/vendors`).catch(() => null),
-        axios.get(`${baseURL}/api/sales`).catch(() => null),
-        axios.get(`${baseURL}/api/brands`).catch(() => null),
-      ]);
+    const [productsRes, categoriesRes, salesRes] = await Promise.all([
+      axios.get(`${baseURL}/api/products`).catch(() => null),
+      axios.get(`${baseURL}/api/categories`).catch(() => null),
+      axios.get(`${baseURL}/api/sales`).catch(() => null),
+    ]);
 
-    const allProducts = productsRes?.data?.products || [];
-    const allSales = salesRes?.data?.sales || [0];
+    const products = productsRes?.data?.products || [];
+    const categories = categoriesRes?.data?.categories || [];
+    const sales = salesRes?.data?.sales || [];
 
-    // Deals come from the Sale model
-    const dealProduct = allSales;
+    const activeSales = getActiveSales(sales);
+    const dealProduct = activeSales[0] || null;
 
-    // Best sellers based on rating and number of reviews
-    const bestSellersProducts = [...allProducts]
-      .sort((a, b) => {
-        const scoreA = (a.rating || 0) * (a.numReviews || 0);
-        const scoreB = (b.rating || 0) * (b.numReviews || 0);
-        return scoreB - scoreA;
-      })
+    const bestSellersProducts = [...products]
+      .sort((a, b) =>
+        (b?.rating || 0) * (b?.numReviews || 0) -
+        (a?.rating || 0) * (a?.numReviews || 0)
+      )
       .slice(0, 10);
 
-    // New arrivals based on createdAt
-    const newarrivalsProducts = [...allProducts]
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 10);
+    const newestProduct =
+      [...products].sort(
+        (a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0)
+      )[0] || null;
 
     return {
       props: {
-        products: allProducts,
-        categories: categoriesRes?.data?.categories || [],
-        vendors: vendorsRes?.data?.vendors || [],
-        sales: allSales,
-        brands: brandsRes?.data?.brands || [],
+        products,
+        categories,
         dealProduct,
         bestSellersProducts,
-        newarrivalsProducts,
+        newestProduct,
       },
     };
   } catch (error) {
-    console.error('Server Error:', error);
-
     return {
       props: {
         products: [],
         categories: [],
-        vendors: [],
-        sales: [],
-        brands: [],
-        dealProduct: [],
+        dealProduct: null,
         bestSellersProducts: [],
-        newarrivalsProducts: [],
+        newestProduct: null,
       },
     };
   }
 }
 
 export default HomePage;
-

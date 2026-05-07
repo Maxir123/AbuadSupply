@@ -64,9 +64,9 @@ const Footer = () => {
             </h3>
             <ul className="space-y-2 text-sm">
               {[
-                { label: 'Flash Deals', href: '/dealsw' },
+                { label: 'Flash Deals', href: '/deals' },
                 { label: 'Latest Products', href: '/products?filter=latest' },
-                { label: 'Best Selling', href: '/best-sellers' },
+                { label: 'Best selling', href: '/products' },
                 { label: 'Sell on Abuad', href: '/vendor/dashboard' },
               ].map((item) => (
                 <li key={item.label}>
@@ -91,7 +91,7 @@ const Footer = () => {
             <ul className="space-y-2 text-sm">
               {[
                 { label: 'Your Account', href: '/user/profile' },
-                { label: 'Track Order', href: '/track-order' },
+                { label: 'Track Order', href: '/user/orders/track-order' },
                 { label: 'Refund Policy', href: '/faq' },
                 { label: 'Help Center', href: '/support' },
               ].map((item) => (

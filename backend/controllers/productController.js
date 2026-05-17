@@ -69,46 +69,97 @@ const uploadImages = async (files) => {
 // Create product
 const createProduct = expressAsyncHandler(async (req, res) => {
   const {
-    mainCategory, subCategory, subSubCategory, brand,
-    vendorId, isFeatured, attributes: attributesRaw,
-    name, description, originalPrice, discountPrice, stock
+    mainCategory,
+    subCategory,
+    subSubCategory,
+    brand,
+    vendorId,
+    isFeatured,
+    attributes: attributesRaw,
+    name,
+    description,
+    originalPrice,
+    discountPrice,
+    stock,
   } = req.body;
 
   try {
     // 1. Validate vendor
     const vendor = await Vendor.findById(vendorId);
+
     if (!vendor) {
-      return res.status(400).json({ message: "Vendor Id is invalid!" });
-    }
-
-    // 2. Parse attributes (sent as JSON string from frontend)
-    let attributes = {};
-    if (attributesRaw) {
-      try {
-        attributes = typeof attributesRaw === 'string' ? JSON.parse(attributesRaw) : attributesRaw;
-      } catch (e) {
-        return res.status(400).json({ message: "Invalid attributes format" });
-      }
-    }
-
-    // 3. Find categories by ID or slug
-    const existingMainCategory = await findCategory(MainCategory, mainCategory);
-    const existingSubCategory = await findCategory(SubCategory, subCategory);
-    const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
-
-    if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory) {
       return res.status(400).json({
-        message: "Invalid category, subcategory, or sub-subcategory ID or name"
+        message: "Vendor Id is invalid!",
       });
     }
 
-    // 4. Upload images (req.files from multer)
-    if (!req.files || req.files.length === 0) {
-      return res.status(400).json({ message: "At least one product image is required" });
+    // 2. Check vendor approval status
+    if (vendor.status !== "approved") {
+      return res.status(403).json({
+        message: "Your vendor account is not yet approved.",
+      });
     }
+
+    // 3. Check subscription status
+    if (vendor.subscription?.status !== "active") {
+      return res.status(403).json({
+        message: "You need an active subscription to upload products.",
+      });
+    }
+
+    // 4. Parse attributes
+    let attributes = {};
+
+    if (attributesRaw) {
+      try {
+        attributes =
+          typeof attributesRaw === "string"
+            ? JSON.parse(attributesRaw)
+            : attributesRaw;
+      } catch (e) {
+        return res.status(400).json({
+          message: "Invalid attributes format",
+        });
+      }
+    }
+
+    // 5. Find categories
+    const existingMainCategory = await findCategory(
+      MainCategory,
+      mainCategory
+    );
+
+    const existingSubCategory = await findCategory(
+      SubCategory,
+      subCategory
+    );
+
+    const existingSubSubCategory = await findCategory(
+      SubSubCategory,
+      subSubCategory
+    );
+
+    if (
+      !existingMainCategory ||
+      !existingSubCategory ||
+      !existingSubSubCategory
+    ) {
+      return res.status(400).json({
+        message:
+          "Invalid category, subcategory, or sub-subcategory ID or name",
+      });
+    }
+
+    // 6. Upload images
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({
+        message: "At least one product image is required",
+      });
+    }
+
     const images = await uploadImages(req.files);
 
-    // 5. Build product data
+    // 7. Build product data
     const productData = {
       name,
       description,
@@ -117,24 +168,29 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       subSubCategory: existingSubSubCategory.slug,
       brand,
       originalPrice: Number(originalPrice),
-      discountPrice: discountPrice ? Number(discountPrice) : undefined,
+      discountPrice: discountPrice
+        ? Number(discountPrice)
+        : undefined,
       stock: Number(stock),
       vendorId,
+
       vendor: {
         name: vendor.name,
         avatar: vendor.avatar,
         createdAt: vendor.createdAt,
-        address: vendor.address,
         phoneNumber: vendor.phoneNumber,
         email: vendor.email,
-        zipCode: vendor.zipCode,
-        reviews: vendor.reviews,
       },
-      isFeatured: isFeatured === 'true' || isFeatured === true,
+
+      isFeatured:
+        isFeatured === "true" || isFeatured === true,
+
       attributes: new Map(Object.entries(attributes)),
+
       images,
     };
 
+    // 8. Create product
     const product = await Product.create(productData);
 
     res.status(201).json({
@@ -145,10 +201,16 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 
   } catch (error) {
     console.error("Create product error:", error);
-    const statusCode = error.message.includes("Unsupported") ? 400 : 500;
+
+    const statusCode =
+      error.message.includes("Unsupported") ? 400 : 500;
+
     return res.status(statusCode).json({
       message: error.message || "Server error",
-      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      error:
+        process.env.NODE_ENV === "development"
+          ? error.stack
+          : undefined,
     });
   }
 });

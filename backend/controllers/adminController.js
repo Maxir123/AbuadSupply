@@ -1363,6 +1363,48 @@ const getWeeklyTrends = expressAsyncHandler(async (req, res) => {
   res.status(200).json({ trends });
 });
 
+const approveVendor = expressAsyncHandler(async (req, res) => {
+  const vendor = await Vendor.findByIdAndUpdate(
+    req.params.id,
+    { isApproved: 'approved' },
+    { new: true }
+  );
+  if (!vendor) return res.status(404).json({ error: "Vendor not found" });
+
+  // Notify vendor
+  await VendorNotification.create({
+    vendor: vendor._id,
+    type: "account_approved",
+    message: "🎉 Your vendor account has been approved! You can now upload products.",
+  });
+
+  // Send email
+  await sendEmail({
+    to: vendor.email,
+    subject: "Vendor Application Approved",
+    text: `Congratulations ${vendor.name}, your vendor account has been approved!`,
+  });
+
+  res.status(200).json({ success: true, message: "Vendor approved", vendor });
+});
+
+const rejectVendor = expressAsyncHandler(async (req, res) => {
+  const { reason } = req.body;
+  const vendor = await Vendor.findByIdAndUpdate(
+    req.params.id,
+    { isApproved: 'rejected', rejectionReason: reason },
+    { new: true }
+  );
+  if (!vendor) return res.status(404).json({ error: "Vendor not found" });
+
+  await sendEmail({
+    to: vendor.email,
+    subject: "Vendor Application Update",
+    text: `Hi ${vendor.name}, your application was not approved. Reason: ${reason}`,
+  });
+
+  res.status(200).json({ success: true, message: "Vendor rejected" });
+});
 
 const getAdminNotificationCount = expressAsyncHandler(async (req, res) => {
   // Count only unread notifications (if you track `isRead` or similar)
@@ -1463,5 +1505,7 @@ module.exports = {
     getAdminNotificationCount,
     getAdminNotifications,
     markNotificationAsRead,
-    deleteAdminNotification
+    deleteAdminNotification,
+    approveVendor,
+    rejectVendor
 };

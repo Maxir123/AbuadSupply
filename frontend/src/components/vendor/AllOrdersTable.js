@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
-
-// Third-party library imports
-import { AiOutlineDelete, AiOutlineEye, AiOutlineSearch } from "react-icons/ai";
+import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
 import {
+  AiOutlineDelete,
+  AiOutlineEye,
+  AiOutlineSearch,
+} from "react-icons/ai";
+import {
   Button,
-  MenuItem,
   Select,
   Modal,
   Box,
@@ -27,24 +29,45 @@ import {
   useTheme,
   Card,
   CardContent,
+  MenuItem,
 } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
-import { toast } from "react-toastify";
 
-// Local imports
-import { updateOrderStatus, fetchVendorOrders, fetchSingleOrder, deleteOrder } from "../../redux/slices/orderSlice";
+import {
+  updateOrderStatus,
+  fetchVendorOrders,
+  fetchSingleOrder,
+  deleteOrder,
+} from "../../redux/slices/orderSlice";
 import Loader from "./layout/Loader";
 
-// Nigerian Naira formatter (optional, use if needed)
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
+    minimumFractionDigits: 0,
+  }).format(amount || 0);
 };
 
-// Mobile Order Card
+const getDisplayAddress = (shippingAddress) => {
+  if (!shippingAddress) return "N/A";
+
+  if (shippingAddress.deliveryType === "campus") {
+    const hostel = shippingAddress.hostelName || "Campus Hostel";
+    const room = shippingAddress.roomNumber ? `Room ${shippingAddress.roomNumber}` : "";
+    const phone = shippingAddress.phoneNumber ? `Phone: ${shippingAddress.phoneNumber}` : "";
+
+    return [hostel, room, phone].filter(Boolean).join(" • ");
+  }
+
+  const address = shippingAddress.address || "";
+  const city = shippingAddress.city || "";
+  const postalCode = shippingAddress.postalCode || "";
+  const country = shippingAddress.country || "";
+
+  return [address, city, postalCode, country].filter(Boolean).join(", ");
+};
+
 const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
   const statusOptions = [
     "processing",
@@ -55,10 +78,6 @@ const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
     "refund_approved",
     "refund_rejected",
   ];
-
-  const handleStatusChange = (e) => {
-    onStatusChange(order.id, e.target.value);
-  };
 
   return (
     <Card
@@ -73,14 +92,30 @@ const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
         <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
           Order #{order.id.slice(-8)}
         </Typography>
+
         <Typography variant="body2" color="text.secondary" gutterBottom>
           Customer: {order.customerName}
         </Typography>
-        <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
-          Total: ${order.totalAmount}
+
+        <Typography variant="body2" color="text.secondary" gutterBottom>
+          {order.address}
         </Typography>
+
+        <Typography
+          variant="body2"
+          fontWeight="600"
+          color="primary.main"
+          gutterBottom
+        >
+          Total: {formatNaira(order.totalAmount)}
+        </Typography>
+
         <FormControl fullWidth size="small" sx={{ mt: 1 }}>
-          <Select value={order.status} onChange={handleStatusChange} sx={{ fontSize: "0.875rem" }}>
+          <Select
+            value={order.status}
+            onChange={(e) => onStatusChange(order.id, e.target.value)}
+            sx={{ fontSize: "0.875rem" }}
+          >
             {statusOptions.map((opt) => (
               <MenuItem key={opt} value={opt}>
                 {opt}
@@ -88,6 +123,7 @@ const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
             ))}
           </Select>
         </FormControl>
+
         <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
           <Tooltip title="View Details">
             <IconButton size="small" color="primary" onClick={() => onView(order.id)}>
@@ -119,24 +155,57 @@ const AllOrdersTable = () => {
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
 
-  // Handle status change
+  useEffect(() => {
+    if (vendorInfo?._id) {
+      dispatch(fetchVendorOrders(vendorInfo._id));
+    }
+  }, [dispatch, vendorInfo]);
+
+  useEffect(() => {
+    let filtered = [...(orders || [])];
+
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+
+      filtered = filtered.filter((order) => {
+        const customerName = order?.shippingAddress?.fullName?.toLowerCase() || "";
+        const orderId = order?._id?.toLowerCase() || "";
+        const status = order?.status?.toLowerCase() || "";
+        const address = getDisplayAddress(order?.shippingAddress).toLowerCase();
+
+        return (
+          customerName.includes(q) ||
+          orderId.includes(q) ||
+          status.includes(q) ||
+          address.includes(q)
+        );
+      });
+    }
+
+    setFilteredOrders(filtered);
+  }, [orders, searchQuery]);
+
   const handleStatusChange = async (orderId, status) => {
     try {
       const result = await dispatch(
-        updateOrderStatus({ orderId, status, vendorId: vendorInfo?._id })
+        updateOrderStatus({
+          orderId,
+          status,
+          vendorId: vendorInfo?._id,
+        })
       );
+
       if (result.type === "orders/updateOrderStatus/fulfilled") {
-        toast.success(result.payload?.message);
+        toast.success(result.payload?.message || "Order status updated");
         dispatch(fetchVendorOrders(vendorInfo._id));
       } else {
-        toast.error(result.payload?.message);
+        toast.error(result.payload?.message || "Failed to update order status");
       }
     } catch (error) {
       toast.error("An error occurred while updating the order status.");
     }
   };
 
-  // Delete confirmation
   const handleDeleteConfirmation = (orderId) => {
     setSelectedOrderId(orderId);
     setOpenDeleteDialog(true);
@@ -144,65 +213,33 @@ const AllOrdersTable = () => {
 
   const handleDeleteOrder = async () => {
     if (!selectedOrderId) return;
+
     try {
       const result = await dispatch(
         deleteOrder({ orderId: selectedOrderId, vendorId: vendorInfo?._id })
       );
+
       if (result.type === "orders/deleteOrder/fulfilled") {
         toast.success("Order deleted!");
         dispatch(fetchVendorOrders(vendorInfo._id));
       } else {
-        toast.error("Failed to delete order.");
+        toast.error(result.payload?.message || "Failed to delete order.");
       }
-      setOpenDeleteDialog(false);
     } catch (error) {
       toast.error("An error occurred while deleting the order.");
     }
+
+    setOpenDeleteDialog(false);
   };
 
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
-  };
-
-  // Filter orders based on search
-  useEffect(() => {
-    let filtered = [...orders];
-    if (searchQuery) {
-      const lowerCaseQuery = searchQuery.toLowerCase();
-      filtered = filtered.filter((order) => {
-        const customerName = order?.shippingAddress?.fullName?.toLowerCase();
-        const orderId = order?._id?.toLowerCase();
-        const status = order?.status?.toLowerCase();
-        return (
-          customerName?.includes(lowerCaseQuery) ||
-          orderId?.includes(lowerCaseQuery) ||
-          status?.includes(lowerCaseQuery)
-        );
-      });
-    }
-    setFilteredOrders(filtered);
-  }, [searchQuery, orders]);
-
-  // Fetch orders on mount
-  useEffect(() => {
-    if (vendorInfo?._id) {
-      dispatch(fetchVendorOrders(vendorInfo._id));
-    }
-  }, [dispatch, vendorInfo]);
-
-  const handlePreviewClick = (orderId) => {
-    dispatch(fetchSingleOrder(orderId));
+  const handlePreviewClick = async (orderId) => {
+    await dispatch(fetchSingleOrder(orderId));
     setOpenModal(true);
   };
 
-  const handleCloseModal = () => {
-    setOpenModal(false);
-  };
-
-  // Columns for DataGrid (desktop)
   const columns = [
     { field: "id", headerName: "Order ID", minWidth: 180, flex: 1 },
-    { field: "customerName", headerName: "Customer Name", minWidth: 200, flex: 1.4 },
+    { field: "customerName", headerName: "Customer Name", minWidth: 180, flex: 1.2 },
     {
       field: "totalAmount",
       headerName: "Total Amount",
@@ -210,10 +247,11 @@ const AllOrdersTable = () => {
       flex: 1,
       renderCell: (params) => (
         <Typography fontWeight="600" color="primary.main">
-          ${params.row.totalAmount}
+          {formatNaira(params.row.totalAmount)}
         </Typography>
       ),
     },
+    
     {
       field: "status",
       headerName: "Status",
@@ -241,8 +279,8 @@ const AllOrdersTable = () => {
     {
       field: "actions",
       headerName: "Actions",
-      minWidth: 100,
-      flex: 0.6,
+      minWidth: 120,
+      flex: 0.8,
       sortable: false,
       renderCell: (params) => (
         <Box sx={{ display: "flex", gap: 1 }}>
@@ -273,6 +311,7 @@ const AllOrdersTable = () => {
     id: order._id,
     customerName: order.shippingAddress?.fullName || "N/A",
     totalAmount: order.totalPrice,
+    address: getDisplayAddress(order.shippingAddress),
     status: order.status,
   }));
 
@@ -281,7 +320,6 @@ const AllOrdersTable = () => {
   return (
     <>
       <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
-        {/* Header Section */}
         <Paper
           elevation={0}
           sx={{
@@ -329,7 +367,6 @@ const AllOrdersTable = () => {
           </Typography>
         </Paper>
 
-        {/* Search Section */}
         <Paper
           elevation={0}
           sx={{
@@ -344,9 +381,9 @@ const AllOrdersTable = () => {
           <TextField
             fullWidth
             variant="outlined"
-            placeholder="Search by order ID, customer name, or status..."
+            placeholder="Search by order ID, customer name, status, or address..."
             value={searchQuery}
-            onChange={handleSearchChange}
+            onChange={(e) => setSearchQuery(e.target.value)}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -358,11 +395,14 @@ const AllOrdersTable = () => {
           />
         </Paper>
 
-        {/* Content: DataGrid (desktop) or cards (mobile) */}
         {isMobile ? (
           <Box sx={{ display: "flex", flexDirection: "column" }}>
             {filteredOrders.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ textAlign: "center", py: 4 }}
+              >
                 No orders found.
               </Typography>
             ) : (
@@ -374,6 +414,7 @@ const AllOrdersTable = () => {
                     customerName: order.shippingAddress?.fullName || "N/A",
                     totalAmount: order.totalPrice,
                     status: order.status,
+                    address: getDisplayAddress(order.shippingAddress),
                   }}
                   onStatusChange={handleStatusChange}
                   onDelete={handleDeleteConfirmation}
@@ -424,12 +465,7 @@ const AllOrdersTable = () => {
         )}
       </Box>
 
-      {/* Order Details Modal */}
-      <Modal
-        open={openModal}
-        onClose={handleCloseModal}
-        aria-labelledby="order-modal-title"
-      >
+      <Modal open={openModal} onClose={() => setOpenModal(false)} aria-labelledby="order-modal-title">
         <Box
           sx={{
             position: "absolute",
@@ -458,7 +494,6 @@ const AllOrdersTable = () => {
           <Divider sx={{ mb: 3 }} />
 
           <Grid container spacing={2}>
-            {/* General Information */}
             <Grid item xs={12} md={6}>
               <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: "100%" }}>
                 <Typography variant="h6" fontWeight="bold" gutterBottom>
@@ -482,7 +517,7 @@ const AllOrdersTable = () => {
                   />
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Total Price:</strong> ${singleOrder?.totalPrice}
+                  <strong>Total Price:</strong> {formatNaira(singleOrder?.totalPrice)}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
                   <strong>Created At:</strong>{" "}
@@ -493,31 +528,59 @@ const AllOrdersTable = () => {
               </Paper>
             </Grid>
 
-            {/* Shipping Address */}
             <Grid item xs={12} md={6}>
               <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: "100%" }}>
                 <Typography variant="h6" fontWeight="bold" gutterBottom>
                   Shipping Address
                 </Typography>
                 <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
-                  <strong>Name:</strong> {singleOrder?.shippingAddress?.fullName}
+                  <strong>Name:</strong> {singleOrder?.shippingAddress?.fullName || "N/A"}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Address:</strong> {singleOrder?.shippingAddress?.address}
+                  <strong>Delivery Type:</strong>{" "}
+                  {singleOrder?.shippingAddress?.deliveryType === "campus"
+                    ? "On Campus"
+                    : "Off Campus"}
                 </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>City:</strong> {singleOrder?.shippingAddress?.city}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Postal Code:</strong> {singleOrder?.shippingAddress?.postalCode}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Country:</strong> {singleOrder?.shippingAddress?.country}
-                </Typography>
+
+                {singleOrder?.shippingAddress?.deliveryType === "campus" ? (
+                  <>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      <strong>Hostel:</strong>{" "}
+                      {singleOrder?.shippingAddress?.hostelName || "N/A"}
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      <strong>Room Number:</strong>{" "}
+                      {singleOrder?.shippingAddress?.roomNumber || "N/A"}
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      <strong>Phone Number:</strong>{" "}
+                      {singleOrder?.shippingAddress?.phoneNumber || "N/A"}
+                    </Typography>
+                  </>
+                ) : (
+                  <>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      <strong>Address:</strong>{" "}
+                      {singleOrder?.shippingAddress?.address || "N/A"}
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      <strong>City:</strong>{" "}
+                      {singleOrder?.shippingAddress?.city || "N/A"}
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      <strong>Postal Code:</strong>{" "}
+                      {singleOrder?.shippingAddress?.postalCode || "N/A"}
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      <strong>Country:</strong>{" "}
+                      {singleOrder?.shippingAddress?.country || "N/A"}
+                    </Typography>
+                  </>
+                )}
               </Paper>
             </Grid>
 
-            {/* Order Items */}
             <Grid item xs={12}>
               <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
                 <Typography variant="h6" fontWeight="bold" gutterBottom>
@@ -531,7 +594,8 @@ const AllOrdersTable = () => {
                       justifyContent: "space-between",
                       alignItems: "center",
                       py: 1,
-                      borderBottom: index !== singleOrder.items.length - 1 ? "1px solid #eee" : "none",
+                      borderBottom:
+                        index !== singleOrder.items.length - 1 ? "1px solid #eee" : "none",
                       flexWrap: "wrap",
                       gap: 1,
                     }}
@@ -539,26 +603,28 @@ const AllOrdersTable = () => {
                     <Typography>
                       {item.name} <span style={{ color: "#666" }}>(x{item.quantity})</span>
                     </Typography>
-                    <Typography fontWeight="500">${item.price}</Typography>
+                    <Typography fontWeight="500">
+                      {formatNaira(item.price)}
+                    </Typography>
                   </Box>
                 ))}
               </Paper>
             </Grid>
 
-            {/* Payment Information */}
             <Grid item xs={12}>
               <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
                 <Typography variant="h6" fontWeight="bold" gutterBottom>
                   Payment Information
                 </Typography>
                 <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
-                  <strong>Transaction ID:</strong> {singleOrder?.paymentInfo?.transactionId}
+                  <strong>Transaction ID:</strong>{" "}
+                  {singleOrder?.paymentInfo?.transactionId || "N/A"}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Status:</strong> {singleOrder?.paymentInfo?.status}
+                  <strong>Status:</strong> {singleOrder?.paymentInfo?.status || "N/A"}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Method:</strong> {singleOrder?.paymentInfo?.method}
+                  <strong>Method:</strong> {singleOrder?.paymentInfo?.method || "N/A"}
                 </Typography>
               </Paper>
             </Grid>
@@ -566,14 +632,13 @@ const AllOrdersTable = () => {
 
           <Divider sx={{ my: 3 }} />
           <Box display="flex" justifyContent="flex-end">
-            <Button variant="contained" onClick={handleCloseModal}>
+            <Button variant="contained" onClick={() => setOpenModal(false)}>
               Close
             </Button>
           </Box>
         </Box>
       </Modal>
 
-      {/* Delete Confirmation Dialog */}
       <Dialog
         open={openDeleteDialog}
         onClose={() => setOpenDeleteDialog(false)}

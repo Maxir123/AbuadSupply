@@ -9,6 +9,7 @@ import { Stepper, Step, StepLabel } from "@mui/material";
 import { toast } from "react-toastify";
 import { HiOutlineMinus, HiPlus, HiOutlineTrash } from "react-icons/hi";
 import { Button } from "@/components/ui/button";
+
 import {
   resetCheckout,
   setOrderItems,
@@ -17,12 +18,11 @@ import {
 } from "@/redux/slices/checkoutSlice";
 import { createOrder } from "@/redux/slices/orderSlice";
 import { removeItemFromCart } from "@/redux/slices/cartSlice";
+
 import fallbackImage from "../../../public/images/fallbackImage.jpg";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
-// Paystack is NOT imported at the top level anymore
 
-// Format Nigerian Naira
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -31,9 +31,8 @@ const formatNaira = (amount) => {
   }).format(amount || 0);
 };
 
-// Shipping thresholds in NGN
-const FREE_SHIPPING_THRESHOLD = 50000; // ₦50,000
-const SHIPPING_COST = 5000; // ₦5,000
+const CAMPUS_DELIVERY_FEE = 1000;
+const OFF_CAMPUS_DELIVERY_FEE = 5000;
 
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
 
@@ -63,25 +62,33 @@ const PlaceOrder = ({ categories }) => {
     const storedPaymentMethod = localStorage.getItem("paymentMethod") || "";
 
     dispatch(setOrderItems(storedCartItems));
-    if (storedShippingAddress) dispatch(setShippingAddress(storedShippingAddress));
-    if (storedPaymentMethod) dispatch(setPaymentMethod(storedPaymentMethod));
+
+    if (storedShippingAddress) {
+      dispatch(setShippingAddress(storedShippingAddress));
+    }
+
+    if (storedPaymentMethod) {
+      dispatch(setPaymentMethod(storedPaymentMethod));
+    }
   }, [dispatch]);
 
-  // Recalculate totals whenever orderItems changes
   useEffect(() => {
     const newTotalItemPrice = orderItems.reduce(
       (acc, item) =>
         acc + (item.discountPrice ?? item.originalPrice ?? 0) * (item.qty ?? 1),
       0
     );
+
     const newShippingCost =
-      newTotalItemPrice > FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+      shippingAddress?.deliveryType === "campus"
+        ? CAMPUS_DELIVERY_FEE
+        : OFF_CAMPUS_DELIVERY_FEE;
+
     setTotalItemPrice(newTotalItemPrice);
     setShippingCost(newShippingCost);
     setFinalTotal(newTotalItemPrice + newShippingCost);
-  }, [orderItems]);
+  }, [orderItems, shippingAddress]);
 
-  // Prepare order data object (shared between COD and Paystack success)
   const buildOrderData = () => ({
     items:
       orderItems?.map((item) => ({
@@ -93,13 +100,22 @@ const PlaceOrder = ({ categories }) => {
       })) || [],
     user: userInfo?._id,
     shippingAddress: shippingAddress
-      ? {
-          fullName: userInfo?.name,
-          address: shippingAddress.street,
-          city: shippingAddress.city,
-          postalCode: shippingAddress.zipCode,
-          country: shippingAddress.country || "Nigeria",
-        }
+      ? shippingAddress.deliveryType === "campus"
+        ? {
+            deliveryType: "campus",
+            fullName: userInfo?.name,
+            hostelName: shippingAddress.hostelName,
+            roomNumber: shippingAddress.roomNumber,
+            phoneNumber: shippingAddress.phoneNumber,
+          }
+        : {
+            deliveryType: "external",
+            fullName: userInfo?.name,
+            address: shippingAddress.street,
+            city: shippingAddress.city,
+            postalCode: shippingAddress.zipCode,
+            country: shippingAddress.country || "Nigeria",
+          }
       : null,
     totalPrice: finalTotal,
     status: "processing",
@@ -111,6 +127,7 @@ const PlaceOrder = ({ categories }) => {
 
   const createOrderAndRedirect = async () => {
     const orderData = buildOrderData();
+
     try {
       await dispatch(createOrder(orderData)).unwrap();
       toast.success("Order placed successfully!");
@@ -126,21 +143,20 @@ const PlaceOrder = ({ categories }) => {
   const handlePaystackPayment = async () => {
     if (!userInfo?.email) {
       toast.error("User email not found. Please log in again.");
+      setIsPlacingOrder(false);
       return;
     }
 
-    // Dynamically import Paystack only on client side
     const PaystackPop = (await import("@paystack/inline-js")).default;
-
     const paystack = new PaystackPop();
+
     paystack.newTransaction({
       key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
       email: userInfo.email,
-      amount: finalTotal * 100, // Paystack uses kobo
+      amount: finalTotal * 100,
       currency: "NGN",
       ref: "ORDER_" + Date.now() + "_" + Math.floor(Math.random() * 1000000),
-      onSuccess: async (transaction) => {
-        // Payment successful – create the order
+      onSuccess: async () => {
         toast.success("Payment successful! Placing order...");
         await createOrderAndRedirect();
       },
@@ -151,52 +167,59 @@ const PlaceOrder = ({ categories }) => {
     });
   };
 
-const handlePlaceOrder = () => {
-  if (!userInfo) {
-    toast.error("Please log in to place order.");
-    router.push("/login");
-    return;
-  }
-  if (!shippingAddress) {
-    toast.error("Please provide a shipping address.");
-    router.push("/checkout/shipping-address");
-    return;
-  }
-  if (!paymentMethod) {
-    toast.error("Please select a payment method.");
-    router.push("/checkout/payment-method");
-    return;
-  }
-  if (orderItems.length === 0) {
-    toast.error("Your cart is empty.");
-    return;
-  }
+  const handlePlaceOrder = () => {
+    if (!userInfo) {
+      toast.error("Please log in to place order.");
+      router.push("/login");
+      return;
+    }
 
-  setIsPlacingOrder(true);
+    if (!shippingAddress) {
+      toast.error("Please provide a shipping address.");
+      router.push("/checkout/shipping-address");
+      return;
+    }
 
-  const normalizedMethod = paymentMethod.toLowerCase().trim();
+    if (!paymentMethod) {
+      toast.error("Please select a payment method.");
+      router.push("/checkout/payment-method");
+      return;
+    }
 
-  if (normalizedMethod === "paystack") {
-    handlePaystackPayment();
-  } else if (normalizedMethod === "cash on delivery" || normalizedMethod === "cod") {
-    createOrderAndRedirect("Pending");
-  } else {
-    toast.error(`Invalid payment method: "${paymentMethod}".`);
-    setIsPlacingOrder(false);
-  }
-};
+    if (orderItems.length === 0) {
+      toast.error("Your cart is empty.");
+      return;
+    }
+
+    setIsPlacingOrder(true);
+
+    const normalizedMethod = paymentMethod.toLowerCase().trim();
+
+    if (normalizedMethod === "paystack") {
+      handlePaystackPayment();
+    } else if (
+      normalizedMethod === "cash on delivery" ||
+      normalizedMethod === "cod"
+    ) {
+      createOrderAndRedirect();
+    } else {
+      toast.error(`Invalid payment method: "${paymentMethod}".`);
+      setIsPlacingOrder(false);
+    }
+  };
 
   const increment = (item) => {
     if (item.stock < item.qty + 1) {
       toast.error("Product stock limited!");
-    } else {
-      const newQty = item.qty + 1;
-      const updatedItems = orderItems.map((orderItem) =>
-        orderItem._id === item._id ? { ...orderItem, qty: newQty } : orderItem
-      );
-      dispatch(setOrderItems(updatedItems));
-      localStorage.setItem("cartItems", JSON.stringify(updatedItems));
+      return;
     }
+
+    const updatedItems = orderItems.map((orderItem) =>
+      orderItem._id === item._id ? { ...orderItem, qty: item.qty + 1 } : orderItem
+    );
+
+    dispatch(setOrderItems(updatedItems));
+    localStorage.setItem("cartItems", JSON.stringify(updatedItems));
   };
 
   const decrement = (item) => {
@@ -204,17 +227,19 @@ const handlePlaceOrder = () => {
       const updatedItems = orderItems.filter(
         (orderItem) => orderItem._id !== item._id
       );
+
       dispatch(removeItemFromCart(item._id));
       dispatch(setOrderItems(updatedItems));
       localStorage.setItem("cartItems", JSON.stringify(updatedItems));
-    } else {
-      const newQty = item.qty - 1;
-      const updatedItems = orderItems.map((orderItem) =>
-        orderItem._id === item._id ? { ...orderItem, qty: newQty } : orderItem
-      );
-      dispatch(setOrderItems(updatedItems));
-      localStorage.setItem("cartItems", JSON.stringify(updatedItems));
+      return;
     }
+
+    const updatedItems = orderItems.map((orderItem) =>
+      orderItem._id === item._id ? { ...orderItem, qty: item.qty - 1 } : orderItem
+    );
+
+    dispatch(setOrderItems(updatedItems));
+    localStorage.setItem("cartItems", JSON.stringify(updatedItems));
   };
 
   if (!isMounted) return null;
@@ -223,7 +248,6 @@ const handlePlaceOrder = () => {
     <div className="flex flex-col min-h-screen bg-gray-50">
       <Header categories={categories} />
 
-      {/* Stepper */}
       <div className="flex justify-center py-6 px-4">
         <Stepper activeStep={3} alternativeLabel className="w-full max-w-2xl">
           {steps.map((label) => (
@@ -235,20 +259,30 @@ const handlePlaceOrder = () => {
       </div>
 
       <div className="flex-grow container mx-auto px-4 py-8 flex flex-col lg:flex-row gap-8">
-        {/* Left column – details */}
         <div className="flex-1 space-y-6">
-          {isMounted && userInfo && shippingAddress && orderItems.length > 0 && (
+          {userInfo && shippingAddress && orderItems.length > 0 && (
             <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
               <CardContent className="p-6">
                 <h3 className="text-xl font-semibold mb-4">Shipping Address</h3>
+
                 <div className="bg-gray-50 p-4 rounded-lg">
                   <p className="font-medium">{userInfo?.name}</p>
                   <p className="text-gray-600 text-sm">{userInfo?.email}</p>
-                  <p className="text-gray-700 mt-2">
-                    {shippingAddress?.street}, {shippingAddress?.zipCode},{" "}
-                    {shippingAddress?.city}
-                  </p>
+
+                  {shippingAddress.deliveryType === "campus" ? (
+                    <div className="text-gray-700 mt-2">
+                      <p>{shippingAddress.hostelName}</p>
+                      <p>Room: {shippingAddress.roomNumber}</p>
+                      <p>Phone: {shippingAddress.phoneNumber}</p>
+                    </div>
+                  ) : (
+                    <p className="text-gray-700 mt-2">
+                      {shippingAddress?.street}, {shippingAddress?.zipCode},{" "}
+                      {shippingAddress?.city}
+                    </p>
+                  )}
                 </div>
+
                 <Button
                   variant="outline"
                   size="sm"
@@ -261,7 +295,7 @@ const handlePlaceOrder = () => {
             </Card>
           )}
 
-          {isMounted && paymentMethod && orderItems.length > 0 && (
+          {paymentMethod && orderItems.length > 0 && (
             <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
               <CardContent className="p-6">
                 <h3 className="text-xl font-semibold mb-4">Payment Method</h3>
@@ -278,23 +312,23 @@ const handlePlaceOrder = () => {
             </Card>
           )}
 
-          {/* Order Items */}
-          {isMounted && orderItems.length > 0 ? (
+          {orderItems.length > 0 ? (
             <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
               <CardContent className="p-6">
                 <h3 className="text-xl font-semibold mb-4">Order Items</h3>
+
                 <div className="hidden md:grid grid-cols-4 gap-4 pb-3 border-b text-gray-500 text-sm font-medium">
                   <span>Item</span>
                   <span className="text-center">Quantity</span>
                   <span className="text-right">Price</span>
                   <span className="text-right">Action</span>
                 </div>
+
                 {orderItems.map((item) => (
                   <div
                     key={item._id}
                     className="flex flex-col md:grid md:grid-cols-4 gap-4 py-4 border-b last:border-0"
                   >
-                    {/* Product Info */}
                     <div className="flex items-center gap-3">
                       <Link href={`/product/${item._id}`} passHref>
                         <div className="relative w-16 h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
@@ -312,7 +346,6 @@ const handlePlaceOrder = () => {
                       </span>
                     </div>
 
-                    {/* Quantity Controls */}
                     <div className="flex items-center justify-start md:justify-center gap-2">
                       <button
                         onClick={() => decrement(item)}
@@ -331,14 +364,14 @@ const handlePlaceOrder = () => {
                       </button>
                     </div>
 
-                    {/* Price */}
                     <div className="text-right md:text-right">
                       <span className="font-semibold text-gray-800">
-                        {formatNaira((item.discountPrice || item.originalPrice) * item.qty)}
+                        {formatNaira(
+                          (item.discountPrice || item.originalPrice) * item.qty
+                        )}
                       </span>
                     </div>
 
-                    {/* Remove */}
                     <div className="flex justify-end">
                       <button
                         onClick={() => {
@@ -374,27 +407,32 @@ const handlePlaceOrder = () => {
           )}
         </div>
 
-        {/* Right column – Order Summary */}
         <div className="w-full lg:w-1/3">
           <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100 sticky top-24">
             <CardContent className="p-6">
               <h3 className="text-xl font-semibold mb-4">Order Summary</h3>
+
               <div className="space-y-3">
                 <div className="flex justify-between text-gray-600">
                   <span>Items</span>
                   <span>{formatNaira(totalItemPrice)}</span>
                 </div>
+
                 <div className="flex justify-between text-gray-600">
-                  <span>Shipping</span>
                   <span>
-                    {shippingCost === 0 ? "Free" : formatNaira(shippingCost)}
+                    {shippingAddress?.deliveryType === "campus"
+                      ? "Campus Delivery"
+                      : "Off-Campus Delivery"}
                   </span>
+                  <span>{formatNaira(shippingCost)}</span>
                 </div>
+
                 <div className="border-t pt-3 flex justify-between font-bold text-gray-800">
                   <span>Total</span>
                   <span>{formatNaira(finalTotal)}</span>
                 </div>
               </div>
+
               <Button
                 onClick={handlePlaceOrder}
                 disabled={isPlacingOrder}
@@ -406,6 +444,7 @@ const handlePlaceOrder = () => {
           </Card>
         </div>
       </div>
+
       <Footer />
     </div>
   );
@@ -413,6 +452,7 @@ const handlePlaceOrder = () => {
 
 export async function getServerSideProps() {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
   try {
     const categoriesRes = await axios.get(`${baseURL}/api/categories`);
     return {

@@ -1,6 +1,7 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const multer = require('multer');
+const multer = require("multer");
+
 const {
   registerVendor,
   loginVendor,
@@ -18,38 +19,148 @@ const {
   getVendorNotificationCount,
   markVendorNotificationAsRead,
   deleteVendorNotification,
-} = require('../controllers/vendorController');
-const { isVendor } = require("../middleware/authMiddleware");
+  initiateRegistrationPayment,
+  verifyRegistrationPayment,
+  initiateSubscription,
+  verifySubscription,
+} = require("../controllers/vendorController");
+
+const {
+  approveVendor,
+  rejectVendor,
+} = require("../controllers/adminController");
+
+const {
+  isVendor,
+  isAdmin,
+} = require("../middleware/authMiddleware");
 
 
-// Middleware
+// ================= MULTER CONFIG =================
+
 const storage = multer.diskStorage({
   filename: (req, file, cb) => {
-    cb(null, file.originalname);
+    cb(null, Date.now() + "-" + file.originalname);
   },
 });
-const upload = multer({ storage, limits: { fieldSize: 25 * 1024 * 1024 } });
 
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 25 * 1024 * 1024,
+  },
+});
+
+
+// ================= NOTIFICATIONS =================
 
 router.get("/notifications", isVendor, getVendorNotifications);
-router.get("/notifications/count", isVendor, getVendorNotificationCount);
-router.put("/notifications/:id/read", isVendor, markVendorNotificationAsRead);
-router.delete("/notifications/:id", isVendor, deleteVendorNotification);
 
-router.get('/profile', isVendor, getVendorProfile); 
+router.get(
+  "/notifications/count",
+  isVendor,
+  getVendorNotificationCount
+);
 
-router.post('/register', upload.single("avatar"), registerVendor);
-router.post('/login', loginVendor);
-router.post('/forgot-password', forgotVendorPassword);
-router.post('/reset-password', resetVendorPassword);
-router.get('/logout', logoutVendor);
-router.get('/:id', getVendorInfo);
-router.get('/', getAllVendors); 
-router.get('/:id/statistics', getVendorStatistics);  
-router.put('/update-vendor-info', updateVendorProfile);
-router.put('/update-avatar/:id', upload.single("avatar"), updateVendorAvatar);
-router.route("/:vendorId/bank-info").post(createOrUpdateBankInfo).put(createOrUpdateBankInfo);
+router.put(
+  "/notifications/:id/read",
+  isVendor,
+  markVendorNotificationAsRead
+);
 
+router.delete(
+  "/notifications/:id",
+  isVendor,
+  deleteVendorNotification
+);
+
+
+// ================= AUTH =================
+
+router.post(
+  "/register",
+  upload.fields([
+    { name: "avatar", maxCount: 1 },
+    { name: "studentIdCard", maxCount: 1 },
+  ]),
+  registerVendor
+);
+
+router.post("/login", loginVendor);
+
+router.post("/forgot-password", forgotVendorPassword);
+
+router.post("/reset-password", resetVendorPassword);
+
+router.get("/logout", logoutVendor);
+
+
+// ================= PROFILE =================
+
+router.get("/profile", isVendor, getVendorProfile);
+
+router.put("/update-vendor-info", isVendor, updateVendorProfile);
+
+router.put(
+  "/update-avatar/:id",
+  isVendor,
+  upload.single("avatar"),
+  updateVendorAvatar
+);
+
+
+// ================= VENDOR INFO =================
+
+router.get("/", getAllVendors);
+
+router.get("/:id/statistics", getVendorStatistics);
+
+router.get("/:id", getVendorInfo);
+
+
+// ================= BANK INFO =================
+
+router
+  .route("/:vendorId/bank-info")
+  .post(isVendor, createOrUpdateBankInfo)
+  .put(isVendor, createOrUpdateBankInfo);
+
+
+// ================= REGISTRATION PAYMENT =================
+
+router.post(
+  "/:vendorId/pay-registration",
+  isVendor,
+  initiateRegistrationPayment
+);
+
+router.get(
+  "/verify-registration-payment",
+  isVendor,
+  verifyRegistrationPayment
+);
+
+
+// ================= ADMIN ACTIONS =================
+
+router.put("/:id/approve", isAdmin, approveVendor);
+
+router.put("/:id/reject", isAdmin, rejectVendor);
+
+
+// ================= SUBSCRIPTIONS =================
+
+router.post(
+  "/:vendorId/subscribe",
+  isVendor,
+  initiateSubscription
+);
+
+router.get(
+  "/verify-subscription",
+  isVendor,
+  verifySubscription
+);
 
 
 module.exports = router;

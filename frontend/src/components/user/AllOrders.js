@@ -1,266 +1,240 @@
 // Third-party library imports
 import React, { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import Snackbar from '@mui/material/Snackbar';
-import Alert from '@mui/material/Alert';
-import CircularProgress from '@mui/material/CircularProgress';
-import { Button, Chip, Card, CardContent, Typography, Box, useMediaQuery, useTheme } from '@mui/material';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
 // Local imports (Redux slices)
 import { getUserAllOrders } from '@/redux/slices/orderSlice';
 import { setOrderItems } from '@/redux/slices/checkoutSlice';
-import ProductTable from '../common/ProductTable';
 
-// Format Nigerian Naira
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 2,
-  }).format(amount || 0);
+// ----------------------------------------------------------------------
+//  Custom accessible components (no MUI)
+// ----------------------------------------------------------------------
+
+const LoadingSpinner = () => (
+  <div className="flex items-center justify-center h-full" aria-live="polite" aria-busy="true">
+    <div
+      className="w-12 h-12 border-4 border-orange-200 border-t-orange-600 rounded-full animate-spin"
+      role="status"
+      aria-label="Loading orders"
+    />
+  </div>
+);
+
+const ErrorSnackbar = ({ open, message, onClose }) => {
+  useEffect(() => {
+    if (open) {
+      const timer = setTimeout(onClose, 6000);
+      return () => clearTimeout(timer);
+    }
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-sm sm:max-w-md"
+    >
+      <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded shadow-lg flex items-start gap-3">
+        <span className="text-red-500" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          </svg>
+        </span>
+        <p className="text-sm font-medium">{message}</p>
+        <button onClick={onClose} className="ml-auto text-red-500 hover:text-red-700" aria-label="Close error message">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
 };
 
-// Status chip colors
-const statusConfig = {
-  processing: { label: 'Processing', color: 'warning' },
-  shipped: { label: 'Shipped', color: 'info' },
-  delivered: { label: 'Delivered', color: 'success' },
-  cancelled: { label: 'Cancelled', color: 'error' },
-  'processing refund': { label: 'Processing refund', color: 'warning' },
-  refund_approved: { label: 'Refund Approved', color: 'success' },
-  refund_rejected: { label: 'Refund Rejected', color: 'error' },
-};
+// ----------------------------------------------------------------------
+//  Main Component
+// ----------------------------------------------------------------------
 
 const AllOrders = () => {
   const { userInfo } = useSelector((state) => state.user);
   const { orders, isLoading, error } = useSelector((state) => state.orders);
   const [openSnackbar, setOpenSnackbar] = useState(false);
   const dispatch = useDispatch();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   useEffect(() => {
-  if (userInfo && userInfo._id && !isLoading) {
-    dispatch(getUserAllOrders(userInfo._id));
-    dispatch(setOrderItems([]));
-  }
-}, [dispatch, userInfo?._id, isLoading]);
+    if (userInfo?._id && !isLoading) {
+      dispatch(getUserAllOrders(userInfo._id));
+      dispatch(setOrderItems([]));
+    }
+  }, [dispatch, userInfo?._id]);
 
-  const handleCloseSnackbar = () => {
-    setOpenSnackbar(false);
-  };
-
-  // Handle errors
   useEffect(() => {
     if (error) {
       setOpenSnackbar(true);
     }
   }, [error]);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <CircularProgress color="primary" />
-      </div>
-    );
-  }
+  if (isLoading) return <LoadingSpinner />;
 
-  const rows = orders.map((order) => ({
+  // Prepare rows for both table and card views
+  const orderRows = (orders || []).map((order) => ({
     id: order._id,
     date: order.createdAt,
-    total: order.totalPrice,
+    total: order.totalPrice && typeof order.totalPrice === 'number'
+      ? `₦ ${order.totalPrice.toFixed(2)}`   // <-- Naira symbol
+      : '₦ 0.00',
     paid: order.isPaid,
-    status: order.status?.toLowerCase(),
+    status: order.status,
+    rawDate: new Date(order.createdAt),
   }));
 
-  const hasOrders = rows.length > 0;
-
-  // Mobile order card component
-  const OrderCard = ({ order }) => {
-    const status = statusConfig[order.status] || { label: order.status || 'Pending', color: 'default' };
-    const paidStatus = order.paid ? 'Paid' : 'Unpaid';
-    const paidColor = order.paid ? 'success' : 'warning';
-
-    return (
-      <Card sx={{ mb: 2, borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <CardContent sx={{ p: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-            <Typography variant="subtitle1" fontWeight="bold" sx={{ fontFamily: 'monospace' }}>
-              #{order.id.slice(-8)}
-            </Typography>
-            <Chip label={status.label} size="small" color={status.color} />
-          </Box>
-          <Typography variant="body2" color="text.secondary">
-            {format(new Date(order.date), 'MMM dd, yyyy HH:mm')}
-          </Typography>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-            <Typography variant="body2" fontWeight="500">
-              Total: {formatNaira(order.total)}
-            </Typography>
-            <Chip label={paidStatus} size="small" color={paidColor} />
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-            <Link href={`/user/orders/${order.id}`} passHref>
-              <Button variant="contained" size="small">
-                Details
-              </Button>
-            </Link>
-          </Box>
-        </CardContent>
-      </Card>
-    );
+  // Helper for status colour
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'processing': return 'text-yellow-600 bg-yellow-50 border-yellow-200';
+      case 'shipped': return 'text-blue-600 bg-blue-50 border-blue-200';
+      case 'delivered': return 'text-green-600 bg-green-50 border-green-200';
+      case 'cancelled': return 'text-red-600 bg-red-50 border-red-200';
+      default: return 'text-gray-600 bg-gray-50 border-gray-200';
+    }
   };
 
-  // Desktop columns for ProductTable
-  const columns = [
-    {
-      field: 'id',
-      headerName: 'ID',
-      minWidth: 200,
-      flex: 1,
-      renderCell: (params) => {
-        const id = params.value;
-        const lastSixDigits = id.slice(-6);
-        return <span className="font-mono text-sm">{`...${lastSixDigits}`}</span>;
-      },
-    },
-    {
-      field: 'date',
-      headerName: 'DATE',
-      minWidth: 150,
-      flex: 0.8,
-      renderCell: (params) => {
-        const formattedDate = format(new Date(params.value), 'MMM dd, yyyy HH:mm');
-        return <span className="text-sm">{formattedDate}</span>;
-      },
-    },
-    {
-      field: 'total',
-      headerName: 'TOTAL',
-      minWidth: 130,
-      flex: 0.7,
-      renderCell: (params) => <span className="font-semibold">{formatNaira(params.value)}</span>,
-    },
-    {
-      field: 'paid',
-      headerName: 'PAID',
-      minWidth: 100,
-      flex: 0.6,
-      renderCell: (params) =>
-        params.value ? (
-          <Chip label="Yes" size="small" color="success" />
-        ) : (
-          <Chip label="No" size="small" color="warning" />
-        ),
-    },
-    {
-      field: 'status',
-      headerName: 'STATUS',
-      minWidth: 130,
-      flex: 0.8,
-      renderCell: (params) => {
-        const status = statusConfig[params.value] || { label: params.value || 'Pending', color: 'default' };
-        return <Chip label={status.label} size="small" color={status.color} />;
-      },
-    },
-    {
-      field: 'preview',
-      headerName: 'Preview',
-      flex: 1,
-      minWidth: 150,
-      sortable: false,
-      renderCell: (params) => (
-        <Link href={`/user/orders/${params.row.id}`} passHref>
-          <Button variant="contained" color="primary" size="small">
-            Details
-          </Button>
-        </Link>
-      ),
-    },
-  ];
-
-  const tableRows = rows.map((order) => ({
-    id: order.id,
-    date: order.date,
-    total: order.total,
-    paid: order.paid,
-    status: order.status,
-  }));
-
   return (
-    <div className="w-full bg-gray-50 min-h-screen py-6 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <i className="fas fa-tags text-blue-500 text-xl"></i>
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900">Order List</h1>
-            <span className="bg-gray-100 text-gray-700 text-sm font-medium px-3 py-1 rounded-full">
-              {orders?.length || 0}
-            </span>
-          </div>
+    <div className="w-full bg-gray-50 min-h-screen p-4 md:p-6 lg:p-8">
+      {/* Header with count */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <div className="flex items-center gap-2">
+          <i className="fas fa-tags text-2xl text-orange-500" aria-hidden="true"></i>
+          <h1 className="text-xl sm:text-2xl font-semibold text-gray-800">Order List</h1>
         </div>
+        <span
+          className="inline-flex items-center justify-center bg-gray-200 text-gray-700 text-sm font-medium px-3 py-0.5 rounded-full"
+          aria-label={`${orderRows.length} total orders`}
+        >
+          {orderRows.length}
+        </span>
+      </div>
 
-        {/* Orders Content */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          {hasOrders ? (
-            <>
-              {/* Desktop: Table */}
-              {!isMobile && (
-                <div className="overflow-x-auto">
-                  <ProductTable
-                    rows={tableRows}
-                    columns={columns}
-                    getRowId={(row) => row.id}
-                  />
-                </div>
-              )}
-
-              {/* Mobile: Cards */}
-              {isMobile && (
-                <div className="p-4">
-                  {rows.map((order) => (
-                    <OrderCard key={order.id} order={order} />
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="text-center py-12 px-4">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-                <i className="fas fa-box-open text-gray-400 text-2xl"></i>
-              </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                No orders yet
-              </h3>
-              <p className="text-gray-500 max-w-sm mx-auto">
-                You haven&apos;t placed any orders. Start shopping to see your orders here.
-              </p>
-              <Link href="/" passHref>
-                <Button variant="contained" color="primary" sx={{ mt: 3, textTransform: 'none' }}>
-                  Browse Products
-                </Button>
-              </Link>
-            </div>
-          )}
+      {/* ------------------------------
+          Desktop: Table view (≥768px)
+      ------------------------------ */}
+      <div className="hidden md:block bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200" aria-label="Orders table">
+            <thead className="bg-gray-50">
+              <tr>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Paid</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Preview</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-100">
+              {orderRows.map((order) => (
+                <tr key={order.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 font-mono">
+                    ...{order.id.slice(-6)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                    {format(order.rawDate, 'MMM dd, yyyy HH:mm:ss')}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    {order.total}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    {order.paid ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        Yes
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                        No
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(order.status)}`}>
+                      {order.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    <Link href={`/user/orders/${order.id}`} passHref legacyBehavior>
+                      <a className="inline-flex items-center justify-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500">
+                        Details
+                      </a>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* Snackbar for error */}
-      <Snackbar
+      {/* ------------------------------
+          Mobile: Card view (<768px)
+      ------------------------------ */}
+      <div className="grid grid-cols-1 gap-4 md:hidden">
+        {orderRows.map((order) => (
+          <div
+            key={order.id}
+            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3"
+            role="article"
+            aria-label={`Order ${order.id.slice(-6)}`}
+          >
+            <div className="flex justify-between items-start">
+              <div className="font-mono text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                ...{order.id.slice(-6)}
+              </div>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(order.status)}`}>
+                {order.status}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div className="text-gray-500">Date</div>
+              <div className="text-gray-800 font-medium">{format(order.rawDate, 'MMM dd, yyyy HH:mm')}</div>
+              <div className="text-gray-500">Total</div>
+              <div className="text-gray-800 font-semibold">{order.total}</div>
+              <div className="text-gray-500">Paid</div>
+              <div>
+                {order.paid ? (
+                  <span className="text-green-600 font-medium">Yes</span>
+                ) : (
+                  <span className="text-red-600 font-medium">No</span>
+                )}
+              </div>
+            </div>
+            <div className="pt-2">
+              <Link href={`/user/orders/${order.id}`} passHref legacyBehavior>
+                <a className="w-full inline-flex justify-center items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500">
+                  View Details →
+                </a>
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Empty state */}
+      {orderRows.length === 0 && !isLoading && (
+        <div className="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-100 mt-4" role="status" aria-live="polite">
+          <p className="text-gray-500 text-lg">No orders found</p>
+          <p className="text-gray-400 text-sm mt-1">When you place an order, it will appear here.</p>
+        </div>
+      )}
+
+      {/* Error Snackbar */}
+      <ErrorSnackbar
         open={openSnackbar}
-        autoHideDuration={6000}
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleCloseSnackbar} severity="error" sx={{ width: '100%' }}>
-          {error?.message || 'An unexpected error occurred.'}
-        </Alert>
-      </Snackbar>
+        message={error?.message || 'An unexpected error occurred.'}
+        onClose={() => setOpenSnackbar(false)}
+      />
     </div>
   );
 };

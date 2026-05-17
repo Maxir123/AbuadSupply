@@ -9,78 +9,74 @@ const sendEmail = require("../utils/sendMail");
 const Product = require("../models/productModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel"); 
+const axios = require("axios");
 
 // Register a new vendor with file upload
+
+
 const registerVendor = expressAsyncHandler(async (req, res) => {
-  const { name, email, phoneNumber, address, zipCode, password } = req.body;
+  const { name, matricNumber, department, phoneNumber, email, password } = req.body;
 
-  try {
-    const vendorExists = await Vendor.findOne({ email });
-    if (vendorExists) {
-      throw new Error("Email already in use for another vendor");
-    }
-    if (!validator.isEmail(email)) {
-      throw new Error("Please enter a valid email");
-    }
-    if (!validator.isStrongPassword(password, { minLength: 8 })) {
-      throw new Error(
-        "Password is not strong enough. It should be at least 8 characters long."
-      );
-    }
+  if (!name || !matricNumber || !department || !phoneNumber || !email || !password) {
+    return res.status(400).json({ error: "All fields are required" });
+  }
 
-    // Set default avatar data
-    const defaultAvatarData = {
-      url: "https://seeklogo.com/images/T/the-store-logo-3710C107B8-seeklogo.com.png",
-      public_id: "avatars/kacnydlwszkwq4udegdi",
-    };
+  if (await Vendor.findOne({ email })) {
+    return res.status(400).json({ error: "Email already in use" });
+  }
 
-    // Upload the default avatar to Cloudinary
-    const result = await cloudinary.uploader.upload(defaultAvatarData.url, {
-      folder: "avatars",
-    });
+  if (await Vendor.findOne({ matricNumber })) {
+    return res.status(400).json({ error: "Matric number already registered" });
+  }
 
-    const avatarData = {
+  if (!validator.isEmail(email)) {
+    return res.status(400).json({ error: "Invalid email" });
+  }
+
+  if (!validator.isStrongPassword(password, { minLength: 8 })) {
+    return res.status(400).json({ error: "Password not strong enough" });
+  }
+
+  if (!req.file) {
+    return res.status(400).json({ error: "Student ID card is required" });
+  }
+
+  const result = await cloudinary.uploader.upload(req.file.path, {
+    folder: "vendor-ids",
+  });
+
+  const vendor = await Vendor.create({
+    name,
+    matricNumber,
+    department,
+    phoneNumber,
+    email,
+    password,
+    studentIdCard: {
       public_id: result.public_id,
       url: result.secure_url,
-    };
+    },
+    status: "pending",
+    registrationFeePaid: false,
+    subscription: {
+      plan: "intro-3-months",
+      price: 25000,
+      status: "inactive",
+    },
+  });
 
-    const vendor = await Vendor.create({
-      name,
-      email,
-      password,
-      avatar: { public_id: result.public_id, url: result.secure_url },
-      address,
-      phoneNumber,
-      zipCode,
-    });
+  // Optional: notify admins
+  // await Notification.create({
+  //   type: "new_vendor",
+  //   message: `New vendor registration submitted: ${name}`,
+  // });
 
-    // Generate JWT token
-    const token = createVendorToken(res, vendor._id);
-    // Create a notification for admins when new user registers
-    await Notification.create({
-      type: "new_vendor",
-      message: `👤 New vendor registered: ${name}`,
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Vendor registered successfully",
-      token,
-      vendor: {
-         _id: vendor._id,
-        name: vendor.name,
-        email: vendor.email,
-        avatar: vendor.avatar,
-        description: vendor.description || "",
-        address: vendor.address || "",
-        phoneNumber: vendor.phoneNumber || "",
-        zipCode: vendor.zipCode || "",
-        vendorBankInfo: vendor.vendorBankInfo || null,
-      },
-    });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
+  return res.status(201).json({
+    success: true,
+    message: "Registration received. Proceed to pay the registration fee.",
+    vendorId: vendor._id,
+    status: vendor.status,
+  });
 });
 
 // Log in a vendor
@@ -174,6 +170,149 @@ const logoutVendor = expressAsyncHandler(async (req, res) => {
     expires: new Date(0),
   });
   res.status(200).json({ message: "Logged out successfully" });
+});
+
+const initiateRegistrationPayment = expressAsyncHandler(async (req, res) => {
+  const vendor = await Vendor.findById(req.params.vendorId);
+  if (!vendor) return res.status(404).json({ error: "Vendor not found" });
+  if (vendor.registrationFeePaid)
+    return res.status(400).json({ error: "Registration fee already paid" });
+
+  const response = await axios.post(
+    "https://api.paystack.co/transaction/initialize",
+    {
+      email:    vendor.email,
+      amount:   2500000,          // ₦25,000 in kobo
+      metadata: { vendorId: vendor._id.toString(), type: "registration_fee" },
+      callback_url: `${process.env.FRONTEND_URL}/vendor/payment-callback`,
+    },
+    { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+  );
+
+  res.status(200).json({
+    paymentUrl:  response.data.data.authorization_url,
+    reference:   response.data.data.reference,
+  });
+});
+
+const initiateSubscription = expressAsyncHandler(async (req, res) => {
+  const vendor = await Vendor.findById(req.params.vendorId);
+
+  if (!vendor) {
+    return res.status(404).json({ error: "Vendor not found" });
+  }
+
+  const approvalStatus = vendor.status || vendor.isApproved;
+  if (approvalStatus !== "approved") {
+    return res.status(403).json({ error: "Only approved vendors can subscribe" });
+  }
+
+  const isFirstCycle = !vendor.subscription?.startDate;
+  const amount = isFirstCycle ? 2500000 : 2000000; // ₦25,000 then ₦20,000
+
+  const response = await axios.post(
+    "https://api.paystack.co/transaction/initialize",
+    {
+      email: vendor.email,
+      amount,
+      metadata: {
+        vendorId: vendor._id.toString(),
+        type: "subscription",
+        cycle: isFirstCycle ? "intro" : "renewal",
+      },
+      callback_url: `${process.env.FRONTEND_URL}/vendor/subscription-callback`,
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  return res.status(200).json({
+    success: true,
+    paymentUrl: response.data.data.authorization_url,
+    reference: response.data.data.reference,
+  });
+});
+
+const verifySubscription = expressAsyncHandler(async (req, res) => {
+  const { reference } = req.query;
+
+  if (!reference) {
+    return res.status(400).json({ error: "Payment reference is required" });
+  }
+
+  const response = await axios.get(
+    `https://api.paystack.co/transaction/verify/${reference}`,
+    {
+      headers: {
+        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+      },
+    }
+  );
+
+  const paymentData = response.data.data;
+
+  if (paymentData.status !== "success") {
+    return res.status(400).json({ error: "Payment failed" });
+  }
+
+  const vendorId = paymentData.metadata?.vendorId;
+  const vendor = await Vendor.findById(vendorId);
+
+  if (!vendor) {
+    return res.status(404).json({ error: "Vendor not found" });
+  }
+
+  const isFirstCycle = !vendor.subscription?.startDate;
+  const now = new Date();
+
+  const expiryDate = new Date(now);
+  expiryDate.setDate(expiryDate.getDate() + (isFirstCycle ? 90 : 30));
+
+  vendor.subscription = {
+    status: "active",
+    startDate: isFirstCycle ? now : vendor.subscription?.startDate || now,
+    expiresAt: expiryDate,
+    plan: isFirstCycle ? "3-month" : "ongoing",
+  };
+
+  await vendor.save();
+
+  return res.status(200).json({
+    success: true,
+    message: "Subscription activated successfully",
+    subscription: vendor.subscription,
+  });
+});
+
+const verifyRegistrationPayment = expressAsyncHandler(async (req, res) => {
+  const { reference } = req.query;
+
+  const response = await axios.get(
+    `https://api.paystack.co/transaction/verify/${reference}`,
+    { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+  );
+
+  const { status, metadata } = response.data.data;
+  if (status !== "success")
+    return res.status(400).json({ error: "Payment not successful" });
+
+  const vendor = await Vendor.findByIdAndUpdate(
+    metadata.vendorId,
+    { registrationFeePaid: true, paystackReference: reference },
+    { new: true }
+  );
+
+  // Notify admin
+  await Notification.create({
+    type: "vendor_payment",
+    message: `💳 Vendor ${vendor.name} paid registration fee. Awaiting approval.`,
+  });
+
+  res.status(200).json({ success: true, message: "Payment confirmed. Your application is under review." });
 });
 
 // Get all vendors
@@ -395,5 +534,9 @@ module.exports = {
   getVendorNotifications,
   getVendorNotificationCount,
   markVendorNotificationAsRead,
-  deleteVendorNotification
+  deleteVendorNotification,
+  initiateRegistrationPayment,
+  verifyRegistrationPayment,
+  initiateSubscription,
+  verifySubscription,
 };

@@ -30,6 +30,7 @@ import {
   Select as MSelect,
 } from "@mui/material";
 import { HiOutlineMinus, HiOutlineTrash, HiPlus } from "react-icons/hi";
+import { MdLocationOn, MdApartment } from "react-icons/md";
 // Redux slices
 import {
   resetCheckout,
@@ -41,21 +42,51 @@ import { addUserAddress } from "@/redux/slices/userSlice";
 // Assets
 import fallbackImage from "../../../public/images/fallbackImage.jpg";
 
-// Format Nigerian Naira
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
+// ─────────────────────────────────────────────
+//  CONSTANTS
+// ─────────────────────────────────────────────
+const formatNaira = (amount) =>
+  new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     minimumFractionDigits: 2,
   }).format(amount || 0);
-};
 
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
 
-// Shipping threshold and cost in NGN
-const FREE_SHIPPING_THRESHOLD = 50000; // ₦50,000
-const SHIPPING_COST = 5000; // ₦5,000
+const FREE_SHIPPING_THRESHOLD = 50000;
+const SHIPPING_COST = 5000;
+const CAMPUS_DELIVERY_FEE = 1000; // ₦1000 flat campus fee
 
+// All ABUAD hostels — update this list as needed
+const ABUAD_HOSTELS = [
+  // Male Hostels
+  "Male Hostel 1",
+  "Male Hostel 2",
+  "Male Hostel 3",
+  "Male Hostel 4",
+  "Male Hostel 5",
+  "Male Hostel 6",
+  "Male Hostel 7",
+  "Male medical hostel 1",
+  "Male medical hostel 2",
+  // Female Hostels
+  "Female Hostel 1",
+  "Female Hostel 2",
+  "Female Hostel 3",
+  "Female Hostel 4",
+  "Female Hostel 5",
+  "Female Hostel 6",
+  "Female medical hostel 1",
+  "Female medical hostel 2",
+
+  "Staff Quarters",
+];
+
+
+// ─────────────────────────────────────────────
+//  COMPONENT
+// ─────────────────────────────────────────────
 const ShippingAddress = ({ categories }) => {
   const router = useRouter();
   const dispatch = useDispatch();
@@ -66,9 +97,19 @@ const ShippingAddress = ({ categories }) => {
     () => (Array.isArray(userInfo?.addresses) ? userInfo.addresses : []),
     [userInfo?.addresses]
   );
+
+  // Delivery type: "campus" | "external"
+  const [deliveryType, setDeliveryType] = useState("campus");
+
+  // Campus delivery form
+  const [campusForm, setCampusForm] = useState({
+    hostelName: "",
+    roomNumber: "",
+    phoneNumber: "",
+  });
+
+  // External address state
   const [selectedAddress, setSelectedAddress] = useState(null);
-  const [isMounted, setIsMounted] = useState(false);
-  const hasRedirected = useRef(false);
   const [addOpen, setAddOpen] = useState(false);
   const [addrForm, setAddrForm] = useState({
     country: null,
@@ -79,30 +120,47 @@ const ShippingAddress = ({ categories }) => {
     addressType: "Home",
   });
 
+  const [isMounted, setIsMounted] = useState(false);
+  const hasRedirected = useRef(false);
+
+  // ── Bootstrap ──────────────────────────────
   useEffect(() => {
     const storedCartItems = JSON.parse(localStorage.getItem("cartItems")) || [];
     dispatch(setOrderItems(storedCartItems));
 
-    const storedShippingAddress =
-      JSON.parse(localStorage.getItem("shippingAddress")) || null;
-    if (storedShippingAddress) {
-      dispatch(setShippingAddress(storedShippingAddress));
-      setSelectedAddress(storedShippingAddress);
+    const storedShipping = JSON.parse(localStorage.getItem("shippingAddress")) || null;
+    if (storedShipping) {
+      if (storedShipping.deliveryType === "campus") {
+        setDeliveryType("campus");
+        setCampusForm({
+          hostelName: storedShipping.hostelName || "",
+          roomNumber: storedShipping.roomNumber || "",
+          phoneNumber: storedShipping.phoneNumber || "",
+        });
+      } else if (storedShipping.deliveryType === "external") {
+        setDeliveryType("external");
+        setSelectedAddress(storedShipping);
+      }
+      dispatch(setShippingAddress(storedShipping));
     }
     setIsMounted(true);
   }, [dispatch]);
 
+  // Auto-select first saved address for external delivery
   useEffect(() => {
-    if (addresses.length > 0 && !selectedAddress) {
+    if (deliveryType === "external" && addresses.length > 0 && !selectedAddress) {
       const homeAddress =
-        addresses.find((addr) => addr.addressType === "Home") || addresses[0];
+        addresses.find((a) => a.addressType === "Home") || addresses[0];
       setSelectedAddress(homeAddress);
-      dispatch(setShippingAddress(homeAddress));
-      localStorage.setItem("shippingAddress", JSON.stringify(homeAddress));
+      dispatch(setShippingAddress({ ...homeAddress, deliveryType: "external" }));
+      localStorage.setItem(
+        "shippingAddress",
+        JSON.stringify({ ...homeAddress, deliveryType: "external" })
+      );
     }
-  }, [addresses, selectedAddress, dispatch]);
+  }, [deliveryType, addresses, selectedAddress, dispatch]);
 
-  // Redirect when cart becomes empty
+  // Redirect on empty cart
   useEffect(() => {
     if (isMounted && orderItems.length === 0 && !hasRedirected.current) {
       hasRedirected.current = true;
@@ -112,62 +170,114 @@ const ShippingAddress = ({ categories }) => {
     }
   }, [orderItems, isMounted, dispatch, router]);
 
+  // ── Delivery type switch ───────────────────
+  const handleDeliveryTypeChange = (type) => {
+    setDeliveryType(type);
+    // Clear stored address when switching
+    localStorage.removeItem("shippingAddress");
+    dispatch(setShippingAddress(null));
+    setSelectedAddress(null);
+  };
+
+  // ── Campus form handler ────────────────────
+  const handleCampusFormChange = (field, value) => {
+    setCampusForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // ── External address selection ─────────────
   const handleAddressSelection = (address) => {
-    setSelectedAddress(address);
-    dispatch(setShippingAddress(address));
-    localStorage.setItem("shippingAddress", JSON.stringify(address));
+    const payload = { ...address, deliveryType: "external" };
+    setSelectedAddress(payload);
+    dispatch(setShippingAddress(payload));
+    localStorage.setItem("shippingAddress", JSON.stringify(payload));
   };
 
+  // ── Continue to payment ────────────────────
   const handleContinueToPayment = () => {
-    if (selectedAddress) {
-      dispatch(setShippingAddress(selectedAddress));
-      localStorage.setItem("shippingAddress", JSON.stringify(selectedAddress));
-      router.push("/checkout/payment-method");
+    if (deliveryType === "campus") {
+      const { hostelName, roomNumber, phoneNumber } = campusForm;
+      if (!hostelName || !roomNumber.trim() || !phoneNumber.trim()) {
+        toast.error("Please fill in all campus delivery fields.");
+        return;
+      }
+      if (!/^\d{10,11}$/.test(phoneNumber.replace(/\s/g, ""))) {
+        toast.error("Please enter a valid Nigerian phone number.");
+        return;
+      }
+        const payload = {
+          deliveryType: "campus",
+
+          // campus fields
+          hostelName,
+          roomNumber: roomNumber.trim(),
+          phoneNumber: phoneNumber.trim(),
+
+          // fallback fields for compatibility
+          street: `${hostelName} Room ${roomNumber.trim()}`,
+          city: "ABUAD",
+          state: "Ekiti",
+          country: "Nigeria",
+          zipCode: "360001",
+        };
+      dispatch(setShippingAddress(payload));
+      localStorage.setItem("shippingAddress", JSON.stringify(payload));
     } else {
-      toast.error("Please select or add a shipping address.");
+      if (!selectedAddress) {
+        toast.error("Please select or add a shipping address.");
+        return;
+      }
+      const payload = { ...selectedAddress, deliveryType: "external" };
+      dispatch(setShippingAddress(payload));
+      localStorage.setItem("shippingAddress", JSON.stringify(payload));
     }
+    router.push("/checkout/payment-method");
   };
 
+  // ── Cart handlers ──────────────────────────
   const handleIncrement = (itemId) => {
-    const updatedItems = orderItems.map((item) =>
+    const updated = orderItems.map((item) =>
       item._id === itemId ? { ...item, qty: item.qty + 1 } : item
     );
-    dispatch(setOrderItems(updatedItems));
-    localStorage.setItem("cartItems", JSON.stringify(updatedItems));
+    dispatch(setOrderItems(updated));
+    localStorage.setItem("cartItems", JSON.stringify(updated));
   };
 
   const handleDecrement = (itemId) => {
-    const updatedItems = orderItems.map((item) =>
+    const updated = orderItems.map((item) =>
       item._id === itemId
         ? { ...item, qty: item.qty > 1 ? item.qty - 1 : 1 }
         : item
     );
-    dispatch(setOrderItems(updatedItems));
-    localStorage.setItem("cartItems", JSON.stringify(updatedItems));
+    dispatch(setOrderItems(updated));
+    localStorage.setItem("cartItems", JSON.stringify(updated));
   };
 
   const handleRemoveItem = (itemId) => {
-    const updatedItems = orderItems.filter((item) => item._id !== itemId);
-    dispatch(setOrderItems(updatedItems));
-    localStorage.setItem("cartItems", JSON.stringify(updatedItems));
+    const updated = orderItems.filter((item) => item._id !== itemId);
+    dispatch(setOrderItems(updated));
+    localStorage.setItem("cartItems", JSON.stringify(updated));
     dispatch(removeItemFromCart(itemId));
-
-    if (updatedItems.length === 0 && isMounted && !hasRedirected.current) {
+    if (updated.length === 0 && isMounted && !hasRedirected.current) {
       hasRedirected.current = true;
       dispatch(resetCheckout());
-      setTimeout(() => {
-        router.push("/");
-      }, 2000);
+      setTimeout(() => router.push("/"), 2000);
     }
   };
 
+  // ── Totals ─────────────────────────────────
   const totalItemPrice = orderItems.reduce(
     (acc, item) => acc + (item.discountPrice || item.originalPrice) * item.qty,
     0
   );
-  const shippingCost = totalItemPrice > FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+  const shippingCost =
+    deliveryType === "campus"
+      ? CAMPUS_DELIVERY_FEE
+      : totalItemPrice > FREE_SHIPPING_THRESHOLD
+      ? 0
+      : SHIPPING_COST;
   const finalTotal = totalItemPrice + shippingCost;
 
+  // ── Address modal helpers ──────────────────
   const countryOptions = Country.getAllCountries();
   const stateOptions = addrForm.country
     ? State.getStatesOfCountry(addrForm.country.isoCode)
@@ -179,11 +289,12 @@ const ShippingAddress = ({ categories }) => {
 
   if (!isMounted) return null;
 
+  // ── Render ─────────────────────────────────
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       <Header categories={categories} />
 
-      {/* Stepper Indicator */}
+      {/* Stepper */}
       <div className="flex justify-center py-6 px-4">
         <Stepper activeStep={1} alternativeLabel className="w-full max-w-2xl">
           {steps.map((label) => (
@@ -196,9 +307,131 @@ const ShippingAddress = ({ categories }) => {
 
       <div className="container mx-auto px-4 py-8 flex flex-col lg:flex-row gap-8">
         <div className="flex-1 space-y-6">
-          {/* Shipping Address Card */}
-          {userInfo && orderItems.length > 0 && (
-            <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
+
+          {/* ── DELIVERY TYPE TOGGLE ── */}
+          <Card className="shadow-md rounded-xl border border-gray-100">
+            <CardContent className="p-6">
+              <h3 className="text-xl font-semibold mb-4">Delivery Method</h3>
+              <div className="grid grid-cols-2 gap-4">
+                {/* Campus */}
+                <button
+                  onClick={() => handleDeliveryTypeChange("campus")}
+                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                    deliveryType === "campus"
+                      ? "border-blue-600 bg-blue-50 text-blue-700"
+                      : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
+                  }`}
+                >
+                  <MdApartment size={28} />
+                  <span className="font-semibold text-sm">Campus Delivery</span>
+                  <span className="text-xs text-gray-500">
+                    Hostel drop-off · {formatNaira(CAMPUS_DELIVERY_FEE)}
+                  </span>
+                  {deliveryType === "campus" && (
+                    <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full">
+                      Selected
+                    </span>
+                  )}
+                </button>
+
+                {/* External */}
+                <button
+                  onClick={() => handleDeliveryTypeChange("external")}
+                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                    deliveryType === "external"
+                      ? "border-blue-600 bg-blue-50 text-blue-700"
+                      : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
+                  }`}
+                >
+                  <MdLocationOn size={28} />
+                  <span className="font-semibold text-sm">External Delivery</span>
+                  <span className="text-xs text-gray-500">
+                    Off-campus ·{" "}
+                    {totalItemPrice > FREE_SHIPPING_THRESHOLD
+                      ? "Free"
+                      : formatNaira(SHIPPING_COST)}
+                  </span>
+                  {deliveryType === "external" && (
+                    <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full">
+                      Selected
+                    </span>
+                  )}
+                </button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ── CAMPUS DELIVERY FORM ── */}
+          {deliveryType === "campus" && (
+            <Card className="shadow-md rounded-xl border border-gray-100">
+              <CardContent className="p-6">
+                <h3 className="text-xl font-semibold mb-1">Campus Delivery Details</h3>
+                <p className="text-sm text-gray-500 mb-5">
+                  Your order will be delivered to your hostel room.
+                </p>
+
+                {/* Hostel selector */}
+                <FormControl fullWidth margin="normal">
+                  <InputLabel>Hostel Name *</InputLabel>
+                  <MSelect
+                    label="Hostel Name *"
+                    value={campusForm.hostelName}
+                    onChange={(e) =>
+                      handleCampusFormChange("hostelName", e.target.value)
+                    }
+                  >
+                    {ABUAD_HOSTELS.map((h) => (
+                      <MenuItem key={h} value={h}>
+                        {h}
+                      </MenuItem>
+                    ))}
+                  </MSelect>
+                </FormControl>
+
+                {/* Room number */}
+                <TextField
+                  fullWidth
+                  margin="normal"
+                  label="Room Number *"
+                  placeholder="e.g. B12, 204, A-05"
+                  value={campusForm.roomNumber}
+                  onChange={(e) =>
+                    handleCampusFormChange("roomNumber", e.target.value)
+                  }
+                />
+
+                {/* Phone number */}
+                <TextField
+                  fullWidth
+                  margin="normal"
+                  label="Phone Number *"
+                  placeholder="e.g. 08012345678"
+                  value={campusForm.phoneNumber}
+                  onChange={(e) =>
+                    handleCampusFormChange("phoneNumber", e.target.value)
+                  }
+                  helperText="Vendor will call this number when they arrive."
+                />
+
+                {/* Preview */}
+                {campusForm.hostelName && campusForm.roomNumber && (
+                  <div className="mt-5 bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm text-blue-800">
+                    <p className="font-semibold mb-1">📍 Delivery Location</p>
+                    <p>
+                      {campusForm.hostelName}, Room {campusForm.roomNumber}
+                    </p>
+                    {campusForm.phoneNumber && (
+                      <p className="text-gray-600 mt-1">📞 {campusForm.phoneNumber}</p>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ── EXTERNAL ADDRESS FORM ── */}
+          {deliveryType === "external" && userInfo && (
+            <Card className="shadow-md rounded-xl border border-gray-100">
               <CardContent className="p-6">
                 <h3 className="text-xl font-semibold mb-4">Shipping Address</h3>
                 <Button
@@ -218,6 +451,7 @@ const ShippingAddress = ({ categories }) => {
                 >
                   + Add New Address
                 </Button>
+
                 {addresses.length > 1 && (
                   <div className="mb-4">
                     <Typography className="text-gray-700 font-medium mb-1">
@@ -227,21 +461,21 @@ const ShippingAddress = ({ categories }) => {
                       fullWidth
                       value={selectedAddress?.addressType || ""}
                       onChange={(e) => {
-                        const newAddress = addresses.find(
-                          (addr) => addr.addressType === e.target.value
+                        const addr = addresses.find(
+                          (a) => a.addressType === e.target.value
                         );
-                        handleAddressSelection(newAddress);
+                        handleAddressSelection(addr);
                       }}
-                      className="mt-1"
                     >
                       {addresses.map((addr) => (
                         <MenuItem key={addr._id} value={addr.addressType}>
-                          {addr.addressType} - {addr.street}
+                          {addr.addressType} – {addr.street}
                         </MenuItem>
                       ))}
                     </MSelect>
                   </div>
                 )}
+
                 {selectedAddress ? (
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <p className="font-medium">{userInfo?.name}</p>
@@ -267,9 +501,9 @@ const ShippingAddress = ({ categories }) => {
             </Card>
           )}
 
-          {/* Order Items Card */}
+          {/* ── ORDER ITEMS ── */}
           {orderItems.length > 0 ? (
-            <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
+            <Card className="shadow-md rounded-xl border border-gray-100">
               <CardContent className="p-6">
                 <h3 className="text-xl font-semibold mb-4">Order Items</h3>
                 <div className="hidden md:grid grid-cols-4 gap-4 pb-3 border-b text-gray-500 text-sm font-medium">
@@ -283,7 +517,6 @@ const ShippingAddress = ({ categories }) => {
                     key={item._id}
                     className="flex flex-col md:grid md:grid-cols-4 gap-4 py-4 border-b last:border-0"
                   >
-                    {/* Product Info */}
                     <div className="flex items-center gap-3">
                       <Link href={`/product/${item._id}`} passHref>
                         <div className="relative w-16 h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
@@ -301,7 +534,6 @@ const ShippingAddress = ({ categories }) => {
                       </span>
                     </div>
 
-                    {/* Quantity Controls */}
                     <div className="flex items-center justify-start md:justify-center gap-2">
                       <button
                         onClick={() => item.qty > 1 && handleDecrement(item._id)}
@@ -321,14 +553,14 @@ const ShippingAddress = ({ categories }) => {
                       </button>
                     </div>
 
-                    {/* Price */}
-                    <div className="text-right md:text-right">
+                    <div className="text-right">
                       <span className="font-semibold text-gray-800">
-                        {formatNaira(item.discountPrice * item.qty)}
+                        {formatNaira(
+                          (item.discountPrice || item.originalPrice) * item.qty
+                        )}
                       </span>
                     </div>
 
-                    {/* Remove Button */}
                     <div className="flex justify-end">
                       <button
                         onClick={() => handleRemoveItem(item._id)}
@@ -353,9 +585,9 @@ const ShippingAddress = ({ categories }) => {
           )}
         </div>
 
-        {/* Order Summary Card */}
+        {/* ── ORDER SUMMARY ── */}
         <div className="w-full lg:w-1/3">
-          <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100 sticky top-24">
+          <Card className="shadow-md rounded-xl border border-gray-100 sticky top-24">
             <CardContent className="p-6">
               <h3 className="text-xl font-semibold mb-4">Order Summary</h3>
               <div className="space-y-3">
@@ -364,18 +596,39 @@ const ShippingAddress = ({ categories }) => {
                   <span>{formatNaira(totalItemPrice)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
-                  <span>Shipping</span>
                   <span>
-                    {shippingCost === 0
+                    {deliveryType === "campus"
+                      ? "Campus Delivery Fee"
+                      : "Shipping"}
+                  </span>
+                  <span>
+                    {deliveryType === "external" && shippingCost === 0
                       ? "Free"
                       : formatNaira(shippingCost)}
                   </span>
                 </div>
+
+                {/* Campus delivery note */}
+                {deliveryType === "campus" && (
+                  <p className="text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
+                    🏠 Delivering to your hostel room on campus.
+                  </p>
+                )}
+
+                {/* Free shipping note */}
+                {deliveryType === "external" && shippingCost > 0 && (
+                  <p className="text-xs text-gray-400">
+                    Add {formatNaira(FREE_SHIPPING_THRESHOLD - totalItemPrice)} more
+                    for free delivery.
+                  </p>
+                )}
+
                 <div className="border-t pt-3 flex justify-between font-bold text-gray-800">
                   <span>Total</span>
                   <span>{formatNaira(finalTotal)}</span>
                 </div>
               </div>
+
               {orderItems.length > 0 && (
                 <Button
                   onClick={handleContinueToPayment}
@@ -389,13 +642,8 @@ const ShippingAddress = ({ categories }) => {
         </div>
       </div>
 
-      {/* Add Address Modal */}
-      <Dialog
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        fullWidth
-        maxWidth="sm"
-      >
+      {/* ── ADD EXTERNAL ADDRESS MODAL ── */}
+      <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Add New Address</DialogTitle>
         <DialogContent dividers>
           <FormControl fullWidth margin="normal">
@@ -431,9 +679,7 @@ const ShippingAddress = ({ categories }) => {
               label="State/Region"
               value={addrForm.state?.isoCode || ""}
               onChange={(e) => {
-                const state = stateOptions.find(
-                  (s) => s.isoCode === e.target.value
-                );
+                const state = stateOptions.find((s) => s.isoCode === e.target.value);
                 setAddrForm((prev) => ({ ...prev, state, city: null }));
               }}
             >
@@ -451,9 +697,7 @@ const ShippingAddress = ({ categories }) => {
               label="City"
               value={addrForm.city?.name || ""}
               onChange={(e) => {
-                const city = cityOptions.find(
-                  (c) => c.name === e.target.value
-                );
+                const city = cityOptions.find((c) => c.name === e.target.value);
                 setAddrForm((prev) => ({ ...prev, city }));
               }}
             >
@@ -490,10 +734,7 @@ const ShippingAddress = ({ categories }) => {
               label="Address Type"
               value={addrForm.addressType}
               onChange={(e) =>
-                setAddrForm((prev) => ({
-                  ...prev,
-                  addressType: e.target.value,
-                }))
+                setAddrForm((prev) => ({ ...prev, addressType: e.target.value }))
               }
             >
               {["Home", "Work", "Other"].map((t) => (
@@ -561,11 +802,7 @@ export async function getServerSideProps() {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   try {
     const categoriesRes = await axios.get(`${baseURL}/api/categories`);
-    return {
-      props: {
-        categories: categoriesRes?.data?.categories || [],
-      },
-    };
+    return { props: { categories: categoriesRes?.data?.categories || [] } };
   } catch (error) {
     console.error("Error fetching categories:", error.message);
     return { props: { categories: [] } };

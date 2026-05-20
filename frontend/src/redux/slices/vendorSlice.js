@@ -21,14 +21,13 @@ export const registerVendor = createAsyncThunk(
   "vendor/registerVendor",
   async (credentials, { rejectWithValue }) => {
     try {
-      const config = {
+      const { data } = await axiosInstance.post("/api/vendors/register", credentials, {
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "multipart/form-data",
         },
-      };
-      const { data } = await axiosInstance.post("/api/vendors/register", credentials, config);
-      localStorage.setItem("vendorInfo", JSON.stringify(data));
-      return data
+      });
+      localStorage.setItem("vendorInfo", JSON.stringify(data.vendor));
+      return data;
     } catch (error) {
       return rejectWithValue(error.response.data.error);
     }

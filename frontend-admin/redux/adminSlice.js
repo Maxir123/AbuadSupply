@@ -1,242 +1,256 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import axiosInstance from '@/utils/axiosInstance';
+import axiosInstance from "@/utils/axiosInstance";
 
-// Check if window is defined (to avoid SSR issues)
+// ─────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────
 const isBrowser = () => typeof window !== "undefined";
 
-// Get Admin Info from LocalStorage
+const authConfig = { withCredentials: true };
+
+const getErrorMessage = (error, fallback = "Request failed") =>
+  error?.response?.data?.message ||
+  error?.response?.data?.error ||
+  error?.message ||
+  fallback;
+
 const getAdminInfoFromStorage = () => {
-  if (isBrowser()) {
+  if (!isBrowser()) return null;
+
+  try {
     const adminInfo = localStorage.getItem("adminInfo");
     return adminInfo ? JSON.parse(adminInfo) : null;
+  } catch {
+    return null;
   }
-  return null;
 };
 
-// Thunk for admin registration
+const saveAdminInfoToStorage = (admin) => {
+  if (!isBrowser() || !admin) return;
+  localStorage.setItem("adminInfo", JSON.stringify(admin));
+};
+
+const clearAdminInfoFromStorage = () => {
+  if (!isBrowser()) return;
+  localStorage.removeItem("adminInfo");
+};
+
+// ─────────────────────────────────────────────
+// ADMIN AUTH
+// ─────────────────────────────────────────────
 export const registerAdmin = createAsyncThunk(
-  'admin/registerAdmin',
+  "admin/registerAdmin",
   async (adminData, { rejectWithValue }) => {
     try {
-      const config = {
-        headers: { 'Content-Type': 'application/json' },
-        withCredentials: true,
-      };
-      const { data } = await axiosInstance.post('/api/admin/register', adminData, config);
-      if (isBrowser()) {
-        localStorage.setItem("adminInfo", JSON.stringify(data.admin));
-      }
-      return data.admin;
+      const { data } = await axiosInstance.post(
+        "/api/admin/register",
+        adminData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+
+      if (data?.admin) saveAdminInfoToStorage(data.admin);
+      return data;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
+      return rejectWithValue(getErrorMessage(error, "Admin registration failed"));
     }
   }
 );
-// Admin Login
+
 export const loginAdmin = createAsyncThunk(
   "admin/loginAdmin",
   async (adminData, { rejectWithValue }) => {
     try {
-        const { data } = await axiosInstance.post(`/api/admin/login`, adminData, {
-
-        withCredentials: true,
+      const { data } = await axiosInstance.post("/api/admin/login", adminData, {
+        ...authConfig,
       });
-      console.log("data:", data)
-      if (isBrowser()) {
-        localStorage.setItem("adminInfo", JSON.stringify(data.admin));
-      }
+
+      if (data?.admin) saveAdminInfoToStorage(data.admin);
       return data;
     } catch (error) {
-      console.log("error:", error)
-      return rejectWithValue(error.response?.data?.message || "Login failed");
+      return rejectWithValue(getErrorMessage(error, "Login failed"));
     }
   }
 );
 
-// Forgot Admin Password
 export const forgotAdminPassword = createAsyncThunk(
   "admin/forgotAdminPassword",
-  async (email , { rejectWithValue }) => {
-    console.log("email", email)
+  async (email, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post(`/api/admin/forgot-password`, { email }, { withCredentials: true });
+      const { data } = await axiosInstance.post(
+        "/api/admin/forgot-password",
+        { email },
+        { ...authConfig }
+      );
       return data.message;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to send reset email");
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to send reset email")
+      );
     }
   }
 );
 
-// Reset Admin Password
 export const resetAdminPassword = createAsyncThunk(
   "admin/resetAdminPassword",
   async ({ token, newPassword, confirmPassword }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post(`/api/admin/reset-password`, {
-          token, newPassword, confirmPassword, }, { withCredentials: true 
-        });
+      const { data } = await axiosInstance.post(
+        "/api/admin/reset-password",
+        { token, newPassword, confirmPassword },
+        { ...authConfig }
+      );
       return data.message;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Password reset failed");
+      return rejectWithValue(getErrorMessage(error, "Password reset failed"));
     }
   }
 );
 
-// Admin Logout
 export const logoutAdmin = createAsyncThunk(
   "admin/logoutAdmin",
   async (_, { rejectWithValue }) => {
     try {
-      await axiosInstance.get(`/api/admin/logout`, {
-        withCredentials: true,
+      const { data } = await axiosInstance.get("/api/admin/logout", {
+        ...authConfig,
       });
-      if (isBrowser()) {
-        localStorage.removeItem("adminInfo");
-      }
-      return "Logged out successfully";
+      clearAdminInfoFromStorage();
+      return data?.message || "Logged out successfully";
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Logout failed");
+      return rejectWithValue(getErrorMessage(error, "Logout failed"));
     }
   }
 );
 
-// ---------- USER ACTIONS ----------
-// Fetch All Users
+// ─────────────────────────────────────────────
+// USERS
+// ─────────────────────────────────────────────
 export const fetchAllUsers = createAsyncThunk(
   "admin/fetchAllUsers",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/users`, {
-        withCredentials: true, // Ensure cookies are sent with the request
+      const { data } = await axiosInstance.get("/api/admin/users", {
+        ...authConfig,
       });
       return data;
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to fetch users"
-      );
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch users"));
     }
   }
 );
-// Update User
+
 export const updateUser = createAsyncThunk(
   "admin/updateUser",
   async ({ id, updatedUser }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.put(`/api/admin/users/${id}`, updatedUser, {
-        withCredentials: true,
-      });
+      const { data } = await axiosInstance.put(
+        `/api/admin/users/${id}`,
+        updatedUser,
+        { ...authConfig }
+      );
       return data;
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to update user"
-      );
+      return rejectWithValue(getErrorMessage(error, "Failed to update user"));
     }
   }
 );
-// Delete User
+
 export const deleteUser = createAsyncThunk(
   "admin/deleteUser",
   async (userId, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.delete(`/api/admin/users/${userId}`, {
-        withCredentials: true,
-      });
-      return { userId, message: data.message }; // Return userId and message for handling in reducers
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to delete user"
+      const { data } = await axiosInstance.delete(
+        `/api/admin/users/${userId}`,
+        { ...authConfig }
       );
+      return { userId, message: data?.message || "User deleted" };
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to delete user"));
     }
   }
 );
-// Add the new action to fetch orders for a user
+
 export const fetchUserOrders = createAsyncThunk(
   "admin/fetchUserOrders",
   async (userId, { rejectWithValue }) => {
-    console.log("userId:", userId)
     try {
-      const { data } = await axiosInstance.get(`/api/admin/orders/user/${userId}`, {
-        withCredentials: true,
-      });
-      console.log("DATA:", data)
-      return data; // Return the orders data
+      const { data } = await axiosInstance.get(
+        `/api/admin/orders/user/${userId}`,
+        { ...authConfig }
+      );
+      return data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.error || "Failed to fetch orders"
+        getErrorMessage(error, "Failed to fetch user orders")
       );
     }
   }
 );
 
-// ---------- VENDOR ACTIONS ----------
-// Fetch all vendors
+// ─────────────────────────────────────────────
+// VENDORS
+// ─────────────────────────────────────────────
 export const fetchAllVendors = createAsyncThunk(
   "admin/fetchAllVendors",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/vendors`, {
-        withCredentials: true,
+      const { data } = await axiosInstance.get("/api/admin/vendors", {
+        ...authConfig,
       });
-      return data.vendors;
+      return data.vendors || [];
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to fetch vendors"
-      );
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch vendors"));
     }
   }
 );
-// Fetch Single vendor
+
 export const fetchVendorById = createAsyncThunk(
   "admin/fetchVendorById",
   async (vendorId, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.get(`/api/admin/vendors/${vendorId}`, {
-        withCredentials: true,
+        ...authConfig,
       });
-      return data.vendor; // Return vendor data
+      return data.vendor;
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to fetch vendor"
-      );
-    }
-  }
-);
-// Update Vendor
-export const updateVendor = createAsyncThunk(
-  "admin/updateVendor",
-  async ({ id, updatedVendor }, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.put(`/api/admin/vendors/${id}`, updatedVendor, {
-        withCredentials: true,
-      });
-      return data;  // Return the updated vendor
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Failed to update vendor"
-      );
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch vendor"));
     }
   }
 );
 
-// Delete Vendor
+export const updateVendor = createAsyncThunk(
+  "admin/updateVendor",
+  async ({ id, updatedVendor }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/vendors/${id}`,
+        updatedVendor,
+        { ...authConfig }
+      );
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to update vendor"));
+    }
+  }
+);
+
 export const deleteVendor = createAsyncThunk(
   "admin/deleteVendor",
   async (vendorId, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.delete(
         `/api/admin/vendors/${vendorId}`,
-        { withCredentials: true }
+        { ...authConfig }
       );
       return { vendorId, message: data?.message || "Vendor deleted" };
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to delete vendor"
-      );
+      return rejectWithValue(getErrorMessage(error, "Failed to delete vendor"));
     }
   }
 );
 
-// Block Vendor
 export const blockVendor = createAsyncThunk(
   "admin/blockVendor",
   async (vendorId, { rejectWithValue }) => {
@@ -244,17 +258,15 @@ export const blockVendor = createAsyncThunk(
       const { data } = await axiosInstance.patch(
         `/api/admin/vendors/${vendorId}/block`,
         {},
-        { withCredentials: true }
+        { ...authConfig }
       );
-      return data; // Return updated vendor data
+      return data;
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to block vendor"
-      );
+      return rejectWithValue(getErrorMessage(error, "Failed to block vendor"));
     }
   }
 );
-// Unblock Vendor
+
 export const unblockVendor = createAsyncThunk(
   "admin/unblockVendor",
   async (vendorId, { rejectWithValue }) => {
@@ -262,503 +274,144 @@ export const unblockVendor = createAsyncThunk(
       const { data } = await axiosInstance.patch(
         `/api/admin/vendors/${vendorId}/unblock`,
         {},
-        {
-          withCredentials: true,
-        }
+        { ...authConfig }
       );
-      return data; // Return updated vendor data
+      return data;
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to unblock vendor"
-      );
+      return rejectWithValue(getErrorMessage(error, "Failed to unblock vendor"));
     }
   }
 );
 
-// ---------- ORDER ACTIONS ----------
-// Fetch all orders
+export const approveVendor = createAsyncThunk(
+  "admin/approveVendor",
+  async (id, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/vendors/${id}/approve`,
+        {},
+        { ...authConfig }
+      );
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to approve vendor"));
+    }
+  }
+);
+
+export const rejectVendor = createAsyncThunk(
+  "admin/rejectVendor",
+  async ({ id, reason }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/vendors/${id}/reject`,
+        { reason },
+        { ...authConfig }
+      );
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to reject vendor"));
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
+// ORDERS
+// ─────────────────────────────────────────────
 export const fetchOrders = createAsyncThunk(
   "admin/fetchOrders",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/orders`);
-      return data.orders;
+      const { data } = await axiosInstance.get("/api/admin/orders", {
+        ...authConfig,
+      });
+      return data.orders || [];
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch orders"));
     }
   }
 );
-// Fetch a single order by ID
+
 export const fetchSingleOrder = createAsyncThunk(
   "admin/fetchSingleOrder",
   async (id, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/orders/${id}`);
+      const { data } = await axiosInstance.get(`/api/admin/orders/${id}`, {
+        ...authConfig,
+      });
       return data;
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch order details")
+      );
     }
   }
 );
-// Update order status
+
 export const updateOrderStatus = createAsyncThunk(
   "admin/updateOrderStatus",
   async ({ id, status }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.put(`/api/admin/orders/${id}/status`, {
-        status,
-      });
+      const { data } = await axiosInstance.put(
+        `/api/admin/orders/${id}/status`,
+        { status },
+        { ...authConfig }
+      );
       return data;
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to update order status")
+      );
     }
   }
 );
 
-// Update order thunk
 export const updateOrder = createAsyncThunk(
-  "admin/updateOrder", 
+  "admin/updateOrder",
   async ({ id, updatedOrder }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.put(`/api/admin/orders/${id}`, updatedOrder); 
-      return data; // Return the updated order data
-    } catch (error) {
-      return rejectWithValue(error.response.data.message); 
-    }
-  }
-);
-
-// Delete an order
-export const deleteOrder = createAsyncThunk(
-  "admin/deleteOrder",
-  async ({ id }, { rejectWithValue }) => { 
-    console.log("ID:", id)
-    try {
-      const { data } = await axiosInstance.delete(`/api/admin/orders/${id}`);
+      const { data } = await axiosInstance.put(
+        `/api/admin/orders/${id}`,
+        updatedOrder,
+        { ...authConfig }
+      );
       return data;
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(getErrorMessage(error, "Failed to update order"));
     }
   }
 );
 
-// Process refund COMEBACK???????????????????????????
+export const deleteOrder = createAsyncThunk(
+  "admin/deleteOrder",
+  async ({ id }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.delete(`/api/admin/orders/${id}`, {
+        ...authConfig,
+      });
+      return { id, message: data?.message || "Order deleted" };
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to delete order"));
+    }
+  }
+);
+
 export const refundOrder = createAsyncThunk(
   "admin/refundOrder",
   async (id, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.patch(`/api/admin/orders/${id}/refund`);
+      const { data } = await axiosInstance.patch(
+        `/api/admin/orders/${id}/refund`,
+        {},
+        { ...authConfig }
+      );
       return data;
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(getErrorMessage(error, "Failed to refund order"));
     }
   }
 );
 
-// ---------- PRODUCTS ACTIONS ----------
-// Create product
-export const createProduct = createAsyncThunk(
-  "admin/createProduct",
-  async (formData, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.post("/api/admin/products", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-        withCredentials: true,
-      });
-      return data;
-    } catch (err) {
-      return rejectWithValue(err.response?.data?.message || err.message);
-    }
-  }
-);
-
-// Fetch all products
-export const fetchAllProducts = createAsyncThunk(
-  "admin/fetchAllProducts",
-  async (_, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.get(`/api/admin/products`, {
-        withCredentials: true,
-      });
-      return data; // Return products data
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to fetch products"
-      );
-    }
-  }
-);
-// Fetch single product
-export const fetchSingleProduct = createAsyncThunk(
-  "admin/fetchSingleProduct",
-  async (id, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.get(`/api/admin/products/${id}`);
-      return data;
-    } catch (error) {
-      return rejectWithValue(error.response.data.message);
-    }
-  }
-);
-// Edit product
-export const updateProduct = createAsyncThunk(
-  "admin/updateProduct",
-  async ({ productId, updatedProduct }, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.put(
-        `/api/admin/products/${productId}`,  
-        updatedProduct, 
-        { withCredentials: true }
-      );
-      return data; 
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to edit product"
-      );
-    }
-  }
-);
-// Delete product
-export const deleteProduct = createAsyncThunk(
-  "admin/deleteProduct",
-  async (productId, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.delete(`/api/admin/products/${productId}`, {
-        withCredentials: true,
-      });
-      return data; // Return success message for deletion
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.error || "Failed to delete product"
-      );
-    }
-  }
-);
-
-// ---------- CATEGORY ACTIONS ----------
-// Fetch main categories
-export const fetchCategories = createAsyncThunk(
-  'admin/fetchCategories',
-  async (_, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.get(`/api/admin/categories`); // Using axiosInstance to fetch data
-      return data; 
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to fetch categories");
-    }
-  }
-);
-// Create Main Category
-export const createMainCategory = createAsyncThunk(
-  'admin/createMainCategory',
-  async (categoryData, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.post(`/api/admin/categories`, categoryData, {
-        headers: { 'Content-Type': 'application/json' }, // Setting the content type
-      });
-      return data.category; // Returning the created category
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to create category');
-    }
-  }
-);
-// Update Main Category
-export const updateMainCategory = createAsyncThunk(
-  'admin/updateMainCategory',
-  async ({ categoryId, categoryData }, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.put(`/api/admin/categories/${categoryId}`, categoryData, {
-        headers: { 'Content-Type': 'application/json' }, // Setting the content type
-      });
-      return data.category; // Returning the updated category
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to update category');
-    }
-  }
-);
-// Delete Main Category
-export const deleteMainCategory = createAsyncThunk(
-  'admin/deleteMainCategory',
-  async (categoryId, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.delete(`/api/admin/categories/${categoryId}`); // Sending DELETE request
-      return categoryId; // Returning the category ID that was deleted
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to delete category');
-    }
-  }
-);
-
-// ---------- SUB-CATEGORY ACTIONS ----------
-// Fetch subcategories by category slug or fetch all subcategories
-export const fetchSubcategories = createAsyncThunk(
-  'admin/fetchSubcategories',
-  async (mainCategoryId = null, { rejectWithValue }) => {  // Default is null if categorySlug is not provided
-    try {
-      let url = `/api/admin/subcategories`;
-      // If categorySlug is provided, append it to the URL
-      if (mainCategoryId) {
-        url += `?mainCategoryId=${mainCategoryId}`;
-      }
-
-      const response = await axiosInstance.get(url, {
-        withCredentials: true, 
-      });
-      
-      // Return subcategories
-      return response.data.subcategories;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to fetch subcategories");
-    }
-  }
-);
-// Create Sub-Subcategory
-export const createSubcategory = createAsyncThunk(
-  'admin/createSubcategory',
-  async (formData, { rejectWithValue }) => {
-    console.log("Subcategory formData:", formData)
-    try {
-      const { data } = await axiosInstance.post(`/api/admin/subcategories`, formData, {
-        headers: { 'Content-Type': 'application/json' },
-        withCredentials: true
-      });
-      return data.subCategory;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-// Update Subcategory
-export const updateSubcategory = createAsyncThunk(
-  'admin/updateSubcategory',
-  async ({ subcategoryId, subcategoryData }, { rejectWithValue }) => {
-    console.log("subcategoryId And subcategoryData ", subcategoryId, subcategoryData )
-    try {
-      const response = await axiosInstance.put(
-        `/api/admin/subcategories/${subcategoryId}`,
-        subcategoryData,
-        {
-          headers: { 'Content-Type': 'application/json' },
-          withCredentials: true
-        }
-      );
-      // Assuming your response data returns the updated subcategory under "subCategory"
-      return response.data.subCategory;
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || error.message || 'Failed to update subcategory'
-      );
-    }
-  }
-);
-// Delete Subcategory
-export const deleteSubcategory = createAsyncThunk(
-  'admin/deleteSubcategory',
-  async (subcategoryId, { rejectWithValue }) => {
-    try {
-      await axiosInstance.delete(`/api/admin/subcategories/${subcategoryId}`, {
-        withCredentials: true,
-      });
-      return subcategoryId;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to delete subcategory");
-    }
-  }
-);
-
-
-// ---------- SUB-SUBCATEGORY ACTIONS ----------
-// Fetch sub-subcategories by subcategory slug
-export const fetchSubSubcategories = createAsyncThunk(
-  'admin/fetchSubSubcategories',
-  async (subCategoryId, { rejectWithValue }) => {
-    try {
-      let url = `/api/admin/subsubcategories`;  
-
-      if (subCategoryId) {
-        url += `?subCategoryId=${subCategoryId}`;
-      }
-
-      const response = await axiosInstance.get(url, {
-        withCredentials: true, 
-      });
-      return response.data.subSubcategories;  
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to fetch sub-subcategories");
-    }
-  }
-);
-// Create Sub-Subcategory
-export const createSubSubcategory = createAsyncThunk(
-  'admin/createSubSubcategory',
-  async (formData, { rejectWithValue }) => {
-    console.log("formData:", formData)
-    try {
-      const { data } = await axiosInstance.post(`/api/admin/subsubcategories`, formData, {
-        headers: { 'Content-Type': 'application/json' },
-        withCredentials: true,
-      });
-      return data.subSubCategory;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-// Update Sub-Subcategory
-export const updateSubSubcategory = createAsyncThunk(
-  'admin/updateSubSubcategory',
-  async ({ id, formData }, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.put(`/api/admin/subsubcategories/${id}`, formData, {
-        headers: { 'Content-Type': 'application/json' },
-        withCredentials: true
-      });
-      return data.subSubCategory;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-// Delete Sub-Subcategory
-export const deleteSubSubcategory = createAsyncThunk(
-  'admin/deleteSubSubcategory',
-  async (id, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.delete(`/api/admin/subsubcategories/${id}`, {
-        withCredentials: true,
-      });
-      return data; // or data.subSubCategory
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-
-// ---------- COUPONS ACTIONS ----------
-// Fetch all coupons for the admin
-export const fetchAllCoupons = createAsyncThunk(
-  'admin/fetchAllCoupons',
-  async (_, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.get(`/api/admin/coupons`, { withCredentials: true });
-      return data.coupons; 
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to fetch coupons");
-    }
-  }
-);
-// Thunk to create a new coupon
-export const createCoupon = createAsyncThunk(
-  'admin/createCoupon',
-  async (couponData, { rejectWithValue }) => {
-    console.log("couponData:", couponData)
-    try {
-      const { data } = await axiosInstance.post(`/api/admin/coupons`, couponData, { withCredentials: true });
-      return data.coupon;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to create coupon");
-    }
-  }
-);
-// Thunk to delete a coupon
-export const deleteCoupon = createAsyncThunk(
-  'admin/deleteCoupon',
-  async (couponId, { rejectWithValue }) => {
-    try {
-      const response = await axiosInstance.delete(`/api/admin/coupons/${couponId}`, { withCredentials: true });
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  }
-);
-// Update an existing coupon
-export const adminUpdateCoupon = createAsyncThunk(
-  "admin/adminUpdateCoupon",
-  async ({ couponId, couponData }, { rejectWithValue }) => {
-    try {
-      const response = await axiosInstance.put(`/api/admin/coupons/${couponId}`, couponData, { withCredentials: true });
-      return { coupon: response.data.coupon, message: response.data.message };  // Return both coupon and message
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  }
-);
-
-// ---------- SALE PRODUCTS ACTIONS ----------
-// Fetch All Sales
-export const fetchAllSales = createAsyncThunk(
-  "sales/fetchAllSales",
-  async (_, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.get(`/api/admin/sales`, { withCredentials: true });
-      console.log("SALES:", data)
-      return data.sales; 
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-
-// Fetch Single Sale
-export const fetchSingleSale = createAsyncThunk(
-  "sales/fetchSingleSale",
-  async (saleId, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.get(`/api/admin/sales/${saleId}`, { withCredentials: true });
-      return data; // single sale object
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-
-// Create Sale
-export const createSale = createAsyncThunk(
-  "sales/createSale",
-  async (saleData, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.post(`/api/admin/sales`, saleData, {
-        headers: { "Content-Type": "multipart/form-data" },
-        withCredentials: true,
-      });
-      return data.sale;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-
-// Update Sale
-export const updateSale = createAsyncThunk(
-  "sales/updateSale",
-  async ({ saleId, saleData }, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.put(`/api/admin/sales/${saleId}`, saleData, {
-        headers: { "Content-Type": "application/json" },
-         withCredentials: true,
-      });
-      return data.sale;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-
-// Delete Sale
-export const deleteSale = createAsyncThunk(
-  "sales/deleteSale",
-  async (saleId, { rejectWithValue }) => {
-    try {
-      await axiosInstance.delete(`/api/admin/sales/${saleId}`, { withCredentials: true });
-      return saleId; // Return the deleted ID
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
-  }
-);
-
-// Admin refund order
 export const adminRefundOrder = createAsyncThunk(
   "admin/adminRefundOrder",
   async ({ orderId, status }, { rejectWithValue }) => {
@@ -766,59 +419,524 @@ export const adminRefundOrder = createAsyncThunk(
       const { data } = await axiosInstance.put(
         `/api/admin/orders/${orderId}/refund`,
         { status },
-        { 
-          headers: { "Content-Type": "application/json" }, 
-          withCredentials: true,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
         }
       );
-      return data.order; // The updated order
+      return data.order;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to process admin refund")
+      );
     }
   }
 );
 
-// Thunk to fetch admin profile
+// ─────────────────────────────────────────────
+// PRODUCTS
+// ─────────────────────────────────────────────
+export const createProduct = createAsyncThunk(
+  "admin/createProduct",
+  async (formData, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post("/api/admin/products", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        ...authConfig,
+      });
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to create product"));
+    }
+  }
+);
+
+export const fetchAllProducts = createAsyncThunk(
+  "admin/fetchAllProducts",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/admin/products", {
+        ...authConfig,
+      });
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch products"));
+    }
+  }
+);
+
+export const fetchSingleProduct = createAsyncThunk(
+  "admin/fetchSingleProduct",
+  async (id, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get(`/api/admin/products/${id}`, {
+        ...authConfig,
+      });
+      return data;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch product details")
+      );
+    }
+  }
+);
+
+export const updateProduct = createAsyncThunk(
+  "admin/updateProduct",
+  async ({ productId, updatedProduct }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/products/${productId}`,
+        updatedProduct,
+        { ...authConfig }
+      );
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to edit product"));
+    }
+  }
+);
+
+export const deleteProduct = createAsyncThunk(
+  "admin/deleteProduct",
+  async (productId, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.delete(
+        `/api/admin/products/${productId}`,
+        { ...authConfig }
+      );
+      return { productId, message: data?.message || "Product deleted" };
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to delete product"));
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
+// CATEGORIES
+// ─────────────────────────────────────────────
+export const fetchCategories = createAsyncThunk(
+  "admin/fetchCategories",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/admin/categories", {
+        ...authConfig,
+      });
+      return data;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch categories")
+      );
+    }
+  }
+);
+
+export const createMainCategory = createAsyncThunk(
+  "admin/createMainCategory",
+  async (categoryData, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post(
+        "/api/admin/categories",
+        categoryData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+      return data.category;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to create category")
+      );
+    }
+  }
+);
+
+export const updateMainCategory = createAsyncThunk(
+  "admin/updateMainCategory",
+  async ({ categoryId, categoryData }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/categories/${categoryId}`,
+        categoryData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+      return data.category;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to update category")
+      );
+    }
+  }
+);
+
+export const deleteMainCategory = createAsyncThunk(
+  "admin/deleteMainCategory",
+  async (categoryId, { rejectWithValue }) => {
+    try {
+      await axiosInstance.delete(`/api/admin/categories/${categoryId}`, {
+        ...authConfig,
+      });
+      return categoryId;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to delete category")
+      );
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
+// SUBCATEGORIES
+// ─────────────────────────────────────────────
+export const fetchSubcategories = createAsyncThunk(
+  "admin/fetchSubcategories",
+  async (mainCategoryId = null, { rejectWithValue }) => {
+    try {
+      let url = "/api/admin/subcategories";
+      if (mainCategoryId) url += `?mainCategoryId=${mainCategoryId}`;
+
+      const { data } = await axiosInstance.get(url, { ...authConfig });
+      return data.subcategories || [];
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch subcategories")
+      );
+    }
+  }
+);
+
+export const createSubcategory = createAsyncThunk(
+  "admin/createSubcategory",
+  async (formData, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post(
+        "/api/admin/subcategories",
+        formData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+      return data.subCategory;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to create subcategory")
+      );
+    }
+  }
+);
+
+export const updateSubcategory = createAsyncThunk(
+  "admin/updateSubcategory",
+  async ({ subcategoryId, subcategoryData }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/subcategories/${subcategoryId}`,
+        subcategoryData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+      return data.subCategory;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to update subcategory")
+      );
+    }
+  }
+);
+
+export const deleteSubcategory = createAsyncThunk(
+  "admin/deleteSubcategory",
+  async (subcategoryId, { rejectWithValue }) => {
+    try {
+      await axiosInstance.delete(`/api/admin/subcategories/${subcategoryId}`, {
+        ...authConfig,
+      });
+      return subcategoryId;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to delete subcategory")
+      );
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
+// SUB-SUBCATEGORIES
+// ─────────────────────────────────────────────
+export const fetchSubSubcategories = createAsyncThunk(
+  "admin/fetchSubSubcategories",
+  async (subCategoryId, { rejectWithValue }) => {
+    try {
+      let url = "/api/admin/subsubcategories";
+      if (subCategoryId) url += `?subCategoryId=${subCategoryId}`;
+
+      const { data } = await axiosInstance.get(url, { ...authConfig });
+      return data.subSubcategories || [];
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch sub-subcategories")
+      );
+    }
+  }
+);
+
+export const createSubSubcategory = createAsyncThunk(
+  "admin/createSubSubcategory",
+  async (formData, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post(
+        "/api/admin/subsubcategories",
+        formData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+      return data.subSubCategory;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to create sub-subcategory")
+      );
+    }
+  }
+);
+
+export const updateSubSubcategory = createAsyncThunk(
+  "admin/updateSubSubcategory",
+  async ({ id, formData }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/subsubcategories/${id}`,
+        formData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+      return data.subSubCategory;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to update sub-subcategory")
+      );
+    }
+  }
+);
+
+export const deleteSubSubcategory = createAsyncThunk(
+  "admin/deleteSubSubcategory",
+  async (id, { rejectWithValue }) => {
+    try {
+      await axiosInstance.delete(`/api/admin/subsubcategories/${id}`, {
+        ...authConfig,
+      });
+      return id;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to delete sub-subcategory")
+      );
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
+// COUPONS
+// ─────────────────────────────────────────────
+export const fetchAllCoupons = createAsyncThunk(
+  "admin/fetchAllCoupons",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/admin/coupons", {
+        ...authConfig,
+      });
+      return data.coupons || [];
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch coupons"));
+    }
+  }
+);
+
+export const createCoupon = createAsyncThunk(
+  "admin/createCoupon",
+  async (couponData, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post(
+        "/api/admin/coupons",
+        couponData,
+        { ...authConfig }
+      );
+      return data.coupon;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to create coupon"));
+    }
+  }
+);
+
+export const deleteCoupon = createAsyncThunk(
+  "admin/deleteCoupon",
+  async (couponId, { rejectWithValue }) => {
+    try {
+      await axiosInstance.delete(`/api/admin/coupons/${couponId}`, {
+        ...authConfig,
+      });
+      return couponId;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to delete coupon"));
+    }
+  }
+);
+
+export const adminUpdateCoupon = createAsyncThunk(
+  "admin/adminUpdateCoupon",
+  async ({ couponId, couponData }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/coupons/${couponId}`,
+        couponData,
+        { ...authConfig }
+      );
+      return { coupon: data.coupon, message: data.message };
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to update coupon")
+      );
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
+// SALES
+// ─────────────────────────────────────────────
+export const fetchAllSales = createAsyncThunk(
+  "sales/fetchAllSales",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/admin/sales", {
+        ...authConfig,
+      });
+      return data.sales || [];
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch sales"));
+    }
+  }
+);
+
+export const fetchSingleSale = createAsyncThunk(
+  "sales/fetchSingleSale",
+  async (saleId, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get(`/api/admin/sales/${saleId}`, {
+        ...authConfig,
+      });
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch sale"));
+    }
+  }
+);
+
+export const createSale = createAsyncThunk(
+  "sales/createSale",
+  async (saleData, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post("/api/admin/sales", saleData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        ...authConfig,
+      });
+      return data.sale;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to create sale"));
+    }
+  }
+);
+
+export const updateSale = createAsyncThunk(
+  "sales/updateSale",
+  async ({ saleId, saleData }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/sales/${saleId}`,
+        saleData,
+        {
+          headers: { "Content-Type": "application/json" },
+          ...authConfig,
+        }
+      );
+      return data.sale;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to update sale"));
+    }
+  }
+);
+
+export const deleteSale = createAsyncThunk(
+  "sales/deleteSale",
+  async (saleId, { rejectWithValue }) => {
+    try {
+      await axiosInstance.delete(`/api/admin/sales/${saleId}`, {
+        ...authConfig,
+      });
+      return saleId;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to delete sale"));
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
+// ADMIN PROFILE / SECURITY / STATS
+// ─────────────────────────────────────────────
 export const fetchAdminProfile = createAsyncThunk(
   "admin/fetchAdminProfile",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/profile`, { withCredentials: true });
-      return data.admin; // returns the admin profile
+      const { data } = await axiosInstance.get("/api/admin/profile", {
+        ...authConfig,
+      });
+      return data.admin;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch admin profile")
+      );
     }
   }
 );
 
-// Thunk to update admin profile
 export const updateAdminProfile = createAsyncThunk(
   "admin/updateAdminProfile",
   async (profileData, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.put(`/api/admin/profile`, profileData, { withCredentials: true });
+      const { data } = await axiosInstance.put("/api/admin/profile", profileData, {
+        ...authConfig,
+      });
       return data.admin;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to update admin profile")
+      );
     }
   }
 );
 
-// ---------- ADMIN PWD UPDATE ----------
-// Thunk for updating admin security (password update)
 export const updateAdminSecurity = createAsyncThunk(
   "admin/updateAdminSecurity",
   async (securityData, { rejectWithValue }) => {
-    console.log("securityData:", securityData)
     try {
-      const config = {
+      const { data } = await axiosInstance.put("/api/admin/security", securityData, {
         headers: { "Content-Type": "application/json" },
-        withCredentials: true,
-      };
-      const { data } = await axiosInstance.put(`/api/admin/security`, securityData, config);
-      return data; // Return updated admin data
+        ...authConfig,
+      });
+      return data;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to update admin security")
+      );
     }
   }
 );
@@ -827,79 +945,108 @@ export const fetchAdminDashboardStats = createAsyncThunk(
   "admin/fetchAdminDashboardStats",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/dashboard`, { withCredentials: true });
+      const { data } = await axiosInstance.get("/api/admin/dashboard", {
+        ...authConfig,
+      });
       return data;
-    } catch (err) {
-      return rejectWithValue(err.response.data.message);
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch dashboard stats")
+      );
     }
   }
 );
 
-// Fetch weekly trends
 export const fetchWeeklyTrends = createAsyncThunk(
   "admin/fetchWeeklyTrends",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/analytics/weekly-trends`, { withCredentials: true });
-      return data.trends;
+      const { data } = await axiosInstance.get(
+        "/api/admin/analytics/weekly-trends",
+        { ...authConfig }
+      );
+      return data.trends || [];
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch weekly trends")
+      );
     }
   }
 );
 
-// Thunk to fetch notification count
+// ─────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────
 export const fetchAdminNotificationCount = createAsyncThunk(
   "admin/fetchAdminNotificationCount",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/notifications/count`, { withCredentials: true });
-      return data.count;
+      const { data } = await axiosInstance.get(
+        "/api/admin/notifications/count",
+        { ...authConfig }
+      );
+      return data.count || 0;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to fetch count");
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch notification count")
+      );
     }
   }
 );
 
-// Thunk to fetch all notifications
 export const fetchAdminNotifications = createAsyncThunk(
   "admin/fetchAdminNotifications",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get(`/api/admin/notifications`, { withCredentials: true });
-      return data;
+      const { data } = await axiosInstance.get("/api/admin/notifications", {
+        ...authConfig,
+      });
+      return data.notifications || data || [];
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to fetch notifications");
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch notifications")
+      );
     }
   }
 );
 
-// Thunk to mark a notification as read
 export const markNotificationAsRead = createAsyncThunk(
   "admin/markNotificationAsRead",
   async (notificationId, { rejectWithValue }) => {
     try {
-      await axiosInstance.put(`/api/admin/notifications/${notificationId}/read`, { withCredentials: true });
+      await axiosInstance.put(
+        `/api/admin/notifications/${notificationId}/read`,
+        {},
+        { ...authConfig }
+      );
       return notificationId;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Failed to mark as read");
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to mark notification as read")
+      );
     }
   }
 );
 
-// Delete admin notification
 export const deleteAdminNotification = createAsyncThunk(
   "admin/deleteAdminNotification",
   async (id, { rejectWithValue }) => {
     try {
-      await axiosInstance.delete(`/api/admin/notifications/${id}`, { withCredentials: true });
+      await axiosInstance.delete(`/api/admin/notifications/${id}`, {
+        ...authConfig,
+      });
       return id;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to delete admin notification");
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to delete notification")
+      );
     }
   }
 );
 
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
 const initialState = {
   adminInfo: getAdminInfoFromStorage(),
   users: [],
@@ -927,38 +1074,51 @@ const initialState = {
   message: null,
 };
 
+// ─────────────────────────────────────────────
+// SLICE
+// ─────────────────────────────────────────────
 const adminSlice = createSlice({
   name: "admin",
   initialState,
+  reducers: {
+    clearAdminMessage(state) {
+      state.message = null;
+    },
+    clearAdminError(state) {
+      state.error = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
-      // Register Admin 
+      // auth
       .addCase(registerAdmin.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
       .addCase(registerAdmin.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.adminInfo = action.payload;
-        state.message = "Admin registered successfully";
+        state.adminInfo = action.payload.admin || action.payload;
+        state.message = action.payload.message || "Admin registered successfully";
       })
       .addCase(registerAdmin.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Admin Login
+
       .addCase(loginAdmin.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
       .addCase(loginAdmin.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.adminInfo = action.payload.admin;
-        state.message = action.payload.message;
+        state.adminInfo = action.payload.admin || action.payload;
+        state.message = action.payload.message || "Login successful";
       })
       .addCase(loginAdmin.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Forgot Admin Password
+
       .addCase(forgotAdminPassword.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -971,7 +1131,7 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Reset Admin Password
+
       .addCase(resetAdminPassword.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -984,7 +1144,7 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Admin Logout
+
       .addCase(logoutAdmin.pending, (state) => {
         state.isLoading = true;
       })
@@ -997,64 +1157,66 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Fetch All Users
+
+      // users
       .addCase(fetchAllUsers.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchAllUsers.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.users = action.payload.users;
-        state.message = action.payload.message;
+        state.users = action.payload.users || [];
+        state.message = action.payload.message || null;
       })
       .addCase(fetchAllUsers.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Edit User
+
       .addCase(updateUser.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(updateUser.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.message = action.payload.message || "User updated successfully";
         const updatedUser = action.payload.user;
-        state.users = state.users.map((user) =>
-          user._id === updatedUser._id ? updatedUser : user
-        );
+        state.message = action.payload.message || "User updated successfully";
+        if (updatedUser?._id) {
+          state.users = state.users.map((user) =>
+            user._id === updatedUser._id ? updatedUser : user
+          );
+        }
       })
       .addCase(updateUser.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Delete User
+
       .addCase(deleteUser.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(deleteUser.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.users = state.users.filter(
-          (user) => user._id !== action.payload.userId
-        );
+        state.users = state.users.filter((user) => user._id !== action.payload.userId);
         state.message = action.payload.message;
       })
       .addCase(deleteUser.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Handle fetching user orders
+
       .addCase(fetchUserOrders.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchUserOrders.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.userOrders = action.payload.orders || []; 
-        state.message = action.payload.message 
+        state.userOrders = action.payload.orders || [];
+        state.message = action.payload.message || null;
       })
       .addCase(fetchUserOrders.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error.message;
+        state.error = action.payload;
       })
-      // Fetch all vendors
+
+      // vendors
       .addCase(fetchAllVendors.pending, (state) => {
         state.isLoading = true;
       })
@@ -1066,76 +1228,112 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-      // fetch single vendor
+
       .addCase(fetchVendorById.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchVendorById.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.singleVendor = action.payload; 
+        state.singleVendor = action.payload;
       })
       .addCase(fetchVendorById.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Updating the full order
+
       .addCase(updateVendor.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(updateVendor.fulfilled, (state, action) => {
-        state.vendors = state.vendors.map((vendor) =>
-          vendor._id === action.payload.vendor._id ? action.payload.vendor : vendor
-        );
-        state.message = "Vendor updated successfully!";
+        state.isLoading = false;
+        const updatedVendor = action.payload.vendor;
+        state.message = action.payload.message || "Vendor updated successfully";
+        if (updatedVendor?._id) {
+          state.vendors = state.vendors.map((vendor) =>
+            vendor._id === updatedVendor._id ? updatedVendor : vendor
+          );
+        }
       })
       .addCase(updateVendor.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Delete Vendor
+
       .addCase(deleteVendor.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
       .addCase(deleteVendor.fulfilled, (state, action) => {
         state.isLoading = false;
-        const id = action.payload.vendorId;
-        state.vendors = state.vendors.filter((v) => v._id !== id);
+        state.vendors = state.vendors.filter((v) => v._id !== action.payload.vendorId);
         state.message = action.payload.message;
       })
       .addCase(deleteVendor.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Block Vendor
+
       .addCase(blockVendor.fulfilled, (state, action) => {
         state.isLoading = false;
-        const updatedVendor = action.payload.vendor; // Get updated vendor
-        state.vendors = state.vendors.map((vendor) =>
-          vendor._id === updatedVendor._id ? updatedVendor : vendor
-        );
-        state.message =
-          action.payload.message || "Vendor blocked successfully";
+        const updatedVendor = action.payload.vendor;
+        if (updatedVendor?._id) {
+          state.vendors = state.vendors.map((vendor) =>
+            vendor._id === updatedVendor._id ? updatedVendor : vendor
+          );
+        }
+        state.message = action.payload.message || "Vendor blocked successfully";
       })
       .addCase(blockVendor.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Unblock Vendor
+
       .addCase(unblockVendor.fulfilled, (state, action) => {
         state.isLoading = false;
-        const updatedVendor = action.payload.vendor; 
-        state.vendors = state.vendors.map((vendor) =>
-          vendor._id === updatedVendor._id ? updatedVendor : vendor
-        );
-        state.message =
-          action.payload.message || "Vendor unblocked successfully";
+        const updatedVendor = action.payload.vendor;
+        if (updatedVendor?._id) {
+          state.vendors = state.vendors.map((vendor) =>
+            vendor._id === updatedVendor._id ? updatedVendor : vendor
+          );
+        }
+        state.message = action.payload.message || "Vendor unblocked successfully";
       })
       .addCase(unblockVendor.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      //Orders
+
+      .addCase(approveVendor.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const updatedVendor = action.payload.vendor;
+        if (updatedVendor?._id) {
+          state.vendors = state.vendors.map((vendor) =>
+            vendor._id === updatedVendor._id ? updatedVendor : vendor
+          );
+        }
+        state.message = action.payload.message || "Vendor approved successfully";
+      })
+      .addCase(approveVendor.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(rejectVendor.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const updatedVendor = action.payload.vendor;
+        if (updatedVendor?._id) {
+          state.vendors = state.vendors.map((vendor) =>
+            vendor._id === updatedVendor._id ? updatedVendor : vendor
+          );
+        }
+        state.message = action.payload.message || "Vendor rejected successfully";
+      })
+      .addCase(rejectVendor.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // orders
       .addCase(fetchOrders.pending, (state) => {
         state.isLoading = true;
       })
@@ -1147,126 +1345,197 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
+
       .addCase(fetchSingleOrder.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchSingleOrder.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.singleOrder = action.payload.order; 
+        state.singleOrder = action.payload.order || action.payload;
       })
       .addCase(fetchSingleOrder.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
+
       .addCase(updateOrderStatus.fulfilled, (state, action) => {
-        state.orders = state.orders.map((order) =>
-          order._id === action.payload.order._id ? action.payload.order : order
-        );
+        const updatedOrder = action.payload.order;
+        if (updatedOrder?._id) {
+          state.orders = state.orders.map((order) =>
+            order._id === updatedOrder._id ? updatedOrder : order
+          );
+          if (state.singleOrder?._id === updatedOrder._id) {
+            state.singleOrder = updatedOrder;
+          }
+        }
       })
+      .addCase(updateOrderStatus.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+
       .addCase(updateOrder.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(updateOrder.fulfilled, (state, action) => {
-        state.orders = state.orders.map((order) =>
-          order._id === action.payload.order._id ? action.payload.order : order
-        );
-        state.message = action.payload?.message;
+        state.isLoading = false;
+        const updatedOrder = action.payload.order || action.payload;
+        if (updatedOrder?._id) {
+          state.orders = state.orders.map((order) =>
+            order._id === updatedOrder._id ? updatedOrder : order
+          );
+          if (state.singleOrder?._id === updatedOrder._id) {
+            state.singleOrder = updatedOrder;
+          }
+        }
+        state.message = action.payload?.message || "Order updated successfully";
       })
       .addCase(updateOrder.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
+
       .addCase(deleteOrder.fulfilled, (state, action) => {
-        state.orders = state.orders.filter(
-          (order) => order._id !== action.meta.arg
-        );
+        state.orders = state.orders.filter((order) => order._id !== action.payload.id);
+        if (state.singleOrder?._id === action.payload.id) {
+          state.singleOrder = null;
+        }
+        state.message = action.payload.message;
       })
+      .addCase(deleteOrder.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
       .addCase(refundOrder.fulfilled, (state, action) => {
-        state.orders = state.orders.map((order) =>
-          order._id === action.payload.order._id ? action.payload.order : order
-        );
+        const updatedOrder = action.payload.order || action.payload;
+        if (updatedOrder?._id) {
+          state.orders = state.orders.map((order) =>
+            order._id === updatedOrder._id ? updatedOrder : order
+          );
+          if (state.singleOrder?._id === updatedOrder._id) {
+            state.singleOrder = updatedOrder;
+          }
+        }
       })
-      // Products
+      .addCase(refundOrder.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+
+      .addCase(adminRefundOrder.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(adminRefundOrder.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const updatedOrder = action.payload;
+        if (updatedOrder?._id) {
+          state.orders = state.orders.map((o) =>
+            o._id === updatedOrder._id ? updatedOrder : o
+          );
+          if (state.singleOrder?._id === updatedOrder._id) {
+            state.singleOrder = updatedOrder;
+          }
+        }
+      })
+      .addCase(adminRefundOrder.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // products
       .addCase(createProduct.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
       .addCase(createProduct.fulfilled, (state, action) => {
         state.isLoading = false;
-        // Optionally push the new product into state.products
         state.products.push(action.payload);
       })
       .addCase(createProduct.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
+
       .addCase(fetchAllProducts.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchAllProducts.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.products = action.payload; 
+        state.products = action.payload.products || action.payload || [];
       })
       .addCase(fetchAllProducts.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
+
       .addCase(fetchSingleProduct.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchSingleProduct.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.singleProduct = action.payload.product; 
+        state.singleProduct = action.payload.product || action.payload;
       })
       .addCase(fetchSingleProduct.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
+
       .addCase(updateProduct.fulfilled, (state, action) => {
-        state.products = state.products.map((product) =>
-          product._id === action.payload.product._id
-            ? action.payload.product
-            : product
-        );
+        const updatedProduct = action.payload.product || action.payload;
+        if (updatedProduct?._id) {
+          state.products = state.products.map((product) =>
+            product._id === updatedProduct._id ? updatedProduct : product
+          );
+          if (state.singleProduct?._id === updatedProduct._id) {
+            state.singleProduct = updatedProduct;
+          }
+        }
       })
+      .addCase(updateProduct.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+
       .addCase(deleteProduct.fulfilled, (state, action) => {
         state.products = state.products.filter(
           (product) => product._id !== action.payload.productId
         );
+        if (state.singleProduct?._id === action.payload.productId) {
+          state.singleProduct = null;
+        }
+        state.message = action.payload.message;
       })
       .addCase(deleteProduct.rejected, (state, action) => {
         state.error = action.payload;
       })
-      // ---------- CATEGORIES  ----------
-      // Handle fetching categories
+
+      // categories
       .addCase(fetchCategories.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchCategories.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.categories = action.payload;
+        state.categories = action.payload.categories || action.payload || [];
       })
       .addCase(fetchCategories.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Handle creating category
+
       .addCase(createMainCategory.fulfilled, (state, action) => {
         state.categories.push(action.payload);
       })
-      // Handle updating category
       .addCase(updateMainCategory.fulfilled, (state, action) => {
-        const index = state.categories.findIndex(category => category._id === action.payload._id);
-        if (index !== -1) {
-          state.categories[index] = action.payload;
-        }
+        const index = state.categories.findIndex(
+          (category) => category._id === action.payload._id
+        );
+        if (index !== -1) state.categories[index] = action.payload;
       })
-      // Handle deleting category
       .addCase(deleteMainCategory.fulfilled, (state, action) => {
-        state.categories = state.categories.filter(category => category._id !== action.payload);
+        state.categories = state.categories.filter(
+          (category) => category._id !== action.payload
+        );
       })
-      // ---------- SUB-CATEGORIES  ----------
-      // Fetch Subcategories
+
+      // subcategories
       .addCase(fetchSubcategories.pending, (state) => {
         state.isLoading = true;
       })
@@ -1278,7 +1547,7 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Create Subcategory
+
       .addCase(createSubcategory.pending, (state) => {
         state.isLoading = true;
       })
@@ -1290,7 +1559,7 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Update Subcategory
+
       .addCase(updateSubcategory.pending, (state) => {
         state.isLoading = true;
       })
@@ -1299,52 +1568,40 @@ const adminSlice = createSlice({
         const index = state.subcategories.findIndex(
           (subcat) => subcat._id === action.payload._id
         );
-        if (index !== -1) {
-          state.subcategories[index] = action.payload;
-        }
+        if (index !== -1) state.subcategories[index] = action.payload;
       })
       .addCase(updateSubcategory.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Delete Subcategory
+
       .addCase(deleteSubcategory.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(deleteSubcategory.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.subcategories = state.subcategories.filter(subcat => subcat._id !== action.payload);
+        state.subcategories = state.subcategories.filter(
+          (subcat) => subcat._id !== action.payload
+        );
       })
       .addCase(deleteSubcategory.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // ---------- SUB-SUBCATEGORIES  ----------
+
+      // sub-subcategories
       .addCase(fetchSubSubcategories.pending, (state) => {
-        state.isLoading = true;  
-      })
-      .addCase(fetchSubSubcategories.fulfilled, (state, action) => {
-        state.isLoading = false;  
-        state.subSubcategories = action.payload;  
-      })
-      .addCase(fetchSubSubcategories.rejected, (state, action) => {
-        state.isLoading = false;  
-        state.error = action.payload; 
-      })
-      // updateSubSubcategory
-      .addCase(updateSubSubcategory.pending, (state) => {
         state.isLoading = true;
       })
-      .addCase(updateSubSubcategory.fulfilled, (state, action) => {
+      .addCase(fetchSubSubcategories.fulfilled, (state, action) => {
         state.isLoading = false;
-        const index = state.subSubcategories.findIndex(
-          (s) => s._id === action.payload._id
-        );
-        if (index !== -1) {
-          state.subSubcategories[index] = action.payload;
-        }
+        state.subSubcategories = action.payload;
       })
-      // createSubSubcategory
+      .addCase(fetchSubSubcategories.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
       .addCase(createSubSubcategory.pending, (state) => {
         state.isLoading = true;
       })
@@ -1356,55 +1613,63 @@ const adminSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
+
+      .addCase(updateSubSubcategory.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(updateSubSubcategory.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const index = state.subSubcategories.findIndex(
+          (item) => item._id === action.payload._id
+        );
+        if (index !== -1) state.subSubcategories[index] = action.payload;
+      })
       .addCase(updateSubSubcategory.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Delete Sub-Subcategory
+
       .addCase(deleteSubSubcategory.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(deleteSubSubcategory.fulfilled, (state, action) => {
         state.isLoading = false;
-        const deletedId = action.payload.subSubCategoryId;
         state.subSubcategories = state.subSubcategories.filter(
-          (subSubcat) => subSubcat._id !== deletedId
+          (item) => item._id !== action.payload
         );
-      })      
+      })
       .addCase(deleteSubSubcategory.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
 
-      // ---------- COUPONS  ----------
-      // Handle fetchAllCoupons
+      // coupons
       .addCase(fetchAllCoupons.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
       .addCase(fetchAllCoupons.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.coupons = action.payload;  // Coupons data returned from API
+        state.coupons = action.payload;
       })
       .addCase(fetchAllCoupons.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Handle createCoupon
+
       .addCase(createCoupon.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
       .addCase(createCoupon.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.coupons.push(action.payload); // Correctly adds new coupon
+        state.coupons.push(action.payload);
       })
       .addCase(createCoupon.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
 
-      // Handle deleteCoupon
       .addCase(deleteCoupon.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -1412,195 +1677,191 @@ const adminSlice = createSlice({
       .addCase(deleteCoupon.fulfilled, (state, action) => {
         state.isLoading = false;
         state.coupons = state.coupons.filter(
-          (coupon) => coupon._id !== action.payload._id
+          (coupon) => coupon._id !== action.payload
         );
       })
       .addCase(deleteCoupon.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
-      })  
-    // Handle updateCoupon
-    .addCase(adminUpdateCoupon.pending, (state) => {
-      state.isLoading = true;
-      state.error = null;
-    })
-    .addCase(adminUpdateCoupon.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.coupons = state.coupons.map((coupon) =>
-        coupon._id === action.payload.coupon._id ? action.payload.coupon : coupon
+      })
+
+      .addCase(adminUpdateCoupon.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(adminUpdateCoupon.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.coupons = state.coupons.map((coupon) =>
+          coupon._id === action.payload.coupon._id
+            ? action.payload.coupon
+            : coupon
+        );
+        state.message = action.payload.message || "Coupon updated successfully";
+      })
+      .addCase(adminUpdateCoupon.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // sales
+      .addCase(fetchAllSales.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchAllSales.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.sales = action.payload;
+      })
+      .addCase(fetchAllSales.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(fetchSingleSale.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchSingleSale.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.singleSale = action.payload.sale || action.payload;
+      })
+      .addCase(fetchSingleSale.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(createSale.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(createSale.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.sales.push(action.payload);
+      })
+      .addCase(createSale.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(updateSale.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(updateSale.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const updated = action.payload.sale || action.payload;
+        const idx = state.sales.findIndex((s) => s._id === updated._id);
+        if (idx !== -1) state.sales[idx] = updated;
+      })
+      .addCase(updateSale.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(deleteSale.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(deleteSale.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.sales = state.sales.filter((s) => s._id !== action.payload);
+      })
+      .addCase(deleteSale.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // profile/security/stats
+      .addCase(fetchAdminProfile.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchAdminProfile.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.adminInfo = action.payload;
+      })
+      .addCase(fetchAdminProfile.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(updateAdminProfile.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(updateAdminProfile.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.adminInfo = action.payload;
+        state.message = "Profile updated successfully!";
+      })
+      .addCase(updateAdminProfile.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(updateAdminSecurity.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+        state.message = null;
+      })
+      .addCase(updateAdminSecurity.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.adminInfo = action.payload.admin || state.adminInfo;
+        state.message = action.payload.message || "Security updated successfully!";
+      })
+      .addCase(updateAdminSecurity.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(fetchAdminDashboardStats.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchAdminDashboardStats.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.dashboardStats = action.payload;
+      })
+      .addCase(fetchAdminDashboardStats.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(fetchWeeklyTrends.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchWeeklyTrends.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.weeklyTrends = action.payload;
+      })
+      .addCase(fetchWeeklyTrends.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // notifications
+      .addCase(fetchAdminNotifications.fulfilled, (state, action) => {
+        state.notifications = action.payload;
+        state.notificationCount = action.payload.filter((n) => !n.isRead).length;
+      })
+      .addCase(fetchAdminNotificationCount.fulfilled, (state, action) => {
+        state.notificationCount = action.payload;
+      })
+      .addCase(markNotificationAsRead.fulfilled, (state, action) => {
+        const id = action.payload;
+        const notification = state.notifications.find((n) => n._id === id);
+        if (notification) notification.isRead = true;
+        state.notificationCount = state.notifications.filter((n) => !n.isRead).length;
+      })
+      .addCase(deleteAdminNotification.fulfilled, (state, action) => {
+        state.notifications = state.notifications.filter((n) => n._id !== action.payload);
+        state.notificationCount = state.notifications.filter((n) => !n.isRead).length;
+      })
+
+      // generic loading resets on failed fetches not already handled
+      .addMatcher(
+        (action) => action.type.startsWith("admin/") && action.type.endsWith("/rejected"),
+        (state, action) => {
+          state.isLoading = false;
+          if (!state.error) state.error = action.payload || "Something went wrong";
+        }
       );
-      state.message = action.payload.message; // Store the success message if you need it later
-    })
-    .addCase(adminUpdateCoupon.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // ---------- SALES  ----------
-    // Fetch all sales
-    .addCase(fetchAllSales.pending, (state) => {
-      state.isLoading = true;
-      state.error = null;
-    })
-    .addCase(fetchAllSales.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.sales = action.payload; 
-    })
-    .addCase(fetchAllSales.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // Fetch single sale
-    .addCase(fetchSingleSale.pending, (state) => {
-      state.isLoading = true;
-      state.error = null;
-    })
-    .addCase(fetchSingleSale.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.singleSale = action.payload;
-    })
-    .addCase(fetchSingleSale.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // Create sale
-    .addCase(createSale.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(createSale.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.sales.push(action.payload);
-    })
-    .addCase(createSale.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // Update sale
-    .addCase(updateSale.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(updateSale.fulfilled, (state, action) => {
-      state.isLoading = false;
-      const updated = action.payload; 
-      const idx = state.sales.findIndex((s) => s._id === updated._id);
-      if (idx !== -1) {
-        state.sales[idx] = updated;
-      }
-    })
-    .addCase(updateSale.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // Delete sale
-    .addCase(deleteSale.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(deleteSale.fulfilled, (state, action) => {
-      state.isLoading = false;
-      const deletedId = action.payload;
-      state.sales = state.sales.filter((s) => s._id !== deletedId);
-    })
-    .addCase(deleteSale.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // ---------- REFUND ORDER  ----------
-    .addCase(adminRefundOrder.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(adminRefundOrder.fulfilled, (state, action) => {
-      state.isLoading = false;
-      const updatedOrder = action.payload;
-      // Replace the old order in state.orders with the updated one
-      state.orders = state.orders.map((o) =>
-        o._id === updatedOrder._id ? updatedOrder : o
-      );
-    })
-    .addCase(adminRefundOrder.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // ---------- ADMIN  PROFILE  ----------
-    .addCase(fetchAdminProfile.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(fetchAdminProfile.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.adminInfo = action.payload;
-    })
-    .addCase(fetchAdminProfile.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    .addCase(updateAdminProfile.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(updateAdminProfile.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.adminInfo = action.payload;
-      state.message = "Profile updated successfully!";
-    })
-    .addCase(updateAdminProfile.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-     // updateAdminSecurity
-     .addCase(updateAdminSecurity.pending, (state) => {
-      state.isLoading = true;
-      state.error = null;
-      state.message = null;
-    })
-    .addCase(updateAdminSecurity.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.adminInfo = action.payload.admin; 
-      state.message = action.payload.message;
-    })
-    .addCase(updateAdminSecurity.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    .addCase(fetchAdminDashboardStats.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(fetchAdminDashboardStats.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.dashboardStats = action.payload;
-    })
-    .addCase(fetchAdminDashboardStats.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })    
-    // Reducers
-    .addCase(fetchWeeklyTrends.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(fetchWeeklyTrends.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.weeklyTrends = action.payload;
-    })
-    .addCase(fetchWeeklyTrends.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // Notifications logic
-    .addCase(fetchAdminNotifications.fulfilled, (state, action) => {
-      state.notifications = action.payload;
-      state.notificationCount = action.payload.filter(n => !n.isRead).length;
-    })
-    .addCase(markNotificationAsRead.fulfilled, (state, action) => {
-      const id = action.payload;
-      const notification = state.notifications.find(n => n._id === id);
-      if (notification) notification.isRead = true;
-      state.notificationCount = state.notifications.filter(n => !n.isRead).length;
-    })
-    .addCase(fetchAdminNotificationCount.fulfilled, (state, action) => {
-      state.notificationCount = action.payload;
-    })
-    .addCase(deleteAdminNotification.fulfilled, (state, action) => {
-      state.notifications = state.notifications.filter(n => n._id !== action.payload);
-      state.notificationCount = state.notifications.filter(n => !n.isRead).length;
-    })
-    
   },
 });
 
+export const { clearAdminMessage, clearAdminError } = adminSlice.actions;
 export default adminSlice.reducer;

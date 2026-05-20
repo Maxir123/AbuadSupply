@@ -32,7 +32,7 @@ const vendorSchema = new mongoose.Schema(
 
     address: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
 
@@ -118,7 +118,7 @@ const vendorSchema = new mongoose.Schema(
 
     zipCode: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
 

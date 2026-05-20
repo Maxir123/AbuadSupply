@@ -76,6 +76,18 @@ const registerVendor = expressAsyncHandler(async (req, res) => {
     message: "Registration received. Proceed to pay the registration fee.",
     vendorId: vendor._id,
     status: vendor.status,
+    vendor: {
+      _id: vendor._id,
+      name: vendor.name,
+      email: vendor.email,
+      phoneNumber: vendor.phoneNumber,
+      matricNumber: vendor.matricNumber,
+      department: vendor.department,
+      avatar: vendor.avatar,
+      status: vendor.status,
+      registrationFeePaid: vendor.registrationFeePaid,
+      subscription: vendor.subscription,
+    },
   });
 });
 
@@ -181,10 +193,14 @@ const initiateRegistrationPayment = expressAsyncHandler(async (req, res) => {
   const response = await axios.post(
     "https://api.paystack.co/transaction/initialize",
     {
-      email:    vendor.email,
-      amount:   2500000,          // ₦25,000 in kobo
-      metadata: { vendorId: vendor._id.toString(), type: "registration_fee" },
-      callback_url: `${process.env.FRONTEND_URL}/vendor/payment-callback`,
+      email: vendor.email,
+      amount: 2500000,          // ₦25,000 in kobo
+      metadata: { 
+        vendorId: vendor._id.toString(), 
+        type: "registration_fee" 
+      },
+      // 👇 CHANGE THIS LINE: Point it back to the registration page and pass the vendorId
+      callback_url: `${process.env.FRONTEND_URL}/vendor/pay-registration?vendorId=${vendor._id}`,
     },
     { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
   );

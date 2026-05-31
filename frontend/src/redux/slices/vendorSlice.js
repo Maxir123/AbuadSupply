@@ -1,35 +1,72 @@
 import axiosInstance from "@/utils/axiosInstance";
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
-
-
-// Helper function to check if we are in the browser environment
+// ─────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────
 const isBrowser = () => typeof window !== "undefined";
 
-
-// Helper function to get storeInfo from localStorage
 const getVendorInfoFromLocalStorage = () => {
-  if (isBrowser()) {
+  if (!isBrowser()) return null;
+
+  try {
     const vendorInfo = localStorage.getItem("vendorInfo");
     return vendorInfo ? JSON.parse(vendorInfo) : null;
+  } catch (error) {
+    console.error("Failed to parse vendorInfo from localStorage:", error);
+    return null;
   }
-  return null;
 };
+
+const setVendorInfoToLocalStorage = (vendorInfo) => {
+  if (!isBrowser()) return;
+  try {
+    localStorage.setItem("vendorInfo", JSON.stringify(vendorInfo));
+  } catch (error) {
+    console.error("Failed to save vendorInfo to localStorage:", error);
+  }
+};
+
+const removeVendorInfoFromLocalStorage = () => {
+  if (!isBrowser()) return;
+  try {
+    localStorage.removeItem("vendorInfo");
+  } catch (error) {
+    console.error("Failed to remove vendorInfo from localStorage:", error);
+  }
+};
+
+const getErrorMessage = (error, fallback = "Something went wrong") => {
+  return (
+    error?.response?.data?.error ||
+    error?.response?.data?.message ||
+    error?.message ||
+    fallback
+  );
+};
+
+// ─────────────────────────────────────────────
+// Thunks
+// ─────────────────────────────────────────────
 
 // Vendor register
 export const registerVendor = createAsyncThunk(
   "vendor/registerVendor",
-  async (credentials, { rejectWithValue }) => {
+  async (formData, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post("/api/vendors/register", credentials, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-      localStorage.setItem("vendorInfo", JSON.stringify(data.vendor));
+      const { data } = await axiosInstance.post(
+        "/api/vendors/register",
+        formData
+        // Do NOT set Content-Type manually for FormData in browser
+      );
+
+      if (data?.vendor) {
+        setVendorInfoToLocalStorage(data.vendor);
+      }
+
       return data;
     } catch (error) {
-      return rejectWithValue(error.response.data.error);
+      return rejectWithValue(getErrorMessage(error, "Vendor registration failed"));
     }
   }
 );
@@ -39,18 +76,18 @@ export const loginVendor = createAsyncThunk(
   "vendor/loginVendor",
   async (vendorData, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post(
-        "/api/vendors/login",
-        vendorData,
-        {
-          withCredentials: true,             
-          headers: { "Content-Type": "application/json" },
-        }
-      );
-      localStorage.setItem("vendorInfo", JSON.stringify(data.vendor));
+      const { data } = await axiosInstance.post("/api/vendors/login", vendorData, {
+        withCredentials: true,
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (data?.vendor) {
+        setVendorInfoToLocalStorage(data.vendor);
+      }
+
       return data;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Login failed");
+      return rejectWithValue(getErrorMessage(error, "Login failed"));
     }
   }
 );
@@ -63,7 +100,7 @@ export const forgotVendorPassword = createAsyncThunk(
       const { data } = await axiosInstance.post("/api/vendors/forgot-password", { email });
       return data.message;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to send reset email");
+      return rejectWithValue(getErrorMessage(error, "Failed to send reset email"));
     }
   }
 );
@@ -80,7 +117,7 @@ export const resetVendorPassword = createAsyncThunk(
       });
       return data.message;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to reset password");
+      return rejectWithValue(getErrorMessage(error, "Failed to reset password"));
     }
   }
 );
@@ -90,13 +127,19 @@ export const logoutVendor = createAsyncThunk(
   "vendor/logoutVendor",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get("/api/vendors/logout", { withCredentials: true });
-      localStorage.removeItem("vendorInfo");
-      localStorage.removeItem("cartItems");
-      localStorage.removeItem("wishListItems");
+      const { data } = await axiosInstance.get("/api/vendors/logout", {
+        withCredentials: true,
+      });
+
+      removeVendorInfoFromLocalStorage();
+      if (isBrowser()) {
+        localStorage.removeItem("cartItems");
+        localStorage.removeItem("wishListItems");
+      }
+
       return data.message;
     } catch (error) {
-      return rejectWithValue(error.response.data.error);
+      return rejectWithValue(getErrorMessage(error, "Logout failed"));
     }
   }
 );
@@ -109,7 +152,7 @@ export const getAllVendors = createAsyncThunk(
       const { data } = await axiosInstance.get("/api/vendors");
       return data.vendors;
     } catch (error) {
-      return rejectWithValue(error.response.data.error);
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch vendors"));
     }
   }
 );
@@ -119,16 +162,11 @@ export const getVendorInfo = createAsyncThunk(
   "vendor/getVendorInfo",
   async (id, { rejectWithValue }) => {
     try {
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      };
-      const { data } = await axiosInstance.get(`/api/vendors/get-vendor-info/${id}`, config);
-      localStorage.setItem("vendorInfo", JSON.stringify(data.vendor));
+      const { data } = await axiosInstance.get(`/api/vendors/get-vendor-info/${id}`);
+      if (data?.vendor) setVendorInfoToLocalStorage(data.vendor);
       return data.vendor;
     } catch (error) {
-      return rejectWithValue(error.response.data.error);
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch vendor info"));
     }
   }
 );
@@ -143,49 +181,44 @@ export const updateVendorInformation = createAsyncThunk(
         { name, description, address, phoneNumber, zipCode, email, id },
         { withCredentials: true }
       );
-      localStorage.setItem("vendorInfo", JSON.stringify(data.vendor)); // Ensure localStorage is updated
-      return data.vendor; // Return updated vendor
+
+      if (data?.vendor) setVendorInfoToLocalStorage(data.vendor);
+      return data.vendor;
     } catch (error) {
-      return rejectWithValue(error.response.data.error);
+      return rejectWithValue(getErrorMessage(error, "Failed to update vendor information"));
     }
   }
 );
 
-// Async thunk for updating vendor avatar
+// Update vendor avatar
 export const updateVendorAvatar = createAsyncThunk(
-  'vendor/updateVendorAvatar',
+  "vendor/updateVendorAvatar",
   async ({ id, avatar }, { rejectWithValue }) => {
     try {
       const formData = new FormData();
-      formData.append("avatar", avatar); // Attach the file
+      formData.append("avatar", avatar);
 
-      const response = await axiosInstance.put(
-        `/api/vendors/update-avatar/${id}`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-          withCredentials: true,
-        }
-      );
-      return response.data.vendor; // Updated vendor information
+      const response = await axiosInstance.put(`/api/vendors/update-avatar/${id}`, formData, {
+        withCredentials: true,
+      });
+
+      return response.data.vendor;
     } catch (error) {
-      return rejectWithValue(error.response?.data || error.message);
+      return rejectWithValue(getErrorMessage(error, "Error updating avatar"));
     }
   }
 );
 
 // Fetch vendor info by ID
 export const fetchVendorById = createAsyncThunk(
-  'vendor/fetchVendorById',
+  "vendor/fetchVendorById",
   async (id, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.get(`/api/vendors/${id}`);
-      localStorage.setItem("vendorInfo", JSON.stringify(data.vendor));
+      if (data?.vendor) setVendorInfoToLocalStorage(data.vendor);
       return data.vendor;
     } catch (error) {
-      return rejectWithValue(error.response.data.error);
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch vendor"));
     }
   }
 );
@@ -198,42 +231,44 @@ export const getVendorStatistics = createAsyncThunk(
       const { data } = await axiosInstance.get(`/api/vendors/${vendorId}/statistics`);
       return { vendorId, ...data };
     } catch (error) {
-      return rejectWithValue(error.response.data.error);
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch statistics"));
+    }
+  }
+);
+
+// Create vendor bank info
+export const createVendorBankInfo = createAsyncThunk(
+  "vendor/createVendorBankInfo",
+  async ({ bankDetails, vendorId }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post(
+        `/api/vendors/${vendorId}/bank-info`,
+        bankDetails,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (data?.vendor) setVendorInfoToLocalStorage(data.vendor);
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to create bank info"));
     }
   }
 );
 
 // Update vendor bank info
-export const createVendorBankInfo = createAsyncThunk(
-  "vendor/createVendorBankInfo",
-  async ({ bankDetails, vendorId }, { rejectWithValue }) => {
-    console.log("BANK:", bankDetails, vendorId);
-    try {
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      };
-      const { data } = await axiosInstance.post(`/api/vendors/${vendorId}/bank-info`, bankDetails, config); // Changed to POST
-      localStorage.setItem("vendorInfo", JSON.stringify(data));
-      return data;
-    } catch (error) {
-      return rejectWithValue(error.response.data.error);
-    }
-  }
-);
-
-// Update Bank Info
 export const updateVendorBankInfo = createAsyncThunk(
-  "vendors/updateVendorBankInfo",
+  "vendor/updateVendorBankInfo",
   async ({ bankDetails, vendorId }, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.put(`/api/vendors/${vendorId}/bank-info`, bankDetails);
-      console.log("DATA:", data);
-      localStorage.setItem("vendorInfo", JSON.stringify(data.vendor));
+      if (data?.vendor) setVendorInfoToLocalStorage(data.vendor);
       return data;
     } catch (error) {
-      return rejectWithValue(error.response.data);
+      return rejectWithValue(getErrorMessage(error, "Failed to update bank info"));
     }
   }
 );
@@ -243,11 +278,14 @@ export const fetchVendorNotificationCount = createAsyncThunk(
   "vendor/fetchVendorNotificationCount",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get("/api/vendors/notifications/count", { withCredentials: true });
-      console.log("DATA_", data)
+      const { data } = await axiosInstance.get("/api/vendors/notifications/count", {
+        withCredentials: true,
+      });
       return data.count;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to fetch vendor notification count");
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to fetch vendor notification count")
+      );
     }
   }
 );
@@ -257,10 +295,12 @@ export const fetchVendorNotifications = createAsyncThunk(
   "vendor/fetchVendorNotifications",
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get("/api/vendors/notifications", { withCredentials: true });
+      const { data } = await axiosInstance.get("/api/vendors/notifications", {
+        withCredentials: true,
+      });
       return data.notifications;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to fetch vendor notifications");
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch vendor notifications"));
     }
   }
 );
@@ -270,10 +310,16 @@ export const markVendorNotificationAsRead = createAsyncThunk(
   "vendor/markVendorNotificationAsRead",
   async (id, { rejectWithValue }) => {
     try {
-      await axiosInstance.put(`/api/vendors/notifications/${id}/read`, {}, { withCredentials: true });
+      await axiosInstance.put(
+        `/api/vendors/notifications/${id}/read`,
+        {},
+        { withCredentials: true }
+      );
       return id;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to mark vendor notification as read");
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to mark vendor notification as read")
+      );
     }
   }
 );
@@ -283,63 +329,96 @@ export const deleteVendorNotification = createAsyncThunk(
   "vendor/deleteVendorNotification",
   async (id, { rejectWithValue }) => {
     try {
-      await axiosInstance.delete(`/api/vendors/notifications/${id}`, { withCredentials: true });
+      await axiosInstance.delete(`/api/vendors/notifications/${id}`, {
+        withCredentials: true,
+      });
       return id;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.error || "Failed to delete vendor notification");
+      return rejectWithValue(getErrorMessage(error, "Failed to delete vendor notification"));
     }
   }
 );
 
+// ─────────────────────────────────────────────
+// Initial State
+// ─────────────────────────────────────────────
 const initialState = {
   isLoading: false,
   vendorInfo: getVendorInfoFromLocalStorage(),
-  error: null,
+  vendors: [],
   vendorStatistics: {},
   notificationCount: 0,
   notifications: [],
+  error: null,
   success: false,
+  status: "idle",
 };
 
+// ─────────────────────────────────────────────
+// Slice
+// ─────────────────────────────────────────────
 const vendorSlice = createSlice({
   name: "vendor",
   initialState,
-  reducers: {},
+  reducers: {
+    clearVendorError: (state) => {
+      state.error = null;
+    },
+    clearVendorSuccess: (state) => {
+      state.success = false;
+    },
+    clearVendorState: (state) => {
+      state.error = null;
+      state.success = false;
+      state.status = "idle";
+    },
+  },
   extraReducers: (builder) => {
     builder
-      // Vendor register
+      // Register
       .addCase(registerVendor.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
+        state.success = false;
       })
       .addCase(registerVendor.fulfilled, (state, action) => {
         state.isLoading = false;
         state.vendorInfo = action.payload.vendor;
         state.success = true;
+        state.status = "succeeded";
       })
       .addCase(registerVendor.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
         state.success = false;
+        state.status = "failed";
       })
-      // Vendor login
+
+      // Login
       .addCase(loginVendor.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
+        state.success = false;
       })
       .addCase(loginVendor.fulfilled, (state, action) => {
         state.isLoading = false;
         state.vendorInfo = action.payload.vendor;
-        state.success = action.payload.success;
+        state.success = action.payload.success ?? true;
+        state.status = "succeeded";
       })
       .addCase(loginVendor.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
         state.success = false;
+        state.status = "failed";
       })
-      // Vendor forgot Password
+
+      // Forgot password
       .addCase(forgotVendorPassword.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
-      .addCase(forgotVendorPassword.fulfilled, (state, action) => {
+      .addCase(forgotVendorPassword.fulfilled, (state) => {
         state.isLoading = false;
         state.success = true;
       })
@@ -347,37 +426,44 @@ const vendorSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-        // Vendor reset Password
+
+      // Reset password
       .addCase(resetVendorPassword.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
-      .addCase(resetVendorPassword.fulfilled, (state, action) => {
+      .addCase(resetVendorPassword.fulfilled, (state) => {
         state.isLoading = false;
         state.success = true;
       })
       .addCase(resetVendorPassword.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
-      })      
-      // Vendor logout
+      })
+
+      // Logout
       .addCase(logoutVendor.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
-      .addCase(logoutVendor.fulfilled, (state, action) => {
+      .addCase(logoutVendor.fulfilled, (state) => {
         state.isLoading = false;
         state.vendorInfo = null;
+        state.success = true;
       })
       .addCase(logoutVendor.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Handle getAllVendors
+
+      // Get all vendors
       .addCase(getAllVendors.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
       .addCase(getAllVendors.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.vendors = action.payload;
+        state.vendors = action.payload || [];
         state.success = true;
       })
       .addCase(getAllVendors.rejected, (state, action) => {
@@ -385,9 +471,11 @@ const vendorSlice = createSlice({
         state.error = action.payload;
         state.success = false;
       })
+
       // Get vendor info
       .addCase(getVendorInfo.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
       .addCase(getVendorInfo.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -399,103 +487,125 @@ const vendorSlice = createSlice({
         state.error = action.payload;
         state.success = false;
       })
-      // Update vendor information
+
+      // Update vendor info
       .addCase(updateVendorInformation.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
       .addCase(updateVendorInformation.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.vendorInfo = action.payload; 
-        state.status = 'success';
+        state.vendorInfo = action.payload;
+        state.success = true;
+        state.status = "success";
       })
       .addCase(updateVendorInformation.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
+
+      // Update avatar
       .addCase(updateVendorAvatar.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
       .addCase(updateVendorAvatar.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.vendorInfo = { ...state.vendorInfo, avatar: action.payload.avatar };
-        localStorage.setItem('vendorInfo', JSON.stringify(state.vendorInfo)); 
-      })      
+        if (state.vendorInfo) {
+          state.vendorInfo = { ...state.vendorInfo, avatar: action.payload.avatar };
+          setVendorInfoToLocalStorage(state.vendorInfo);
+        }
+      })
       .addCase(updateVendorAvatar.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload || 'Error updating avatar';
+        state.error = action.payload;
       })
+
+      // Fetch by ID
       .addCase(fetchVendorById.pending, (state) => {
-        state.status = 'loading';
+        state.status = "loading";
+        state.error = null;
       })
       .addCase(fetchVendorById.fulfilled, (state, action) => {
-        state.status = 'succeeded';
+        state.status = "succeeded";
         state.vendorInfo = action.payload;
       })
       .addCase(fetchVendorById.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.error.message;
+        state.status = "failed";
+        state.error = action.payload || action.error?.message;
       })
-    .addCase(getVendorStatistics.pending, (state) => {
-      state.isLoading = true;
-      state.error = null;
-    })
-    .addCase(getVendorStatistics.fulfilled, (state, action) => {
-      state.isLoading = false;
-      const { vendorId, productCount, averageRating, reviewCount } = action.payload;
-      
-      // Update the vendor statistics for the specific vendor
-      state.vendorStatistics[vendorId] = {
-        productCount,
-        averageRating,
-        reviewCount
-      };
-    })
-    .addCase(getVendorStatistics.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    // Handle update vendor bank info
-    .addCase(createVendorBankInfo.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(createVendorBankInfo.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.vendorInfo = action.payload.vendor;
-    })
-    .addCase(createVendorBankInfo.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    .addCase(updateVendorBankInfo.pending, (state) => {
-      state.isLoading = true;
-    })
-    .addCase(updateVendorBankInfo.fulfilled, (state, action) => {
-      state.isLoading = false;
-      state.vendorInfo = action.payload; // Directly assign the vendor object
-    })
-    .addCase(updateVendorBankInfo.rejected, (state, action) => {
-      state.isLoading = false;
-      state.error = action.payload;
-    })
-    .addCase(fetchVendorNotificationCount.fulfilled, (state, action) => {
-      state.notificationCount = action.payload;
-    })
-    .addCase(fetchVendorNotifications.fulfilled, (state, action) => {
-      state.notifications = action.payload;
-      state.notificationCount = action.payload.filter(n => !n.isRead).length;
-    })
-    .addCase(markVendorNotificationAsRead.fulfilled, (state, action) => {
-      const id = action.payload;
-      const idx = state.notifications.findIndex(n => n._id === id);
-      if (idx !== -1) state.notifications[idx].isRead = true;
-      state.notificationCount = state.notifications.filter(n => !n.isRead).length;
-    })    
-    .addCase(deleteVendorNotification.fulfilled, (state, action) => {
-      state.notifications = state.notifications.filter(n => n._id !== action.payload);
-      state.notificationCount = state.notifications.filter(n => !n.isRead).length;
-    })
-    
+
+      // Statistics
+      .addCase(getVendorStatistics.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(getVendorStatistics.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const { vendorId, productCount, averageRating, reviewCount } = action.payload;
+
+        state.vendorStatistics[vendorId] = {
+          productCount,
+          averageRating,
+          reviewCount,
+        };
+      })
+      .addCase(getVendorStatistics.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // Bank info
+      .addCase(createVendorBankInfo.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(createVendorBankInfo.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.vendorInfo = action.payload.vendor;
+      })
+      .addCase(createVendorBankInfo.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(updateVendorBankInfo.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(updateVendorBankInfo.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.vendorInfo = action.payload.vendor || action.payload;
+      })
+      .addCase(updateVendorBankInfo.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // Notifications
+      .addCase(fetchVendorNotificationCount.fulfilled, (state, action) => {
+        state.notificationCount = action.payload || 0;
+      })
+      .addCase(fetchVendorNotifications.fulfilled, (state, action) => {
+        state.notifications = action.payload || [];
+        state.notificationCount = state.notifications.filter((n) => !n.isRead).length;
+      })
+      .addCase(markVendorNotificationAsRead.fulfilled, (state, action) => {
+        const id = action.payload;
+        const idx = state.notifications.findIndex((n) => n._id === id);
+        if (idx !== -1) state.notifications[idx].isRead = true;
+        state.notificationCount = state.notifications.filter((n) => !n.isRead).length;
+      })
+      .addCase(deleteVendorNotification.fulfilled, (state, action) => {
+        state.notifications = state.notifications.filter((n) => n._id !== action.payload);
+        state.notificationCount = state.notifications.filter((n) => !n.isRead).length;
+      });
   },
 });
+
+export const {
+  clearVendorError,
+  clearVendorSuccess,
+  clearVendorState,
+} = vendorSlice.actions;
 
 export default vendorSlice.reducer;

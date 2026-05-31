@@ -50,9 +50,9 @@ const daysRemaining = (expiresAt) => {
 // ─── Small badges ─────────────────────────────────────────────
 const ApprovalBadge = ({ status }) => {
   const map = {
-    approved: { label: "Approved",       color: "success" },
+    approved: { label: "Approved", color: "success" },
     pending:  { label: "Pending Review", color: "warning" },
-    rejected: { label: "Rejected",       color: "error"   },
+    rejected: { label: "Rejected", color: "error" },
   };
   const cfg = map[status] || map.pending;
   return <Chip label={cfg.label} size="small" color={cfg.color} variant="outlined" />;

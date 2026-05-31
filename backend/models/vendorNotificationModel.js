@@ -10,7 +10,7 @@ const vendorNotificationSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ["new_order", "refund_request", "product_review"],
+       enum: ["new_order", "refund_request", "product_review", "account_approved"], 
     },
     message: {
       type: String,

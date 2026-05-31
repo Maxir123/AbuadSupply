@@ -288,7 +288,7 @@ export const approveVendor = createAsyncThunk(
   async (id, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.put(
-        `/api/admin/vendors/${id}/approve`,
+        `/api/vendors/${id}/approve`,
         {},
         { ...authConfig }
       );

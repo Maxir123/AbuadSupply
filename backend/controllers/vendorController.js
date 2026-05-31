@@ -13,37 +13,33 @@ const axios = require("axios");
 
 // Register a new vendor with file upload
 
-
 const registerVendor = expressAsyncHandler(async (req, res) => {
   const { name, matricNumber, department, phoneNumber, email, password } = req.body;
 
+  // Validation
   if (!name || !matricNumber || !department || !phoneNumber || !email || !password) {
     return res.status(400).json({ error: "All fields are required" });
   }
-
   if (await Vendor.findOne({ email })) {
     return res.status(400).json({ error: "Email already in use" });
   }
-
   if (await Vendor.findOne({ matricNumber })) {
     return res.status(400).json({ error: "Matric number already registered" });
   }
-
   if (!validator.isEmail(email)) {
     return res.status(400).json({ error: "Invalid email" });
   }
-
-  if (!validator.isStrongPassword(password, { minLength: 8 })) {
-    return res.status(400).json({ error: "Password not strong enough" });
+  // Allow any password as long as it's at least 8 characters
+  if (typeof password !== 'string' || password.length < 8) {
+    return res.status(400).json({ error: "Password must be at least 8 characters" });
   }
 
   if (!req.file) {
     return res.status(400).json({ error: "Student ID card is required" });
   }
 
-  const result = await cloudinary.uploader.upload(req.file.path, {
-    folder: "vendor-ids",
-  });
+  // Local file path (multer already saved the file)
+  const localFilePath = `/uploads/${req.file.filename}`;
 
   const vendor = await Vendor.create({
     name,
@@ -53,8 +49,8 @@ const registerVendor = expressAsyncHandler(async (req, res) => {
     email,
     password,
     studentIdCard: {
-      public_id: result.public_id,
-      url: result.secure_url,
+      url: localFilePath,
+      public_id: req.file.filename,
     },
     status: "pending",
     registrationFeePaid: false,
@@ -65,13 +61,10 @@ const registerVendor = expressAsyncHandler(async (req, res) => {
     },
   });
 
-  // Optional: notify admins
-  // await Notification.create({
-  //   type: "new_vendor",
-  //   message: `New vendor registration submitted: ${name}`,
-  // });
+  // ✅ Auto‑login after registration – sets the auth cookie
+  createVendorToken(res, vendor._id);
 
-  return res.status(201).json({
+  res.status(201).json({
     success: true,
     message: "Registration received. Proceed to pay the registration fee.",
     vendorId: vendor._id,
@@ -87,6 +80,7 @@ const registerVendor = expressAsyncHandler(async (req, res) => {
       status: vendor.status,
       registrationFeePaid: vendor.registrationFeePaid,
       subscription: vendor.subscription,
+      studentIdCard: vendor.studentIdCard,
     },
   });
 });
@@ -187,29 +181,36 @@ const logoutVendor = expressAsyncHandler(async (req, res) => {
 const initiateRegistrationPayment = expressAsyncHandler(async (req, res) => {
   const vendor = await Vendor.findById(req.params.vendorId);
   if (!vendor) return res.status(404).json({ error: "Vendor not found" });
-  if (vendor.registrationFeePaid)
-    return res.status(400).json({ error: "Registration fee already paid" });
+  if (vendor.registrationFeePaid) return res.status(400).json({ error: "Registration fee already paid" });
 
-  const response = await axios.post(
-    "https://api.paystack.co/transaction/initialize",
-    {
-      email: vendor.email,
-      amount: 2500000,          // ₦25,000 in kobo
-      metadata: { 
-        vendorId: vendor._id.toString(), 
-        type: "registration_fee" 
+  try {
+    const response = await axios.post(
+      "https://api.paystack.co/transaction/initialize",
+      {
+        email: vendor.email,
+        amount: 2500000,
+        metadata: { vendorId: vendor._id.toString(), type: "registration_fee" },
+        callback_url: `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/paystack/callback?vendorId=${vendor._id}`,
       },
-      // 👇 CHANGE THIS LINE: Point it back to the registration page and pass the vendorId
-      callback_url: `${process.env.FRONTEND_URL}/vendor/pay-registration?vendorId=${vendor._id}`,
-    },
-    { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
-  );
-
-  res.status(200).json({
-    paymentUrl:  response.data.data.authorization_url,
-    reference:   response.data.data.reference,
-  });
+      {
+        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+        timeout: 10000, // 10 seconds
+      }
+    );
+    res.status(200).json({
+      paymentUrl: response.data.data.authorization_url,
+      reference: response.data.data.reference,
+    });
+  } catch (error) {
+    console.error("Paystack error:", error.message);
+    if (error.code === 'ENOTFOUND') {
+      return res.status(500).json({ error: "Network error: Cannot reach Paystack. Check your internet/DNS." });
+    }
+    res.status(500).json({ error: "Payment initialization failed. Please try again later." });
+  }
 });
+
+// Same for initiateSubscription – add timeout and ENOTFOUND handling
 
 const initiateSubscription = expressAsyncHandler(async (req, res) => {
   const vendor = await Vendor.findById(req.params.vendorId);
@@ -236,7 +237,7 @@ const initiateSubscription = expressAsyncHandler(async (req, res) => {
         type: "subscription",
         cycle: isFirstCycle ? "intro" : "renewal",
       },
-      callback_url: `${process.env.FRONTEND_URL}/vendor/subscription-callback`,
+      callback_url: `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/paystack/callback?vendorId=${vendor._id}`,
     },
     {
       headers: {
@@ -312,7 +313,9 @@ const verifyRegistrationPayment = expressAsyncHandler(async (req, res) => {
     { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
   );
 
-  const { status, metadata } = response.data.data;
+  const paymentData = response.data.data;
+  const { status, metadata, amount, currency } = paymentData;
+  
   if (status !== "success")
     return res.status(400).json({ error: "Payment not successful" });
 
@@ -322,13 +325,41 @@ const verifyRegistrationPayment = expressAsyncHandler(async (req, res) => {
     { new: true }
   );
 
+  // Import VendorPayment model
+  const VendorPayment = require("../models/vendorPaymentModel");
+
+  // Create vendor payment record
+  let vendorPayment = await VendorPayment.findOne({ paystackReference: reference });
+  
+  if (!vendorPayment) {
+    vendorPayment = await VendorPayment.create({
+      vendor: metadata.vendorId,
+      type: 'registration_fee',
+      amount: amount / 100, // Convert from kobo to Naira
+      currency: currency,
+      paystackReference: reference,
+      paymentStatus: 'completed',
+      approvalStatus: 'pending',
+      paystackResponse: paymentData,
+      metadata: {
+        vendorEmail: vendor.email,
+        vendorName: vendor.name,
+        paymentCycle: 'registration',
+      },
+    });
+  }
+
   // Notify admin
   await Notification.create({
     type: "vendor_payment",
-    message: `💳 Vendor ${vendor.name} paid registration fee. Awaiting approval.`,
+    message: `💳 Vendor ${vendor.name} (${vendor.email}) paid registration fee. Awaiting approval.`,
   });
 
-  res.status(200).json({ success: true, message: "Payment confirmed. Your application is under review." });
+  res.status(200).json({ 
+    success: true, 
+    message: "Payment confirmed. Your application is under review.",
+    vendorPayment,
+  });
 });
 
 // Get all vendors

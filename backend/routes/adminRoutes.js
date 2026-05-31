@@ -71,6 +71,13 @@ const {
     getAdminNotifications,
     markNotificationAsRead,
     deleteAdminNotification,
+    getPendingVendorPayments,
+    getAllVendorPayments,
+    getVendorPaymentById,
+    approveVendorPayment,
+    rejectVendorPayment,
+    getVendorPaymentStats,
+    getVendorsPendingApproval,
  } = require("../controllers/adminController");
 
 const router = express.Router();
@@ -92,6 +99,7 @@ router.delete("/users/:id", isAdmin, deleteUser);
 
 // Vendor Management
 router.get("/vendors", isAdmin, getAllVendors);
+router.get("/vendors/pending-approval", isAdmin, getVendorsPendingApproval);
 router.get("/vendors/:id", isAdmin, getVendorById);
 router.put("/vendors/:id", isAdmin, updateVendor);
 router.delete("/vendors/:id", isAdmin, deleteVendor);
@@ -190,6 +198,25 @@ router.get("/notifications/count", getAdminNotificationCount);
 router.get("/notifications", getAdminNotifications);
 router.put("/notifications/:id/read", markNotificationAsRead);
 router.delete("/notifications/:id", isAdmin, deleteAdminNotification);
+
+// ---------- VENDOR PAYMENT MANAGEMENT ----------
+// Get all pending vendor payments
+router.get("/vendor-payments/pending", isAdmin, getPendingVendorPayments);
+
+// Get all vendor payments with filters
+router.get("/vendor-payments", isAdmin, getAllVendorPayments);
+
+// Get vendor payment statistics
+router.get("/vendor-payments/stats", isAdmin, getVendorPaymentStats);
+
+// Get single vendor payment
+router.get("/vendor-payments/:id", isAdmin, getVendorPaymentById);
+
+// Approve vendor payment (also approves vendor account)
+router.post("/vendor-payments/:id/approve", isAdmin, approveVendorPayment);
+
+// Reject vendor payment
+router.post("/vendor-payments/:id/reject", isAdmin, rejectVendorPayment);
 
 module.exports = router;
 

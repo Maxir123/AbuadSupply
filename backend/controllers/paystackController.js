@@ -2,22 +2,235 @@
 const axios = require('axios');
 const crypto = require('crypto');
 const orderModel = require('../models/orderModel');
+const Vendor = require('../models/vendorModel');
+const VendorPayment = require('../models/vendorPaymentModel');
+const Notification = require('../models/notificationModel');
 
 // Initialize Paystack transaction
 exports.initializePayment = async (req, res) => {
   const { email, amount, orderId } = req.body;
   try {
-    const payload = { email, amount, metadata: { orderId } };
+    const payload = {
+      email,
+      amount,
+      metadata: { orderId },
+    };
+
     const response = await axios.post(
       'https://api.paystack.co/transaction/initialize',
       payload,
-      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+      {
+        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+        timeout: 15000,
+      }
     );
+
     // Send back Paystack response (includes authorization_url and reference)
     res.json(response.data);
+
   } catch (err) {
     console.error('Paystack initialize error:', err.response?.data || err.message);
     res.status(500).json({ error: 'Failed to initialize payment' });
+  }
+};
+
+// Handle Payment Callback (After vendor completes payment on Paystack)
+exports.handlePaymentCallback = async (req, res) => {
+  try {
+    const { reference, vendorId } = req.query;
+
+    if (!reference) {
+      return res.status(400).json({ error: 'Payment reference is required' });
+    }
+
+    // Verify with Paystack
+    const response = await axios.get(
+      `https://api.paystack.co/transaction/verify/${reference}`,
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+        },
+      }
+    );
+
+    const paymentData = response.data.data;
+    console.log('🔍 Payment Data:', paymentData);
+
+    if (paymentData.status !== 'success') {
+      console.log('❌ Payment failed:', paymentData.status);
+      // Redirect to frontend with error
+      return res.redirect(
+        `${process.env.FRONTEND_URL}/vendor/dashboard?payment=failed&message=Payment+verification+failed`
+      );
+
+    }
+
+    const { vendorId: metadataVendorId, type } = paymentData.metadata;
+    const finalVendorId = vendorId || metadataVendorId;
+
+    if (!finalVendorId) {
+      return res.redirect(
+        `${process.env.FRONTEND_URL}/vendor/dashboard?payment=failed&message=Vendor+ID+not+found`
+      );
+
+    }
+
+    const vendor = await Vendor.findById(finalVendorId);
+
+    if (!vendor) {
+      return res.redirect(
+        `${process.env.FRONTEND_URL}/vendor-dashboard?payment=failed&message=Vendor+not+found`
+      );
+    }
+
+    // Check if payment already exists
+    let vendorPayment = await VendorPayment.findOne({ paystackReference: reference });
+
+    if (!vendorPayment) {
+      vendorPayment = await VendorPayment.create({
+        vendor: finalVendorId,
+        type: type || 'registration_fee',
+        amount: paymentData.amount / 100, // Convert from kobo to Naira
+        currency: paymentData.currency,
+        paystackReference: reference,
+        paymentStatus: 'completed',
+        approvalStatus: 'pending',
+        paystackResponse: paymentData,
+        metadata: {
+          vendorEmail: vendor.email,
+          vendorName: vendor.name,
+          paymentCycle: type === 'subscription' ? 'renewal' : 'registration',
+        },
+      });
+
+      console.log('✅ VendorPayment created:', vendorPayment._id);
+    } else {
+      vendorPayment.paymentStatus = 'completed';
+      vendorPayment.paystackResponse = paymentData;
+      await vendorPayment.save();
+      console.log('✅ VendorPayment updated:', vendorPayment._id);
+    }
+
+    // Update vendor registration fee status
+    if (type === 'registration_fee' || !type) {
+      await Vendor.findByIdAndUpdate(
+        finalVendorId,
+        {
+          registrationFeePaid: true,
+          paystackReference: reference,
+        },
+        { new: true, runValidators: false }
+      );
+      console.log('✅ Vendor marked as paid:', finalVendorId);
+    }
+
+    // Create admin notification
+    await Notification.create({
+      type: 'new_vendor',
+      message: `💳 Vendor ${vendor.name} (${vendor.email}) paid ${type === 'subscription' ? 'subscription' : 'registration fee'}. Awaiting approval.`,
+    });
+
+
+    console.log('✅ Admin notification created');
+
+    // Redirect vendor to success page
+    return res.redirect(
+      `${process.env.FRONTEND_URL}/vendor/dashboard/${finalVendorId}?payment=success&message=Payment+verified+successfully.+Your+account+is+under+review.&reference=${reference}`
+    );
+  } catch (error) {
+    console.error('❌ Payment callback error:', error.message);
+    return res.redirect(
+      `${process.env.FRONTEND_URL}/vendor/dashboard/${finalVendorId}?payment=error&message=${encodeURIComponent(error.message)}`
+    );
+  }
+
+};
+
+// Verify Vendor Payment (Registration Fee or Subscription)
+exports.verifyVendorPayment = async (req, res) => {
+  try {
+    const { reference } = req.query;
+
+    if (!reference) {
+      return res.status(400).json({ error: 'Payment reference is required' });
+    }
+
+    // Verify with Paystack
+    const response = await axios.get(
+      `https://api.paystack.co/transaction/verify/${reference}`,
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+        },
+      }
+    );
+
+    const paymentData = response.data.data;
+
+    if (paymentData.status !== 'success') {
+      return res.status(400).json({ error: 'Payment verification failed' });
+    }
+
+    const { vendorId, type } = paymentData.metadata;
+    const vendor = await Vendor.findById(vendorId);
+
+    if (!vendor) {
+      return res.status(404).json({ error: 'Vendor not found' });
+    }
+
+    // Create or update VendorPayment record
+    let vendorPayment = await VendorPayment.findOne({ paystackReference: reference });
+
+    if (!vendorPayment) {
+      vendorPayment = await VendorPayment.create({
+        vendor: vendorId,
+        type: type || 'registration_fee',
+        amount: paymentData.amount / 100, // Convert from kobo to Naira
+        currency: paymentData.currency,
+        paystackReference: reference,
+        paymentStatus: 'completed',
+        approvalStatus: 'pending',
+        paystackResponse: paymentData,
+        metadata: {
+          vendorEmail: vendor.email,
+          vendorName: vendor.name,
+          paymentCycle: type === 'subscription' ? 'renewal' : 'registration',
+        },
+      });
+    } else {
+      // Update existing payment record
+      vendorPayment.paymentStatus = 'completed';
+      vendorPayment.paystackResponse = paymentData;
+      await vendorPayment.save();
+    }
+
+    // Update vendor registration fee status
+    if (type === 'registration_fee') {
+      await Vendor.findByIdAndUpdate(
+        vendorId,
+        {
+          registrationFeePaid: true,
+          paystackReference: reference,
+        },
+        { new: true, runValidators: false }
+      );
+    }
+
+    // Create admin notification
+    await Notification.create({
+      type: 'new_vendor',
+
+      message: `💳 Vendor ${vendor.name} (${vendor.email}) paid ${type === 'registration_fee' ? 'registration fee' : 'subscription'}. Awaiting approval.`,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Payment verified successfully. Awaiting admin approval.',
+      vendorPayment,
+    });
+  } catch (error) {
+    console.error('Payment verification error:', error);
+    res.status(500).json({ error: 'Payment verification failed', details: error.message });
   }
 };
 
@@ -35,15 +248,46 @@ exports.handleWebhook = async (req, res) => {
   const event = req.body;
   if (event.event === 'charge.success') {
     const { reference, amount, currency, metadata } = event.data;
-    const { orderId } = metadata;
+    const { orderId, vendorId, type } = metadata;
+
     try {
-      // Update order in DB
-      await orderModel.findByIdAndUpdate(orderId, {
-        paymentMethod: 'Paystack',
-        paymentReference: reference,
-        paymentStatus: 'paid'
-      });
-      console.log(`Order ${orderId} marked as paid (Paystack)`);
+      // Handle order payment
+      if (orderId) {
+        await orderModel.findByIdAndUpdate(orderId, {
+          paymentMethod: 'Paystack',
+          paymentReference: reference,
+          paymentStatus: 'paid'
+        });
+        console.log(`Order ${orderId} marked as paid (Paystack)`);
+      }
+
+      // Handle vendor payment
+      if (vendorId) {
+        const vendor = await Vendor.findById(vendorId);
+        if (vendor) {
+          let vendorPayment = await VendorPayment.findOne({ paystackReference: reference });
+
+          if (!vendorPayment) {
+            vendorPayment = await VendorPayment.create({
+              vendor: vendorId,
+              type: type || 'registration_fee',
+              amount: amount / 100, // Convert from kobo to Naira
+              currency: currency,
+              paystackReference: reference,
+              paymentStatus: 'completed',
+              approvalStatus: 'pending',
+              paystackResponse: event.data,
+              metadata: {
+                vendorEmail: vendor.email,
+                vendorName: vendor.name,
+                paymentCycle: type === 'subscription' ? 'renewal' : 'registration',
+              },
+            });
+          }
+
+          console.log(`Vendor payment recorded for ${vendor.name}`);
+        }
+      }
     } catch (dbErr) {
       console.error('DB update error:', dbErr);
     }

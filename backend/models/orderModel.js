@@ -157,5 +157,7 @@ const orderSchema = new mongoose.Schema({
     default: Date.now,
   },
 });
-
+orderSchema.index({ vendorId: 1 });
+orderSchema.index({ vendorId: 1, status: 1 });
+orderSchema.index({ createdAt: -1 });
 module.exports = mongoose.model("Order", orderSchema);

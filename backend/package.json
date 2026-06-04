@@ -33,7 +33,7 @@
     "paypal-rest-sdk": "^1.8.1",
     "sharp": "^0.33.5",
     "slugify": "^1.6.6",
-    "socket.io": "^4.7.5",
+    "socket.io": "^4.8.3",
     "stripe": "^15.7.0",
     "validator": "^13.12.0"
   },

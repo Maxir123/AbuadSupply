@@ -1,4 +1,3 @@
-// adminRoutes.js
 const express = require("express");
 const { isAdmin } = require("../middleware/authMiddleware"); 
 const path = require('path');
@@ -80,6 +79,17 @@ const {
     getVendorsPendingApproval,
  } = require("../controllers/adminController");
 
+// Import conversation & message controllers for admin
+const {
+  getAdminConversations,
+  startAdminVendorConversation,
+  getAdminConversationById,
+} = require("../controllers/conversationController");
+const {
+  createNewMessage,
+  getAllMessagesWithConversation,
+} = require("../controllers/messageController");
+
 const router = express.Router();
 
 // Admin
@@ -106,6 +116,18 @@ router.delete("/vendors/:id", isAdmin, deleteVendor);
 router.patch("/vendors/:id/block", isAdmin, blockVendor);  
 router.patch("/vendors/:id/unblock", isAdmin, unblockVendor);  
 
+// ========== ADMIN CONVERSATIONS & MESSAGES ==========
+// Get all conversations for admin (inbox)
+router.get("/conversations", isAdmin, getAdminConversations);
+// Start a conversation with a specific vendor
+router.post("/conversations/start", isAdmin, startAdminVendorConversation);
+// Get a single conversation by ID (with messages)
+router.get("/conversations/:id", isAdmin, getAdminConversationById);
+// Get all messages in a conversation
+router.get("/messages/:conversationId", isAdmin, getAllMessagesWithConversation);
+// Send a new message in a conversation
+router.post("/messages/:conversationId", isAdmin, createNewMessage);
+
 // Order Management
 router.get("/orders", isAdmin, getAllOrders);
 router.get("/orders/:id", isAdmin, getOrderById);
@@ -114,7 +136,6 @@ router.put("/orders/:id/status", isAdmin, updateOrderStatus);
 router.put("/orders/:id", isAdmin, updateOrder);
 router.patch("/orders/:id/refund", isAdmin, refundOrder);
 router.delete("/orders/:id", isAdmin, deleteOrder);
-
 
 // Configure multer to use memory storage
 const storage = multer.memoryStorage();
@@ -130,7 +151,6 @@ const upload = multer({
     cb(isValid ? null : new Error("Only images are allowed"), isValid);
   },
 });
-
 
 // Product Management
 router.get("/products", isAdmin, getAllProducts);
@@ -219,5 +239,3 @@ router.post("/vendor-payments/:id/approve", isAdmin, approveVendorPayment);
 router.post("/vendor-payments/:id/reject", isAdmin, rejectVendorPayment);
 
 module.exports = router;
-
-

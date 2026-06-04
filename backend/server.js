@@ -9,14 +9,19 @@ const compression = require('compression');
 const morgan = require('morgan');
 const fs = require('fs');
 require('dotenv').config();
-
-const connectDB = require('./config/db');
 const http = require('http');
+const { Server } = require('socket.io');
+const jwt = require('jsonwebtoken'); // ✅ missing import
+const connectDB = require('./config/db');
+
+// Import models for socket auth
+const Vendor = require('./models/vendorModel');
+const Admin = require('./models/adminModel');
 
 // ======================
 // ENVIRONMENT VALIDATION
 // ======================
-const requiredEnv = ['PORT', 'MONGO_URI', 'PAYSTACK_SECRET_KEY'];
+const requiredEnv = ['PORT', 'MONGO_URI', 'PAYSTACK_SECRET_KEY', 'JWT_SECRET'];
 const missing = requiredEnv.filter(env => !process.env[env]);
 if (missing.length) {
   console.error(`❌ Missing required environment variables: ${missing.join(', ')}`.red);
@@ -46,9 +51,9 @@ const server = http.createServer(app);
 // ======================
 // SECURITY & PERFORMANCE MIDDLEWARE
 // ======================
-app.use(helmet()); // sets various HTTP headers for security
-app.use(compression()); // compresses responses
-app.use(morgan('dev')); // logs requests (development)
+app.use(helmet());
+app.use(compression());
+app.use(morgan('dev'));
 
 // ======================
 // PARSING MIDDLEWARE
@@ -65,14 +70,12 @@ const allowedOrigins = [
   'http://localhost:3001',
   process.env.FRONTEND_URL,
   process.env.ADMIN_URL,
-].filter(Boolean); // remove undefined
+].filter(Boolean);
 
 app.use(cors({
   origin(origin, callback) {
-    // Allow requests with no origin (like mobile apps or curl)
     if (!origin) return callback(null, true);
     if (allowedOrigins.includes(origin)) return callback(null, true);
-    // Allow any Vercel preview deployment
     if (/\.vercel\.app$/.test(origin)) return callback(null, true);
     callback(new Error('CORS not allowed for this origin'), false);
   },
@@ -85,7 +88,7 @@ app.use(cors({
 app.use('/uploads', express.static(uploadsDir));
 
 // ======================
-// API ROUTES
+// API ROUTES (unchanged)
 // ======================
 const userRoutes = require('./routes/userRoutes');
 const vendorRoutes = require('./routes/vendorRoutes');
@@ -103,7 +106,11 @@ const adminRoutes = require("./routes/adminRoutes");
 const siteSettingRoutes = require("./routes/siteSettingRoutes");
 const contactRoutes = require('./routes/contactRoutes');
 const paystackRoutes = require('./routes/paystackRoutes');
+const vendorAnalyticsRoutes = require("./routes/vendorAnalyticsRoutes");
+const vendorConversationRoutes = require("./routes/vendorConversationRoutes");
 
+app.use("/api/vendors", vendorConversationRoutes);
+app.use("/api/vendors", vendorAnalyticsRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/vendors', vendorRoutes);
 app.use('/api/orders', orderRoutes);
@@ -122,7 +129,117 @@ app.use('/api/settings', siteSettingRoutes);
 app.use('/api/support', contactRoutes);
 
 // ======================
-// 404 HANDLER (for unmatched routes)
+// SOCKET.IO SETUP
+// ======================
+const io = new Server(server, {
+  cors: {
+    origin: allowedOrigins,
+    credentials: true,
+  },
+});
+
+const onlineUsers = new Map();
+
+// Socket authentication middleware
+io.use(async (socket, next) => {
+  try {
+    const cookie = socket.handshake.headers.cookie;
+    if (!cookie) return next(new Error('No cookie provided'));
+
+    // Extract token from cookie (supports both vendor_token and admin_token)
+    let token = cookie.split('; ').find(c => c.startsWith('vendor_token='))?.split('=')[1];
+    if (!token) token = cookie.split('; ').find(c => c.startsWith('admin_token='))?.split('=')[1];
+    if (!token) return next(new Error('Authentication token missing'));
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Try Vendor first
+    const vendor = await Vendor.findById(decoded.id).select('_id name');
+    if (vendor) {
+      socket.user = { id: vendor._id.toString(), role: 'vendor', name: vendor.name };
+      return next();
+    }
+    // Then Admin
+    const admin = await Admin.findById(decoded.id).select('_id name');
+    if (admin) {
+      socket.user = { id: admin._id.toString(), role: 'admin', name: admin.name };
+      return next();
+    }
+    return next(new Error('User not found'));
+  } catch (err) {
+    console.error('Socket auth error:', err.message);
+    return next(new Error('Authentication failed'));
+  }
+});
+
+io.on('connection', (socket) => {
+  console.log(`✅ User connected: ${socket.user.id} (${socket.user.role})`);
+  onlineUsers.set(socket.user.id, socket.id);
+
+  socket.on('join-conversation', (conversationId) => {
+    socket.join(conversationId);
+    console.log(`User ${socket.user.id} joined conversation ${conversationId}`);
+  });
+
+  socket.on('leave-conversation', (conversationId) => {
+    socket.leave(conversationId);
+  });
+
+  socket.on('send-message', async (data) => {
+    const { conversationId, text, receiverId } = data;
+    const senderId = socket.user.id;
+
+    try {
+      const Message = require('./models/messageModel');
+      const Conversation = require('./models/conversationModel');
+
+      const message = await Message.create({
+        conversationId,
+        text,
+        sender: senderId,
+      });
+
+      await Conversation.findByIdAndUpdate(conversationId, {
+        lastMessage: text,
+        lastMessageId: message._id,
+        updatedAt: new Date(),
+      });
+
+      const messageData = {
+        _id: message._id,
+        conversationId,
+        text,
+        sender: senderId,
+        createdAt: message.createdAt,
+      };
+
+      io.to(conversationId).emit('new-message', messageData);
+
+      const receiverSocketId = onlineUsers.get(receiverId);
+      if (receiverSocketId) {
+        io.to(receiverSocketId).emit('message-notification', {
+          conversationId,
+          senderName: socket.user.name,
+          text,
+        });
+      }
+    } catch (err) {
+      console.error('Error sending message:', err);
+      socket.emit('message-error', { error: 'Failed to send message' });
+    }
+  });
+
+  socket.on('typing', ({ conversationId, isTyping, senderName }) => {
+    socket.to(conversationId).emit('user-typing', { senderName, isTyping });
+  });
+
+  socket.on('disconnect', () => {
+    onlineUsers.delete(socket.user.id);
+    console.log(`❌ User disconnected: ${socket.user.id}`);
+  });
+});
+
+// ======================
+// 404 HANDLER
 // ======================
 app.use((req, res) => {
   res.status(404).json({ message: `Route ${req.originalUrl} not found` });
@@ -133,9 +250,7 @@ app.use((req, res) => {
 // ======================
 app.use((err, req, res, next) => {
   console.error(err.stack.red);
-  const status = err.status || 500;
-  const message = err.message || 'Internal Server Error';
-  res.status(status).json({ message });
+  res.status(err.status || 500).json({ message: err.message || 'Internal Server Error' });
 });
 
 // ======================
@@ -143,6 +258,6 @@ app.use((err, req, res, next) => {
 // ======================
 const PORT = process.env.PORT || 8000;
 server.listen(PORT, () => {
-  console.log(`🚀 Server is running on port ${PORT}`.cyan.bold);
+  console.log(`🚀 Server running on port ${PORT}`.cyan.bold);
   console.log(`📁 Uploads served from ${uploadsDir}`.gray);
 });

@@ -65,12 +65,12 @@ const AllOrders = () => {
   const [openSnackbar, setOpenSnackbar] = useState(false);
   const dispatch = useDispatch();
 
-  useEffect(() => {
-    if (userInfo?._id && !isLoading) {
-      dispatch(getUserAllOrders(userInfo._id));
-      dispatch(setOrderItems([]));
-    }
-  }, [dispatch, userInfo?._id]);
+useEffect(() => {
+  if (userInfo?._id && !isLoading) {
+    dispatch(getUserAllOrders(userInfo._id));
+    dispatch(setOrderItems([]));
+  }
+}, [dispatch, userInfo?._id, isLoading]);
 
   useEffect(() => {
     if (error) {

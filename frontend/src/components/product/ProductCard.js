@@ -209,10 +209,6 @@ const ProductCard = ({
       {/* Content */}
       <div className="p-2 sm:p-3 flex flex-col flex-grow">
         <Link href={`/product/${product._id}`} className="block">
-          {/* Brand */}
-          <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide mb-0.5 font-medium truncate">
-            {brandName}
-          </p>
           {/* Product name */}
           <h4 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] mb-0.5">
             {productName}

@@ -1,26 +1,43 @@
 // pages/product/[id].js
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
 import Image from "next/image";
 import Head from "next/head";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { AiFillHeart, AiOutlineHeart, AiOutlineShoppingCart, AiOutlineStar, AiFillStar } from "react-icons/ai";
-import { FaStar, FaRegStar, FaStarHalfAlt, FaChevronLeft, FaChevronRight } from "react-icons/fa";
+import {
+  AiFillHeart,
+  AiOutlineHeart,
+  AiOutlineShoppingCart,
+  AiOutlineStar,
+  AiFillStar,
+} from "react-icons/ai";
+import {
+  FaStar,
+  FaRegStar,
+  FaStarHalfAlt,
+  FaChevronLeft,
+  FaChevronRight,
+} from "react-icons/fa";
 import { MdOutlineVerified, MdOutlineLocalShipping } from "react-icons/md";
-import { HiOutlineCurrencyNaira } from "react-icons/hi";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductCard from "@/components/product/ProductCard";
 
 import { addItemToCart } from "@/redux/slices/cartSlice";
-import { addItemToWishList, removeItemFromWishList } from "@/redux/slices/wishListSlice";
+import {
+  addItemToWishList,
+  removeItemFromWishList,
+} from "@/redux/slices/wishListSlice";
 import { createProductReview } from "@/redux/slices/productSlice";
 
-const HeaderPromo = dynamic(() => import("@/components/layout/HeaderPromo"), { ssr: false });
+const HeaderPromo = dynamic(() => import("@/components/layout/HeaderPromo"), {
+  ssr: false,
+});
 
 // Format NGN
 const formatNaira = (amount) => {
@@ -33,7 +50,7 @@ const formatNaira = (amount) => {
 
 // Helper to format date
 const formatDate = (dateString) => {
-  const options = { year: 'numeric', month: 'long', day: 'numeric' };
+  const options = { year: "numeric", month: "long", day: "numeric" };
   return new Date(dateString).toLocaleDateString(undefined, options);
 };
 
@@ -44,8 +61,9 @@ const ScrollableRow = ({ title, children }) => {
   const scroll = (direction) => {
     if (scrollRef.current) {
       const { scrollLeft, clientWidth } = scrollRef.current;
-      const scrollAmount = direction === 'left' ? scrollLeft - clientWidth : scrollLeft + clientWidth;
-      scrollRef.current.scrollTo({ left: scrollAmount, behavior: 'smooth' });
+      const scrollAmount =
+        direction === "left" ? scrollLeft - clientWidth : scrollLeft + clientWidth;
+      scrollRef.current.scrollTo({ left: scrollAmount, behavior: "smooth" });
     }
   };
 
@@ -54,7 +72,7 @@ const ScrollableRow = ({ title, children }) => {
       {title && <h2 className="text-xl font-bold mb-4">{title}</h2>}
       <div className="relative group">
         <button
-          onClick={() => scroll('left')}
+          onClick={() => scroll("left")}
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0"
           aria-label="Scroll left"
         >
@@ -63,12 +81,12 @@ const ScrollableRow = ({ title, children }) => {
         <div
           ref={scrollRef}
           className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth pb-2"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {children}
         </div>
         <button
-          onClick={() => scroll('right')}
+          onClick={() => scroll("right")}
           className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity"
           aria-label="Scroll right"
         >
@@ -79,7 +97,13 @@ const ScrollableRow = ({ title, children }) => {
   );
 };
 
-const ProductDetailPage = ({ product, similarProducts, vendorProducts, categories = [] }) => {
+const ProductDetailPage = ({
+  product,
+  vendor,
+  similarProducts,
+  vendorProducts,
+  categories = [],
+}) => {
   const router = useRouter();
   const { id } = router.query;
   const dispatch = useDispatch();
@@ -92,8 +116,10 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
   // Local state
   const [count, setCount] = useState(1);
   const [isInWishlist, setIsInWishlist] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(product?.images?.[0]?.url || "/default-image.jpg");
-  const [showReviews, setShowReviews] = useState(false); // Reviews toggle state
+  const [selectedImage, setSelectedImage] = useState(
+    product?.images?.[0]?.url || "/default-image.jpg"
+  );
+  const [showReviews, setShowReviews] = useState(false);
 
   const originalPrice = product?.originalPrice || 0;
   const discountPrice = product?.discountPrice || 0;
@@ -134,7 +160,12 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center p-8 bg-red-50 rounded-lg">
           <p className="text-red-500 text-xl font-semibold">Product not found!</p>
-          <button onClick={() => router.push("/")} className="mt-4 bg-blue-600 text-white px-4 py-2 rounded">Go Home</button>
+          <button
+            onClick={() => router.push("/")}
+            className="mt-4 bg-blue-600 text-white px-4 py-2 rounded"
+          >
+            Go Home
+          </button>
         </div>
       </div>
     );
@@ -142,7 +173,10 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
 
   // Calculate average rating
   const avgRating = product?.reviews?.length
-    ? (product.reviews.reduce((sum, r) => sum + r.rating, 0) / product.reviews.length).toFixed(1)
+    ? (
+        product.reviews.reduce((sum, r) => sum + r.rating, 0) /
+        product.reviews.length
+      ).toFixed(1)
     : 0;
 
   return (
@@ -177,10 +211,17 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
                       key={idx}
                       onClick={() => setSelectedImage(img.url)}
                       className={`relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 ${
-                        selectedImage === img.url ? "border-blue-500" : "border-gray-200"
+                        selectedImage === img.url
+                          ? "border-blue-500"
+                          : "border-gray-200"
                       }`}
                     >
-                      <Image src={img.url} alt={`Thumb ${idx + 1}`} fill className="object-cover" />
+                      <Image
+                        src={img.url}
+                        alt={`Thumb ${idx + 1}`}
+                        fill
+                        className="object-cover"
+                      />
                     </button>
                   ))}
                 </div>
@@ -189,14 +230,42 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
               {/* Right - Product Info */}
               <div className="flex flex-col">
                 <div className="flex justify-between items-start">
-                  <h1 className="text-2xl md:text-3xl font-bold text-gray-800">{product.name}</h1>
+                  <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
+                    {product.name}
+                  </h1>
                   <button
                     onClick={toggleWishlist}
                     className="text-red-500 hover:scale-110 transition p-2"
                     aria-label="Wishlist"
                   >
-                    {isInWishlist ? <AiFillHeart size={28} /> : <AiOutlineHeart size={28} />}
+                    {isInWishlist ? (
+                      <AiFillHeart size={28} />
+                    ) : (
+                      <AiOutlineHeart size={28} />
+                    )}
                   </button>
+                </div>
+
+                {/* ✅ Store Name with Link */}
+                <div className="flex items-center gap-2 mt-2">
+                  {vendor?.avatar?.url ? (
+                    <Image
+                      src={vendor.avatar.url}
+                      alt={vendor.name}
+                      width={24}
+                      height={24}
+                      className="rounded-full"
+                    />
+                  ) : (
+                    <MdOutlineVerified className="text-gray-500" size={20} />
+                  )}
+                  <Link
+                    href={`/store/${product.vendorId}`}
+                    className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+                  >
+                    {vendor?.name || "Store"}
+                    <MdOutlineVerified className="text-green-500" size={14} />
+                  </Link>
                 </div>
 
                 {/* Rating */}
@@ -214,8 +283,12 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
                       </span>
                     ))}
                   </div>
-                  <span className="text-sm text-gray-500">({product.reviews?.length || 0} reviews)</span>
-                  <span className="text-sm text-green-600">⭐ {avgRating || "No ratings"}</span>
+                  <span className="text-sm text-gray-500">
+                    ({product.reviews?.length || 0} reviews)
+                  </span>
+                  <span className="text-sm text-green-600">
+                    ⭐ {avgRating || "No ratings"}
+                  </span>
                 </div>
 
                 {/* Price in NGN */}
@@ -237,18 +310,27 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
 
                 {/* Stock & Shipping */}
                 <div className="mt-4 flex items-center gap-4">
-                  <span className={`text-sm font-medium ${product.stock > 0 ? "text-green-600" : "text-red-600"}`}>
-                    {product.stock > 0 ? `✓ In Stock (${product.stock} left)` : "✗ Out of Stock"}
+                  <span
+                    className={`text-sm font-medium ${
+                      product.stock > 0 ? "text-green-600" : "text-red-600"
+                    }`}
+                  >
+                    {product.stock > 0
+                      ? `✓ In Stock (${product.stock} left)`
+                      : "✗ Out of Stock"}
                   </span>
                   <span className="flex items-center text-gray-500 text-sm">
-                    <MdOutlineLocalShipping className="mr-1" /> Free Delivery over ₦50,000
+                    <MdOutlineLocalShipping className="mr-1" /> Free Delivery over
+                    ₦50,000
                   </span>
                 </div>
 
                 {/* Description */}
                 <div className="mt-4 border-t pt-4">
                   <h3 className="font-semibold text-gray-700">Description</h3>
-                  <p className="text-gray-600 mt-1 leading-relaxed">{product.description}</p>
+                  <p className="text-gray-600 mt-1 leading-relaxed">
+                    {product.description}
+                  </p>
                 </div>
 
                 {/* Attributes */}
@@ -257,11 +339,17 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
                 {/* Quantity & Actions */}
                 <div className="mt-6 flex flex-wrap gap-4 items-center">
                   <div className="flex border rounded-lg overflow-hidden">
-                    <button onClick={decrementCount} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-lg font-bold">
+                    <button
+                      onClick={decrementCount}
+                      className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-lg font-bold"
+                    >
                       -
                     </button>
                     <span className="px-6 py-2 text-lg font-medium">{count}</span>
-                    <button onClick={incrementCount} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-lg font-bold">
+                    <button
+                      onClick={incrementCount}
+                      className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-lg font-bold"
+                    >
                       +
                     </button>
                   </div>
@@ -276,7 +364,6 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
               </div>
             </div>
           </div>
-
 
           {/* You May Also Like - Horizontally Scrollable */}
           {similarProducts.length > 0 && (
@@ -312,7 +399,8 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
                 onClick={() => setShowReviews(!showReviews)}
                 className="text-blue-600 hover:text-blue-800 font-medium text-sm flex items-center gap-1"
               >
-                {showReviews ? "Hide Reviews" : "Show Reviews"} ({product.reviews?.length || 0})
+                {showReviews ? "Hide Reviews" : "Show Reviews"} (
+                {product.reviews?.length || 0})
               </button>
             </div>
 
@@ -321,15 +409,20 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
                 {product.reviews && product.reviews.length > 0 ? (
                   <div className="space-y-6">
                     {product.reviews.map((review, index) => (
-                      <div key={review._id || index} className="border-b border-gray-100 pb-6 last:border-0">
+                      <div
+                        key={review._id || index}
+                        className="border-b border-gray-100 pb-6 last:border-0"
+                      >
                         <div className="flex items-start gap-4">
                           <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-semibold flex-shrink-0">
-                            {review.user?.name?.charAt(0).toUpperCase() || 'U'}
+                            {review.user?.name?.charAt(0).toUpperCase() || "U"}
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center justify-between flex-wrap gap-2">
                               <div>
-                                <p className="font-medium text-gray-800">{review.user?.name || "Anonymous"}</p>
+                                <p className="font-medium text-gray-800">
+                                  {review.user?.name || "Anonymous"}
+                                </p>
                                 <div className="flex items-center gap-1 mt-0.5">
                                   {[...Array(5)].map((_, i) => (
                                     <span key={i}>
@@ -347,7 +440,9 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
                               </span>
                             </div>
                             {review.comment && (
-                              <p className="text-gray-600 mt-2 text-sm leading-relaxed">{review.comment}</p>
+                              <p className="text-gray-600 mt-2 text-sm leading-relaxed">
+                                {review.comment}
+                              </p>
                             )}
                           </div>
                         </div>
@@ -370,20 +465,62 @@ const ProductDetailPage = ({ product, similarProducts, vendorProducts, categorie
 
 /* -------- Attributes Component (Improved) -------- */
 import {
-  FaTag, FaRuler, FaPalette, FaCogs, FaCar, FaClock, FaGasPump, FaMapMarkerAlt,
-  FaBed, FaBath, FaBook, FaBuilding, FaBriefcase, FaMoneyBillWave, FaUser, FaLayerGroup,
-  FaMap, FaCalendarAlt, FaVial,
+  FaTag,
+  FaRuler,
+  FaPalette,
+  FaCogs,
+  FaCar,
+  FaClock,
+  FaGasPump,
+  FaMapMarkerAlt,
+  FaBed,
+  FaBath,
+  FaBook,
+  FaBuilding,
+  FaBriefcase,
+  FaMoneyBillWave,
+  FaUser,
+  FaLayerGroup,
+  FaMap,
+  FaCalendarAlt,
+  FaVial,
 } from "react-icons/fa";
 
 const attributeIcons = {
-  brand: FaTag, size: FaRuler, color: FaPalette, material: FaCogs, gender: FaUser,
-  model: FaCar, make: FaCar, year: FaClock, mileage: FaMapMarkerAlt, fuelType: FaGasPump,
-  warranty: FaCalendarAlt, condition: FaCogs, processor: FaCogs, memory: FaLayerGroup,
-  storage: FaLayerGroup, display: FaRuler, propertyType: FaBuilding, location: FaMap,
-  bedrooms: FaBed, bathrooms: FaBath, area: FaRuler, author: FaUser, publisher: FaBuilding,
-  genre: FaBook, format: FaBook, language: FaBook, roomType: FaBuilding, type: FaTag,
-  expiryDate: FaCalendarAlt, ingredients: FaVial, jobType: FaBriefcase, salary: FaMoneyBillWave,
-  experienceLevel: FaUser, industry: FaCogs,
+  brand: FaTag,
+  size: FaRuler,
+  color: FaPalette,
+  material: FaCogs,
+  gender: FaUser,
+  model: FaCar,
+  make: FaCar,
+  year: FaClock,
+  mileage: FaMapMarkerAlt,
+  fuelType: FaGasPump,
+  warranty: FaCalendarAlt,
+  condition: FaCogs,
+  processor: FaCogs,
+  memory: FaLayerGroup,
+  storage: FaLayerGroup,
+  display: FaRuler,
+  propertyType: FaBuilding,
+  location: FaMap,
+  bedrooms: FaBed,
+  bathrooms: FaBath,
+  area: FaRuler,
+  author: FaUser,
+  publisher: FaBuilding,
+  genre: FaBook,
+  format: FaBook,
+  language: FaBook,
+  roomType: FaBuilding,
+  type: FaTag,
+  expiryDate: FaCalendarAlt,
+  ingredients: FaVial,
+  jobType: FaBriefcase,
+  salary: FaMoneyBillWave,
+  experienceLevel: FaUser,
+  industry: FaCogs,
 };
 
 const ProductAttributes = ({ attributes }) => {
@@ -397,7 +534,9 @@ const ProductAttributes = ({ attributes }) => {
           return (
             <div key={key} className="flex items-center gap-2 py-1">
               {Icon && <Icon className="text-gray-500" size={14} />}
-              <span className="font-medium capitalize">{key.replace(/([A-Z])/g, ' $1')}:</span>
+              <span className="font-medium capitalize">
+                {key.replace(/([A-Z])/g, " $1")}:
+              </span>
               <span className="text-gray-600">{value}</span>
             </div>
           );
@@ -417,21 +556,32 @@ export async function getServerSideProps({ params }) {
     if (!productRes?.data?.product) return { notFound: true };
     const product = productRes.data.product;
 
+    // Fetch vendor details using vendorId from product
+    let vendor = null;
+    if (product.vendorId) {
+      try {
+        const vendorRes = await axios.get(`${baseURL}/api/vendors/${product.vendorId}`);
+        vendor = vendorRes.data.vendor || null;
+      } catch (err) {
+        console.error("Failed to fetch vendor:", err);
+      }
+    }
+
     const [similarProductsRes, vendorProductsRes, categoriesRes] = await Promise.all([
-      axios.get(`${baseURL}/api/products`, { params: { subSubCategory: product.subSubCategory } }).catch(() => null),
+      axios
+        .get(`${baseURL}/api/products`, { params: { subSubCategory: product.subSubCategory } })
+        .catch(() => null),
       axios.get(`${baseURL}/api/products/${product.vendorId}/products`).catch(() => null),
       axios.get(`${baseURL}/api/categories`).catch(() => null),
     ]);
 
-
-
     return {
       props: {
         product,
+        vendor,
         similarProducts: similarProductsRes?.data?.products || [],
         vendorProducts: vendorProductsRes?.data?.products || [],
         categories: categoriesRes?.data?.categories || [],
-
       },
     };
   } catch (error) {

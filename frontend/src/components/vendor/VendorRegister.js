@@ -4,6 +4,8 @@ import { MdUpload, MdCheckCircle } from "react-icons/md";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify";
 import axios from "axios";
+import Link from "next/link";
+import Image from "next/image";
 
 const STEPS = ["Account Details", "Student Verification", "Pay & Submit"];
 
@@ -211,7 +213,7 @@ const VendorRegister = () => {
                 </div>
               </div>
               <button type="submit" className="w-full bg-blue-600 text-white py-2.5 px-4 rounded-md shadow-sm text-sm font-medium hover:bg-blue-700 transition">Continue →</button>
-              <p className="text-center text-sm text-gray-600">Already have a store? <a href="/vendor/login" className="text-blue-600 font-medium hover:underline">Sign in</a></p>
+              <p className="text-center text-sm text-gray-600">Already have a store? <Link href="/vendor/login" className="text-blue-600 font-medium hover:underline">Sign in</Link ></p>
             </form>
           )}
 
@@ -243,7 +245,7 @@ const VendorRegister = () => {
                   </label>
                 ) : (
                   <div className="relative rounded-lg overflow-hidden border border-gray-200">
-                    <img src={idCardPreview} alt="Student ID preview" className="w-full h-40 object-cover" />
+                    <Image src={idCardPreview} alt="Student ID preview" className="w-full h-40 object-cover" />
                     <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-md hover:bg-red-600">Remove</button>
                   </div>
                 )}

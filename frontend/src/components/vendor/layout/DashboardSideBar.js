@@ -15,6 +15,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { logoutVendor } from "@/redux/slices/vendorSlice";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify";
+import Image from "next/image";
 
 // ─── Nav config ──────────────────────────────────────────────
 // requiresActive: true = locked unless approved + active subscription
@@ -96,7 +97,7 @@ const DashboardSideBar = ({ active }) => {
       <div className="p-5 border-b border-gray-100/80 mb-2">
         <div className="flex items-center gap-3">
           {vendorInfo?.avatar?.url ? (
-            <img
+            <Image
               src={vendorInfo.avatar.url}
               alt="avatar"
               className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"

@@ -66,7 +66,9 @@ const Testimonials = () => {
                 </svg>
               ))}
             </div>
-            <p className="text-gray-700 italic">"{t.text}"</p>
+            <p className="text-gray-700 italic">
+              &ldquo;{t.text}&rdquo;
+            </p>
             <div className="flex items-center gap-3 mt-5">
               <div className="relative w-10 h-10 rounded-full overflow-hidden bg-gray-200">
                 <Image

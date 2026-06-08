@@ -308,7 +308,7 @@ const DashboardHero = () => {
           </Typography>
           <Typography color="text.secondary" mb={3}>
             Your registration fee has been confirmed. Admin is reviewing your student
-            ID. You'll receive an email once approved.
+            ID. You&apos;ll receive an email once approved.
           </Typography>
           <Box
             sx={{ display: "flex", justifyContent: "center", gap: 2, flexWrap: "wrap" }}
@@ -533,7 +533,7 @@ const DashboardHero = () => {
             {vendorInfo?.name || vendorInfo?.email?.split("@")[0] || "Vendor"}! 👋
           </Typography>
           <Typography variant="body2" color="text.secondary" mb={1}>
-            Here's what's happening with your store today.
+            Here&apos;s what&apos;s happening with your store today.
           </Typography>
           <Box
             sx={{

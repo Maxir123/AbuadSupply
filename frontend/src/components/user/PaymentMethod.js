@@ -223,7 +223,7 @@ const PaymentMethod = () => {
               </svg>
             </div>
             <Typography variant="body1" className="text-gray-500">
-              No saved payment methods. Click "Add New" to add a card.
+              No saved payment methods. Click &ldquo;Add New&rdquo; to add a card.
             </Typography>
           </Box>
         )}

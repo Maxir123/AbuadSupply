@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
+// components/layout/HeaderUpper.js
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -6,10 +7,27 @@ import { useSelector } from "react-redux";
 import { AiOutlineShoppingCart, AiOutlineHeart } from "react-icons/ai";
 import { CgProfile } from "react-icons/cg";
 import { SearchIcon, XIcon } from "@heroicons/react/solid";
-import { debounce } from "lodash"; // or implement simple debounce yourself
+import { debounce } from "lodash";
 
 const Cart = dynamic(() => import("../cart/Cart"), { ssr: false });
 const Wishlist = dynamic(() => import("../wishlist/WishList"), { ssr: false });
+
+// Client-only wrapper to prevent hydration mismatch
+const ClientOnly = ({ children }) => {
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => setHasMounted(true), []);
+  if (!hasMounted) return null;
+  return <>{children}</>;
+};
+
+// Badge component that only renders after mount
+const Badge = ({ count }) => (
+  <ClientOnly>
+    <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center transition-all duration-200">
+      {count > 0 ? count : null}
+    </span>
+  </ClientOnly>
+);
 
 const HeaderUpper = () => {
   const { userInfo } = useSelector((state) => state.user);
@@ -27,13 +45,12 @@ const HeaderUpper = () => {
   const searchContainerRef = useRef(null);
   const inputRef = useRef(null);
 
-  // ---------- Search API call ----------
-  const fetchSearchResults = useCallback(async (query) => {
+  // Search API
+  const fetchSearchResults = async (query) => {
     if (!query.trim()) {
       setSearchResults([]);
       return;
     }
-
     setIsSearching(true);
     setError(null);
     try {
@@ -48,26 +65,19 @@ const HeaderUpper = () => {
     } finally {
       setIsSearching(false);
     }
-  }, []);
+  };
 
-  // Debounced search (300ms delay)
-  const debouncedSearch = useMemo(
-    () => debounce((query) => fetchSearchResults(query), 300),
-    [fetchSearchResults]
-  );
-
-  // Trigger search when searchTerm changes
+  const debouncedSearch = useMemo(() => debounce(fetchSearchResults, 300), []);
   useEffect(() => {
     debouncedSearch(searchTerm);
     return () => debouncedSearch.cancel();
   }, [searchTerm, debouncedSearch]);
 
-  // Open dropdown when there are results or loading
   useEffect(() => {
     setIsDropdownOpen(searchTerm.trim() !== "" && (searchResults.length > 0 || isSearching));
   }, [searchTerm, searchResults, isSearching]);
 
-  // Handle outside clicks and Escape key
+  // Outside click & escape handlers
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
@@ -88,10 +98,7 @@ const HeaderUpper = () => {
     };
   }, []);
 
-  const onSearchChange = (e) => {
-    setSearchTerm(e.target.value);
-  };
-
+  const onSearchChange = (e) => setSearchTerm(e.target.value);
   const clearSearch = () => {
     setSearchTerm("");
     setSearchResults([]);
@@ -99,10 +106,8 @@ const HeaderUpper = () => {
     inputRef.current?.focus();
   };
 
-  // Memoize dropdown content
   const searchResultsDropdown = useMemo(() => {
     if (!isDropdownOpen) return null;
-
     return (
       <div
         className="absolute left-0 top-full mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 z-50 py-2 max-h-96 overflow-y-auto"
@@ -130,17 +135,17 @@ const HeaderUpper = () => {
                 onClick={() => setIsDropdownOpen(false)}
                 role="option"
               >
-                <Image
-                  src={product.images[0]?.url || "/placeholder.png"}
-                  alt={product.name}
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 mr-4 rounded-md object-cover"
-                />
+                <div className="relative w-10 h-10 mr-4 rounded-md overflow-hidden bg-gray-100">
+                  <Image
+                    src={product.images?.[0]?.url || "/images/placeholder-product.jpg"}
+                    alt={product.name}
+                    fill
+                    className="object-contain"
+                    sizes="40px"
+                  />
+                </div>
                 <div className="flex-1">
-                  <span className="text-sm text-gray-800 font-medium block">
-                    {product.name}
-                  </span>
+                  <span className="text-sm text-gray-800 font-medium block">{product.name}</span>
                   <span className="text-xs text-gray-500">
                     {product.mainCategory} / {product.subCategory}
                   </span>
@@ -167,10 +172,11 @@ const HeaderUpper = () => {
           height={48}
           priority
           className="cursor-pointer object-contain"
+          style={{ width: "auto", height: "auto" }}
         />
       </Link>
 
-      {/* Search Bar with Autocomplete */}
+      {/* Search Bar */}
       <div ref={searchContainerRef} className="flex-1 max-w-2xl mx-4 relative">
         <div className="flex items-center h-10 bg-white rounded-full overflow-hidden shadow-sm border border-gray-200 focus-within:ring-2 focus-within:ring-green-500">
           <input
@@ -209,49 +215,48 @@ const HeaderUpper = () => {
 
       {/* Action Icons */}
       <div className="flex items-center gap-4">
+        {/* Wishlist */}
         <button
           onClick={() => setOpenWishlist(true)}
           className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
           aria-label="Wishlist"
         >
           <AiOutlineHeart size={24} />
-          {wishListItems.length > 0 && (
-            <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-              {wishListItems.length}
-            </span>
-          )}
+          <Badge count={wishListItems.length} />
         </button>
 
+        {/* Cart */}
         <button
           onClick={() => setOpenCart(true)}
           className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
           aria-label="Cart"
         >
           <AiOutlineShoppingCart size={24} />
-          {cartItems.length > 0 && (
-            <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-              {cartItems.length}
-            </span>
-          )}
+          <Badge count={cartItems.length} />
         </button>
 
-        <Link
-          href={userInfo?.avatar?.url ? "/user/profile" : "/user/login"}
-          className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-          aria-label="Profile"
-        >
-          {userInfo?.avatar?.url ? (
-            <Image
-              src={userInfo.avatar.url}
-              alt={userInfo.name || "Profile"}
-              width={32}
-              height={32}
-              className="w-8 h-8 rounded-full ring-2 ring-gray-200"
-            />
-          ) : (
-            <CgProfile size={28} />
-          )}
-        </Link>
+        {/* Profile */}
+        <ClientOnly>
+          <Link
+            href={userInfo?.avatar?.url ? "/user/profile" : "/user/login"}
+            className="p-1 hover:bg-gray-100 rounded-full transition-colors"
+            aria-label="Profile"
+          >
+            {userInfo?.avatar?.url ? (
+              <div className="relative w-8 h-8">
+                <Image
+                  src={userInfo.avatar.url}
+                  alt={userInfo.name || "Profile"}
+                  fill
+                  className="rounded-full object-cover ring-2 ring-gray-200"
+                  sizes="32px"
+                />
+              </div>
+            ) : (
+              <CgProfile size={28} />
+            )}
+          </Link>
+        </ClientOnly>
       </div>
 
       {/* Popups */}

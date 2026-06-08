@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback} from "react";
 import { useRouter } from "next/router";
 import {
   Box,
@@ -37,7 +37,7 @@ const PayRegistration = () => {
     if (reference) {
       handleVerifyPayment();
     }
-  }, [reference]);
+  }, [reference, handleVerifyPayment]);
 
   // 1. Initiate Paystack Transaction
   const handlePayment = async () => {
@@ -71,27 +71,26 @@ const PayRegistration = () => {
   };
 
   // 2. Verify Payment Status after Redirect
-  const handleVerifyPayment = async () => {
+  const handleVerifyPayment = useCallback(async () => {
     setVerifying(true);
     setErrorMessage("");
 
     try {
-      // Confirm the reference key with your backend verification route
       await axios.get(
         `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/verify-payment?reference=${reference}`,
         { withCredentials: true }
       );
 
-      // Success! Push them to the dashboard where the updated status takes over
       router.push("/vendor/dashboard");
     } catch (err) {
       console.error("Verification Error:", err);
       setErrorMessage(
-        err?.response?.data?.error || "Payment verification failed. Please contact support."
+        err?.response?.data?.error ||
+        "Payment verification failed. Please contact support."
       );
       setVerifying(false);
     }
-  };
+  }, [reference, router]);
 
   // Render a clean verifying screen if returning from Paystack
   if (verifying) {
@@ -103,7 +102,7 @@ const PayRegistration = () => {
             Confirming Payment...
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Please don't close this window. We are securing your transaction details and updating your storefront.
+            Please don&apos;t close this window. We are securing your transaction details and updating your storefront.
           </Typography>
         </Paper>
       </Box>

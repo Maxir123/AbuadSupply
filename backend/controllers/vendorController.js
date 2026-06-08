@@ -10,7 +10,7 @@ const Product = require("../models/productModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel"); 
 const axios = require("axios");
-
+const mongoose = require('mongoose');
 // Register a new vendor with file upload
 
 const registerVendor = expressAsyncHandler(async (req, res) => {
@@ -365,8 +365,29 @@ const verifyRegistrationPayment = expressAsyncHandler(async (req, res) => {
 // Get all vendors
 const getAllVendors = expressAsyncHandler(async (req, res) => {
   try {
-    const vendors = await Vendor.find().select("-password"); // Exclude the password field
-    res.status(200).json({ success: true, vendors });
+    const vendors = await Vendor.find().select("-password").lean();
+
+    // Get product stats per vendor
+    const stats = await Product.aggregate([
+      { $group: {
+          _id: "$vendorId",
+          productCount: { $sum: 1 },
+          totalReviews: { $sum: { $size: "$reviews" } },
+          avgRating: { $avg: "$reviews.rating" }
+        }
+      }
+    ]);
+
+    const statsMap = new Map(stats.map(s => [s._id.toString(), s]));
+
+    const vendorsWithStats = vendors.map(v => ({
+      ...v,
+      productCount: statsMap.get(v._id.toString())?.productCount || 0,
+      totalReviews: statsMap.get(v._id.toString())?.totalReviews || 0,
+      rating: statsMap.get(v._id.toString())?.avgRating || 0,
+    }));
+
+    res.status(200).json({ success: true, vendors: vendorsWithStats });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -472,32 +493,35 @@ const getVendorStatistics = expressAsyncHandler(async (req, res) => {
   try {
     const vendorId = req.params.id;
 
-    // Get the product count
-    const productCount = await Product.countDocuments({ vendorId });
-
-    // Get the total rating and number of reviews
-    const products = await Product.find({ vendorId });
-    let totalRating = 0;
-    let reviewCount = 0;
-
-    products.forEach(product => {
-      if (product.reviews.length > 0) {
-        reviewCount += product.reviews.length;
-        product.reviews.forEach(review => {
-          totalRating += review.rating;
-        });
+    // Use aggregation to compute product count, total reviews, and average rating in one go
+    const [stats] = await Product.aggregate([
+      { $match: { vendorId: mongoose.Types.ObjectId(vendorId) } },
+      { $unwind: { path: "$reviews", preserveNullAndEmptyArrays: false } },
+      {
+        $group: {
+          _id: null,
+          averageRating: { $avg: "$reviews.rating" },
+          totalReviews: { $sum: 1 },
+          productCount: { $addToSet: "$_id" }
+        }
+      },
+      {
+        $project: {
+          averageRating: { $round: ["$averageRating", 1] },
+          totalReviews: 1,
+          productCount: { $size: "$productCount" }
+        }
       }
-    });
-
-    const averageRating = reviewCount > 0 ? totalRating / reviewCount : 0;
+    ]);
 
     res.status(200).json({
       success: true,
-      productCount,
-      averageRating,
-      reviewCount,
+      productCount: stats?.productCount || 0,
+      averageRating: stats?.averageRating || 0,
+      reviewCount: stats?.totalReviews || 0,
     });
   } catch (error) {
+    console.error("Error in vendor statistics:", error);
     res.status(500).json({ error: error.message });
   }
 });

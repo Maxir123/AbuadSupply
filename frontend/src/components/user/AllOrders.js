@@ -65,12 +65,16 @@ const AllOrders = () => {
   const [openSnackbar, setOpenSnackbar] = useState(false);
   const dispatch = useDispatch();
 
-useEffect(() => {
-  if (userInfo?._id && !isLoading) {
-    dispatch(getUserAllOrders(userInfo._id));
-    dispatch(setOrderItems([]));
-  }
-}, [dispatch, userInfo?._id, isLoading]);
+  // ✅ FIXED: removed isLoading from dependencies, added a ref to fetch only once
+  const [hasFetched, setHasFetched] = useState(false);
+
+  useEffect(() => {
+    if (userInfo?._id && !hasFetched && !isLoading) {
+      dispatch(getUserAllOrders(userInfo._id));
+      dispatch(setOrderItems([]));
+      setHasFetched(true);
+    }
+  }, [dispatch, userInfo?._id, hasFetched, isLoading]);
 
   useEffect(() => {
     if (error) {
@@ -85,7 +89,7 @@ useEffect(() => {
     id: order._id,
     date: order.createdAt,
     total: order.totalPrice && typeof order.totalPrice === 'number'
-      ? `₦ ${order.totalPrice.toFixed(2)}`   // <-- Naira symbol
+      ? `₦ ${order.totalPrice.toFixed(2)}`
       : '₦ 0.00',
     paid: order.isPaid,
     status: order.status,

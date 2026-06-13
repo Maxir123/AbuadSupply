@@ -1,12 +1,14 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Head from "next/head";
 import axios from "axios";
+import { FaFilter } from "react-icons/fa";
 
 import ProductCard from "@/components/product/ProductCard";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import Loader from "@/components/vendor/layout/Loader";
+import ProductFilterSidebar from "@/components/product/ProductFilterSidebar";
 import { getAllSales } from "@/redux/slices/saleSlice";
 
 /**
@@ -22,16 +24,65 @@ const getActiveSales = (products) => {
 const SaleProductsPage = ({ categories }) => {
   const dispatch = useDispatch();
   const { sales, isLoading, error } = useSelector((state) => state.sales);
+  const [showMobileFilter, setShowMobileFilter] = useState(false);
+  const [filters, setFilters] = useState({
+    categories: [],
+    priceRange: { min: 0, max: Infinity },
+    rating: 0,
+    sortBy: "newest",
+  });
 
   useEffect(() => {
     dispatch(getAllSales());
   }, [dispatch]);
 
+  // Active sales only (non‑expired)
   const activeSales = useMemo(() => getActiveSales(sales), [sales]);
 
-  // Render different states
+  // Filter & sort active sales
+  const filteredSales = useMemo(() => {
+    let products = [...activeSales];
+
+    // Filter by categories
+    if (filters.categories.length > 0) {
+      products = products.filter(p => filters.categories.includes(p.mainCategory));
+    }
+
+    // Filter by price range (use discountPrice or fallback to originalPrice)
+    products = products.filter(p => {
+      const price = p.discountPrice || p.originalPrice;
+      return price >= filters.priceRange.min && price <= filters.priceRange.max;
+    });
+
+    // Filter by rating
+    if (filters.rating > 0) {
+      products = products.filter(p => (p.rating || 0) >= filters.rating);
+    }
+
+    // Sort
+    switch (filters.sortBy) {
+      case "price_asc":
+        products.sort((a, b) => (a.discountPrice || a.originalPrice) - (b.discountPrice || b.originalPrice));
+        break;
+      case "price_desc":
+        products.sort((a, b) => (b.discountPrice || b.originalPrice) - (a.discountPrice || a.originalPrice));
+        break;
+      case "rating":
+        products.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        break;
+      case "newest":
+      default:
+        products.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+    return products;
+  }, [activeSales, filters]);
+
+  const handleFilterChange = (newFilters) => {
+    setFilters(newFilters);
+  };
+
   if (isLoading) return <Loader />;
-  
+
   if (error) {
     return (
       <>
@@ -50,44 +101,86 @@ const SaleProductsPage = ({ categories }) => {
   return (
     <>
       <Head>
-        <title>Sale - Huge Discounts!</title>
-        <meta
-          name="description"
-          content="Browse our flash sale products and grab your favorites at discounted prices!"
-        />
+        <title>🔥 Flash Sale – Huge Discounts!</title>
+        <meta name="description" content="Don't miss out on our best deals! Limited time offers." />
       </Head>
 
       <div className="flex flex-col min-h-screen">
         <Header activeHeading={4} categories={categories} />
 
-        <main className="flex-1 mx-auto w-full max-w-[1600px] px-2 sm:px-4 lg:px-10 my-8">
+        <main className="flex-1 mx-auto w-full max-w-[1600px] px-3 sm:px-4 lg:px-10 my-8">
           <div className="text-center mb-6">
             <h1 className="text-4xl font-bold tracking-tight text-gray-900">
               🔥 Flash Sale 🔥
             </h1>
-           <Head>
-          <title>Deals – Limited Time Offers</title>
-          <meta name="description" content="Don&apos;t miss out on our best deals!" />
-        </Head>
           </div>
-          <hr className="mb-8 border-gray-200" />
 
-          {activeSales.length === 0 ? (
-            <div className="text-center py-16">
-              <p className="text-gray-400 text-lg">No active sales right now.</p>
-              <p className="text-sm text-gray-300 mt-1">Check back soon for new deals!</p>
+          <div className="flex flex-col md:flex-row gap-6">
+            {/* Desktop Sidebar */}
+            <div className="hidden md:block">
+              <ProductFilterSidebar
+                products={activeSales}
+                onFilterChange={handleFilterChange}
+                isMobile={false}
+              />
             </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 sm:gap-6">
-              {activeSales.map((product) => (
-                <ProductCard
-                  key={product._id}
-                  product={product}
-                  isSale
-                  saleEndDate={product.saleEnd}
-                />
-              ))}
+
+            {/* Main Content */}
+            <div className="flex-1">
+              {/* Mobile Filter Button & Results Count */}
+              <div className="flex justify-between items-center mb-4 md:hidden">
+                <button
+                  onClick={() => setShowMobileFilter(true)}
+                  className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-sm border"
+                >
+                  <FaFilter /> Filter
+                </button>
+                <span className="text-sm text-gray-500">{filteredSales.length} deals</span>
+              </div>
+
+              {/* Desktop results count */}
+              <div className="hidden md:block mb-4 text-gray-500 text-sm">
+                Showing {filteredSales.length} of {activeSales.length} active deals
+              </div>
+
+              {filteredSales.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-lg">
+                  <p className="text-gray-500">No active sales match your filters.</p>
+                  <button
+                    onClick={() => setFilters({
+                      categories: [],
+                      priceRange: { min: 0, max: Infinity },
+                      rating: 0,
+                      sortBy: "newest",
+                    })}
+                    className="mt-4 text-blue-600 underline"
+                  >
+                    Clear all filters
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+                  {filteredSales.map((product) => (
+                    <ProductCard
+                      key={product._id}
+                      product={product}
+                      isSale
+                      saleEndDate={product.saleEnd}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* Mobile Filter Modal */}
+          {showMobileFilter && (
+            <ProductFilterSidebar
+              products={activeSales}
+              onFilterChange={handleFilterChange}
+              isMobile={true}
+              onClose={() => setShowMobileFilter(false)}
+            />
           )}
         </main>
 

@@ -1,62 +1,194 @@
-const initiateSubscription = expressAsyncHandler(async (req, res) => {
-  const vendor = await Vendor.findById(req.params.vendorId);
-  if (!vendor) return res.status(404).json({ error: "Vendor not found" });
-  if (vendor.isApproved !== 'approved')
-    return res.status(403).json({ error: "Only approved vendors can subscribe" });
+const expressAsyncHandler = require("express-async-handler");
+const Vendor = require("../models/vendorModel");
+const Product = require("../models/productModel");
+const SubscriptionPlan = require("../models/subscriptionPlanModel");
+const VendorSubscription = require("../models/vendorSubscriptionModel");
+const SubscriptionPayment = require("../models/subscriptionPaymentModel");
+const SubscriptionHistory = require("../models/subscriptionHistoryModel");
+const subscriptionService = require("../services/subscriptionService");
+const VendorNotification = require("../models/vendorNotificationModel");
 
-  // Determine price: ₦25k if first 3 months, else ₦20k
-  const isFirstCycle = !vendor.subscription?.startDate;
-  const amount = isFirstCycle ? 2500000 : 2000000; // kobo
-
-  const response = await axios.post(
-    "https://api.paystack.co/transaction/initialize",
-    {
-      email: vendor.email,
-      amount,
-      metadata: { vendorId: vendor._id.toString(), type: "subscription" },
-    },
-    { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
-  );
-
-  res.status(200).json({ paymentUrl: response.data.data.authorization_url });
+// ─── Initialize Subscription System (seed plans) ────────────
+const initPlans = expressAsyncHandler(async (req, res) => {
+  const existing = await SubscriptionPlan.countDocuments();
+  if (existing > 0) {
+    return res.status(400).json({ message: "Plans already exist. Use admin API to modify." });
+  }
+  const plans = SubscriptionPlan.getDefaultPlans();
+  await SubscriptionPlan.insertMany(plans);
+  res.status(201).json({ success: true, message: "Subscription plans seeded", count: plans.length });
 });
 
-const verifySubscription = expressAsyncHandler(async (req, res) => {
+// ─── Get All Plans ───────────────────────────────────────────
+const getPlans = expressAsyncHandler(async (req, res) => {
+  const plans = await subscriptionService.getAllPlans();
+  res.status(200).json({ success: true, plans });
+});
+
+// ─── Get Single Plan ─────────────────────────────────────────
+const getPlan = expressAsyncHandler(async (req, res) => {
+  const plan = await subscriptionService.getPlan(req.params.slug);
+  if (!plan) return res.status(404).json({ error: "Plan not found" });
+  res.status(200).json({ success: true, plan });
+});
+
+// ─── Get Vendor's Current Subscription ───────────────────────
+const getMySubscription = expressAsyncHandler(async (req, res) => {
+  const vendorId = req.vendor._id;
+  const sub = await subscriptionService.getVendorSubscription(vendorId);
+  if (!sub) {
+    return res.json({ success: true, subscription: null, plan: null });
+  }
+  const plan = await subscriptionService.getPlan(sub.planSlug);
+  res.json({ success: true, subscription: sub, plan });
+});
+
+// ─── Initiate Subscription Payment (new / upgrade / renewal) ─
+const initiatePayment = expressAsyncHandler(async (req, res) => {
+  const vendor = req.vendor;
+  const { planSlug, billingCycle } = req.body;
+
+  if (!planSlug || !billingCycle) {
+    return res.status(400).json({ error: "planSlug and billingCycle are required" });
+  }
+  if (!["monthly", "yearly"].includes(billingCycle)) {
+    return res.status(400).json({ error: "billingCycle must be 'monthly' or 'yearly'" });
+  }
+
+  const plan = await subscriptionService.getPlan(planSlug);
+  if (!plan || !plan.isActive) {
+    return res.status(400).json({ error: "Invalid or inactive plan" });
+  }
+
+  // Determine cycle type
+  const existingSub = await VendorSubscription.findOne({ vendor: vendor._id });
+  let cycleType = "new";
+  if (existingSub) {
+    if (existingSub.status === "active" || existingSub.status === "grace_period") {
+      const currentIdx = ["free", "starter", "growth", "business", "premium"].indexOf(existingSub.planSlug);
+      const targetIdx = ["free", "starter", "growth", "business", "premium"].indexOf(planSlug);
+      cycleType = targetIdx > currentIdx ? "upgrade" : "downgrade";
+    } else {
+      cycleType = "renewal";
+    }
+  }
+
+  const result = await subscriptionService.initiatePayment(vendor, plan, billingCycle, cycleType);
+  res.status(200).json({
+    success: true,
+    paymentUrl: result.paymentUrl,
+    reference: result.reference,
+    amount: result.amount,
+    plan: plan.slug,
+    billingCycle,
+  });
+});
+
+// ─── Paystack Callback ───────────────────────────────────────
+const paymentCallback = expressAsyncHandler(async (req, res) => {
   const { reference } = req.query;
-  const response = await axios.get(
-    `https://api.paystack.co/transaction/verify/${reference}`,
-    { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
-  );
+  if (!reference) {
+    return res.redirect(`${process.env.FRONTEND_URL || "http://localhost:3000"}/vendor/subscription?status=failed&message=Missing+reference`);
+  }
 
-  const { status, metadata } = response.data.data;
-  if (status !== "success") return res.status(400).json({ error: "Payment failed" });
+  try {
+    const result = await subscriptionService.verifyAndActivate(reference);
+    
+    // Create notification
+    await VendorNotification.create({
+      vendor: result.vendorSub.vendor,
+      type: "subscription_activated",
+      message: `✅ Subscription activated: ${result.vendorSub.planSlug.toUpperCase()} plan. Valid until ${new Date(result.vendorSub.expiresAt).toDateString()}.`,
+    });
 
-  const vendor = await Vendor.findById(metadata.vendorId);
-  const isFirstCycle = !vendor.subscription?.startDate;
-  const now = new Date();
-
-  vendor.subscription = {
-    status: 'active',
-    startDate: isFirstCycle ? now : vendor.subscription.startDate,
-    expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), // +30 days
-    plan: isFirstCycle ? '3-month' : 'ongoing',
-  };
-  await vendor.save();
-
-  res.status(200).json({ success: true, message: "Subscription activated" });
+    return res.redirect(
+      `${process.env.FRONTEND_URL || "http://localhost:3000"}/vendor/subscription?status=success&plan=${result.vendorSub.planSlug}&expires=${result.vendorSub.expiresAt}`
+    );
+  } catch (error) {
+    console.error("Subscription callback error:", error);
+    return res.redirect(
+      `${process.env.FRONTEND_URL || "http://localhost:3000"}/vendor/subscription?status=failed&message=${encodeURIComponent(error.message)}`
+    );
+  }
 });
 
-const cron = require('node-cron');
+// ─── Paystack Webhook ────────────────────────────────────────
+const webhook = expressAsyncHandler(async (req, res) => {
+  const crypto = require("crypto");
+  const hash = crypto
+    .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
+    .update(JSON.stringify(req.body))
+    .digest("hex");
 
-cron.schedule('0 0 * * *', async () => {
-  await Vendor.updateMany(
-    { 'subscription.expiresAt': { $lt: new Date() }, 'subscription.status': 'active' },
-    { 'subscription.status': 'expired' }
-  );
-  console.log('Subscription expiry check done');
+  if (hash !== req.headers["x-paystack-signature"]) {
+    return res.status(400).send("Invalid signature");
+  }
+
+  const event = req.body;
+  if (event.event === "charge.success") {
+    const { reference, status } = event.data;
+    if (status === "success") {
+      try {
+        await subscriptionService.verifyAndActivate(reference);
+      } catch (err) {
+        console.error("Webhook subscription activation error:", err.message);
+        await subscriptionService.handlePaymentFailure(reference);
+      }
+    } else {
+      await subscriptionService.handlePaymentFailure(reference);
+    }
+  }
+
+  res.sendStatus(200);
 });
+
+// ─── Schedule Downgrade ──────────────────────────────────────
+const scheduleDowngrade = expressAsyncHandler(async (req, res) => {
+  const vendorId = req.vendor._id;
+  const { targetPlanSlug } = req.body;
+  if (!targetPlanSlug) return res.status(400).json({ error: "targetPlanSlug required" });
+
+  const sub = await subscriptionService.scheduleDowngrade(vendorId, targetPlanSlug);
+  res.json({ success: true, message: `Downgrade to ${targetPlanSlug} scheduled at period end`, subscription: sub });
+});
+
+// ─── Cancel Auto-Renewal ─────────────────────────────────────
+const cancelSubscription = expressAsyncHandler(async (req, res) => {
+  const vendorId = req.vendor._id;
+  const sub = await subscriptionService.cancelSubscription(vendorId);
+  res.json({ success: true, message: "Auto-renewal cancelled", subscription: sub });
+});
+
+// ─── Payment History ─────────────────────────────────────────
+const getPaymentHistory = expressAsyncHandler(async (req, res) => {
+  const vendorId = req.vendor._id;
+  const payments = await SubscriptionPayment.find({ vendor: vendorId })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+  res.json({ success: true, payments });
+});
+
+// ─── Subscription History ────────────────────────────────────
+const getSubscriptionHistory = expressAsyncHandler(async (req, res) => {
+  const vendorId = req.vendor._id;
+  const history = await SubscriptionHistory.find({ vendor: vendorId })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+  res.json({ success: true, history });
+});
+
 module.exports = {
-  ...
-  initiateSubscription,
-  verifySubscription,
+  initPlans,
+  getPlans,
+  getPlan,
+  getMySubscription,
+  initiatePayment,
+  paymentCallback,
+  webhook,
+  scheduleDowngrade,
+  cancelSubscription,
+  getPaymentHistory,
+  getSubscriptionHistory,
 };

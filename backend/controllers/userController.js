@@ -5,7 +5,8 @@ const validator = require("validator");
 const User = require("../models/userModel");
 const Notification = require("../models/notificationModel");
 const crypto = require("crypto");
-const sendEmail = require("../utils/sendMail"); 
+const sendEmail = require("../utils/sendMail");
+const { AUTH_MESSAGES } = require("../utils/errorMessages");
 
 const registerUser = expressAsyncHandler(async (req, res) => {
   const { name, email, password, avatar } = req.body;
@@ -62,16 +63,16 @@ const loginUser = expressAsyncHandler(async (req, res) => {
   }
 
   const user = await User.findOne({ email });
-  if (user && (await user.matchPassword(password))) {
-    userToken(res, user._id);
-    res.status(200).json({
-      success: true,
-      user,
-      message: "User logged in successfully!",
-    });
-  } else {
-    res.status(400).json({ error: "Invalid email or password" });
+  if (!user || !(await user.matchPassword(password))) {
+    return res.status(401).json({ error: AUTH_MESSAGES.INVALID_CREDENTIALS });
   }
+
+  userToken(res, user._id);
+  res.status(200).json({
+    success: true,
+    user,
+    message: "User logged in successfully!",
+  });
 });
 
 // Forgot PWD
@@ -138,7 +139,12 @@ const logoutUser = (req, res) => {
 // Update user profile
 const updateUserProfile = expressAsyncHandler(async (req, res) => {
   try {
-    const user = await User.findById(req.body.id); 
+    // SECURITY: Use authenticated user's ID only — never trust req.body.id
+    const userId = req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    const user = await User.findById(userId); 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -296,9 +302,9 @@ const updateUserPassword = expressAsyncHandler(async (req, res) => {
   }
 });
 
-// Add payment method
+// Add payment method (tokenized - no raw card details stored)
 const addPaymentMethod = expressAsyncHandler(async (req, res) => {
-  const { cardHolderName, cardNumber, expiryDate, cvv } = req.body;
+  const { type, lastFour, cardBrand, expiryMonth, expiryYear, paystackAuthorization, stripePaymentMethodId } = req.body;
   const userId = req.user.id;
 
   try {
@@ -308,7 +314,15 @@ const addPaymentMethod = expressAsyncHandler(async (req, res) => {
       throw new Error("User not found");
     }
 
-    user.paymentMethod = { cardHolderName, cardNumber, expiryDate, cvv };
+    user.paymentMethod = {
+      type: type || "card",
+      lastFour: lastFour || "",
+      cardBrand: cardBrand || "",
+      expiryMonth: expiryMonth || "",
+      expiryYear: expiryYear || "",
+      paystackAuthorization: paystackAuthorization || null,
+      stripePaymentMethodId: stripePaymentMethodId || "",
+    };
     await user.save();
 
     res.status(200).json({
@@ -332,7 +346,15 @@ const deletePaymentMethod = expressAsyncHandler(async (req, res) => {
       throw new Error("User not found");
     }
 
-    user.paymentMethod = null; // Clear the payment method
+    user.paymentMethod = {
+      type: "",
+      lastFour: "",
+      cardBrand: "",
+      expiryMonth: "",
+      expiryYear: "",
+      paystackAuthorization: null,
+      stripePaymentMethodId: "",
+    };
     await user.save();
 
     res.status(200).json({

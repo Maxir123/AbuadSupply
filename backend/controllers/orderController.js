@@ -1,5 +1,7 @@
 const expressAsyncHandler = require("express-async-handler");
 const Order = require("../models/orderModel");
+const Product = require("../models/productModel");
+const { Wallet } = require("../models/walletModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel");
 
@@ -32,6 +34,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
           name: item.name,
           quantity: item.quantity,
           price: item.price,
+          vendorId: item.vendorId,
         })),
         user,
         vendorId,
@@ -39,12 +42,21 @@ const createOrder = expressAsyncHandler(async (req, res) => {
         totalPrice: vendorTotalPrice,
         status,
         paymentInfo,
-        isPaid: isPaid || false,      // ← save the paid flag
-        paidAt: paidAt || null,        // ← save timestamp if paid
+        isPaid: isPaid || false,
+        paidAt: paidAt || null,
       });
 
       const savedOrder = await newOrder.save();
       orders.push(savedOrder);
+
+      // Decrement stock for each item
+      for (const item of vendorItems) {
+        if (item.productId) {
+          await Product.findByIdAndUpdate(item.productId, {
+            $inc: { stock: -item.quantity, totalSales: item.quantity, totalRevenue: item.price * item.quantity },
+          });
+        }
+      }
 
       await VendorNotification.create({
         vendor: vendorId,
@@ -125,8 +137,53 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     }
 
     // Update the order status
+    const previousStatus = order.status;
     order.status = status;
     await order.save();
+
+    // If order is delivered, credit vendor wallet (minus marketplace commission)
+    if (status === "delivered" && previousStatus !== "delivered") {
+      const commissionRate = 0.10; // 10% marketplace commission
+      const commissionAmount = Math.round(order.totalPrice * commissionRate);
+      const vendorPayout = order.totalPrice - commissionAmount;
+
+      // Update commission/payout fields on the order
+      order.commission = {
+        marketplaceFee: commissionAmount,
+        commissionRate: commissionRate,
+        commissionAmount: commissionAmount,
+        vendorPayout: vendorPayout,
+        payoutStatus: "pending",
+      };
+      order.escrow = {
+        isEnabled: true,
+        status: "held",
+        releasedToVendor: false,
+      };
+      await order.save();
+
+      // Credit vendor wallet (pending balance)
+      let wallet = await Wallet.findOne({ vendor: vendorId });
+      if (!wallet) {
+        wallet = await Wallet.create({ vendor: vendorId });
+      }
+
+      wallet.balance += vendorPayout;
+      wallet.totalEarned += vendorPayout;
+      wallet.totalCommissionDeducted += commissionAmount;
+      wallet.transactions.push({
+        type: "sale",
+        amount: vendorPayout,
+        fee: commissionAmount,
+        netAmount: vendorPayout,
+        reference: order.orderNumber || order._id.toString(),
+        description: `Payout for Order #${order.orderNumber || order._id} (${commissionRate * 100}% commission deducted)`,
+        status: "completed",
+        balance: wallet.balance,
+      });
+      wallet.lastTransactionAt = new Date();
+      await wallet.save();
+    }
 
     const statusFormatted = status
     .replace(/_/g, " ")
@@ -235,6 +292,3 @@ module.exports = {
   refundOrder,
   getVendorRefundedOrders
 };
-
-
-

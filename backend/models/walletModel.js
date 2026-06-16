@@ -63,7 +63,11 @@ walletSchema.index({ vendor: 1 });
 
 // Update balance fields before save
 walletSchema.pre("save", function (next) {
-  this.availableBalance = this.balance - this.pendingBalance;
+  // Use getter-safe values. If this is a new doc with defaults, availableBalance 
+  // computed here will be 0-0=0 which is correct.
+  if (this.isModified("balance") || this.isModified("pendingBalance")) {
+    this.availableBalance = Math.max(0, this.balance - this.pendingBalance);
+  }
   next();
 });
 

@@ -9,7 +9,7 @@ import { BiMessageSquareDetail } from "react-icons/bi";
 import { HiOutlineReceiptRefund, HiOutlineCollection } from "react-icons/hi";
 import { LuLogOut } from "react-icons/lu";
 import { IoMdPeople } from "react-icons/io";
-import { FaStoreAlt } from "react-icons/fa";
+import { FaStoreAlt, FaCrown } from "react-icons/fa";
 import { AiOutlineGift } from "react-icons/ai";
 import { RiSubscript2 } from "react-icons/ri";
 import Link from "next/link";
@@ -48,11 +48,11 @@ const DashboardSideBar = ({ active }) => {
     { id: 12, href: "/inbox", icon: BiMessageSquareDetail, label: "Inbox" },
     { id: 13, href: "/bank", icon: CiBank, label: "Bank" },
     { id: 14, href: "/settings", icon: CiSettings, label: "Settings" },
+    { id: 15, href: "/subscriptions", icon: FaCrown, label: "Subscriptions" },
   ];
 
   return (
     <div className="w-full h-screen bg-white/80 backdrop-blur-sm shadow-xl rounded-r-2xl overflow-y-auto sticky top-0 left-0 z-10 flex flex-col border-r border-gray-100/50">
-      {/* Optional: Admin profile summary */}
       <div className="p-6 border-b border-gray-100/80 mb-2">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-400 flex items-center justify-center text-white font-semibold shadow-md">
@@ -99,7 +99,6 @@ const DashboardSideBar = ({ active }) => {
         })}
       </div>
 
-      {/* Logout Button */}
       <div className="p-4 border-t border-gray-100/80 mt-auto">
         <button
           onClick={handleAdminLogout}

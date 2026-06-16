@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const sendEmail = require("../utils/sendMail");
 const mongoose = require("mongoose");
 const createAdminToken = require("../utils/adminToken");
+const { AUTH_MESSAGES } = require("../utils/errorMessages");
 
 const Admin = require("../models/adminModel");
 const User = require("../models/userModel");
@@ -68,7 +69,7 @@ const loginAdmin = expressAsyncHandler(async (req, res) => {
     const { email, password } = req.body;
     const admin = await Admin.findOne({ email });
     if (!admin || !await bcrypt.compare(password, admin.password)) {
-      return res.status(400).json({ message: "Invalid credentials" });
+      return res.status(401).json({ message: AUTH_MESSAGES.INVALID_CREDENTIALS });
     }
     createAdminToken(res, admin._id);
     res.json({
@@ -79,7 +80,7 @@ const loginAdmin = expressAsyncHandler(async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Login failed. Please try again." });
   }
 });
 
@@ -316,8 +317,9 @@ const updateOrder = expressAsyncHandler(async (req, res) => {
 const refundOrder = expressAsyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order) return res.status(404).json({ message: "Order not found" });
-  if (order.isRefunded) return res.status(400).json({ message: "Order is already refunded" });
-  order.isRefunded = true;
+  if (order.status === "refunded") return res.status(400).json({ message: "Order is already refunded" });
+  order.status = "refunded";
+  order.refundedAt = new Date();
   await order.save();
   return res.status(200).json({ success: true, message: "Order refunded successfully", order });
 });
@@ -332,8 +334,8 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
 const uploadImages = require("../utils/uploadImages");
 const createProduct = expressAsyncHandler(async (req, res) => {
   try {
-    const { name, description, mainCategory, subCategory, subSubCategory, brand, originalPrice, discountPrice, stock, vendorId, isFeatured, attributes } = req.body;
-    if (!name || !description || !mainCategory || !subCategory || !subSubCategory || stock == null || discountPrice == null || !vendorId) {
+    const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, stock, vendorId, isFeatured, attributes } = req.body;
+    if (!name || !description || !mainCategory || !subCategory || !subSubCategory || stock == null || price == null || !vendorId) {
       return res.status(400).json({ message: "Missing required fields." });
     }
     const vendor = await Vendor.findById(vendorId);
@@ -355,7 +357,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     const parsedAttributes = typeof attributes === "string" ? JSON.parse(attributes) : attributes;
     const productData = {
       name, description, mainCategory: existingMainCategory.slug, subCategory: existingSubCategory.slug, subSubCategory: existingSubSubCategory.slug,
-      brand: brand || "", originalPrice: originalPrice || 0, discountPrice, stock, vendorId, isFeatured: isFeatured === "true" || isFeatured === true,
+      brand: brand || "", price: Number(price), compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined, stock, vendorId, isFeatured: isFeatured === "true" || isFeatured === true,
       images: uploadedImages, attributes: new Map(Object.entries(parsedAttributes || {})),
       vendor: { name: vendor.name, avatar: vendor.avatar, createdAt: vendor.createdAt, address: vendor.address, phoneNumber: vendor.phoneNumber, email: vendor.email, zipCode: vendor.zipCode, reviews: vendor.reviews },
     };
@@ -378,10 +380,23 @@ const getProductById = expressAsyncHandler(async (req, res) => {
   return res.status(200).json({ success: true, product });
 });
 
+const ALLOWED_PRODUCT_FIELDS = [
+  "name", "description", "shortDescription", "tags", "price", "compareAtPrice",
+  "costPrice", "stock", "brand", "isFeatured", "isActive", "isApproved",
+  "mainCategory", "subCategory", "subSubCategory", "images", "attributes",
+  "weight", "dimensions", "freeShipping", "flatShippingRate",
+  "metaTitle", "metaDescription", "metaKeywords",
+];
+
 const editProduct = expressAsyncHandler(async (req, res) => {
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Product not found" });
-  Object.assign(product, req.body);
+  // Only update allowed fields to prevent mass assignment
+  for (const field of ALLOWED_PRODUCT_FIELDS) {
+    if (req.body[field] !== undefined) {
+      product[field] = req.body[field];
+    }
+  }
   await product.save();
   res.json({ message: "Product updated successfully", product });
 });
@@ -739,6 +754,8 @@ const getWeeklyTrends = expressAsyncHandler(async (req, res) => {
 });
 
 // ========== APPROVE VENDOR (with payment check and subscription activation) ==========
+const subscriptionService = require("../services/subscriptionService");
+
 const approveVendor = expressAsyncHandler(async (req, res) => {
   console.log("\n========== APPROVE VENDOR ==========");
   console.log("Vendor ID:", req.params.id);
@@ -754,19 +771,19 @@ const approveVendor = expressAsyncHandler(async (req, res) => {
     if (!hasPaid) { console.log("❌ Payment not completed"); return res.status(400).json({ error: "Registration fee not paid" }); }
     console.log("✅ Payment verified");
     vendor.status = "approved";
-    const now = new Date();
-    const expiresAt = new Date(now); expiresAt.setDate(now.getDate()+30);
-    vendor.subscription = { status: 'active', plan: 'intro-3-months', startDate: now, expiresAt: expiresAt, autoRenew: false };
     await vendor.save();
-    console.log("✅ Vendor saved. New subscription:", vendor.subscription);
+
+    // Assign FREE subscription plan (vendor can upgrade from here)
+    await subscriptionService.ensureFreeSubscription(vendor._id);
+
     if (payment && payment.approvalStatus === 'pending') {
-      payment.approvalStatus = 'approved'; payment.approvedBy = req.admin?._id || null; payment.approvedAt = now;
+      payment.approvalStatus = 'approved'; payment.approvedBy = req.admin?._id || null; payment.approvedAt = new Date();
       await payment.save();
       console.log("✅ Payment record approved");
     }
-    try { await VendorNotification.create({ vendor: vendor._id, type: "account_approved", message: `Subscription active until ${expiresAt.toDateString()}` }); } catch(e) { console.log("VendorNotification error:", e.message); }
-    try { await Notification.create({ type: "vendor_approved", message: `${vendor.name} approved and subscription activated` }); } catch(e) { console.log("Notification error:", e.message); }
-    res.status(200).json({ success: true, message: "Vendor approved and subscription activated", vendor: { _id: vendor._id, status: vendor.status, subscription: vendor.subscription } });
+    try { await VendorNotification.create({ vendor: vendor._id, type: "account_approved", message: "✅ Account approved! You can now upgrade your subscription to start selling." }); } catch(e) { console.log("VendorNotification error:", e.message); }
+    try { await Notification.create({ type: "vendor_approved", message: `${vendor.name} approved — FREE subscription assigned` }); } catch(e) { console.log("Notification error:", e.message); }
+    res.status(200).json({ success: true, message: "Vendor approved with FREE plan", vendor: { _id: vendor._id, status: vendor.status } });
   } catch (error) { console.error("🔥 approveVendor CRASH:", error); res.status(500).json({ success: false, error: error.message }); }
 });
 

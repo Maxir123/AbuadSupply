@@ -8,6 +8,23 @@
  */
 
 const Product = require("../models/productModel");
+const VendorSubscription = require("../models/vendorSubscriptionModel");
+
+const SUBSCRIPTION_MULTIPLIERS = {
+  free: 1.0,
+  starter: 1.2,
+  growth: 1.5,
+  business: 2.0,
+  premium: 3.0,
+};
+
+const SPONSORED_BOOST = {
+  free: 0,
+  starter: 10,
+  growth: 25,
+  business: 50,
+  premium: 100,
+};
 
 const WEIGHTS = {
   SPONSORSHIP: 10000,
@@ -24,6 +41,9 @@ const WEIGHTS = {
   ENGAGEMENT: 5,
   FRESHNESS: 50, // per day since creation (decays over time)
   CONVERSION: 200,
+  SUBSCRIPTION_TIER: 1000, // base weight before multiplier
+  SPONSORED_BOOST: 500, // per boost point
+  VENDOR_TRUST: 500,
 };
 
 class RankingEngine {
@@ -75,8 +95,9 @@ class RankingEngine {
 
   /**
    * Compute the ranking score for a single product
+   * Incorporates subscription tier multiplier and sponsored boost
    */
-  computeScore(product) {
+  computeScore(product, vendorSub) {
     const {
       isSponsored = false,
       sponsorshipPackage = "none",
@@ -90,6 +111,7 @@ class RankingEngine {
       conversionRate = 0,
       createdAt,
       badge,
+      vendorId,
     } = product;
 
     let score = 0;
@@ -151,6 +173,25 @@ class RankingEngine {
       const freshnessBoost = Math.max(0, WEIGHTS.FRESHNESS * (30 - daysSinceCreation));
       score += freshnessBoost;
     }
+
+    // ========== SUBSCRIPTION TIER MULTIPLIER ==========
+    // This is the critical marketplace impact of the subscription system
+    // Higher tier = higher score multiplier applied to all weighted components
+    const planSlug = vendorSub?.planSlug || "free";
+    const tierMultiplier = SUBSCRIPTION_MULTIPLIERS[planSlug] || 1.0;
+    
+    // Apply tier multiplier to the accumulated organic score (excl pure sponsorships)
+    // This means FREE = 1.0x, PREMIUM = 3.0x
+    score = Math.round(score * tierMultiplier);
+
+    // ========== SUBSCRIPTION SPONSORED BOOST (additive) ==========
+    const sponsoredBoostValue = SPONSORED_BOOST[planSlug] || 0;
+    score += sponsoredBoostValue * WEIGHTS.SPONSORED_BOOST;
+
+    // ========== VENDOR TRUST SCORE ==========
+    // Higher tier vendors get a trust boost
+    const trustBoostMap = { free: 0, starter: 1, growth: 2, business: 4, premium: 6 };
+    score += (trustBoostMap[planSlug] || 0) * WEIGHTS.VENDOR_TRUST;
 
     return Math.round(score);
   }

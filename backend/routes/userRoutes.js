@@ -36,7 +36,7 @@ router.post('/login', loginUser);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password/:token', resetPassword);
 router.delete('/delete-user-address/:id', isAuthenticated, deleteUserAddress);
-router.put('/update-user-info', updateUserProfile);
+router.put('/update-user-info', isAuthenticated, updateUserProfile);
 router.put('/update-avatar/:id', upload.single("avatar"), updateUserAvatar);
 router.put('/update-user-password', isAuthenticated, updateUserPassword);
 router.post("/add-payment-method", isAuthenticated, addPaymentMethod);

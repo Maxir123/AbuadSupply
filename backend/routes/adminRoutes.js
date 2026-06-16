@@ -2,6 +2,7 @@ const express = require("express");
 const { isAdmin } = require("../middleware/authMiddleware"); 
 const path = require('path');
 const multer = require('multer');
+const { AUTH_MESSAGES } = require("../utils/errorMessages");
 const {
      registerAdmin, 
     loginAdmin, 
@@ -92,8 +93,18 @@ const {
 
 const router = express.Router();
 
-// Admin
-router.post('/register', registerAdmin);
+// Admin — register only allowed with ADMIN_SETUP_KEY from env
+router.post('/register', (req, res, next) => {
+  const setupKey = process.env.ADMIN_SETUP_KEY;
+  if (!setupKey) {
+    return res.status(403).json({ message: "Admin registration is disabled. Set ADMIN_SETUP_KEY in .env to enable." });
+  }
+  const provided = req.headers['x-admin-setup-key'] || req.body.setupKey;
+  if (!provided || provided !== setupKey) {
+    return res.status(403).json({ message: "Invalid or missing admin setup key" });
+  }
+  next();
+}, registerAdmin);
 router.post("/login", loginAdmin);
 router.post("/forgot-password", forgotPasswordAdmin);
 router.post("/reset-password", resetPasswordAdmin);
@@ -208,15 +219,12 @@ router.put("/security", isAdmin, updateAdminSecurity);
 
 router.get("/dashboard", isAdmin, getAdminDashboardStats);
 
-router.get("/analytics/weekly-trends", getWeeklyTrends);
-
-// routes/adminRoutes.js
-router.get('/notifications/count', getAdminNotificationCount);
+router.get("/analytics/weekly-trends", isAdmin, getWeeklyTrends);
 
 //Notifications
-router.get("/notifications/count", getAdminNotificationCount);
-router.get("/notifications", getAdminNotifications);
-router.put("/notifications/:id/read", markNotificationAsRead);
+router.get("/notifications/count", isAdmin, getAdminNotificationCount);
+router.get("/notifications", isAdmin, getAdminNotifications);
+router.put("/notifications/:id/read", isAdmin, markNotificationAsRead);
 router.delete("/notifications/:id", isAdmin, deleteAdminNotification);
 
 // ---------- VENDOR PAYMENT MANAGEMENT ----------

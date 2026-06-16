@@ -5,11 +5,12 @@ const createVendorToken = (res, id) => {
     expiresIn: '3d',
   });
 
-   // Set JWT as an HTTP-Only cookie
-   res.cookie('vendor_token', token, {
+  // Set JWT as an HTTP-Only cookie
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.cookie('vendor_token', token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     path: '/',
     maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
   });

@@ -32,6 +32,7 @@ const NAV_ITEMS = [
   { id: 10, href: "/vendor/coupons",          icon: AiOutlineGift,         label: "Coupons",        requiresActive: true  },
   { id: 11, href: "/vendor/refunds",          icon: HiOutlineReceiptRefund,label: "Refunds",        requiresActive: true  },
   { id: 12, href: "/vendor/settings",         icon: CiSettings,            label: "Settings",       requiresActive: false },
+  { id: 13, href: "/vendor/subscription",     icon: FaCrown,               label: "Subscription",   requiresActive: false },
 ];
 
 // ─── Status pill shown in sidebar header ─────────────────────

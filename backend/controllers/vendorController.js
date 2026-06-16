@@ -11,6 +11,7 @@ const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel"); 
 const axios = require("axios");
 const mongoose = require('mongoose');
+const { AUTH_MESSAGES } = require("../utils/errorMessages");
 // Register a new vendor with file upload
 
 const registerVendor = expressAsyncHandler(async (req, res) => {
@@ -93,11 +94,17 @@ const loginVendor = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: "All fields must be filled" });
   }
   try {
-    const vendor = await Vendor.login(email, password);
-
+    const vendor = await Vendor.findOne({ email }).select("+password");
     if (!vendor) {
-      return res.status(400).json({ error: "Invalid email or password" });
+      return res.status(401).json({ error: AUTH_MESSAGES.INVALID_CREDENTIALS });
     }
+
+    const isMatch = await require("bcryptjs").compare(password, vendor.password);
+    
+    if (!isMatch) {
+      return res.status(401).json({ error: AUTH_MESSAGES.INVALID_CREDENTIALS });
+    }
+
     if (vendor.isBlocked) {
       return res.status(403).json({ error: "Your account has been deactivated. Please contact support." });
     }
@@ -117,8 +124,10 @@ const loginVendor = expressAsyncHandler(async (req, res) => {
         zipCode: vendor.zipCode || "",
         vendorBankInfo: vendor.vendorBankInfo || null,
       },
-    });  } catch (error) {
-    res.status(400).json({ error: error.message || "Login failed" });
+    });  
+  } catch (error) {
+    console.error("Vendor login error:", error);
+    res.status(500).json({ error: "Login failed. Please try again." });
   }
 });
 
@@ -423,8 +432,12 @@ const getVendorProfile = expressAsyncHandler(async (req, res) => {
 // Update vendor profile
 const updateVendorProfile = expressAsyncHandler(async (req, res) => {
   try {
-
-    const vendor = await Vendor.findById(req.body.id); 
+    // SECURITY: Use authenticated vendor's ID only — never trust req.body.id
+    const vendorId = req.vendor?._id;
+    if (!vendorId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    const vendor = await Vendor.findById(vendorId); 
     if (!vendor) {
       return res.status(404).json({ message: "vendor not found" });
     }
@@ -495,7 +508,7 @@ const getVendorStatistics = expressAsyncHandler(async (req, res) => {
 
     // Use aggregation to compute product count, total reviews, and average rating in one go
     const [stats] = await Product.aggregate([
-      { $match: { vendorId: mongoose.Types.ObjectId(vendorId) } },
+      { $match: { vendorId: new mongoose.Types.ObjectId(vendorId) } },
       { $unwind: { path: "$reviews", preserveNullAndEmptyArrays: false } },
       {
         $group: {

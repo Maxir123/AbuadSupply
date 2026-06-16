@@ -54,23 +54,15 @@ const userSchema = new mongoose.Schema(
         required: true,
       },
     },
+    // Payment method - only stores a reference/token, never raw card details
     paymentMethod: {
-      cardHolderName: {
-        type: String,
-        default: ""
-      },
-      cardNumber: {
-        type: String,
-        default: ""
-      },
-      expiryDate: {
-        type: String,
-        default: ""
-      },
-      cvv: {
-        type: String,
-        default: ""
-      },
+      type: { type: String, enum: ["card", "bank", "paystack", "stripe", ""], default: "" },
+      lastFour: { type: String, default: "" },
+      cardBrand: { type: String, default: "" },
+      expiryMonth: { type: String, default: "" },
+      expiryYear: { type: String, default: "" },
+      paystackAuthorization: { type: Object, default: null },
+      stripePaymentMethodId: { type: String, default: "" },
     },
     resetPasswordToken: String,
     resetPasswordExpire: Date,

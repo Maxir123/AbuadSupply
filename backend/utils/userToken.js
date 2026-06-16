@@ -5,10 +5,11 @@ const userToken = (res, id) => {
     expiresIn: '30d', 
   });
 
+  const isProduction = process.env.NODE_ENV === 'production';
   res.cookie('user_token', token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     path: '/',
     maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
   });

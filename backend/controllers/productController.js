@@ -78,8 +78,8 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     attributes: attributesRaw,
     name,
     description,
-    originalPrice,
-    discountPrice,
+    price,
+    compareAtPrice,
     stock,
   } = req.body;
 
@@ -167,9 +167,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       subCategory: existingSubCategory.slug,
       subSubCategory: existingSubSubCategory.slug,
       brand,
-      originalPrice: Number(originalPrice),
-      discountPrice: discountPrice
-        ? Number(discountPrice)
+      price: Number(price),
+      compareAtPrice: compareAtPrice
+        ? Number(compareAtPrice)
         : undefined,
       stock: Number(stock),
       vendorId,
@@ -260,14 +260,14 @@ const deleteProduct = expressAsyncHandler(async (req, res) => {
 // Update product
 const updateProduct = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, originalPrice, discountPrice, stock, brand, mainCategory, subCategory, subSubCategory } = req.body;
+  const { name, price, compareAtPrice, stock, brand, mainCategory, subCategory, subSubCategory } = req.body;
 
   try {
     const updatedProduct = await Product.findByIdAndUpdate(id, {
       name,
       stock,
-      originalPrice,
-      discountPrice,
+      price,
+      compareAtPrice,
       brand,
       mainCategory,
       subCategory,

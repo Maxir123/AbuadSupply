@@ -1,4 +1,5 @@
 import { FaGift, FaBolt } from "react-icons/fa";
+import Link from "next/link";
 
 const SurpriseDealsBanner = () => {
   return (
@@ -24,9 +25,12 @@ const SurpriseDealsBanner = () => {
             Unlock random discounts, hidden offers, and exclusive deals you won’t expect!
           </p>
 
-          <button className="bg-yellow-400 hover:bg-yellow-300 text-black font-bold px-6 py-3 rounded-full shadow-lg transition transform hover:scale-105">
+          <Link
+            href="/deals"
+            className="inline-block bg-yellow-400 hover:bg-yellow-300 text-black font-bold px-6 py-3 rounded-full shadow-lg transition transform hover:scale-105"
+          >
             Reveal Deals
-          </button>
+          </Link>
         </div>
 
         {/* Right Visuals */}

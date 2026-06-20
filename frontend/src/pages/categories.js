@@ -7,50 +7,105 @@ import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 
 const CategoriesPage = () => {
-  const fallbackImage = "/images/category-placeholder.png";
-  
   const dispatch = useDispatch();
-  const { categories } = useSelector((state) => state.categories);
+  const { categories, loading, error } = useSelector((state) => state.categories);
+  const fallbackImage = "/images/category-placeholder.png";
 
   useEffect(() => {
     dispatch(fetchCategories());
   }, [dispatch]);
 
+  // Helper to render skeleton loaders
+  const renderSkeletons = (count = 12) => {
+    return Array.from({ length: count }).map((_, idx) => (
+      <div
+        key={`skeleton-${idx}`}
+        className="bg-white rounded-2xl shadow-sm p-4 animate-pulse"
+      >
+        <div className="relative mx-auto mb-3 h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 rounded-full bg-gray-200" />
+        <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto" />
+      </div>
+    ));
+  };
+
   return (
-    <div className="bg-gray-100 min-h-screen">
+    <div className="bg-gradient-to-b from-gray-50 to-gray-100 min-h-screen">
       <Header />
-      <div className="max-w-7xl mx-auto p-2">
-        {/* Back to Home Link */}
-        <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
-          &larr; Back to Home
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Back to Home */}
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-indigo-600 transition-colors mb-6 group"
+        >
+          <span className="text-lg group-hover:-translate-x-1 transition-transform">←</span>
+          Back to Home
         </Link>
 
-        <div className="bg-blue-100 p-6 rounded-lg mb-6">
-          <h1 className="text-3xl font-bold text-blue-700">CATEGORY</h1>
-          <p className="text-blue-600">Find your favourite categories and products</p>
+        {/* Hero Banner */}
+        <div className="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-3xl overflow-hidden shadow-xl mb-10">
+          {/* Decorative circle */}
+          <div className="absolute -top-20 -right-20 w-64 h-64 bg-white/10 rounded-full blur-2xl" />
+          <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
+
+          <div className="relative z-10 px-6 py-10 sm:py-12 sm:px-8 text-white">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">
+              Categories
+            </h1>
+            <p className="mt-2 text-base sm:text-lg text-white/80 max-w-lg">
+              Discover our wide range of products by category. Find exactly what you're looking for.
+            </p>
+            <div className="mt-4 flex items-center gap-2 text-sm text-white/60">
+              <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur rounded-full">
+                🛍️ {categories?.length || 0} categories
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Grid of Categories */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">
-          {categories.map((category) => (
-            <Link href={`/category/${category.slug}`} key={category._id} className="bg-white p-2 rounded-lg shadow cursor-pointer hover:shadow-lg transition transform hover:scale-105">
-              <div className="relative mx-auto mb-2 h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24">
-                <Image
-                  src={category.imageUrl || fallbackImage }
-                  alt={category.name}
-                  fill
-                  className="rounded-full object-cover"
-                  sizes="(min-width: 1024px) 96px, (min-width: 768px) 80px, (min-width: 640px) 64px, 48px"
-                  priority={false}
-                />
-              </div>
-              <p className="text-center text-gray-800 font-medium text-xs md:text-sm">
-                {category.name}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </div>
+        {/* Category Grid */}
+        {loading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6">
+            {renderSkeletons()}
+          </div>
+        ) : error ? (
+          <div className="text-center py-12">
+            <p className="text-red-500">Failed to load categories. Please try again later.</p>
+          </div>
+        ) : categories && categories.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6">
+            {categories.map((category) => (
+              <Link
+                href={`/category/${category.slug}`}
+                key={category._id}
+                className="group bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+              >
+                <div className="p-4 sm:p-5 flex flex-col items-center">
+                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-full overflow-hidden bg-gray-100 group-hover:bg-indigo-50 transition-colors duration-300">
+                    <Image
+                      src={category.imageUrl || fallbackImage}
+                      alt={category.name}
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-300"
+                      sizes="(min-width: 1024px) 128px, (min-width: 768px) 112px, (min-width: 640px) 96px, 80px"
+                      priority={false}
+                    />
+                  </div>
+                  <p className="mt-3 text-center text-gray-800 font-semibold text-sm sm:text-base group-hover:text-indigo-600 transition-colors">
+                    {category.name}
+                  </p>
+                  {/* Optional bottom accent */}
+                  <div className="w-8 h-0.5 bg-indigo-200 group-hover:bg-indigo-500 rounded-full transition-colors mt-1" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16">
+            <p className="text-gray-500">No categories available at the moment.</p>
+          </div>
+        )}
+      </main>
 
       <Footer />
     </div>

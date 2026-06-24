@@ -1,313 +1,535 @@
-// Third-party library imports
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { toast } from 'react-toastify';
+import { CircularProgress } from '@mui/material';
+
 import { BsFillBagFill } from 'react-icons/bs';
 import { IoIosArrowRoundBack } from 'react-icons/io';
-import { AiOutlineStar } from 'react-icons/ai';
-import { toast } from 'react-toastify';
-import { Modal, Box, Rating, TextField, Button, CircularProgress, Typography } from '@mui/material';
+import {
+  FiTruck,
+  FiMapPin,
+  FiCreditCard,
+  FiExternalLink,
+  FiShoppingCart,
+  FiClock,
+  FiCheckCircle,
+} from 'react-icons/fi';
+import { MdOutlineStorefront } from 'react-icons/md';
 
-// Local imports
-import { fetchMyOrder, refundOrderRequest, getUserAllOrders } from '@/redux/slices/orderSlice';
-import { createProductReview } from '@/redux/slices/productSlice';
-import styles from '@/styles/styles';
+import {
+  fetchMyOrder,
+  refundOrderRequest,
+  getUserAllOrders,
+} from '@/redux/slices/orderSlice';
 
-// Format Nigerian Naira
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat('en-NG', {
+const REFUND_WINDOW_DAYS = 5;
+
+const formatNaira = (amount) =>
+  new Intl.NumberFormat('en-NG', {
     style: 'currency',
     currency: 'NGN',
     minimumFractionDigits: 2,
-  }).format(amount || 0);
+  }).format(Number(amount || 0));
+
+const statusConfig = {
+  processing: {
+    label: 'Processing',
+    className: 'bg-amber-50 text-amber-700 ring-1 ring-amber-100',
+  },
+  shipped: {
+    label: 'Shipped',
+    className: 'bg-sky-50 text-sky-700 ring-1 ring-sky-100',
+  },
+  delivered: {
+    label: 'Delivered',
+    className: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100',
+  },
+  cancelled: {
+    label: 'Cancelled',
+    className: 'bg-rose-50 text-rose-700 ring-1 ring-rose-100',
+  },
+  'processing refund': {
+    label: 'Processing refund',
+    className: 'bg-orange-50 text-orange-700 ring-1 ring-orange-100',
+  },
+  refund_approved: {
+    label: 'Refund approved',
+    className: 'bg-green-50 text-green-700 ring-1 ring-green-100',
+  },
+  refund_rejected: {
+    label: 'Refund rejected',
+    className: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
+  },
 };
 
-// Status badge styles
-const statusConfig = {
-  processing: { label: 'Processing', color: 'bg-amber-50 text-amber-700 border-amber-200' },
-  shipped: { label: 'Shipped', color: 'bg-sky-50 text-sky-700 border-sky-200' },
-  delivered: { label: 'Delivered', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  cancelled: { label: 'Cancelled', color: 'bg-red-50 text-red-700 border-red-200' },
-  'processing refund': { label: 'Processing refund', color: 'bg-orange-50 text-orange-700 border-orange-200' },
-  refund_approved: { label: 'Refund Approved', color: 'bg-green-50 text-green-700 border-green-200' },
-  refund_rejected: { label: 'Refund Rejected', color: 'bg-gray-50 text-gray-700 border-gray-200' },
+const safeDate = (value) => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 };
+
+const daysBetween = (from, to) => {
+  if (!from || !to) return null;
+  const diff = to.getTime() - from.getTime();
+  return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+};
+
+const getDeliveredAt = (order) =>
+  safeDate(
+    order?.deliveredAt ||
+      order?.deliveredDate ||
+      order?.deliveryDate ||
+      order?.statusHistory?.find(
+        (entry) => String(entry?.status || '').toLowerCase() === 'delivered'
+      )?.date ||
+      order?.updatedAt
+  );
+
+const MetaRow = ({ label, value }) => (
+  <div className="flex items-start justify-between gap-4 py-3 border-b border-slate-100 last:border-b-0">
+    <span className="text-sm text-slate-500">{label}</span>
+    <span className="text-sm font-medium text-slate-900 text-right break-words">
+      {value}
+    </span>
+  </div>
+);
 
 const OrderDetails = () => {
   const dispatch = useDispatch();
   const router = useRouter();
   const { id } = router.query;
 
-  const { singleOrder, successMessage, error, isLoading } = useSelector(state => state.orders);
-  const { userInfo } = useSelector(state => state.user);
-  const [isRefunding, setIsRefunding] = useState(false);
+  const { singleOrder, successMessage, error, isLoading } = useSelector(
+    (state) => state.orders
+  );
+  const { userInfo } = useSelector((state) => state.user);
 
-  // Review modal state
-  const [reviewModalOpen, setReviewModalOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [reviewData, setReviewData] = useState({ rating: 0, comment: '' });
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewedProductIds, setReviewedProductIds] = useState([]);
+  const [isRefunding, setIsRefunding] = useState(false);
 
   useEffect(() => {
     if (id) dispatch(fetchMyOrder(id));
   }, [dispatch, id]);
 
-  // Initialize reviewed product IDs from order items if they have a hasReviewed flag
-  useEffect(() => {
-    if (singleOrder?.items) {
-      const reviewed = singleOrder.items
-        .filter(item => item.hasReviewed)
-        .map(item => item.productId);
-      setReviewedProductIds(reviewed);
-    }
-  }, [singleOrder]);
-
   useEffect(() => {
     if (successMessage) toast.success(successMessage);
     if (error) toast.error(error);
-    // Clear messages/errors from store
+
     dispatch({ type: 'clearMessages' });
     dispatch({ type: 'clearErrors' });
   }, [dispatch, successMessage, error]);
 
+  const orderStatus = String(singleOrder?.status || '').toLowerCase();
+
+  const status =
+    statusConfig[orderStatus] || {
+      label: singleOrder?.status || 'Pending',
+      className: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
+    };
+
+  const trackingId =
+    singleOrder?.trackingId ||
+    `TRK-${String(singleOrder?._id || '').slice(-8).toUpperCase()}`;
+
+  const vendorId = singleOrder?.vendorId?._id || singleOrder?.vendorId;
+
+  const calculatedItemsTotal = useMemo(
+    () =>
+      singleOrder?.items?.reduce(
+        (acc, item) =>
+          acc + Number(item.price || 0) * Number(item.quantity || 0),
+        0
+      ) || 0,
+    [singleOrder]
+  );
+
+  const deliveryFee = 1000;
+  const totalAmount = calculatedItemsTotal + deliveryFee;
+
+  const shippingAddress = singleOrder?.shippingAddress;
+  const shippingName = shippingAddress?.fullName || userInfo?.name || 'Recipient';
+
+  const { line1: shippingLine, line2: shippingCityLine } = useMemo(() => {
+    if (!shippingAddress) return { line1: 'Address not provided', line2: '' };
+    if (typeof shippingAddress === 'string') return { line1: shippingAddress, line2: '' };
+
+    const { deliveryType, hostelName, roomNumber, address, city, state, zipCode, postalCode } = shippingAddress;
+
+    if (deliveryType === 'pickup') {
+      return { line1: 'In-Store Pickup', line2: 'Please pick up your order from the vendor.' };
+    }
+
+    if (deliveryType === 'campus') {
+      const roomInfo = roomNumber ? `Room ${roomNumber}` : '';
+      const line1 = [roomInfo, hostelName].filter(Boolean).join(', ');
+      return {
+        line1: line1 || 'Campus details incomplete',
+        line2: city || 'ABUAD Campus',
+      };
+    }
+
+    const street = address || shippingAddress.streetAddress || shippingAddress.street || '';
+    const code = zipCode || postalCode || '';
+    const line2Parts = [city, state, code].filter(Boolean);
+
+    return {
+      line1: street || 'Address details incomplete',
+      line2: line2Parts.join(', '),
+    };
+  }, [shippingAddress]);
+
+  const shippingPhone =
+    shippingAddress?.phone || userInfo?.phoneNumber || 'No contact number found';
+
+  const deliveredAt = getDeliveredAt(singleOrder);
+  const daysSinceDelivery = deliveredAt ? daysBetween(deliveredAt, new Date()) : null;
+  const refundDeadline = deliveredAt
+    ? new Date(deliveredAt.getTime() + REFUND_WINDOW_DAYS * 24 * 60 * 60 * 1000)
+    : null;
+
+  const withinRefundWindow =
+    orderStatus === 'delivered' &&
+    typeof daysSinceDelivery === 'number' &&
+    daysSinceDelivery <= REFUND_WINDOW_DAYS;
+
+  const canRequestRefund =
+    orderStatus === 'delivered' &&
+    withinRefundWindow &&
+    !['processing refund', 'refund_approved', 'refund_rejected', 'cancelled'].includes(
+      orderStatus
+    );
+
+  const refundMessage = useMemo(() => {
+    if (orderStatus !== 'delivered') {
+      return 'Refunds are available only after delivery.';
+    }
+
+    if (!deliveredAt) {
+      return 'Delivery date could not be found for this order.';
+    }
+
+    if (daysSinceDelivery > REFUND_WINDOW_DAYS) {
+      return `Refund window closed on ${refundDeadline?.toLocaleDateString()}.`;
+    }
+
+    return `You can request a refund within ${REFUND_WINDOW_DAYS} days of delivery.`;
+  }, [orderStatus, deliveredAt, daysSinceDelivery, refundDeadline]);
+
   const refundHandler = async () => {
-    if (!window.confirm('Are you sure you want to request a refund? This action cannot be undone.')) return;
+    if (!canRequestRefund) {
+      toast.info(refundMessage);
+      return;
+    }
+
+    if (!window.confirm('Request a refund for this order?')) return;
+
     setIsRefunding(true);
+
     try {
-      const result = await dispatch(refundOrderRequest({ orderId: id, status: "Processing refund" }));
-      if (result.type === "orders/refundOrderRequest/fulfilled") {
-        toast.success(result.payload.message);
+      const result = await dispatch(
+        refundOrderRequest({ orderId: id, status: 'processing refund' })
+      );
+
+      if (result.type === 'orders/refundOrderRequest/fulfilled') {
+        toast.success(
+          result.payload?.message || 'Refund request submitted successfully.'
+        );
         dispatch(getUserAllOrders(userInfo?._id));
         router.push('/user/orders');
-      } else {
-        throw new Error(result.payload || "Refund request failed.");
+        return;
       }
+
+      throw new Error(result.payload || 'Refund request failed.');
     } catch (err) {
-      toast.error(err.message || "Something went wrong. Please try again.");
+      toast.error(err?.message || 'Something went wrong.');
     } finally {
       setIsRefunding(false);
     }
   };
 
-  const openReviewModal = (product) => {
-    setSelectedProduct(product);
-    setReviewData({ rating: 0, comment: '' });
-    setReviewModalOpen(true);
+  const handleBuyAgain = (item) => {
+    const targetId = item.productId || item._id;
+    router.push(`/product/${targetId}`);
   };
 
-  const closeReviewModal = () => {
-    setReviewModalOpen(false);
-    setSelectedProduct(null);
-  };
-
-  const submitReview = async () => {
-    if (!reviewData.rating) {
-      toast.error('Please select a rating');
-      return;
-    }
-
-    setSubmittingReview(true);
-    try {
-      const result = await dispatch(createProductReview({
-        productId: selectedProduct.productId,
-        rating: reviewData.rating,
-        comment: reviewData.comment.trim(),
-        user: userInfo,
-      }));
-
-      if (result.type.endsWith('/fulfilled')) {
-        toast.success('Review submitted successfully!');
-        // Mark product as reviewed locally
-        setReviewedProductIds(prev => [...prev, selectedProduct.productId]);
-        closeReviewModal();
-      } else {
-        toast.error(result.payload || 'Failed to submit review');
-      }
-    } catch (err) {
-      toast.error('Something went wrong');
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
-
-  // Loading state
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-50">
-        <div className="animate-pulse text-gray-500">Loading order details...</div>
+      <div className="min-h-screen grid place-items-center bg-gradient-to-b from-slate-50 to-white">
+        <CircularProgress size={40} className="text-slate-900" />
       </div>
     );
   }
 
   if (!singleOrder) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-50">
-        <div className="text-red-500">Order not found.</div>
+      <div className="min-h-screen grid place-items-center bg-gradient-to-b from-slate-50 to-white px-4">
+        <div className="max-w-md w-full rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h2 className="text-xl font-bold text-slate-900">Order not found</h2>
+          <p className="text-sm text-slate-500 mt-2">
+            The order you are looking for could not be loaded.
+          </p>
+          <Link
+            href="/user/orders"
+            className="inline-flex mt-5 items-center justify-center rounded-full px-5 py-2.5 text-sm font-medium text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
+          >
+            Back to orders
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const orderStatus = singleOrder?.status?.toLowerCase();
-  const status = statusConfig[orderStatus] || { label: singleOrder?.status || 'Pending', color: 'bg-gray-50 text-gray-600' };
-  const canRequestRefund = !['cancelled', 'refunded', 'processing refund', 'refund_approved'].includes(orderStatus);
-
   return (
-    <div className={`${styles.section} bg-gray-50 min-h-screen py-6 px-4 sm:px-6 lg:px-8`}>
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <BsFillBagFill size={24} className="text-blue-600" />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Order Details</h1>
-          </div>
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+        <div className="flex items-start gap-3 sm:gap-4 mb-6">
           <Link
             href="/user/orders"
-            className="inline-flex items-center gap-2 text-gray-600 hover:text-blue-600 transition-colors"
+            className="shrink-0 w-10 h-10 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition shadow-sm"
+            aria-label="Go back"
           >
-            <IoIosArrowRoundBack size={24} />
-            <span className="font-medium">Back to Orders</span>
+            <IoIosArrowRoundBack size={22} />
           </Link>
-        </div>
 
-        {/* Order Summary Card */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <p className="text-sm text-gray-500 mb-1">Order ID</p>
-              <p className="font-mono text-sm font-medium">{singleOrder?._id?.slice(-8)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500 mb-1">Order Date</p>
-              <p className="font-medium">{new Date(singleOrder?.createdAt).toLocaleDateString('en-NG')}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500 mb-1">Status</p>
-              <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${status.color}`}>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 truncate">
+                Order #{String(singleOrder?._id || '').slice(-8).toUpperCase()}
+              </h1>
+
+              <span
+                className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}
+              >
+                {orderStatus === 'delivered' ? <FiCheckCircle size={12} /> : null}
                 {status.label}
               </span>
             </div>
-            <div>
-              <p className="text-sm text-gray-500 mb-1">Payment Method</p>
-              <p className="font-medium capitalize">{singleOrder?.paymentInfo?.method || 'N/A'}</p>
-            </div>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Everything about this order, from items to delivery and payment, in one calm view.
+            </p>
           </div>
         </div>
 
-        {/* Order Items */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Order Items</h2>
-          <div className="space-y-3">
-            {singleOrder?.items?.map((item) => {
-              const isReviewed = reviewedProductIds.includes(item.productId);
-              return (
-                <div key={item._id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 border-b border-gray-100 last:border-0">
-                  <div className="flex-1">
-                    <p className="font-medium text-gray-800">{item.name}</p>
-                  </div>
-                  <div className="flex items-center justify-between sm:justify-end gap-6 mt-2 sm:mt-0">
-                    <p className="text-gray-600 text-sm">Qty: {item.quantity}</p>
-                    <p className="font-semibold text-gray-900">{formatNaira(item.price)}</p>
-                    {/* Review Button */}
-                    <button
-                      onClick={() => openReviewModal(item)}
-                      disabled={isReviewed}
-                      className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                        isReviewed
-                          ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                          : 'bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100'
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 space-y-6">
+            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <BsFillBagFill className="text-slate-400" />
+                  <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                    Items ordered
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-500">
+                  {singleOrder?.items?.length || 0} item(s)
+                </span>
+              </div>
+
+              <div className="px-5 sm:px-6">
+                {singleOrder?.items?.map((item, index) => {
+                  const productSubtotal =
+                    Number(item.price || 0) * Number(item.quantity || 0);
+                  const imageUrl =
+                    item.image || 'https://placehold.co/300x300?text=Product';
+
+                  return (
+                    <div
+                      key={item._id}
+                      className={`py-5 flex flex-col sm:flex-row gap-4 sm:gap-5 ${
+                        index !== singleOrder.items.length - 1
+                          ? 'border-b border-slate-100'
+                          : ''
                       }`}
                     >
-                      {isReviewed ? 'Reviewed' : (
-                        <span className="flex items-center gap-1">
-                          <AiOutlineStar size={16} /> Write Review
-                        </span>
-                      )}
-                    </button>
+                      <div className="w-full sm:w-24 h-40 sm:h-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                        <img
+                          src={imageUrl}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                          <h3 className="text-sm sm:text-base font-medium text-slate-900 line-clamp-2">
+                            {item.name}
+                          </h3>
+                          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+                            Unit price: {formatNaira(item.price)}
+                          </p>
+                        </div>
+
+                        <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                          <div className="flex items-center gap-3 flex-wrap">
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700">
+                              Qty: {item.quantity}
+                            </span>
+                            <span className="text-sm sm:text-base font-semibold text-slate-900">
+                              {formatNaira(productSubtotal)}
+                            </span>
+                          </div>
+
+                          <button
+                            onClick={() => handleBuyAgain(item)}
+                            className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition w-full sm:w-auto"
+                          >
+                            <FiShoppingCart size={16} />
+                            Buy again
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+                <FiMapPin className="text-slate-400" />
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                  Delivery information
+                </h2>
+              </div>
+
+              <div className="px-5 sm:px-6 py-5">
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <p className="text-xs uppercase tracking-wider font-semibold text-slate-400">
+                      Shipping to
+                    </p>
+                    <p className="mt-1 font-medium text-slate-900">{shippingName}</p>
+                  </div>
+
+                  <p className="text-slate-700 leading-6">{shippingLine}</p>
+
+                  {shippingCityLine ? (
+                    <p className="text-slate-700">{shippingCityLine}</p>
+                  ) : null}
+
+                  <div className="pt-4 mt-4 border-t border-slate-100">
+                    <p className="text-slate-500">Contact</p>
+                    <p className="mt-1 text-slate-900 font-medium">{shippingPhone}</p>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            </section>
           </div>
-          <div className="mt-4 pt-3 border-t border-gray-200 flex justify-end">
-            <p className="text-sm font-medium text-gray-500">Total:</p>
-            <p className="text-lg font-bold text-gray-900 ml-2">{formatNaira(singleOrder?.totalPrice)}</p>
+
+          <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
+            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+                <FiTruck className="text-slate-400" />
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                  Tracking
+                </h2>
+              </div>
+
+              <div className="px-5 sm:px-6 py-5 space-y-4">
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">
+                    Tracking number
+                  </p>
+                  <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center font-mono text-sm font-semibold text-slate-900 break-all">
+                    {trackingId}
+                  </p>
+                </div>
+
+                <Link
+                  href={`/user/orders/track/${singleOrder?._id}`}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white hover:bg-slate-800 transition"
+                >
+                  Track package <FiExternalLink size={14} />
+                </Link>
+
+                <div className="pt-2 border-t border-slate-100 flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <MdOutlineStorefront size={18} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 font-medium">Merchant</p>
+                    <Link
+                      href={`/store/${vendorId}`}
+                      className="text-sm font-semibold text-indigo-600 hover:underline truncate block"
+                    >
+                      {singleOrder?.vendorId?.name || 'Official Store'}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+                <FiCreditCard className="text-slate-400" />
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                  Payment summary
+                </h2>
+              </div>
+
+              <div className="px-5 sm:px-6 py-5">
+                <MetaRow
+                  label="Cart items total"
+                  value={formatNaira(calculatedItemsTotal)}
+                />
+                <MetaRow
+                  label="Delivery logistics"
+                  value={formatNaira(deliveryFee)}
+                />
+
+                <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between gap-4">
+                  <span className="text-sm font-semibold text-slate-900">Total</span>
+                  <span className="text-lg font-black text-slate-900">
+                    {formatNaira(totalAmount)}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+                <FiClock className="text-slate-400" />
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                  Refund policy
+                </h2>
+              </div>
+
+              <div className="px-5 sm:px-6 py-5 space-y-4">
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600 leading-6">
+                  {refundMessage}
+                  {deliveredAt ? (
+                    <div className="mt-2 text-xs text-slate-500">
+                      Delivered on {deliveredAt.toLocaleDateString()}
+                      {refundDeadline
+                        ? ` · Refund ends ${refundDeadline.toLocaleDateString()}`
+                        : ''}
+                    </div>
+                  ) : null}
+                </div>
+
+                {canRequestRefund ? (
+                  <button
+                    onClick={refundHandler}
+                    disabled={isRefunding}
+                    className="w-full rounded-full border border-rose-200 bg-white px-4 py-3 text-sm font-medium text-rose-600 hover:bg-rose-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isRefunding ? 'Sending request…' : 'Request order refund'}
+                  </button>
+                ) : (
+                  <button
+                    disabled
+                    className="w-full rounded-full border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-400 cursor-not-allowed"
+                  >
+                    Refund unavailable
+                  </button>
+                )}
+              </div>
+            </section>
           </div>
         </div>
-
-        {/* Shipping Address */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">Shipping Address</h2>
-          <div className="text-gray-600">
-            <p className="font-medium">{singleOrder?.shippingAddress?.fullName}</p>
-            <p>{singleOrder?.shippingAddress?.address}</p>
-            <p>{singleOrder?.shippingAddress?.city}, {singleOrder?.shippingAddress?.postalCode}</p>
-            <p>{singleOrder?.shippingAddress?.country}</p>
-          </div>
-        </div>
-
-        {/* Refund Button */}
-        {canRequestRefund && (
-          <div className="flex justify-end">
-            <button
-              onClick={refundHandler}
-              disabled={isRefunding}
-              className="px-6 py-2.5 bg-red-50 text-red-600 border border-red-200 rounded-lg hover:bg-red-100 hover:text-red-700 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isRefunding ? 'Processing...' : 'Request Refund'}
-            </button>
-          </div>
-        )}
-
-        {/* Review Modal */}
-        <Modal open={reviewModalOpen} onClose={closeReviewModal}>
-          <Box
-            sx={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: { xs: '90%', sm: 500 },
-              bgcolor: 'background.paper',
-              borderRadius: 3,
-              boxShadow: 24,
-              p: 4,
-            }}
-          >
-            <Typography variant="h6" className="mb-4">
-              Review {selectedProduct?.name}
-            </Typography>
-            <div className="flex items-center gap-2 mb-4">
-              <Rating
-                name="product-rating"
-                value={reviewData.rating}
-                onChange={(e, newVal) => setReviewData({ ...reviewData, rating: newVal || 0 })}
-                precision={1}
-                size="large"
-              />
-              <span className="text-sm text-gray-500">{reviewData.rating} / 5</span>
-            </div>
-            <TextField
-              fullWidth
-              multiline
-              rows={4}
-              label="Your review (optional)"
-              placeholder="Share your experience with this product..."
-              value={reviewData.comment}
-              onChange={(e) => setReviewData({ ...reviewData, comment: e.target.value })}
-              variant="outlined"
-            />
-            <div className="flex justify-end gap-2 mt-4">
-              <Button onClick={closeReviewModal} variant="outlined">Cancel</Button>
-              <Button onClick={submitReview} variant="contained" disabled={submittingReview}>
-                {submittingReview ? <CircularProgress size={24} /> : 'Submit Review'}
-              </Button>
-            </div>
-          </Box>
-        </Modal>
       </div>
     </div>
   );

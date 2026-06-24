@@ -279,18 +279,26 @@ const deleteUserAddress = expressAsyncHandler(async (req, res) => {
 const updateUserPassword = expressAsyncHandler(async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select("+password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
 
-    const passwordMatch = await user.matchPassword(req.body.oldPassword);
+    const { oldPassword, newPassword, confirmPassword } = req.body;
 
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ message: "All password fields are required" });
+    }
+
+    const passwordMatch = await user.matchPassword(oldPassword);
     if (!passwordMatch) {
       return res.status(400).json({ message: "Old password is incorrect!" });
     }
 
-    if (req.body.newPassword !== req.body.confirmPassword) {
+    if (newPassword !== confirmPassword) {
       return res.status(400).json({ message: "Passwords do not match!" });
     }
 
-    user.password = req.body.newPassword;
+    user.password = newPassword;
     await user.save();
 
     res.status(200).json({

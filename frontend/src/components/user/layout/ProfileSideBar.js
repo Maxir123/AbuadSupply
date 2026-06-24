@@ -1,53 +1,79 @@
-import { RxPerson } from 'react-icons/rx';
-import { AiOutlineMessage, AiOutlineLogout, AiOutlineSearch } from 'react-icons/ai';
-import { MdPayment, MdOutlineTrackChanges } from 'react-icons/md';
-import { HiOutlineReceiptRefund, HiOutlineShoppingBag } from 'react-icons/hi';
-import { TbAddressBook } from 'react-icons/tb';
-import { RiLockPasswordLine } from 'react-icons/ri';
-import { toast } from 'react-toastify';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useDispatch, useSelector } from 'react-redux';
-import { useState, useEffect, useRef } from 'react';
+import { toast } from 'react-toastify';
+
+// Icon Imports
+import { RxPerson, RxChevronDown, RxChevronUp } from 'react-icons/rx';
+import { AiOutlineMessage, AiOutlineLogout, AiOutlineSearch, AiOutlineHome } from 'react-icons/ai';
+import { MdPayment, MdOutlineTrackChanges, MdOutlineMoreHoriz } from 'react-icons/md';
+import { HiOutlineReceiptRefund, HiOutlineShoppingBag as BagIcon } from 'react-icons/hi';
+import { TbAddressBook } from 'react-icons/tb';
+import { RiLockPasswordLine } from 'react-icons/ri';
 import { logoutUser } from '@/redux/slices/userSlice';
 
-const menuItems = [
-  { id: 1, icon: RxPerson, label: 'Profile', link: '/user/profile' },
-  { id: 2, icon: HiOutlineShoppingBag, label: 'Orders', link: '/user/orders' },
-  { id: 3, icon: MdOutlineTrackChanges, label: 'Track', link: '/user/orders/track-order' },
-  { id: 4, icon: HiOutlineReceiptRefund, label: 'Refunds', link: '/user/orders/refund-orders' },
-  { id: 5, icon: AiOutlineMessage, label: 'Inbox', link: '/user/inbox' },
-  { id: 6, icon: RiLockPasswordLine, label: 'Password', link: '/user/change-password' },
-  { id: 7, icon: TbAddressBook, label: 'Address', link: '/user/address' },
-  { id: 8, icon: MdPayment, label: 'Payment', link: '/user/payment-method' },
+// Navigation Layout Schema
+const menuSections = [
+  {
+    id: 'profile',
+    title: 'My Profile',
+    items: [
+      { id: 'account', label: 'Account Information', link: '/user/profile', icon: RxPerson, mobileTab: 'Home' },
+      { id: 'address', label: 'Delivery Address', link: '/user/address', icon: TbAddressBook, mobileTab: 'More' },
+      { id: 'password', label: 'Change Password', link: '/user/change-password', icon: RiLockPasswordLine, mobileTab: 'More' },
+    ],
+  },
+  {
+    id: 'orders',
+    title: 'My Orders',
+    items: [
+      { id: 'orders-list', label: 'Orders', link: '/user/orders', icon: BagIcon, mobileTab: 'Orders' },
+      { id: 'track', label: 'Track Orders', link: '/user/orders/track-order', icon: MdOutlineTrackChanges, mobileTab: 'Orders' },
+    ],
+  },
+  {
+    id: 'reviews',
+    title: 'Reviews',
+    items: [
+      { id: 'reviews-list', label: 'Pending Reviews', link: '/user/reviews', icon: AiOutlineMessage, mobileTab: 'More' },
+      { id: 'refunds', label: 'Refund Requests', link: '/user/orders/refund-orders', icon: HiOutlineReceiptRefund, mobileTab: 'More' },
+    ],
+  },
+  {
+    id: 'wallet',
+    title: 'Payments',
+    items: [
+      { id: 'payment-methods', label: 'Payment Methods', link: '/user/payment-method', icon: MdPayment, mobileTab: 'Wallet' },
+    ],
+  },
 ];
 
 const ProfileSideBar = ({ active }) => {
   const dispatch = useDispatch();
   const router = useRouter();
   const { userInfo } = useSelector((state) => state.user);
-  const scrollRef = useRef(null);
-  const [showHint, setShowHint] = useState(true);
+
+  // States
   const [searchTerm, setSearchTerm] = useState('');
+  const [openSections, setOpenSections] = useState({
+    profile: true,
+    orders: true,
+    reviews: true,
+    wallet: true,
+  });
+  const [showMobileMore, setShowMobileMore] = useState(false);
 
-  // Filter menu items based on search term
-  const filteredMenuItems = menuItems.filter(item =>
-    item.label.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
+  // Auto-expand sections during search
   useEffect(() => {
-    const timer = setTimeout(() => setShowHint(false), 5000);
-    const scrollElement = scrollRef.current;
-    const handleScroll = () => setShowHint(false);
-    if (scrollElement) {
-      scrollElement.addEventListener('scroll', handleScroll);
-      return () => {
-        clearTimeout(timer);
-        scrollElement.removeEventListener('scroll', handleScroll);
-      };
+    if (searchTerm) {
+      setOpenSections({ profile: true, orders: true, reviews: true, wallet: true });
     }
-    return () => clearTimeout(timer);
-  }, []);
+  }, [searchTerm]);
+
+  const toggleSection = (sectionId) => {
+    setOpenSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }));
+  };
 
   const logoutHandler = async () => {
     await dispatch(logoutUser());
@@ -57,121 +83,196 @@ const ProfileSideBar = ({ active }) => {
 
   const userInitial = userInfo?.name?.charAt(0)?.toUpperCase() || userInfo?.email?.charAt(0)?.toUpperCase() || 'U';
 
+  // Filter sections and nested menu items based on Search
+  const filteredSections = menuSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) =>
+        item.label.toLowerCase().includes(searchTerm.toLowerCase())
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
+
+  // Extract mobile "More" items dynamically from the central config schema
+  const mobileMoreItems = menuSections
+    .flatMap((section) => section.items)
+    .filter((item) => item.mobileTab === 'More');
+
+  // Determine active mobile primary category tab
+  const getActiveMobileTab = () => {
+    const currentItem = menuSections.flatMap(s => s.items).find(i => i.id === active);
+    return currentItem ? currentItem.mobileTab : 'Home';
+  };
+
+  const currentMobileTab = getActiveMobileTab();
+
   return (
     <>
-      {/* ================= MOBILE BOTTOM NAVBAR ================= */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-lg z-50 safe-bottom">
-        <div
-          ref={scrollRef}
-          className="flex overflow-x-auto no-scrollbar px-3 py-2 gap-2"
-        >
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = active === item.id;
-            return (
-              <Link
-                href={item.link}
-                key={item.id}
-                className="flex flex-col items-center justify-center min-w-[70px] px-1 py-1 rounded-lg transition-all duration-200 group"
-              >
-                <div className={`relative ${isActive ? 'text-blue-500' : 'text-gray-400 group-hover:text-gray-600'}`}>
-                  <Icon size={22} className="transition-transform group-hover:scale-105" />
-                  {isActive && (
-                    <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-blue-500 rounded-full" />
-                  )}
-                </div>
-                <span className={`mt-1 text-xs font-medium ${isActive ? 'text-blue-500' : 'text-gray-500'}`}>
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-          {/* Logout button (mobile) */}
-          <button
-            onClick={logoutHandler}
-            className="flex flex-col items-center justify-center min-w-[70px] px-1 py-1 rounded-lg transition-all duration-200 text-gray-400 hover:text-rose-500 group"
-            aria-label="Logout"
-          >
-            <AiOutlineLogout size={22} className="transition-transform group-hover:scale-105" />
-            <span className="mt-1 text-xs font-medium">Logout</span>
-          </button>
-        </div>
-        {/* Optional fade hint (disappears after scroll/timeout) */}
-        {showHint && (
-          <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none animate-pulse">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
+      {/* ========================================================= */}
+      {/* 1. DESKTOP SIDEBAR VIEW                                   */}
+      {/* ========================================================= */}
+      <div className="hidden md:flex flex-col w-72 h-fit bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sticky top-6">
+        
+        {/* User Persona Header */}
+        <div className="mb-6 pb-4 border-b border-gray-100 flex items-center gap-3">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+            {userInitial}
           </div>
-        )}
-      </div>
-
-      {/* ================= DESKTOP SIDEBAR ================= */}
-      <div className="hidden md:flex flex-col w-full h-full bg-white rounded-2xl shadow-lg border border-gray-100/80 p-5 transition-all">
-        {/* User summary */}
-        <div className="mb-6 pb-4 border-b border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-500 flex items-center justify-center text-white font-semibold text-lg shadow-sm">
-              {userInitial}
-            </div>
-            <div>
-              <p className="font-semibold text-gray-800">{userInfo?.name || 'User'}</p>
-              <p className="text-xs text-gray-500">{userInfo?.email || 'account@example.com'}</p>
-            </div>
+          <div className="truncate">
+            <p className="font-semibold text-gray-800 text-sm truncate">{userInfo?.name || 'User Account'}</p>
+            <p className="text-xs text-gray-400 truncate">{userInfo?.email || 'account@example.com'}</p>
           </div>
         </div>
 
-        {/* Search Input */}
-        <div className="mb-4">
-          <div className="relative">
-            <AiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-            <input
-              type="text"
-              placeholder="Search menu..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
+        {/* Search Field */}
+        <div className="mb-5 relative">
+          <AiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+          <input
+            type="text"
+            placeholder="Search dashboard..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-4 py-2 text-xs bg-gray-50/50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
+          />
         </div>
 
-        {/* Navigation Menu (filtered) */}
-        <div className="flex-1 space-y-1">
-          {filteredMenuItems.length > 0 ? (
-            filteredMenuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = active === item.id;
-              return (
-                <Link href={item.link} key={item.id}>
-                  <div
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-200
-                      ${isActive
-                        ? 'bg-blue-50 text-blue-600 font-medium shadow-sm'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                      }`}
-                  >
-                    <Icon size={20} className={`transition-transform duration-200 ${isActive ? 'scale-105' : ''}`} />
-                    <span className="text-sm font-medium">{item.label}</span>
+        {/* Grouped Navigation Sections */}
+        <div className="flex-1 space-y-4 max-h-[50vh] overflow-y-auto no-scrollbar">
+          {filteredSections.length > 0 ? (
+            filteredSections.map((section) => (
+              <div key={section.id} className="space-y-1">
+                {/* Collapsible Section Header */}
+                <button
+                  onClick={() => toggleSection(section.id)}
+                  className="w-full flex items-center justify-between px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider hover:text-gray-600 transition-colors"
+                >
+                  <span>{section.title}</span>
+                  {openSections[section.id] ? <RxChevronUp size={14} /> : <RxChevronDown size={14} />}
+                </button>
+
+                {/* Nested Menu Items */}
+                {openSections[section.id] && (
+                  <div className="space-y-0.5 pl-1 transition-all">
+                    {section.items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = active === item.id;
+                      return (
+                        <Link href={item.link} key={item.id} passHref legacyBehavior>
+                          <div
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 group cursor-pointer ${
+                              isActive
+                                ? 'bg-blue-50 text-blue-600 font-medium'
+                                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                            }`}
+                          >
+                            <Icon size={18} className={`flex-shrink-0 ${isActive ? 'text-blue-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
+                            <span>{item.label}</span>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
-                </Link>
-              );
-            })
+                )}
+              </div>
+            ))
           ) : (
-            <div className="text-center py-6 text-gray-500 text-sm">
-              No matching menu items
-            </div>
+            <div className="text-center py-4 text-xs text-gray-400">No matches found</div>
           )}
         </div>
 
-        {/* Logout Button */}
+        {/* Global Action Bottom Logout */}
         <button
           onClick={logoutHandler}
-          className="flex items-center gap-3 px-3 py-2.5 mt-6 border-t border-gray-100 pt-5 rounded-xl transition-all duration-200 text-gray-600 hover:text-rose-600 hover:bg-rose-50 group"
-          aria-label="Logout"
+          className="flex items-center gap-3 px-3 py-2.5 mt-6 border-t border-gray-100 pt-4 rounded-xl text-sm text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all group"
         >
-          <AiOutlineLogout size={20} className="transition-transform group-hover:-translate-x-0.5" />
-          <span className="text-sm font-medium">Logout</span>
+          <AiOutlineLogout size={18} className="text-gray-400 group-hover:text-red-500 transition-colors" />
+          <span>Logout</span>
         </button>
+      </div>
+
+      {/* ========================================================= */}
+      {/* 2. MOBILE BOTTOM NAVIGATION SYSTEM                        */}
+      {/* ========================================================= */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-100 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] z-50 pb-safe">
+        <div className="flex h-16 items-center justify-around px-2">
+          
+          {/* Tab 1: Home (Points to Account Information Route) */}
+          <Link href="/user/profile" onClick={() => setShowMobileMore(false)} className="w-full">
+            <div className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${currentMobileTab === 'Home' ? 'text-blue-600' : 'text-gray-400'}`}>
+              <AiOutlineHome size={22} />
+              <span className="text-[10px] font-medium tracking-wide">Home</span>
+            </div>
+          </Link>
+
+          {/* Tab 2: Orders (Points to Primary Active Orders List) */}
+          <Link href="/user/orders" onClick={() => setShowMobileMore(false)} className="w-full">
+            <div className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${currentMobileTab === 'Orders' ? 'text-blue-600' : 'text-gray-400'}`}>
+              <BagIcon size={22} />
+              <span className="text-[10px] font-medium tracking-wide">Orders</span>
+            </div>
+          </Link>
+
+          {/* Tab 3: Wallet (Points to Primary Payment / Balance Page) */}
+          <Link href="/user/payment-method" onClick={() => setShowMobileMore(false)} className="w-full">
+            <div className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${currentMobileTab === 'Wallet' ? 'text-blue-600' : 'text-gray-400'}`}>
+              <MdPayment size={22} />
+              <span className="text-[10px] font-medium tracking-wide">Payment</span>
+            </div>
+          </Link>
+
+          {/* Tab 4: More Panel Toggle */}
+          <button 
+            onClick={() => setShowMobileMore(!showMobileMore)} 
+            className="w-full flex flex-col items-center justify-center min-h-[44px] gap-0.5 focus:outline-none"
+            aria-label="More options"
+          >
+            <div className={`flex flex-col items-center gap-0.5 ${currentMobileTab === 'More' || showMobileMore ? 'text-blue-600' : 'text-gray-400'}`}>
+              <MdOutlineMoreHoriz size={22} className={`transition-transform duration-200 ${showMobileMore ? 'rotate-90' : ''}`} />
+              <span className="text-[10px] font-medium tracking-wide">More</span>
+            </div>
+          </button>
+        </div>
+
+        {/* Dynamic Mobile Slide-Up Submenu Context Tray */}
+        {showMobileMore && (
+          <>
+            {/* Backdrop Dim click dismisser */}
+            <div className="fixed inset-0 bg-black/20 -z-10 transition-opacity" onClick={() => setShowMobileMore(false)} />
+            
+            <div className="bg-white px-4 pt-3 pb-6 border-t border-gray-100 rounded-t-2xl max-h-[70vh] overflow-y-auto animated-slide-up">
+              <div className="w-12 h-1 bg-gray-200 rounded-full mx-auto mb-4" />
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-2 mb-2">More Options</p>
+              
+              <div className="grid grid-cols-2 gap-2">
+                {mobileMoreItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = active === item.id;
+                  return (
+                    <Link href={item.link} key={item.id} onClick={() => setShowMobileMore(false)}>
+                      <div className={`flex items-center gap-3 p-3 rounded-xl min-h-[48px] border text-xs transition-all ${
+                        isActive 
+                          ? 'bg-blue-50 border-blue-100 text-blue-600 font-semibold' 
+                          : 'bg-gray-50/50 border-gray-100 text-gray-700 active:bg-gray-100'
+                      }`}>
+                        <Icon size={18} className={isActive ? 'text-blue-600' : 'text-gray-400'} />
+                        <span className="truncate">{item.label}</span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Mobile Logout option inside More */}
+              <button
+                onClick={() => { setShowMobileMore(false); logoutHandler(); }}
+                className="w-full flex items-center justify-center gap-2 mt-4 p-3 bg-red-50 text-red-600 text-xs font-medium rounded-xl min-h-[44px]"
+              >
+                <AiOutlineLogout size={16} />
+                <span>Log Out Account</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </>
   );

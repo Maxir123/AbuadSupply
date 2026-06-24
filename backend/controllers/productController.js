@@ -2,27 +2,24 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 const mongoose = require('mongoose');
-const { Readable } = require('stream');
-const expressAsyncHandler = require("express-async-handler");
-const cloudinary = require("../utils/cloudinary"); // must export configured cloudinary instance
+const expressAsyncHandler = require('express-async-handler');
 
-const Product = require("../models/productModel");
-const Sale = require("../models/saleModel");
-const Vendor = require("../models/vendorModel");
-const MainCategory = require("../models/mainCategory");
-const SubCategory = require("../models/subCategory");
-const SubSubCategory = require("../models/subSubCategory");
+const Product = require('../models/productModel');
+const Vendor = require('../models/vendorModel');
+const MainCategory = require('../models/mainCategory');
+const SubCategory = require('../models/subCategory');
+const SubSubCategory = require('../models/subSubCategory');
 
-// Ensure uploads directory exists (used only if we fallback to disk)
-const uploadsDir = path.join(__dirname, "../uploads");
+// Ensure uploads directory exists
+const uploadsDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Helper: Escape regex special characters
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Escape regex special characters
+const escapeRegex = (str = '') => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Helper: Find category by ID or slug (case‑insensitive)
+// Find category by ID or slug
 const findCategory = async (model, value) => {
   if (!value) return null;
   if (mongoose.Types.ObjectId.isValid(value)) {
@@ -32,38 +29,42 @@ const findCategory = async (model, value) => {
   return model.findOne({ slug: new RegExp(`^${escaped}$`, 'i') });
 };
 
-// Upload images to Cloudinary with timeout and quality reduction
+// Upload images locally and return public URLs
 const uploadImages = async (files) => {
-  if (!files?.length) throw new Error("No image files provided");
+  if (!files?.length) throw new Error('No image files provided');
 
   const imagesLinks = [];
-  
+
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    
-    // Create a unique filename
-    const filename = `product-${Date.now()}-${Math.round(Math.random() * 1E9)}.jpg`;
+    const filename = `product-${Date.now()}-${Math.round(Math.random() * 1e9)}.jpg`;
     const fullPath = path.join(uploadsDir, filename);
 
     try {
-      // Process and save locally
-      await sharp(file.buffer || file.path)
+      const input = file.buffer ? file.buffer : file.path;
+
+      await sharp(input)
         .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
         .jpeg({ quality: 80 })
         .toFile(fullPath);
 
-      // Store the relative URL so the frontend can access it
-      // public_id is just a placeholder here to keep your database schema consistent
-      imagesLinks.push({ 
-        public_id: filename, 
-        url: `/uploads/${filename}` 
+      imagesLinks.push({
+        public_id: filename,
+        url: `/uploads/${filename}`,
       });
     } catch (err) {
       console.error(`Failed to save image ${i} locally:`, err);
-      throw new Error("Local image save failed");
+      throw new Error('Local image save failed');
     }
   }
+
   return imagesLinks;
+};
+
+const toIdString = (value) => {
+  if (!value) return '';
+  if (typeof value === 'object' && value._id) return String(value._id);
+  return String(value);
 };
 
 // Create product
@@ -84,82 +85,54 @@ const createProduct = expressAsyncHandler(async (req, res) => {
   } = req.body;
 
   try {
-    // 1. Validate vendor
     const vendor = await Vendor.findById(vendorId);
 
     if (!vendor) {
-      return res.status(400).json({
-        message: "Vendor Id is invalid!",
-      });
+      return res.status(400).json({ message: 'Vendor Id is invalid!' });
     }
 
-    // 2. Check vendor approval status
-    if (vendor.status !== "approved") {
+    if (vendor.status !== 'approved') {
       return res.status(403).json({
-        message: "Your vendor account is not yet approved.",
+        message: 'Your vendor account is not yet approved.',
       });
     }
 
-    // 3. Check subscription status
-    if (vendor.subscription?.status !== "active") {
+    if (vendor.subscription?.status !== 'active') {
       return res.status(403).json({
-        message: "You need an active subscription to upload products.",
+        message: 'You need an active subscription to upload products.',
       });
     }
 
-    // 4. Parse attributes
     let attributes = {};
-
     if (attributesRaw) {
       try {
         attributes =
-          typeof attributesRaw === "string"
+          typeof attributesRaw === 'string'
             ? JSON.parse(attributesRaw)
             : attributesRaw;
-      } catch (e) {
-        return res.status(400).json({
-          message: "Invalid attributes format",
-        });
+      } catch {
+        return res.status(400).json({ message: 'Invalid attributes format' });
       }
     }
 
-    // 5. Find categories
-    const existingMainCategory = await findCategory(
-      MainCategory,
-      mainCategory
-    );
+    const existingMainCategory = await findCategory(MainCategory, mainCategory);
+    const existingSubCategory = await findCategory(SubCategory, subCategory);
+    const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
 
-    const existingSubCategory = await findCategory(
-      SubCategory,
-      subCategory
-    );
-
-    const existingSubSubCategory = await findCategory(
-      SubSubCategory,
-      subSubCategory
-    );
-
-    if (
-      !existingMainCategory ||
-      !existingSubCategory ||
-      !existingSubSubCategory
-    ) {
+    if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory) {
       return res.status(400).json({
-        message:
-          "Invalid category, subcategory, or sub-subcategory ID or name",
+        message: 'Invalid category, subcategory, or sub-subcategory ID or name',
       });
     }
 
-    // 6. Upload images
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({
-        message: "At least one product image is required",
+        message: 'At least one product image is required',
       });
     }
 
     const images = await uploadImages(req.files);
 
-    // 7. Build product data
     const productData = {
       name,
       description,
@@ -168,12 +141,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       subSubCategory: existingSubSubCategory.slug,
       brand,
       price: Number(price),
-      compareAtPrice: compareAtPrice
-        ? Number(compareAtPrice)
-        : undefined,
+      compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
       stock: Number(stock),
       vendorId,
-
       vendor: {
         name: vendor.name,
         avatar: vendor.avatar,
@@ -181,36 +151,36 @@ const createProduct = expressAsyncHandler(async (req, res) => {
         phoneNumber: vendor.phoneNumber,
         email: vendor.email,
       },
-
-      isFeatured:
-        isFeatured === "true" || isFeatured === true,
-
+      isFeatured: isFeatured === 'true' || isFeatured === true,
       attributes: new Map(Object.entries(attributes)),
-
       images,
+      reviews: [],
+      numReviews: 0,
+      rating: 0,
+      ratingDistribution: {
+        1: 0,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0,
+      },
     };
 
-    // 8. Create product
     const product = await Product.create(productData);
 
     res.status(201).json({
       success: true,
-      message: "Product created successfully",
+      message: 'Product created successfully',
       product,
     });
-
   } catch (error) {
-    console.error("Create product error:", error);
+    console.error('Create product error:', error);
 
-    const statusCode =
-      error.message.includes("Unsupported") ? 400 : 500;
+    const statusCode = error.message.includes('Unsupported') ? 400 : 500;
 
     return res.status(statusCode).json({
-      message: error.message || "Server error",
-      error:
-        process.env.NODE_ENV === "development"
-          ? error.stack
-          : undefined,
+      message: error.message || 'Server error',
+      error: process.env.NODE_ENV === 'development' ? error.stack : undefined,
     });
   }
 });
@@ -218,21 +188,23 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 // Get all products of a store
 const getVendorAllProducts = expressAsyncHandler(async (req, res) => {
   const vendorId = req.params.vendorId;
+
   try {
     if (!mongoose.Types.ObjectId.isValid(vendorId)) {
-      return res.status(400).json({ message: "Invalid vendor ID" });
+      return res.status(400).json({ message: 'Invalid vendor ID' });
     }
 
-    const products = await Product.find({ vendorId });
+    const products = await Product.find({ vendorId })
+      .sort({ createdAt: -1 })
+      .populate({
+        path: 'reviews.user',
+        select: 'name username avatar',
+      });
 
-    if (products.length === 0) {
-      return res.status(200).json({ success: true, products: [] });
-    }
-
-    res.status(200).json({ success: true, products });
+    return res.status(200).json({ success: true, products: products || [] });
   } catch (error) {
-    console.error("Error fetching products:", error.message);
-    return res.status(500).json({ message: "Server error" });
+    console.error('Error fetching products:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -244,48 +216,67 @@ const deleteProduct = expressAsyncHandler(async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: "Product not found",
+        message: 'Product not found',
       });
     }
 
     res.status(200).json({
       success: true,
-      message: "Product deleted successfully",
+      message: 'Product deleted successfully',
     });
   } catch (error) {
-    return res.status(400).json({ message: "Product not found" });
+    return res.status(400).json({ message: 'Product not found' });
   }
 });
 
 // Update product
 const updateProduct = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, price, compareAtPrice, stock, brand, mainCategory, subCategory, subSubCategory } = req.body;
+  const {
+    name,
+    price,
+    compareAtPrice,
+    stock,
+    brand,
+    mainCategory,
+    subCategory,
+    subSubCategory,
+  } = req.body;
 
   try {
-    const updatedProduct = await Product.findByIdAndUpdate(id, {
-      name,
-      stock,
-      price,
-      compareAtPrice,
-      brand,
-      mainCategory,
-      subCategory,
-      subSubCategory,
-    }, { new: true });
+    const updatedProduct = await Product.findByIdAndUpdate(
+      id,
+      {
+        name,
+        stock,
+        price,
+        compareAtPrice,
+        brand,
+        mainCategory,
+        subCategory,
+        subSubCategory,
+      },
+      { new: true }
+    );
+
     res.json(updatedProduct);
   } catch (error) {
-    res.status(500).json({ message: "Error updating product" });
+    res.status(500).json({ message: 'Error updating product' });
   }
 });
 
 // Get all products
 const getAllProducts = expressAsyncHandler(async (req, res) => {
   try {
-    const products = await Product.find().sort({ createdAt: -1 });
+    const products = await Product.find()
+      .sort({ createdAt: -1 })
+      .populate({
+        path: 'reviews.user',
+        select: 'name username avatar',
+      });
 
     if (!products) {
-      return res.status(404).json({ message: "No products found" });
+      return res.status(404).json({ message: 'No products found' });
     }
 
     res.status(200).json({
@@ -294,7 +285,7 @@ const getAllProducts = expressAsyncHandler(async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({
-      message: "Internal server error",
+      message: 'Internal server error',
       error: error.message,
     });
   }
@@ -306,10 +297,15 @@ const getProductById = expressAsyncHandler(async (req, res) => {
     const product = await Product.findById(req.params.id)
       .populate({
         path: 'mainCategory',
-        select: 'name'
+        select: 'name',
+      })
+      .populate({
+        path: 'reviews.user',
+        select: 'name username avatar',
       });
+
     if (!product) {
-      return res.status(404).json({ message: "Product not found" });
+      return res.status(404).json({ message: 'Product not found' });
     }
 
     res.status(200).json({
@@ -317,89 +313,189 @@ const getProductById = expressAsyncHandler(async (req, res) => {
       product,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Internal server error", error: error.message });
+    return res.status(500).json({
+      message: 'Internal server error',
+      error: error.message,
+    });
   }
 });
 
 // Fetch products by subSubCategorySlug
 const getProductsBySubSubCategory = expressAsyncHandler(async (req, res) => {
   const { subSubCategory } = req.query;
-  const regex = new RegExp(escapeRegex(subSubCategory).replace(/\s+/g, '[-\\s]?'), "i");
-  const products = await Product.find({ subSubCategory: regex });
+  const regex = new RegExp(
+    escapeRegex(subSubCategory).replace(/\s+/g, '[-\\s]?'),
+    'i'
+  );
 
-  if (!products || products.length === 0) {
-    return res.status(200).json({ success: true, products: [] });
-  }
+  const products = await Product.find({ subSubCategory: regex }).populate({
+    path: 'reviews.user',
+    select: 'name username avatar',
+  });
 
-  res.status(200).json({ success: true, products });
+  return res.status(200).json({
+    success: true,
+    products: products || [],
+  });
 });
 
 // Get a single product for vendor dashboard
 const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findById(req.params.id).populate({
+      path: 'reviews.user',
+      select: 'name username avatar',
+    });
 
     if (!product) {
-      return res.status(404).json({ message: "Product not found" });
+      return res.status(404).json({ message: 'Product not found' });
     }
 
     if (product.vendorId.toString() !== req.vendor.id.toString()) {
-      return res.status(403).json({ message: "Not authorized to access this product" });
+      return res.status(403).json({ message: 'Not authorized to access this product' });
     }
 
     res.status(200).json({ success: true, product });
   } catch (error) {
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
 // Create product review
 const createProductReview = expressAsyncHandler(async (req, res) => {
-  const { user, rating, comment, productId } = req.body;
+  try {
+    const { rating, comment, title, productId, userId: bodyUserId, name, username } = req.body;
 
-  if (!req.user?._id) {
-    return res.status(401).json({ message: "Please log in to review this product." });
-  }
-  if (!rating) {
-    return res.status(400).json({ message: "Rating is required" });
-  }
+    const userId =
+      req.user?._id ||
+      bodyUserId ||
+      req.body?.user?._id ||
+      null;
 
-  let product = await Product.findById(productId);
-  if (!product) {
-    product = await Sale.findById(productId);
-  }
+    const userName =
+      req.user?.name ||
+      req.user?.username ||
+      name ||
+      username ||
+      'Anonymous Buyer';
 
-  if (product) {
-    if (!Array.isArray(product.reviews)) {
-      product.reviews = [];
+    if (!userId) {
+      return res.status(401).json({
+        message: 'Please log in to submit a review.',
+      });
     }
 
-    const alreadyReviewed = product.reviews.find(
-      (r) => r.user._id.toString() === user._id
-    );
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        message: 'Invalid user ID.',
+      });
+    }
+
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({
+        message: 'Valid product ID is required.',
+      });
+    }
+
+    const reviewRating = Number(rating);
+    if (!Number.isInteger(reviewRating) || reviewRating < 1 || reviewRating > 5) {
+      return res.status(400).json({
+        message: 'Please provide a valid rating between 1 and 5.',
+      });
+    }
+
+    const product = await Product.findById(productId).select('reviews numReviews rating ratingDistribution');
+    if (!product) {
+      return res.status(404).json({
+        message: 'Product not found.',
+      });
+    }
+
+    product.reviews = Array.isArray(product.reviews) ? product.reviews : [];
+
+    const alreadyReviewed = product.reviews.some((review) => {
+      const existingUserId =
+        review?.user?._id ||
+        review?.user ||
+        review?.userId;
+
+      return existingUserId && String(existingUserId) === String(userId);
+    });
 
     if (alreadyReviewed) {
-      return res.status(400).json({ message: "Product already reviewed" });
+      return res.status(400).json({
+        message: 'You have already reviewed this product.',
+      });
     }
 
-    const review = {
-      user,
-      rating: Number(rating),
-      comment: comment?.trim() || "",
-      productId,
+    let reviewImages = [];
+    if (req.files && req.files.length > 0) {
+      const uploadedAssets = await uploadImages(req.files);
+      reviewImages = uploadedAssets.map((img) => ({
+        public_id: img.public_id,
+        url: img.url,
+      }));
+    }
+
+    const newReview = {
+      user: new mongoose.Types.ObjectId(userId),
+      name: userName,
+      rating: reviewRating,
+      title: title?.trim() || '',
+      comment: comment?.trim() || '',
+      images: reviewImages,
+      status: 'approved',
+      isVerifiedPurchase: true,
+      createdAt: new Date(),
     };
 
-    product.reviews.push(review);
-    product.numReviews = product.reviews.length;
-    product.rating = product.reviews.reduce((acc, item) => item.rating + acc, 0) / product.reviews.length;
+    const nextReviews = [...product.reviews.toObject?.() || product.reviews, newReview];
 
-    await product.save();
-    return res.status(201).json({ success: true, message: "Product reviewed successfully" });
-  } else {
-    return res.status(404).json({ message: "Product not found" });
+    const validRatings = nextReviews
+      .map((review) => Number(review?.rating))
+      .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
+
+    const newRating =
+      validRatings.length > 0
+        ? validRatings.reduce((sum, n) => sum + n, 0) / validRatings.length
+        : 0;
+
+    const nextDistribution = {
+      1: Number(product.ratingDistribution?.[1] || 0),
+      2: Number(product.ratingDistribution?.[2] || 0),
+      3: Number(product.ratingDistribution?.[3] || 0),
+      4: Number(product.ratingDistribution?.[4] || 0),
+      5: Number(product.ratingDistribution?.[5] || 0),
+    };
+
+    nextDistribution[reviewRating] = (nextDistribution[reviewRating] || 0) + 1;
+
+    await Product.updateOne(
+      { _id: productId },
+      {
+        $push: { reviews: newReview },
+        $set: {
+          numReviews: nextReviews.length,
+          rating: newRating,
+          ratingDistribution: nextDistribution,
+        },
+      }
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: 'Review posted successfully!',
+      rating: newRating,
+      numReviews: nextReviews.length,
+      review: newReview,
+    });
+  } catch (error) {
+    console.error('Create product review error:', error);
+    return res.status(500).json({
+      message: error.message || 'Server error while posting review.',
+    });
   }
 });
-
 module.exports = {
   createProduct,
   getVendorAllProducts,
@@ -409,5 +505,5 @@ module.exports = {
   getProductById,
   createProductReview,
   getProductsBySubSubCategory,
-  getVendorSingleProduct
+  getVendorSingleProduct,
 };

@@ -1,13 +1,19 @@
 const mongoose = require("mongoose");
 const slugify = require("slugify");
 
+// Updated Review Schema to natively support full image asset object mapping
 const reviewSchema = new mongoose.Schema({
-  user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   name: { type: String },
   rating: { type: Number, required: true, min: 1, max: 5 },
   comment: { type: String, default: "" },
   title: { type: String },
-  images: [{ url: String }],
+  images: [
+    {
+      url: { type: String, required: true },
+      public_id: { type: String }, // Added for robust asset cleanup/moderation
+    },
+  ],
   videos: [{ url: String }],
   isVerifiedPurchase: { type: Boolean, default: false },
   isFeatured: { type: Boolean, default: false },
@@ -20,14 +26,14 @@ const reviewSchema = new mongoose.Schema({
 
 const productSchema = new mongoose.Schema(
   {
-    // Core
+    // Core Configuration
     name: { type: String, required: true, index: true },
     slug: { type: String, unique: true },
     description: { type: String, required: true },
     shortDescription: { type: String },
     tags: [{ type: String, index: true }],
     
-    // Product Type (supports all 11 types)
+    // Product Type Architecture
     productType: {
       type: String,
       enum: [
@@ -38,7 +44,7 @@ const productSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Identifiers
+    // Identifiers & Spec Records
     sku: { type: String, unique: true, sparse: true },
     barcode: { type: String },
     upc: { type: String },
@@ -51,7 +57,7 @@ const productSchema = new mongoose.Schema(
     condition: { type: String, enum: ["new", "refurbished", "used", "open_box"], default: "new" },
     countryOfOrigin: { type: String },
 
-    // Vendor
+    // Vendor Association
     vendorId: { type: mongoose.Schema.Types.ObjectId, ref: "Vendor", required: true, index: true },
     vendor: {
       name: String,
@@ -66,7 +72,7 @@ const productSchema = new mongoose.Schema(
     subSubCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubSubCategory", index: true },
     collections: [{ type: mongoose.Schema.Types.ObjectId, ref: "Collection" }],
 
-    // Pricing
+    // Financial Pricing Engine
     price: { type: Number, required: true, index: true },
     compareAtPrice: { type: Number },
     costPrice: { type: Number },
@@ -74,14 +80,14 @@ const productSchema = new mongoose.Schema(
     taxRate: { type: Number, default: 0 },
     taxClass: { type: String },
 
-    // Inventory (simple mode - for complex use Variant + Inventory models)
+    // Simple Inventory Configuration
     stock: { type: Number, default: 0 },
     trackQuantity: { type: Boolean, default: true },
     allowBackorder: { type: Boolean, default: false },
     lowStockThreshold: { type: Number, default: 10 },
     soldIndividually: { type: Boolean, default: false },
 
-    // Media
+    // Native Media Arrays
     images: [{
       url: { type: String, required: true },
       alt: String,
@@ -91,39 +97,39 @@ const productSchema = new mongoose.Schema(
     videos: [{ url: String, type: { type: String, enum: ["youtube", "vimeo", "uploaded"] } }],
     thumbnail: { type: String },
 
-    // SEO
+    // SEO Data
     metaTitle: { type: String },
     metaDescription: { type: String },
     metaKeywords: [{ type: String }],
 
-    // Digital Product Fields
+    // Digital Product Attributes
     digitalFile: {
       url: String,
       publicId: String,
       fileSize: Number,
       mimeType: String,
       downloadLimit: { type: Number, default: 0 },
-      downloadExpiry: { type: Number, default: 0 }, // days
+      downloadExpiry: { type: Number, default: 0 }, 
       licenseKeyType: { type: String, enum: ["none", "single", "multi", "auto_generated"], default: "none" },
       licenseKeys: [{ key: String, isUsed: { type: Boolean, default: false }, usedBy: String }],
       watermarkEnabled: { type: Boolean, default: false },
       drmEnabled: { type: Boolean, default: false },
     },
 
-    // Service Fields
-    serviceDuration: { type: Number }, // minutes
+    // Service Properties
+    serviceDuration: { type: Number }, 
     serviceLocation: { type: String, enum: ["vendor_location", "customer_location", "online"] },
     serviceAddress: { type: String },
     onlineMeetingUrl: { type: String },
 
-    // Subscription Fields
+    // Subscription Properties
     subscriptionInterval: { type: String, enum: ["day", "week", "month", "year"] },
     subscriptionIntervalCount: { type: Number, default: 1 },
     trialPeriodDays: { type: Number, default: 0 },
-    billingCycles: { type: Number, default: 0 }, // 0 = unlimited
+    billingCycles: { type: Number, default: 0 }, 
     subscriptionFeatures: [{ type: String }],
 
-    // Rental Fields
+    // Rental Specific Properties
     rentalPeriods: [{ type: String, enum: ["hourly", "daily", "weekly", "monthly"] }],
     rentalPrices: {
       hourly: Number,
@@ -135,7 +141,7 @@ const productSchema = new mongoose.Schema(
     lateFee: { type: Number },
     rentalTerms: { type: String },
 
-    // Ticket Fields
+    // Event Ticket Fields
     ticketType: { type: String, enum: ["regular", "vip", "early_bird", "group"] },
     eventDate: Date,
     eventEndDate: Date,
@@ -143,12 +149,12 @@ const productSchema = new mongoose.Schema(
     maxTicketsPerOrder: { type: Number, default: 10 },
     availableTickets: { type: Number },
 
-    // Affiliate Fields
+    // External Affiliate Configurations
     affiliateCommission: { type: Number },
     affiliateCommissionType: { type: String, enum: ["percentage", "fixed"], default: "percentage" },
     affiliateCookieDays: { type: Number, default: 30 },
 
-    // Auction Fields
+    // Live Auction Setup
     auction: {
       startDate: Date,
       endDate: Date,
@@ -165,7 +171,7 @@ const productSchema = new mongoose.Schema(
       status: { type: String, enum: ["pending", "active", "extended", "ended", "sold", "unsold"], default: "pending" },
     },
 
-    // Crowdfunding Fields
+    // Crowdfunding Setup
     crowdfunding: {
       goal: { type: Number },
       minimumAmount: { type: Number },
@@ -187,7 +193,7 @@ const productSchema = new mongoose.Schema(
       }],
     },
 
-    // Bundle Fields
+    // Bundles
     bundleItems: [{
       product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
       quantity: { type: Number, default: 1 },
@@ -196,7 +202,7 @@ const productSchema = new mongoose.Schema(
     bundlePrice: { type: Number },
     bundleSavings: { type: Number },
 
-    // Gift Card Fields
+    // Gift Cards
     giftCard: {
       denomination: [Number],
       minAmount: Number,
@@ -206,7 +212,7 @@ const productSchema = new mongoose.Schema(
       template: String,
     },
 
-    // Attributes
+    // Flexible Dynamic Mapping Attributes
     attributes: { type: Map, of: mongoose.Schema.Types.Mixed },
     specifications: [{
       name: String,
@@ -214,7 +220,7 @@ const productSchema = new mongoose.Schema(
       group: String,
     }],
 
-    // Variants support
+    // Product Variant Multi-Matrix
     hasVariants: { type: Boolean, default: false },
     variantCount: { type: Number, default: 0 },
     variantAttributes: [{
@@ -222,7 +228,7 @@ const productSchema = new mongoose.Schema(
       values: [{ type: String }],
     }],
 
-    // Sales & Marketing
+    // Internal Visibility & Promo Tiers
     isFeatured: { type: Boolean, default: false, index: true },
     isSponsored: { type: Boolean, default: false },
     sponsorshipPackage: { type: String, enum: ["bronze", "silver", "gold", "platinum", "none"], default: "none" },
@@ -232,7 +238,7 @@ const productSchema = new mongoose.Schema(
     saleEnd: Date,
     isOnSale: { type: Boolean, default: false },
 
-    // Reviews
+    // Aggregated Review Analytics
     reviews: [reviewSchema],
     numReviews: { type: Number, default: 0 },
     rating: { type: Number, default: 0, min: 0, max: 5 },
@@ -244,7 +250,7 @@ const productSchema = new mongoose.Schema(
       5: { type: Number, default: 0 },
     },
 
-    // Statistics (for ranking)
+    // Marketplace Operations & Ranking Algorithm Inputs
     totalSales: { type: Number, default: 0 },
     totalRevenue: { type: Number, default: 0 },
     viewCount: { type: Number, default: 0 },
@@ -254,14 +260,14 @@ const productSchema = new mongoose.Schema(
     engagementScore: { type: Number, default: 0 },
     searchScore: { type: Number, default: 0 },
 
-    // Settings
+    // Administrative States
     isActive: { type: Boolean, default: true, index: true },
     isApproved: { type: Boolean, default: false },
     isVirtual: { type: Boolean, default: false },
     requiresShipping: { type: Boolean, default: true },
     seoScore: { type: Number, default: 0 },
 
-    // Shipping
+    // Logistic Dimensions
     weight: { type: Number },
     weightUnit: { type: String, enum: ["g", "kg", "lb", "oz"], default: "g" },
     dimensions: {
@@ -274,7 +280,7 @@ const productSchema = new mongoose.Schema(
     freeShipping: { type: Boolean, default: false },
     flatShippingRate: { type: Number },
 
-    // Cross-sell / Up-sell
+    // Relations Pipeline
     crossSellProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
     upSellProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
     relatedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
@@ -283,11 +289,11 @@ const productSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Indexes for performance
+// High-Performance Query Optimization Indexes
 productSchema.index({ name: "text", description: "text", tags: "text", brand: "text", sku: "text" });
 productSchema.index({ price: 1, rating: -1 });
 productSchema.index({ isFeatured: 1, isSponsored: 1, searchScore: -1 });
-productSchema.index({ productType: 1, status: 1 });
+productSchema.index({ productType: 1, isActive: 1 });
 productSchema.index({ vendorId: 1, isActive: 1 });
 productSchema.index({ createdAt: -1 });
 productSchema.index({ totalSales: -1 });
@@ -295,28 +301,28 @@ productSchema.index({ "auction.endDate": 1, "auction.status": 1 });
 productSchema.index({ "crowdfunding.status": 1, "crowdfunding.endDate": 1 });
 productSchema.index({ saleStart: 1, saleEnd: 1 });
 
-// Pre-save: auto-compute derived fields
+// Automated Data Computations Hook Pipeline
 productSchema.pre("save", function (next) {
-  // Auto-slug
+  // Slug Generator
   if (this.isModified("name") && !this.slug) {
     this.slug = slugify(this.name, { lower: true, strict: true });
   }
 
-  // Discount percentage
+  // Live Promotion Percentage Computations
   if (this.price && this.compareAtPrice && this.compareAtPrice > this.price) {
     this.discountPercent = Math.round((1 - this.price / this.compareAtPrice) * 100);
   }
 
-  // On sale status
+  // Immediate Target Sale Validations
   const now = new Date();
   this.isOnSale = !!(this.saleStart && this.saleEnd && this.saleStart <= now && this.saleEnd >= now);
 
-  // Crowdfunding percentage
+  // Crowdfunding Milestones Tracking Calculations
   if (this.crowdfunding?.goal && this.crowdfunding.goal > 0) {
     this.crowdfunding.fundedPercentage = Math.round((this.crowdfunding.currentAmount / this.crowdfunding.goal) * 100);
   }
 
-  // Auto-generate search score (for ranking algorithm)
+  // Marketplace Ranking Algorithm Score Automation
   this.searchScore =
     (this.isSponsored ? 10000 : 0) +
     (this.isFeatured ? 5000 : 0) +

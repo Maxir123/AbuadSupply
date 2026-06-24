@@ -1,8 +1,12 @@
-// Third-party library imports
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+
+// Icons
+import { FiLock, FiEye, FiEyeOff, FiCheckCircle } from 'react-icons/fi';
+import { IoIosArrowRoundBack } from 'react-icons/io';
+import Link from 'next/link';
 
 // Local imports
 import { changePassword } from '@/redux/slices/userSlice';
@@ -12,80 +16,172 @@ const ChangePassword = () => {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  
+  // Visibility states for individual fields
+  const [showOld, setShowOld] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const dispatch = useDispatch();
 
   const passwordChangeHandler = async (e) => {
     e.preventDefault();
-    const result = await dispatch(changePassword({ oldPassword, newPassword, confirmPassword }));
 
-    if (result.type === 'user/changePassword/fulfilled') {
-      toast.success(result.payload.message);
-    } else if (result.type === 'user/changePassword/rejected') {
-      toast.error(result.payload);
+    // 💡 Instant client-side validation check
+    if (newPassword !== confirmPassword) {
+      return toast.error("New passwords do not match!");
     }
 
-    setOldPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+    if (newPassword.length < 8) {
+      return toast.error("New password must be at least 8 characters long.");
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await dispatch(changePassword({ oldPassword, newPassword, confirmPassword }));
+
+      if (result.type === 'user/changePassword/fulfilled') {
+        toast.success(result.payload?.message || "Password updated successfully!");
+        // Clear form only on success
+        setOldPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      } else if (result.type === 'user/changePassword/rejected') {
+        toast.error(result.payload || "Failed to update password.");
+      }
+    } catch (err) {
+      toast.error("An unexpected error occurred.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="w-full flex justify-center items-center min-h-screen bg-gray-50 px-4 py-8">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-50 rounded-full mb-3">
-            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6-4h12m-6 0v-4m0 4h-4m4 0h4M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z" />
-            </svg>
+    <div className="w-full flex justify-center items-center min-h-[85vh] bg-[#f8f9fa] px-4 py-12 font-sans">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8 relative">
+        
+        {/* Decorative subtle background mesh */}
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-50 to-transparent rounded-bl-full pointer-events-none" />
+
+        {/* Header section */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-50 text-blue-600 rounded-xl mb-4 shadow-inner">
+            <FiLock size={22} />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Change Password</h1>
-          <p className="text-sm text-gray-500 mt-1">Update your password to keep your account secure</p>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Security Credentials</h1>
+          <p className="text-sm text-gray-500 mt-1.5 max-w-[280px] mx-auto">
+            Update your authentication key to maintain account safety.
+          </p>
         </div>
 
-        {/* Form */}
+        {/* Update Form */}
         <form onSubmit={passwordChangeHandler} className="space-y-5">
+          
+          {/* Current Password Field */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
-            <input
-              type="password"
-              className={`${styles.input} w-full rounded-lg border-gray-200 focus:border-blue-500 focus:ring-blue-500 transition-colors`}
-              required
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-              placeholder="Enter your current password"
-            />
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+              Current Password
+            </label>
+            <div className="relative">
+              <input
+                type={showOld ? "text" : "password"}
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 transition-all pr-11"
+                required
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowOld(!showOld)}
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-700 transition-colors"
+              >
+                {showOld ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+              </button>
+            </div>
           </div>
 
+          <div className="w-full h-[1px] bg-gray-100 my-2" />
+
+          {/* New Password Field */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-            <input
-              type="password"
-              className={`${styles.input} w-full rounded-lg border-gray-200 focus:border-blue-500 focus:ring-blue-500 transition-colors`}
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter new password"
-            />
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+              New Password
+            </label>
+            <div className="relative">
+              <input
+                type={showNew ? "text" : "password"}
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 transition-all pr-11"
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNew(!showNew)}
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-700 transition-colors"
+              >
+                {showNew ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+              </button>
+            </div>
           </div>
 
+          {/* Confirm New Password Field */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
-            <input
-              type="password"
-              className={`${styles.input} w-full rounded-lg border-gray-200 focus:border-blue-500 focus:ring-blue-500 transition-colors`}
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm new password"
-            />
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+              Confirm New Password
+            </label>
+            <div className="relative">
+              <input
+                type={showConfirm ? "text" : "password"}
+                className={`w-full px-4 py-2.5 rounded-xl border bg-white text-sm text-gray-900 placeholder-gray-400 focus:outline-none transition-all pr-11 ${
+                  confirmPassword && newPassword !== confirmPassword
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-gray-200 focus:border-gray-900 focus:ring-1 focus:ring-gray-900'
+                }`}
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-700 transition-colors"
+              >
+                {showConfirm ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+              </button>
+            </div>
+            
+            {/* Real-time Matching Indicator status line */}
+            {confirmPassword && (
+              <p className={`text-xs mt-1.5 flex items-center gap-1 ${
+                newPassword === confirmPassword ? 'text-emerald-600' : 'text-red-500'
+              }`}>
+                {newPassword === confirmPassword ? (
+                  <>
+                    <FiCheckCircle size={12} /> Passwords match
+                  </>
+                ) : (
+                  "• Passwords do not match yet"
+                )}
+              </p>
+            )}
           </div>
 
+          {/* Dynamic Action Submission Button */}
           <button
             type="submit"
-            className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            disabled={isSubmitting}
+            className="w-full mt-2 py-3 px-4 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-xl transition duration-200 focus:outline-none transform active:scale-[0.99] disabled:opacity-50 shadow-sm flex justify-center items-center gap-2"
           >
-            Update Password
+            {isSubmitting ? (
+              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              "Save New Password"
+            )}
           </button>
         </form>
       </div>

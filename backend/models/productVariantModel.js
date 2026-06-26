@@ -1,5 +1,9 @@
 const mongoose = require("mongoose");
+const slugify = require("slugify");
 
+// ==========================================
+// 1. VARIANT SCHEMA
+// ==========================================
 const variantSchema = new mongoose.Schema({
   product: {
     type: mongoose.Schema.Types.ObjectId,

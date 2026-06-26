@@ -1,7 +1,8 @@
 const mongoose = require("mongoose");
 const slugify = require("slugify");
-
-// Updated Review Schema to natively support full image asset object mapping
+// ==========================================
+// 2. REVIEW SCHEMA
+// ==========================================
 const reviewSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   name: { type: String },
@@ -24,6 +25,10 @@ const reviewSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+
+// ==========================================
+// 3. PRODUCT SCHEMA
+// ==========================================
 const productSchema = new mongoose.Schema(
   {
     // Core Configuration
@@ -229,6 +234,9 @@ const productSchema = new mongoose.Schema(
     }],
 
     // Internal Visibility & Promo Tiers
+    isAdminProduct: { type: Boolean, default: false, index: true }, // NEW: Top tier ranking priority
+    promotedUntil: { type: Date, index: true }, // NEW: Per-product paid boosts
+    promotionTier: { type: Number, default: 1 }, // NEW: Multiplier for the paid boost
     isFeatured: { type: Boolean, default: false, index: true },
     isSponsored: { type: Boolean, default: false },
     sponsorshipPackage: { type: String, enum: ["bronze", "silver", "gold", "platinum", "none"], default: "none" },
@@ -292,7 +300,8 @@ const productSchema = new mongoose.Schema(
 // High-Performance Query Optimization Indexes
 productSchema.index({ name: "text", description: "text", tags: "text", brand: "text", sku: "text" });
 productSchema.index({ price: 1, rating: -1 });
-productSchema.index({ isFeatured: 1, isSponsored: 1, searchScore: -1 });
+// Added promotedUntil to this index to speed up ranking queries
+productSchema.index({ isFeatured: 1, isSponsored: 1, promotedUntil: 1, searchScore: -1 }); 
 productSchema.index({ productType: 1, isActive: 1 });
 productSchema.index({ vendorId: 1, isActive: 1 });
 productSchema.index({ createdAt: -1 });
@@ -322,16 +331,22 @@ productSchema.pre("save", function (next) {
     this.crowdfunding.fundedPercentage = Math.round((this.crowdfunding.currentAmount / this.crowdfunding.goal) * 100);
   }
 
-  // Marketplace Ranking Algorithm Score Automation
+  // UPDATED: Marketplace Ranking Algorithm Score Automation
+  // Mirrors the weights used in the RankingEngine for static DB-level sorting
+  const isPromoted = this.promotedUntil && this.promotedUntil > now;
+  
   this.searchScore =
+    (this.isAdminProduct ? 100000 : 0) +
+    (isPromoted ? 25000 * (this.promotionTier || 1) : 0) +
     (this.isSponsored ? 10000 : 0) +
     (this.isFeatured ? 5000 : 0) +
-    (this.totalSales * 10) +
+    (this.totalSales * 15) + // Increased weight
+    (this.conversionRate * 500) + // NEW: Massive boost for highly converting products
     (this.rating * 100) +
-    (this.engagementScore * 5) +
+    (this.engagementScore * 10) + // Increased weight
     (this.viewCount * 0.1) +
-    (this.wishlistCount * 2) +
-    (this.numReviews * 3);
+    (this.wishlistCount * 5) + // Increased weight
+    (this.numReviews * 5); // Increased weight
 
   next();
 });

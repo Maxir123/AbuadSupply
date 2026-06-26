@@ -10,6 +10,9 @@ const MainCategory = require('../models/mainCategory');
 const SubCategory = require('../models/subCategory');
 const SubSubCategory = require('../models/subSubCategory');
 
+// ── Adjust this path to wherever rankingEngine.js lives in your project ──
+const rankingEngine = require('../services/rankingEngine'); // Adjust the path as needed
+
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) {
@@ -67,7 +70,55 @@ const toIdString = (value) => {
   return String(value);
 };
 
-// Create product
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/products/ranked  — ranked, filtered, paginated product listing
+// ─────────────────────────────────────────────────────────────────────────────
+const getRankedProducts = expressAsyncHandler(async (req, res) => {
+  try {
+    const {
+      page = '1',
+      limit = '20',
+      category,        // ObjectId _id OR slug OR comma-separated list
+      search,          // full-text search string
+      minPrice,
+      maxPrice,
+      rating,          // minimum rating (1-5)
+      sort = 'ranked', // "ranked"|"price_asc"|"price_desc"|"newest"|"rating"|"best_selling"
+      excludeSponsored,
+      brand,
+    } = req.query;
+
+    const result = await rankingEngine.getHomepageProducts({
+      page: Math.max(1, parseInt(page, 10) || 1),
+      limit: Math.min(100, Math.max(1, parseInt(limit, 10) || 20)),
+      category: category || undefined,
+      searchQuery: (search || '').trim(),
+      minPrice: minPrice ? parseFloat(minPrice) : undefined,
+      maxPrice: maxPrice ? parseFloat(maxPrice) : undefined,
+      minRating: rating ? parseFloat(rating) : 0,
+      sortBy: sort,
+      excludeSponsored: excludeSponsored === 'true',
+      brand: brand || undefined,
+    });
+
+    return res.status(200).json({
+      success: true,
+      products: result.products,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    console.error('getRankedProducts error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch ranked products',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
+    });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/products  — create product
+// ─────────────────────────────────────────────────────────────────────────────
 const createProduct = expressAsyncHandler(async (req, res) => {
   const {
     mainCategory,
@@ -152,18 +203,13 @@ const createProduct = expressAsyncHandler(async (req, res) => {
         email: vendor.email,
       },
       isFeatured: isFeatured === 'true' || isFeatured === true,
+      isApproved: true,
       attributes: new Map(Object.entries(attributes)),
       images,
       reviews: [],
       numReviews: 0,
       rating: 0,
-      ratingDistribution: {
-        1: 0,
-        2: 0,
-        3: 0,
-        4: 0,
-        5: 0,
-      },
+      ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
     };
 
     const product = await Product.create(productData);
@@ -175,9 +221,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     });
   } catch (error) {
     console.error('Create product error:', error);
-
     const statusCode = error.message.includes('Unsupported') ? 400 : 500;
-
     return res.status(statusCode).json({
       message: error.message || 'Server error',
       error: process.env.NODE_ENV === 'development' ? error.stack : undefined,
@@ -185,9 +229,11 @@ const createProduct = expressAsyncHandler(async (req, res) => {
   }
 });
 
-// Get all products of a store
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/products/vendor/:vendorId  — all products of a store
+// ─────────────────────────────────────────────────────────────────────────────
 const getVendorAllProducts = expressAsyncHandler(async (req, res) => {
-  const vendorId = req.params.vendorId;
+  const { vendorId } = req.params;
 
   try {
     if (!mongoose.Types.ObjectId.isValid(vendorId)) {
@@ -196,10 +242,7 @@ const getVendorAllProducts = expressAsyncHandler(async (req, res) => {
 
     const products = await Product.find({ vendorId })
       .sort({ createdAt: -1 })
-      .populate({
-        path: 'reviews.user',
-        select: 'name username avatar',
-      });
+      .populate({ path: 'reviews.user', select: 'name username avatar' });
 
     return res.status(200).json({ success: true, products: products || [] });
   } catch (error) {
@@ -208,54 +251,34 @@ const getVendorAllProducts = expressAsyncHandler(async (req, res) => {
   }
 });
 
-// Delete product
+// ─────────────────────────────────────────────────────────────────────────────
+// DELETE /api/products/:id
+// ─────────────────────────────────────────────────────────────────────────────
 const deleteProduct = expressAsyncHandler(async (req, res) => {
   try {
     const product = await Product.findByIdAndDelete(req.params.id);
 
     if (!product) {
-      return res.status(404).json({
-        success: false,
-        message: 'Product not found',
-      });
+      return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    res.status(200).json({
-      success: true,
-      message: 'Product deleted successfully',
-    });
+    res.status(200).json({ success: true, message: 'Product deleted successfully' });
   } catch (error) {
     return res.status(400).json({ message: 'Product not found' });
   }
 });
 
-// Update product
+// ─────────────────────────────────────────────────────────────────────────────
+// PATCH /api/products/:id  — update product
+// ─────────────────────────────────────────────────────────────────────────────
 const updateProduct = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const {
-    name,
-    price,
-    compareAtPrice,
-    stock,
-    brand,
-    mainCategory,
-    subCategory,
-    subSubCategory,
-  } = req.body;
+  const { name, price, compareAtPrice, stock, brand, mainCategory, subCategory, subSubCategory } = req.body;
 
   try {
     const updatedProduct = await Product.findByIdAndUpdate(
       id,
-      {
-        name,
-        stock,
-        price,
-        compareAtPrice,
-        brand,
-        mainCategory,
-        subCategory,
-        subSubCategory,
-      },
+      { name, stock, price, compareAtPrice, brand, mainCategory, subCategory, subSubCategory },
       { new: true }
     );
 
@@ -265,62 +288,54 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
   }
 });
 
-// Get all products
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/products  — all products (admin/internal use; no approval filter)
+// ─────────────────────────────────────────────────────────────────────────────
 const getAllProducts = expressAsyncHandler(async (req, res) => {
   try {
     const products = await Product.find()
       .sort({ createdAt: -1 })
-      .populate({
-        path: 'reviews.user',
-        select: 'name username avatar',
-      });
+      .populate({ path: 'reviews.user', select: 'name username avatar' });
 
     if (!products) {
       return res.status(404).json({ message: 'No products found' });
     }
 
-    res.status(200).json({
-      success: true,
-      products,
-    });
+    res.status(200).json({ success: true, products });
   } catch (error) {
-    return res.status(500).json({
-      message: 'Internal server error',
-      error: error.message,
-    });
+    return res.status(500).json({ message: 'Internal server error', error: error.message });
   }
 });
 
-// Get a single product by ID
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/products/:id  — single product by ID
+// ─────────────────────────────────────────────────────────────────────────────
 const getProductById = expressAsyncHandler(async (req, res) => {
   try {
     const product = await Product.findById(req.params.id)
-      .populate({
-        path: 'mainCategory',
-        select: 'name',
-      })
-      .populate({
-        path: 'reviews.user',
-        select: 'name username avatar',
-      });
+      .populate({ path: 'mainCategory', select: 'name' })
+      .populate({ path: 'reviews.user', select: 'name username avatar' });
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    res.status(200).json({
-      success: true,
-      product,
-    });
+    // Increment view count (fire-and-forget; don't await to avoid latency)
+    Product.findByIdAndUpdate(
+      req.params.id,
+      { $inc: { viewCount: 1 } },
+      { new: false }
+    ).exec();
+
+    res.status(200).json({ success: true, product });
   } catch (error) {
-    return res.status(500).json({
-      message: 'Internal server error',
-      error: error.message,
-    });
+    return res.status(500).json({ message: 'Internal server error', error: error.message });
   }
 });
 
-// Fetch products by subSubCategorySlug
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/products  (with ?subSubCategory=)
+// ─────────────────────────────────────────────────────────────────────────────
 const getProductsBySubSubCategory = expressAsyncHandler(async (req, res) => {
   const { subSubCategory } = req.query;
   const regex = new RegExp(
@@ -333,13 +348,12 @@ const getProductsBySubSubCategory = expressAsyncHandler(async (req, res) => {
     select: 'name username avatar',
   });
 
-  return res.status(200).json({
-    success: true,
-    products: products || [],
-  });
+  return res.status(200).json({ success: true, products: products || [] });
 });
 
-// Get a single product for vendor dashboard
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/products/vendor-dashboard/:id  — single product for vendor dashboard
+// ─────────────────────────────────────────────────────────────────────────────
 const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
   try {
     const product = await Product.findById(req.params.id).populate({
@@ -361,80 +375,56 @@ const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
   }
 });
 
-// Create product review
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/products/review  — create product review
+// ─────────────────────────────────────────────────────────────────────────────
 const createProductReview = expressAsyncHandler(async (req, res) => {
   try {
     const { rating, comment, title, productId, userId: bodyUserId, name, username } = req.body;
 
-    const userId =
-      req.user?._id ||
-      bodyUserId ||
-      req.body?.user?._id ||
-      null;
-
+    const userId = req.user?._id || bodyUserId || req.body?.user?._id || null;
     const userName =
-      req.user?.name ||
-      req.user?.username ||
-      name ||
-      username ||
-      'Anonymous Buyer';
+      req.user?.name || req.user?.username || name || username || 'Anonymous Buyer';
 
     if (!userId) {
-      return res.status(401).json({
-        message: 'Please log in to submit a review.',
-      });
+      return res.status(401).json({ message: 'Please log in to submit a review.' });
     }
 
     if (!mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({
-        message: 'Invalid user ID.',
-      });
+      return res.status(400).json({ message: 'Invalid user ID.' });
     }
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
-      return res.status(400).json({
-        message: 'Valid product ID is required.',
-      });
+      return res.status(400).json({ message: 'Valid product ID is required.' });
     }
 
     const reviewRating = Number(rating);
     if (!Number.isInteger(reviewRating) || reviewRating < 1 || reviewRating > 5) {
-      return res.status(400).json({
-        message: 'Please provide a valid rating between 1 and 5.',
-      });
+      return res.status(400).json({ message: 'Please provide a valid rating between 1 and 5.' });
     }
 
-    const product = await Product.findById(productId).select('reviews numReviews rating ratingDistribution');
+    const product = await Product.findById(productId).select(
+      'reviews numReviews rating ratingDistribution'
+    );
     if (!product) {
-      return res.status(404).json({
-        message: 'Product not found.',
-      });
+      return res.status(404).json({ message: 'Product not found.' });
     }
 
     product.reviews = Array.isArray(product.reviews) ? product.reviews : [];
 
     const alreadyReviewed = product.reviews.some((review) => {
-      const existingUserId =
-        review?.user?._id ||
-        review?.user ||
-        review?.userId;
-
+      const existingUserId = review?.user?._id || review?.user || review?.userId;
       return existingUserId && String(existingUserId) === String(userId);
     });
 
     if (alreadyReviewed) {
-      return res.status(400).json({
-        message: 'You have already reviewed this product.',
-      });
+      return res.status(400).json({ message: 'You have already reviewed this product.' });
     }
 
     let reviewImages = [];
     if (req.files && req.files.length > 0) {
       const uploadedAssets = await uploadImages(req.files);
-      reviewImages = uploadedAssets.map((img) => ({
-        public_id: img.public_id,
-        url: img.url,
-      }));
+      reviewImages = uploadedAssets.map((img) => ({ public_id: img.public_id, url: img.url }));
     }
 
     const newReview = {
@@ -449,10 +439,13 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       createdAt: new Date(),
     };
 
-    const nextReviews = [...product.reviews.toObject?.() || product.reviews, newReview];
+    const nextReviews = [
+      ...(product.reviews.toObject?.() || product.reviews),
+      newReview,
+    ];
 
     const validRatings = nextReviews
-      .map((review) => Number(review?.rating))
+      .map((r) => Number(r?.rating))
       .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
 
     const newRating =
@@ -467,7 +460,6 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       4: Number(product.ratingDistribution?.[4] || 0),
       5: Number(product.ratingDistribution?.[5] || 0),
     };
-
     nextDistribution[reviewRating] = (nextDistribution[reviewRating] || 0) + 1;
 
     await Product.updateOne(
@@ -496,7 +488,9 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
     });
   }
 });
+
 module.exports = {
+  getRankedProducts,        // ← NEW — powers the /ranked route
   createProduct,
   getVendorAllProducts,
   deleteProduct,

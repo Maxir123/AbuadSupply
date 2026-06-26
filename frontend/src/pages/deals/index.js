@@ -8,8 +8,8 @@ import ProductCard from "@/components/product/ProductCard";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import Loader from "@/components/vendor/layout/Loader";
-import ProductFilterSidebar from "@/components/product/ProductFilterSidebar";
 import { getAllSales } from "@/redux/slices/saleSlice";
+import ProductFilterSidebar from "@/components/product/ProductFilterSidebar";
 
 /**
  * Filter out expired sales

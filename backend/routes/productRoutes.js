@@ -14,6 +14,7 @@ const {
   getProductsBySubSubCategory,
   updateProduct,
   getVendorSingleProduct,
+  getRankedProducts,               // ← NEW
 } = require('../controllers/productController');
 
 const { isVendor, isAuthenticated } = require('../middleware/authMiddleware');
@@ -39,7 +40,7 @@ const upload = multer({
   },
 });
 
-// Search route
+// ── Search ─────────────────────────────────────────────────────────────────
 router.get('/search', async (req, res) => {
   try {
     const { q } = req.query;
@@ -57,7 +58,7 @@ router.get('/search', async (req, res) => {
         { brand: searchRegex },
       ],
     })
-      .select('name images discountPrice mainCategory subCategory')
+      .select('name images price compareAtPrice mainCategory subCategory')
       .limit(10);
 
     res.json({ products });
@@ -67,19 +68,28 @@ router.get('/search', async (req, res) => {
   }
 });
 
-// Reviews route
+// ── Ranked product listing (powers the /products page) ────────────────────
+// GET /api/products/ranked
+// Query params:
+//   page, limit, category (id or slug, comma-separated), search,
+//   minPrice, maxPrice, rating (1-5), sort, excludeSponsored, brand
+//
+// MUST stay above /:id so Express doesn't treat "ranked" as a product ID.
+router.get('/ranked', getRankedProducts);
+
+// ── Reviews ───────────────────────────────────────────────────────────────
 router.post('/reviews', isAuthenticated, upload.array('images', 5), createProductReview);
 
-// Vendor-specific routes
+// ── Vendor-specific ───────────────────────────────────────────────────────
 router.get('/vendor/product/:id', isVendor, getVendorSingleProduct);
 router.get('/:vendorId/products', getVendorAllProducts);
 
-// Create / update / delete
+// ── Create / update / delete ──────────────────────────────────────────────
 router.post('/create-product', isVendor, upload.array('images', 5), createProduct);
 router.put('/update-product/:id', isVendor, updateProduct);
 router.delete('/:id', isVendor, deleteProduct);
 
-// Generic routes last
+// ── Generic (must stay last) ──────────────────────────────────────────────
 router.get('/', async (req, res, next) => {
   if (req.query.subSubCategory) {
     return getProductsBySubSubCategory(req, res, next);

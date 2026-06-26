@@ -1,65 +1,195 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import Link from "next/link";
-import Image from "next/image";
-import {
-  MdTrackChanges,
-  MdSearch,
-  MdLocalShipping,
-  MdReceiptLong,
-} from "react-icons/md";
-import {
-  Alert,
-  Card,
-  CardContent,
-  CircularProgress,
-  InputBase,
-  Paper,
-  Typography,
-} from "@mui/material";
+import React, { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { format } from 'date-fns';
+import { MdTrackChanges, MdLocalShipping, MdCheckCircle, MdHourglassEmpty } from 'react-icons/md';
 
-import { getUserAllOrders } from "@/redux/slices/orderSlice";
+import { getUserAllOrders } from '@/redux/slices/orderSlice';
 
-// Format Nigerian Naira
+// ----------------------------------------------------------------------
+// Helper Functions
+// ----------------------------------------------------------------------
+
 const formatNaira = (amount) =>
-  new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
+  new Intl.NumberFormat('en-NG', {
+    style: 'currency',
+    currency: 'NGN',
     minimumFractionDigits: 0,
   }).format(amount || 0);
 
-// Status config
-const statusConfig = {
-  processing: { label: "Processing", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200" },
-  shipped: { label: "Shipped", bg: "bg-sky-50", text: "text-sky-700", border: "border-sky-200" },
-  delivered: { label: "Delivered", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
-  cancelled: { label: "Cancelled", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200" },
-  refunded: { label: "Refunded", bg: "bg-zinc-50", text: "text-zinc-700", border: "border-zinc-200" },
-  "processing refund": { label: "Refund Processing", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200" },
-  refund_approved: { label: "Refund Approved", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
-  refund_rejected: { label: "Refund Rejected", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200" },
+// Get tracking step index (0 = Ordered, 1 = Shipped, 2 = Delivered)
+const getTrackingStep = (status) => {
+  const s = String(status).toLowerCase();
+  if (s === 'delivered') return 2;
+  if (['shipped', 'dispatched'].includes(s)) return 1;
+  return 0; // processing or any other
 };
 
-// Helpers
-const getOrderStatus = (order) => (order?.status || "processing").toLowerCase();
-const getOrderImage = (order) => {
-  const item = order?.items?.[0];
-  return item?.product?.images?.[0]?.url || item?.product?.images?.[0] || item?.image || "/images/fallbackImage.jpg";
-};
-const getVendorName = (order) => {
-  const item = order?.items?.[0];
-  return item?.product?.vendor?.name || item?.product?.brand?.name || item?.vendorName || "Campus Merchant";
+// Status -> tab category (same as before)
+const getOrderUiState = (dbStatus = '') => {
+  const statusStr = String(dbStatus).toLowerCase();
+  if (['processing', 'shipped', 'dispatched', 'delivered'].includes(statusStr)) {
+    return {
+      label: statusStr === 'delivered' ? 'DELIVERED' : 'ONGOING',
+      category: 'ongoing-delivered',
+      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    };
+  }
+  if (['cancelled', 'canceled', 'refunded', 'returned'].includes(statusStr)) {
+    return {
+      label: statusStr === 'returned' || statusStr === 'refunded' ? 'RETURNED' : 'CANCELED',
+      category: 'canceled-returned',
+      badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    };
+  }
+  return {
+    label: 'ONGOING',
+    category: 'ongoing-delivered',
+    badge: 'bg-slate-50 text-slate-700 border-slate-200',
+  };
 };
 
+const getPaymentDisplay = (order) => {
+  if (order.paymentMethod) return order.paymentMethod;
+  if (order.paymentInfo) {
+    if (typeof order.paymentInfo === 'string') return order.paymentInfo;
+    return order.paymentInfo.method || order.paymentInfo.type || order.paymentInfo.paymentMethod;
+  }
+  return 'N/A';
+};
+const getAddressDisplay = (addressObj) => {
+  if (!addressObj) return 'Address not provided';
+  if (typeof addressObj === 'string') return addressObj;
+  const { deliveryType, hostelName, roomNumber, address, city, state } = addressObj;
+  if (deliveryType === 'pickup') return 'In-Store Pickup';
+  if (deliveryType === 'campus') {
+    const roomInfo = roomNumber ? `Room ${roomNumber}` : '';
+    const campusParts = [roomInfo, hostelName, city].filter(Boolean);
+    return campusParts.length > 0 ? campusParts.join(', ') : 'Campus details incomplete';
+  }
+  const street = address || addressObj.streetAddress || addressObj.street || '';
+  const externalParts = [street, city, state].filter(Boolean);
+  return externalParts.length > 0 ? externalParts.join(', ') : 'Address details incomplete';
+};
+
+const getItemMetaDisplay = (item = {}) => {
+  const size = item.size || item.selectedSize || item.variantSize || item?.variant?.size || item?.attributes?.size;
+  if (size) return `Size: ${size}`;
+  const variation = item.variation || item.selectedVariation || item.variant || item?.attributes?.variation || item?.attributes?.variant;
+  if (variation) return `Variation: ${variation}`;
+  return '';
+};
+
+const getOrderThumbnail = (order) => {
+  const item = order?.items?.[0];
+  return item?.product?.images?.[0]?.url || item?.product?.images?.[0] || item?.image || '/images/fallbackImage.jpg';
+};
+
+const getOrderItemName = (order) => {
+  const item = order?.items?.[0];
+  return item?.product?.name || item?.name || 'Unknown Item';
+};
+
+// ----------------------------------------------------------------------
+// Loading Spinner
+// ----------------------------------------------------------------------
+const LoadingSpinner = () => (
+  <div className="flex items-center justify-center min-h-[400px]" aria-live="polite" aria-busy="true">
+    <div className="w-10 h-10 border-4 border-gray-200 border-t-indigo-600 rounded-full animate-spin" role="status" aria-label="Loading orders" />
+  </div>
+);
+
+// ----------------------------------------------------------------------
+// Error Snackbar
+// ----------------------------------------------------------------------
+const ErrorSnackbar = ({ open, message, onClose }) => {
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(onClose, 6000);
+    return () => clearTimeout(timer);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div role="alert" className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4">
+      <div className="bg-white border-l-4 border-red-500 text-red-700 p-4 rounded-2xl shadow-lg flex items-start gap-3">
+        <svg className="h-5 w-5 text-red-500 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+        </svg>
+        <p className="text-sm font-medium">{message}</p>
+        <button onClick={onClose} className="ml-auto text-gray-400 hover:text-gray-600 transition-colors">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ----------------------------------------------------------------------
+// TABS
+// ----------------------------------------------------------------------
+const TABS = [
+  { key: 'ongoing-delivered', label: 'ONGOING/DELIVERED' },
+  { key: 'canceled-returned', label: 'CANCELED/RETURNED' },
+];
+
+// ----------------------------------------------------------------------
+// Tracking Progress Component
+// ----------------------------------------------------------------------
+const TrackingProgress = ({ status }) => {
+  const step = getTrackingStep(status);
+  const steps = ['Ordered', 'Shipped', 'Delivered'];
+  const isDelivered = step === 2;
+
+  return (
+    <div className="flex items-center w-full max-w-[200px]">
+      {steps.map((label, index) => {
+        const isActive = index <= step;
+        const isLast = index === steps.length - 1;
+        return (
+          <React.Fragment key={index}>
+            <div className="flex flex-col items-center">
+              <div
+                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                  isActive
+                    ? isDelivered && index === 2
+                      ? 'bg-emerald-500 border-emerald-500 text-white'
+                      : 'bg-indigo-500 border-indigo-500 text-white'
+                    : 'bg-white border-gray-300'
+                }`}
+              >
+                {isActive && (
+                  <MdCheckCircle className={isDelivered && index === 2 ? 'text-white' : 'text-white'} size={12} />
+                )}
+              </div>
+              <span className={`text-[8px] mt-0.5 font-medium ${isActive ? 'text-indigo-600' : 'text-gray-400'}`}>
+                {label}
+              </span>
+            </div>
+            {!isLast && (
+              <div className={`flex-1 h-0.5 mx-1 ${index < step ? 'bg-indigo-500' : 'bg-gray-200'}`} />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+};
+
+// ----------------------------------------------------------------------
+// Main Component
+// ----------------------------------------------------------------------
 const OrderTracker = () => {
+  const router = useRouter();
   const dispatch = useDispatch();
   const { userInfo } = useSelector((state) => state.user);
   const { orders = [], isLoading, error } = useSelector((state) => state.orders || {});
 
   const [isClient, setIsClient] = useState(false);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("newest");
+  const [openSnackbar, setOpenSnackbar] = useState(false);
+  const [activeTab, setActiveTab] = useState('ongoing-delivered');
 
   useEffect(() => {
     setIsClient(true);
@@ -71,221 +201,180 @@ const OrderTracker = () => {
     }
   }, [dispatch, userInfo?._id]);
 
-  const orderStats = useMemo(() => {
-    const safeOrders = Array.isArray(orders) ? orders : [];
-    return {
-      total: safeOrders.length,
-      delivered: safeOrders.filter((o) => getOrderStatus(o) === "delivered").length,
-      active: safeOrders.filter((o) => ["processing", "shipped"].includes(getOrderStatus(o))).length,
-    };
-  }, [orders]);
+  useEffect(() => {
+    if (error) setOpenSnackbar(true);
+  }, [error]);
 
   const filteredOrders = useMemo(() => {
-    let list = Array.isArray(orders) ? [...orders] : [];
-    if (filter !== "all") {
-      list = list.filter((o) => getOrderStatus(o) === filter);
-    }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      list = list.filter((o) => {
-        const id = String(o?._id || "").toLowerCase();
-        const vendor = getVendorName(o).toLowerCase();
-        return id.includes(q) || vendor.includes(q);
-      });
-    }
-    list.sort((a, b) => {
-      const da = new Date(a?.createdAt || a?.updatedAt || 0).getTime();
-      const db = new Date(b?.createdAt || b?.updatedAt || 0).getTime();
-      return sortBy === "newest" ? db - da : da - db;
+    if (!orders) return [];
+    const list = orders.filter((order) => {
+      const uiState = getOrderUiState(order.status);
+      return uiState.category === activeTab;
     });
-    return list;
-  }, [orders, filter, search, sortBy]);
+    return [...list].sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    });
+  }, [orders, activeTab]);
 
   if (!isClient || isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] bg-slate-50 gap-2">
-        <CircularProgress color="primary" size={40} />
-        <span className="text-xs text-slate-400 font-medium tracking-wide">Loading...</span>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <Alert severity="error" variant="filled" className="rounded-2xl">
-          {error || "An error occurred."}
-        </Alert>
-      </div>
-    );
+    return <LoadingSpinner />;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white px-3 py-3 sm:px-4 font-sans">
-      <div className="mx-auto max-w-7xl">
-        {/* Minimal header */}
-        <div className="mb-4 rounded-2xl border border-white/60 bg-white/80 p-3 shadow-sm backdrop-blur sm:p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                Your Orders
-              </h1>
-              <p className="text-xs text-slate-500">Track and manage</p>
-            </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <StatCard label="Total" value={orderStats.total} icon={<MdReceiptLong />} />
-              <StatCard label="Active" value={orderStats.active} icon={<MdLocalShipping />} />
-              <StatCard label="Delivered" value={orderStats.delivered} icon={<MdTrackChanges />} />
-            </div>
-          </div>
-
-          {/* Search & filters - compact */}
-          <div className="mt-3 grid gap-2 lg:grid-cols-[1fr_auto_auto]">
-            <Paper
-              elevation={0}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1 focus-within:border-slate-400"
+    <div className="min-h-screen bg-slate-50">
+      {/* Header – Tracking specific */}
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-5xl mx-auto px-4 md:px-8 pt-4 pb-0">
+          <div className="flex items-center gap-3 mb-4">
+            <button
+              onClick={() => router.back()}
+              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
+              aria-label="Go back"
             >
-              <MdSearch className="text-slate-400 shrink-0" size={16} />
-              <InputBase
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search ID or vendor..."
-                className="w-full text-xs"
-              />
-            </Paper>
-
-            <Paper elevation={0} className="rounded-xl border border-slate-200 px-2 py-1 flex items-center bg-white">
-              <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                className="h-8 rounded-lg bg-transparent px-2 text-xs font-medium text-slate-700 outline-none cursor-pointer appearance-none pr-5 bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748B%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:8px_auto] bg-[right_8px_center] bg-no-repeat"
-              >
-                <option value="all">All</option>
-                <option value="processing">Processing</option>
-                <option value="shipped">Shipped</option>
-                <option value="delivered">Delivered</option>
-                <option value="cancelled">Cancelled</option>
-                <option value="refunded">Refunded</option>
-              </select>
-            </Paper>
-
-            <Paper elevation={0} className="rounded-xl border border-slate-200 px-2 py-1 flex items-center bg-white">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="h-8 rounded-lg bg-transparent px-2 text-xs font-medium text-slate-700 outline-none cursor-pointer appearance-none pr-5 bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748B%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:8px_auto] bg-[right_8px_center] bg-no-repeat"
-              >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-              </select>
-            </Paper>
-          </div>
-        </div>
-
-        {/* Compact order list */}
-        <div className="space-y-1.5">
-          {filteredOrders.length > 0 ? (
-            filteredOrders.map((order) => {
-              const statusKey = getOrderStatus(order);
-              const config = statusConfig[statusKey] || statusConfig.processing;
-              const orderId = order?._id || "";
-              const total = order?.totalPrice || 0;
-              const orderDate = order?.createdAt
-                ? new Date(order.createdAt).toLocaleDateString("en-NG", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })
-                : "Recent";
-              const vendorName = getVendorName(order);
-              const imageUrl = getOrderImage(order);
-
-              return (
-                <Link href={`/user/orders/track/${orderId}`} key={orderId} passHref legacyBehavior>
-                  <a className="block transition-transform duration-150 hover:scale-[1.005]">
-                    <Card
-                      sx={{
-                        borderRadius: 3,
-                        border: "1px solid",
-                        borderColor: "slate.100",
-                        boxShadow: "0 1px 4px rgba(15, 23, 42, 0.04)",
-                        overflow: "hidden",
-                        cursor: "pointer",
-                        "&:hover": {
-                          boxShadow: "0 4px 12px rgba(15, 23, 42, 0.06)",
-                        },
-                      }}
-                    >
-                      <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
-                        <div className="flex items-center gap-3">
-                          {/* Image */}
-                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-50 border border-slate-100 sm:h-16 sm:w-16">
-                            <Image
-                              src={imageUrl}
-                              alt="Order item"
-                              fill
-                              sizes="(max-width: 640px) 56px, 64px"
-                              unoptimized
-                              className="object-cover"
-                            />
-                          </div>
-
-                          {/* Info */}
-                          <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <Typography variant="body2" sx={{ fontWeight: 700, fontSize: "0.75rem", letterSpacing: "-0.01em" }}>
-                                  #{orderId.slice(-8).toUpperCase()}
-                                </Typography>
-                                <span className={`text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border ${config.bg} ${config.text} ${config.border}`}>
-                                  {config.label}
-                                </span>
-                              </div>
-                              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, fontSize: "0.65rem" }}>
-                                {vendorName}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.55rem" }}>
-                                {orderDate}
-                              </Typography>
-                            </div>
-
-                            <div className="flex items-center gap-2 sm:flex-col sm:items-end">
-                              <Typography variant="h6" sx={{ fontWeight: 800, fontSize: "0.85rem", color: "slate.900" }}>
-                                {formatNaira(total)}
-                              </Typography>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </a>
-                </Link>
-              );
-            })
-          ) : (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-xs">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 border border-slate-100 text-slate-400">
-                <MdTrackChanges size={22} />
-              </div>
-              <h3 className="text-sm font-bold text-slate-900">No orders found</h3>
-              <p className="mx-auto mt-1 text-xs text-slate-400">Try adjusting search or filter.</p>
+              <svg className="w-6 h-6 text-slate-900" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <div className="flex items-center gap-2">
+              <MdTrackChanges className="text-indigo-600" size={28} />
+              <h1 className="text-2xl md:text-3xl font-semibold text-slate-900">Track My Orders</h1>
             </div>
-          )}
+          </div>
+
+          {/* Tabs */}
+          <div className="flex items-center justify-between gap-6 md:gap-10 overflow-x-auto hide-scrollbar">
+            {TABS.map((tab) => {
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`relative pb-4 whitespace-nowrap text-sm md:text-base font-medium transition-colors ${
+                    active ? 'text-indigo-600' : 'text-slate-500'
+                  }`}
+                >
+                  {tab.label}
+                  <span
+                    className={`absolute left-0 right-0 -bottom-[1px] h-0.5 rounded-full ${
+                      active ? 'bg-indigo-600' : 'bg-transparent'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
+
+      {/* Order List with Tracking Progress */}
+      <div className="max-w-5xl mx-auto bg-white border-t border-slate-200">
+        {filteredOrders.length === 0 ? (
+          <div className="py-20 text-center text-slate-500">No orders to track.</div>
+        ) : (
+          <div className="divide-y divide-slate-200">
+            {filteredOrders.map((order) => {
+              const orderId = order?._id || "";
+              const uiState = getOrderUiState(order.status);
+              const thumbnail = getOrderThumbnail(order);
+              const itemName = getOrderItemName(order);
+              const extraItemsCount = Math.max((order.items?.length || 1) - 1, 0);
+              const paymentMethodStr = getPaymentDisplay(order);
+              const addressStr = getAddressDisplay(order.shippingAddress);
+              const metaStr = getItemMetaDisplay(order.items?.[0]);
+              const orderNumber = order._id.slice(-8).toUpperCase();
+              const trackingStep = getTrackingStep(order.status);
+
+              return (
+                <div key={order._id} className="px-4 md:px-6 py-4 md:py-5 hover:bg-slate-50/50 transition-all duration-200">
+                  <div className="flex items-start gap-3 md:gap-5">
+                    {/* Thumbnail */}
+                    <div className="w-[74px] h-[74px] md:w-24 md:h-24 shrink-0 overflow-hidden bg-slate-100 rounded-xl border border-slate-200">
+                      <img
+                        src={thumbnail}
+                        alt={itemName}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { e.currentTarget.src = 'https://placehold.co/120x120?text=No+Image'; }}
+                      />
+                    </div>
+
+                    {/* Main content */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-start justify-between gap-1">
+                        <h3 className="text-sm md:text-base font-medium text-slate-900 truncate leading-5">
+                          {itemName}
+                          {extraItemsCount > 0 && (
+                            <span className="text-slate-500 font-normal">
+                              {' '}+ {extraItemsCount} more item{extraItemsCount > 1 ? 's' : ''}
+                            </span>
+                          )}
+                        </h3>
+                        <span className={`inline-flex px-2.5 py-1 text-[10px] md:text-xs font-semibold rounded-full border ${uiState.badge}`}>
+                          {uiState.label}
+                        </span>
+                      </div>
+
+                      <p className="text-xs md:text-sm text-slate-500 mt-1">
+                        Order #{orderNumber} · {format(new Date(order.createdAt), 'dd-MM-yyyy')}
+                      </p>
+
+                      {metaStr && (
+                        <p className="text-xs md:text-sm text-slate-500 mt-1 truncate">{metaStr}</p>
+                      )}
+
+                      {/* Tracking Progress Bar */}
+                      <div className="mt-3 flex items-center gap-3 flex-wrap">
+                        <TrackingProgress status={order.status} />
+                        <span className="text-[10px] md:text-xs text-slate-400">
+                          {trackingStep === 2 ? 'Delivered' : trackingStep === 1 ? 'In transit' : 'Processing'}
+                        </span>
+                      </div>
+
+                      {/* Mobile: Delivery address */}
+                      <div className="md:hidden mt-2 text-[11px] text-slate-400 truncate">
+                        <span className="font-medium text-slate-500">Deliver to:</span> {addressStr}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="shrink-0 flex flex-col items-end gap-2">
+                      <Link href={`/user/orders/track/${orderId}`} passHref legacyBehavior>
+                        <a className="text-indigo-600 hover:text-indigo-800 text-sm font-medium flex items-center gap-1 transition-colors">
+                          Track <MdTrackChanges size={16} />
+                        </a>
+                      </Link>
+                      <span className="text-[10px] text-slate-400 hidden md:block">
+                        {paymentMethodStr}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Desktop: Delivery address below */}
+                  <div className="hidden md:block mt-2 text-xs text-slate-400 truncate pl-[98px]">
+                    <span className="font-medium text-slate-500">Delivery:</span> {addressStr}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <ErrorSnackbar
+        open={openSnackbar}
+        message={error?.message || 'Failed to load orders. Please try again.'}
+        onClose={() => setOpenSnackbar(false)}
+      />
+
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        `
+      }} />
     </div>
   );
 };
-
-// Compact stats card
-const StatCard = ({ label, value, icon }) => (
-  <div className="rounded-xl border border-slate-100 bg-white p-2 shadow-xs flex items-center justify-between transition-all hover:border-slate-200">
-    <div>
-      <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="mt-0.5 text-lg font-black text-slate-900 tracking-tight">{value}</p>
-    </div>
-    <div className="rounded-lg bg-slate-50 border border-slate-100 p-1.5 text-slate-500 shrink-0">{icon}</div>
-  </div>
-);
 
 export default OrderTracker;

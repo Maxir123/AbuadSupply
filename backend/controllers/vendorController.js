@@ -12,6 +12,7 @@ const VendorNotification = require("../models/vendorNotificationModel");
 const axios = require("axios");
 const mongoose = require('mongoose');
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
+const aiVerificationService = require('../services/aiVerificationService');
 // Register a new vendor with file upload
 
 const registerVendor = expressAsyncHandler(async (req, res) => {
@@ -42,6 +43,21 @@ const registerVendor = expressAsyncHandler(async (req, res) => {
   // Local file path (multer already saved the file)
   const localFilePath = `/uploads/${req.file.filename}`;
 
+  // NEW: AI Verification Integration (Phase 1)
+  try {
+    const fullLocalPath = require('path').join(__dirname, '..', localFilePath);
+    const verificationResult = await aiVerificationService.verifyStudentId(fullLocalPath, matricNumber);
+    
+    if (verificationResult.confidenceScore < 50 || !verificationResult.matricNumberMatch) {
+      return res.status(400).json({ error: "AI Verification failed. Please ensure the ID card is clear and matches the matric number provided." });
+    }
+  } catch (error) {
+    console.error("AI Verification skipped/failed:", error.message);
+    // Proceeding even on error to preserve backwards compatibility during Phase 1
+  }
+
+  // TODO: Consolidate this direct vendor creation with vendorApplicationController.js 
+  // after the frontend is updated to use the full application flow.
   const vendor = await Vendor.create({
     name,
     matricNumber,
@@ -222,6 +238,8 @@ const initiateRegistrationPayment = expressAsyncHandler(async (req, res) => {
 // Same for initiateSubscription – add timeout and ENOTFOUND handling
 
 const initiateSubscription = expressAsyncHandler(async (req, res) => {
+  // TODO: Remove this duplicated logic and migrate to SubscriptionService.initiatePayment
+  // after the frontend is updated to pass the correct metadata (planSlug, billingCycle).
   const vendor = await Vendor.findById(req.params.vendorId);
 
   if (!vendor) {
@@ -264,6 +282,8 @@ const initiateSubscription = expressAsyncHandler(async (req, res) => {
 });
 
 const verifySubscription = expressAsyncHandler(async (req, res) => {
+  // TODO: Remove this duplicated manual verification logic and fully rely on 
+  // SubscriptionService.verifyAndActivate once frontend correctly passes metadata.
   const { reference } = req.query;
 
   if (!reference) {

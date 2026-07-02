@@ -6,6 +6,8 @@ const sendEmail = require("../utils/sendMail");
 const mongoose = require("mongoose");
 const createAdminToken = require("../utils/adminToken");
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
+const skuGenerator = require("../services/skuGenerator");
+const { getSystemVendorByStoreType } = require("../utils/systemVendorInit");
 
 const Admin = require("../models/adminModel");
 const User = require("../models/userModel");
@@ -251,8 +253,13 @@ const updateVendor = expressAsyncHandler(async (req, res) => {
 });
 
 const deleteVendor = expressAsyncHandler(async (req, res) => {
-  const vendor = await Vendor.findByIdAndDelete(req.params.id);
+  const vendor = await Vendor.findById(req.params.id);
   if (!vendor) return res.status(404).json({ message: "Vendor not found" });
+  // Guard: system vendors (official university stores) cannot be deleted
+  if (vendor.isSystemVendor && vendor.officialStoreConfig?.isLocked) {
+    return res.status(403).json({ message: `Cannot delete locked official store: ${vendor.officialStoreConfig.displayName || vendor.name}` });
+  }
+  await vendor.deleteOne();
   return res.status(200).json({ success: true, message: "Vendor deleted successfully" });
 });
 
@@ -330,21 +337,49 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
   return res.status(200).json({ success: true, orders });
 });
 
-// ---------- PRODUCT MANAGEMENT ----------
-const uploadImages = require("../utils/uploadImages");
+// ---------- OFFICIAL PRODUCT CREATION (Phase 2) ----------
+// When the admin creates a product from the Admin Portal, it is automatically
+// stamped as an Official ABUAD Supply product. The admin does NOT select this.
+// The storeType query param (default: "abuad_supply") routes the product to the
+// correct official university store.
 const createProduct = expressAsyncHandler(async (req, res) => {
   try {
-    const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, stock, vendorId, isFeatured, attributes } = req.body;
-    if (!name || !description || !mainCategory || !subCategory || !subSubCategory || stock == null || price == null || !vendorId) {
+    const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, stock, vendorId, isFeatured, attributes, officialPriority } = req.body;
+
+    // ── Resolve the owning vendor ─────────────────────────────────────────
+    // If vendorId is provided and it is NOT a system vendor, treat as a regular
+    // product (backwards-compatible). If no vendorId is given, default to the
+    // primary ABUAD Supply official store.
+    const storeType = req.query.storeType || req.body.storeType || "abuad_supply";
+    let owningVendor;
+    let isOfficial = false;
+
+    if (vendorId) {
+      owningVendor = await Vendor.findById(vendorId);
+      if (!owningVendor) return res.status(400).json({ message: "Invalid vendor ID" });
+      // If the supplied vendor is a system vendor, mark the product as official
+      if (owningVendor.isSystemVendor) isOfficial = true;
+    } else {
+      // No vendorId — auto-assign to the official store
+      owningVendor = await getSystemVendorByStoreType(storeType);
+      if (!owningVendor) return res.status(500).json({ message: `Official store not initialized: ${storeType}` });
+      isOfficial = true;
+    }
+
+    if (!name || !description || !mainCategory || !subCategory || !subSubCategory || stock == null || price == null) {
       return res.status(400).json({ message: "Missing required fields." });
     }
-    const vendor = await Vendor.findById(vendorId);
-    if (!vendor) return res.status(400).json({ message: "Invalid vendor ID" });
-    const findCategory = async (model, value) => mongoose.Types.ObjectId.isValid(value) ? model.findById(value) : model.findOne({ slug: new RegExp(`^${value}$`, "i") });
+
+    const findCategory = async (model, value) => mongoose.Types.ObjectId.isValid(value)
+      ? model.findById(value)
+      : model.findOne({ slug: new RegExp(`^${value}$`, "i") });
+
     const existingMainCategory = await findCategory(MainCategory, mainCategory);
-    const existingSubCategory = await findCategory(SubCategory, subCategory);
+    const existingSubCategory  = await findCategory(SubCategory, subCategory);
     const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
-    if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory) return res.status(400).json({ message: "Invalid category provided" });
+    if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory)
+      return res.status(400).json({ message: "Invalid category provided" });
+
     let uploadedImages = [];
     if (req.files?.length > 0) {
       const imagesBase64 = req.files.map(file => `data:${file.mimetype};base64,${file.buffer.toString("base64")}`);
@@ -354,17 +389,62 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       if (typeof rawImages === "string") rawImages = JSON.parse(rawImages);
       if (Array.isArray(rawImages)) uploadedImages = rawImages.map(url => ({ url }));
     }
+
+    // ── Generate SKU ────────────────────────────────────────────────────────
+    // Official products get an ABD- (or store-specific) prefixed SKU.
+    // Regular vendor products keep the existing generate() path.
+    const sku = isOfficial
+      ? skuGenerator.generateOfficial(owningVendor.storeType || storeType, existingSubCategory)
+      : skuGenerator.generate(owningVendor, existingSubCategory, {});
+    const barcode = skuGenerator.generateBarcode();
+
     const parsedAttributes = typeof attributes === "string" ? JSON.parse(attributes) : attributes;
+
     const productData = {
-      name, description, mainCategory: existingMainCategory.slug, subCategory: existingSubCategory.slug, subSubCategory: existingSubSubCategory.slug,
-      brand: brand || "", price: Number(price), compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined, stock, vendorId, isFeatured: isFeatured === "true" || isFeatured === true,
-      images: uploadedImages, attributes: new Map(Object.entries(parsedAttributes || {})),
-      vendor: { name: vendor.name, avatar: vendor.avatar, createdAt: vendor.createdAt, address: vendor.address, phoneNumber: vendor.phoneNumber, email: vendor.email, zipCode: vendor.zipCode, reviews: vendor.reviews },
+      name,
+      description,
+      sku,
+      barcode,
+      mainCategory: existingMainCategory.slug,
+      subCategory: existingSubCategory.slug,
+      subSubCategory: existingSubSubCategory.slug,
+      brand: brand || "",
+      price: Number(price),
+      compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
+      stock,
+      vendorId: owningVendor._id,
+      vendor: {
+        name: owningVendor.name,
+        avatar: owningVendor.avatar,
+        createdAt: owningVendor.createdAt,
+        address: owningVendor.address,
+        phoneNumber: owningVendor.phoneNumber,
+        email: owningVendor.email,
+        zipCode: owningVendor.zipCode,
+      },
+      isFeatured: isFeatured === "true" || isFeatured === true,
+      images: uploadedImages,
+      attributes: new Map(Object.entries(parsedAttributes || {})),
+      isApproved: true, // admin products are always approved
+      // ── Official product stamps ─────────────────────────────────────────
+      ...(isOfficial && {
+        isOfficialProduct: true,
+        productSource: "official_store",
+        officialStoreId: owningVendor._id,
+        officialPriority: officialPriority ? Math.min(100, Math.max(0, Number(officialPriority))) : 0,
+        badges: ["official"],
+        createdByAdmin: {
+          adminId: req.admin._id,
+          adminName: req.admin.name,
+          createdAt: new Date(),
+        },
+      }),
     };
+
     const createdProduct = await Product.create(productData);
     res.status(201).json({ message: "Product created successfully", product: createdProduct });
   } catch (error) {
-    console.error("❌ createProduct error:", error);
+    console.error("createProduct error:", error);
     res.status(500).json({ message: "Server error", error: error.message });
   }
 });
@@ -386,12 +466,13 @@ const ALLOWED_PRODUCT_FIELDS = [
   "mainCategory", "subCategory", "subSubCategory", "images", "attributes",
   "weight", "dimensions", "freeShipping", "flatShippingRate",
   "metaTitle", "metaDescription", "metaKeywords",
+  // Phase 2: official product management fields
+  "officialPriority", "badges",
 ];
 
 const editProduct = expressAsyncHandler(async (req, res) => {
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Product not found" });
-  // Only update allowed fields to prevent mass assignment
   for (const field of ALLOWED_PRODUCT_FIELDS) {
     if (req.body[field] !== undefined) {
       product[field] = req.body[field];
@@ -399,6 +480,126 @@ const editProduct = expressAsyncHandler(async (req, res) => {
   }
   await product.save();
   res.json({ message: "Product updated successfully", product });
+});
+
+// ─── Official Product Management (Phase 2) ───────────────────────────────────
+
+/** PATCH /api/admin/official-products/:id/archive → Sets isActive: false */
+const archiveOfficialProduct = expressAsyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  if (!product.isOfficialProduct) return res.status(400).json({ message: "Product is not an official product" });
+  product.isActive = false;
+  product.isApproved = false;
+  await product.save();
+  res.json({ success: true, message: "Official product archived", product });
+});
+
+/** PATCH /api/admin/official-products/:id/publish → Sets isActive: true */
+const publishOfficialProduct = expressAsyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  if (!product.isOfficialProduct) return res.status(400).json({ message: "Product is not an official product" });
+  product.isActive = true;
+  product.isApproved = true;
+  await product.save();
+  res.json({ success: true, message: "Official product published", product });
+});
+
+/** POST /api/admin/official-products/:id/duplicate → Clone with new SKU */
+const duplicateOfficialProduct = expressAsyncHandler(async (req, res) => {
+  const source = await Product.findById(req.params.id).lean();
+  if (!source) return res.status(404).json({ message: "Product not found" });
+  if (!source.isOfficialProduct) return res.status(400).json({ message: "Product is not an official product" });
+
+  const owningVendor = await Vendor.findById(source.officialStoreId || source.vendorId);
+  const storeType = owningVendor?.storeType || "abuad_supply";
+  const newSku = skuGenerator.generateOfficial(storeType, source.subCategory);
+
+  const { _id, sku, barcode, slug, createdAt, updatedAt, ...rest } = source;
+  const duplicate = await Product.create({
+    ...rest,
+    name: `Copy of ${source.name}`,
+    slug: undefined, // will be auto-generated by pre-save hook
+    sku: newSku,
+    barcode: skuGenerator.generateBarcode(),
+    isActive: false, // start as draft
+    isApproved: false,
+    totalSales: 0,
+    totalRevenue: 0,
+    viewCount: 0,
+    numReviews: 0,
+    rating: 0,
+    reviews: [],
+    createdByAdmin: {
+      adminId: req.admin._id,
+      adminName: req.admin.name,
+      createdAt: new Date(),
+    },
+  });
+  res.status(201).json({ success: true, message: "Product duplicated", product: duplicate });
+});
+
+/** GET /api/admin/official-products/analytics → Official product analytics */
+const getOfficialProductAnalytics = expressAsyncHandler(async (req, res) => {
+  const officialProductIds = await Product.find({ isOfficialProduct: true }).distinct("_id");
+  const officialIdSet = new Set(officialProductIds.map(id => id.toString()));
+
+  const allOrders = await Order.find({}).lean();
+
+  let officialRevenue = 0, officialOrders = 0, officialUnits = 0;
+  let vendorRevenue = 0, vendorOrders = 0, vendorUnits = 0;
+
+  const officialProductSales = {};
+
+  for (const order of allOrders) {
+    let hasOfficial = false;
+    for (const item of order.items || []) {
+      const pid = item.productId?.toString();
+      const isOfficialItem = officialIdSet.has(pid);
+      const itemRevenue = (item.price || 0) * (item.quantity || 1);
+
+      if (isOfficialItem) {
+        officialUnits += item.quantity || 1;
+        officialRevenue += itemRevenue;
+        hasOfficial = true;
+        officialProductSales[pid] = (officialProductSales[pid] || 0) + (item.quantity || 1);
+      } else {
+        vendorUnits += item.quantity || 1;
+        vendorRevenue += itemRevenue;
+      }
+    }
+    if (hasOfficial) officialOrders++;
+    else vendorOrders++;
+  }
+
+  // Top 5 official products by units sold
+  const topEntries = Object.entries(officialProductSales)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+  const topProducts = await Promise.all(
+    topEntries.map(async ([id, units]) => {
+      const p = await Product.findById(id).select("name price images officialStoreId").lean();
+      return p ? { ...p, unitsSold: units } : null;
+    })
+  );
+
+  res.status(200).json({
+    success: true,
+    analytics: {
+      official: {
+        revenue: officialRevenue,
+        orders: officialOrders,
+        unitsSold: officialUnits,
+        topProducts: topProducts.filter(Boolean),
+      },
+      vendor: {
+        revenue: vendorRevenue,
+        orders: vendorOrders,
+        unitsSold: vendorUnits,
+      },
+    },
+  });
 });
 
 const deleteProduct = expressAsyncHandler(async (req, res) => {
@@ -737,7 +938,33 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
   for (const id in productCountMap) if (productCountMap[id]>maxCount) { bestProductId=id; maxCount=productCountMap[id]; }
   let bestSellingProductName="N/A";
   if (bestProductId) { const product = await Product.findById(bestProductId).select("name"); if(product) bestSellingProductName=product.name; }
-  res.status(200).json({ ordersToday: todayOrders.length, deliveredOrders, pendingOrders, canceledOrders, todaySales, yesterdaySales, thisMonthSales, allTimeSales, avgOrderValue, bestSellingProduct: bestSellingProductName });
+  const officialProductCount = await Product.countDocuments({ isOfficialProduct: true, isActive: true });
+  const officialRevenuePipeline = await Order.aggregate([
+    { $unwind: "$items" },
+    { $lookup: { from: "products", localField: "items.productId", foreignField: "_id", as: "prod" } },
+    { $unwind: "$prod" },
+    { $match: { "prod.isOfficialProduct": true } },
+    { $group: { _id: null, revenue: { $sum: { $multiply: ["$items.price", "$items.quantity"] } } } },
+  ]);
+  const officialMonthlyRevenue = officialRevenuePipeline[0]?.revenue || 0;
+
+  res.status(200).json({
+    ordersToday: todayOrders.length,
+    deliveredOrders,
+    pendingOrders,
+    canceledOrders,
+    todaySales,
+    yesterdaySales,
+    thisMonthSales,
+    allTimeSales,
+    avgOrderValue,
+    bestSellingProduct: bestSellingProductName,
+    // Phase 2: official vs vendor breakdown
+    officialProducts: {
+      count: officialProductCount,
+      monthlyRevenue: officialMonthlyRevenue,
+    },
+  });
 });
 
 const getWeeklyTrends = expressAsyncHandler(async (req, res) => {
@@ -885,13 +1112,15 @@ const getVendorsPendingApproval = expressAsyncHandler(async (req, res) => {
 });
 
 // ========== EXPORTS ==========
-module.exports = { 
+module.exports = {
     registerAdmin, loginAdmin, forgotPasswordAdmin, resetPasswordAdmin,
     getAdminProfile, updateAdminProfile, logoutAdmin,
     getAllUsers, getUserById, updateUser, deleteUser,
     getAllVendors, getVendorById, updateVendor, deleteVendor, blockVendor, unblockVendor,
     getAllOrders, getOrderById, deleteOrder, updateOrderStatus, updateOrder, refundOrder, getUserOrders,
     createProduct, getAllProducts, getProductById, editProduct, deleteProduct,
+    // Phase 2: Official product management
+    archiveOfficialProduct, publishOfficialProduct, duplicateOfficialProduct, getOfficialProductAnalytics,
     getAllCategories, addCategory, getCategoryById, editCategory, deleteCategory,
     getAllSubCategories, createSubCategory, getSubCategoryById, updateSubCategory, deleteSubCategory,
     getAllSubSubCategories, createSubSubCategory, getSubSubCategoryById, updateSubSubCategory, deleteSubSubCategory,

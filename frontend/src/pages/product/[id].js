@@ -501,34 +501,7 @@ const ProductDetailPage = ({
               </div>
             </div>
           </div>
-
-          {/* You May Also Like */}
-          {similarProducts.length > 0 && (
-            <div className="mt-12">
-              <ScrollableRow title="You May Also Like">
-                {similarProducts.map((p) => (
-                  <div key={p._id} className="w-64 flex-shrink-0">
-                    <ProductCard product={p} />
-                  </div>
-                ))}
-              </ScrollableRow>
-            </div>
-          )}
-
-          {/* More from this store */}
-          {vendorProducts.length > 0 && (
-            <div className="mt-12">
-              <ScrollableRow title="More from this store">
-                {vendorProducts.map((p) => (
-                  <div key={p._id} className="w-64 flex-shrink-0">
-                    <ProductCard product={p} isMoreFromSeller />
-                  </div>
-                ))}
-              </ScrollableRow>
-            </div>
-          )}
-
-          {/* ========== CUSTOMER REVIEWS – JUMIA‑INSPIRED WITH PAGINATION ========== */}
+                  {/* ========== CUSTOMER REVIEWS – JUMIA‑INSPIRED WITH PAGINATION ========== */}
           <div className="mt-12 bg-white rounded-2xl shadow-lg p-6 lg:p-8">
             {/* Summary always visible */}
             <div className="flex flex-col md:flex-row md:items-center gap-6">
@@ -709,6 +682,32 @@ const ProductDetailPage = ({
               </div>
             )}
           </div>
+          
+          {/* You May Also Like */}
+          {similarProducts.length > 0 && (
+            <div className="mt-12">
+              <ScrollableRow title="You May Also Like">
+                {similarProducts.map((p) => (
+                  <div key={p._id} className="w-64 flex-shrink-0">
+                    <ProductCard product={p} />
+                  </div>
+                ))}
+              </ScrollableRow>
+            </div>
+          )}
+
+          {/* More from this store */}
+          {vendorProducts.length > 0 && (
+            <div className="mt-12">
+              <ScrollableRow title="More from this store">
+                {vendorProducts.map((p) => (
+                  <div key={p._id} className="w-64 flex-shrink-0">
+                    <ProductCard product={p} isMoreFromSeller />
+                  </div>
+                ))}
+              </ScrollableRow>
+            </div>
+          )}
         </main>
 
         <Footer />

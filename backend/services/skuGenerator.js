@@ -88,6 +88,62 @@ class SKUGenerator {
     };
     return colorMap[color.toLowerCase()] || color.substring(0, 3).toUpperCase();
   }
+
+  // ─── Official University Store SKU Generator (Phase 2) ───────────────────
+  // Produces a locked ABD- (or store-specific) prefix SKU.
+  // This does NOT replace generate(). It is a separate code path triggered
+  // only when a System Vendor creates a product via adminController.
+  //
+  // storeType → prefix mapping mirrors officialStoreConfig in vendorModel:
+  //   abuad_supply  → ABD   (primary ABUAD Supply store)
+  //   bookshop      → BKS
+  //   ict_centre    → ICT
+  //   medical_centre→ MED
+  //   admissions    → ADM
+  //   hostels       → HST
+  //
+  // Example output:  ABD-ELE-LAP-BLK-256-C9E1
+
+  /** @type {Object<string,string>} */
+  static OFFICIAL_STORE_PREFIXES = {
+    abuad_supply:   "ABD",
+    bookshop:       "BKS",
+    ict_centre:     "ICT",
+    medical_centre: "MED",
+    admissions:     "ADM",
+    hostels:        "HST",
+    default:        "ABD", // fallback
+  };
+
+  /**
+   * Generate an official store SKU.
+   * @param {string} storeType   – one of the enum values in vendorModel.storeType
+   * @param {object|string} category – SubCategory document or slug string
+   * @param {object} [variant]   – same variant shape as generate()
+   * @returns {string}           – e.g. "ABD-ELE-LAP-BLK-256-C9E1"
+   */
+  generateOfficial(storeType = "abuad_supply", category, variant = {}) {
+    const prefix =
+      SKUGenerator.OFFICIAL_STORE_PREFIXES[storeType] ||
+      SKUGenerator.OFFICIAL_STORE_PREFIXES.default;
+
+    // Derive category code from slug/name string or object
+    const catValue =
+      typeof category === "string"
+        ? category
+        : category?.slug || category?.name || "GEN";
+
+    const categoryCode = this.getCategoryCode(catValue);
+    const variantCode  = this.getVariantCode(variant);
+    const colorCode    = variant.color ? this.getColorCode(variant.color) : "XX";
+    const sizeCode     = variant.size
+      ? variant.size.toUpperCase().replace(/[^A-Z0-9]/g, "")
+      : "00";
+    const unique = crypto.randomBytes(2).toString("hex").toUpperCase();
+
+    const skuParts = [prefix, categoryCode, variantCode, colorCode, sizeCode].filter(Boolean);
+    return `${skuParts.join("-")}-${unique}`;
+  }
 }
 
 module.exports = new SKUGenerator();

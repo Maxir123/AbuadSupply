@@ -233,15 +233,53 @@ const productSchema = new mongoose.Schema(
       values: [{ type: String }],
     }],
 
-    // Internal Visibility & Promo Tiers
-    isAdminProduct: { type: Boolean, default: false, index: true }, // NEW: Top tier ranking priority
-    promotedUntil: { type: Date, index: true }, // NEW: Per-product paid boosts
-    promotionTier: { type: Number, default: 1 }, // NEW: Multiplier for the paid boost
+    // ── Internal Visibility & Promo Tiers ───────────────────────────────────
+    // isOfficialProduct is the SINGLE source of truth for official store products.
+    // It replaces the former isAdminProduct field. Set automatically by adminController
+    // when a System Vendor creates a product. RankingEngine reads this field.
+    isOfficialProduct: { type: Boolean, default: false, index: true },
+
+    // productSource tracks the origin of the product for analytics separation
+    // (official store revenue vs vendor revenue in the dashboard).
+    productSource: {
+      type: String,
+      enum: ['vendor', 'official_store'],
+      default: 'vendor',
+      index: true,
+    },
+
+    // officialStoreId links back to the specific system Vendor that owns this product,
+    // enabling multi-store support (ABUAD Supply, Bookshop, ICT, etc.)
+    officialStoreId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Vendor',
+      default: null,
+      index: true,
+    },
+
+    // officialPriority feeds into the RankingEngine score computation.
+    // Higher values surface the product higher within official results.
+    // RankingEngine remains the ONLY ranking authority.
+    officialPriority: { type: Number, default: 0, min: 0, max: 100 },
+
+    promotedUntil: { type: Date, index: true }, // Per-product paid boosts
+    promotionTier: { type: Number, default: 1 }, // Multiplier for the paid boost
     isFeatured: { type: Boolean, default: false, index: true },
     isSponsored: { type: Boolean, default: false },
     sponsorshipPackage: { type: String, enum: ["bronze", "silver", "gold", "platinum", "none"], default: "none" },
     sponsorshipExpiresAt: Date,
+
+    // Dynamic Badge System (Phase 2)
+    // Replaces the former single-value badge enum.
+    // Multiple badges can apply simultaneously. Known values:
+    // 'official' | 'featured' | 'sponsored' | 'trending' | 'best_seller' |
+    // 'premium_vendor' | 'flash_sale' | 'verified' | 'new' | 'limited' | 'hot' | 'top_rated'
+    badges: [{ type: String }],
+
+    // Legacy badge field retained for backwards compatibility during transition.
+    // TODO: Remove after frontend migrates to badges[]
     badge: { type: String, enum: ["", "best_seller", "trending", "top_rated", "hot", "new_arrival", "limited"] },
+
     saleStart: Date,
     saleEnd: Date,
     isOnSale: { type: Boolean, default: false },
@@ -300,8 +338,7 @@ const productSchema = new mongoose.Schema(
 // High-Performance Query Optimization Indexes
 productSchema.index({ name: "text", description: "text", tags: "text", brand: "text", sku: "text" });
 productSchema.index({ price: 1, rating: -1 });
-// Added promotedUntil to this index to speed up ranking queries
-productSchema.index({ isFeatured: 1, isSponsored: 1, promotedUntil: 1, searchScore: -1 }); 
+productSchema.index({ isFeatured: 1, isSponsored: 1, promotedUntil: 1, searchScore: -1 });
 productSchema.index({ productType: 1, isActive: 1 });
 productSchema.index({ vendorId: 1, isActive: 1 });
 productSchema.index({ createdAt: -1 });
@@ -309,6 +346,10 @@ productSchema.index({ totalSales: -1 });
 productSchema.index({ "auction.endDate": 1, "auction.status": 1 });
 productSchema.index({ "crowdfunding.status": 1, "crowdfunding.endDate": 1 });
 productSchema.index({ saleStart: 1, saleEnd: 1 });
+// Phase 2: Official store query optimisation
+productSchema.index({ isOfficialProduct: 1, isActive: 1, isApproved: 1, officialPriority: -1 });
+productSchema.index({ productSource: 1, isActive: 1, createdAt: -1 });
+productSchema.index({ officialStoreId: 1, isActive: 1 });
 
 // Automated Data Computations Hook Pipeline
 productSchema.pre("save", function (next) {
@@ -331,22 +372,23 @@ productSchema.pre("save", function (next) {
     this.crowdfunding.fundedPercentage = Math.round((this.crowdfunding.currentAmount / this.crowdfunding.goal) * 100);
   }
 
-  // UPDATED: Marketplace Ranking Algorithm Score Automation
-  // Mirrors the weights used in the RankingEngine for static DB-level sorting
+  // UPDATED (Phase 2): Marketplace Ranking Algorithm Score Automation
+  // Mirrors the weights used in the RankingEngine for static DB-level sorting.
+  // isOfficialProduct is the single source of truth (replaces isAdminProduct).
   const isPromoted = this.promotedUntil && this.promotedUntil > now;
   
   this.searchScore =
-    (this.isAdminProduct ? 100000 : 0) +
+    (this.isOfficialProduct ? 100000 + (this.officialPriority || 0) * 1000 : 0) +
     (isPromoted ? 25000 * (this.promotionTier || 1) : 0) +
     (this.isSponsored ? 10000 : 0) +
     (this.isFeatured ? 5000 : 0) +
-    (this.totalSales * 15) + // Increased weight
-    (this.conversionRate * 500) + // NEW: Massive boost for highly converting products
+    (this.totalSales * 15) +
+    (this.conversionRate * 500) +
     (this.rating * 100) +
-    (this.engagementScore * 10) + // Increased weight
+    (this.engagementScore * 10) +
     (this.viewCount * 0.1) +
-    (this.wishlistCount * 5) + // Increased weight
-    (this.numReviews * 5); // Increased weight
+    (this.wishlistCount * 5) +
+    (this.numReviews * 5);
 
   next();
 });

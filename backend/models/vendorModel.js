@@ -76,6 +76,42 @@ const vendorSchema = new mongoose.Schema(
       default: 'pending',
     },
 
+    // ── Official University Store Fields (Phase 2) ──────────────────────────
+    // When isSystemVendor is true, this vendor represents an official university
+    // store (e.g. ABUAD Supply, Bookshop, ICT Centre). These accounts are seeded
+    // at server startup, cannot be deleted, and do not require registration fees.
+    isSystemVendor: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    // storeType identifies which official store this is, enabling multi-store
+    // support. Future stores (Bookshop, ICT, Medical Centre) simply get a new slug.
+    storeType: {
+      type: String,
+      enum: [
+        null, // null = regular vendor
+        'abuad_supply',
+        'bookshop',
+        'ict_centre',
+        'medical_centre',
+        'admissions',
+        'hostels',
+      ],
+      default: null,
+    },
+
+    // Human-readable display config for the official store badge and label
+    officialStoreConfig: {
+      displayName: { type: String }, // e.g. "ABUAD Supply"
+      tagline: { type: String },     // e.g. "Sold directly by the university"
+      logoUrl: { type: String },
+      accentColor: { type: String, default: '#1a56db' },
+      isLocked: { type: Boolean, default: true }, // prevents admin deletion
+    },
+    // ───────────────────────────────────────────────────────────────────────
+
     rejectionReason: {
       type: String,
       default: null,

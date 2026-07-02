@@ -12,6 +12,8 @@ const SubSubCategory = require('../models/subSubCategory');
 
 // ── Adjust this path to wherever rankingEngine.js lives in your project ──
 const rankingEngine = require('../services/rankingEngine'); // Adjust the path as needed
+const skuGenerator = require('../services/skuGenerator');
+const subscriptionService = require('../services/subscriptionService');
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, '../uploads');
@@ -148,6 +150,14 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       });
     }
 
+    // NEW: Enforce Subscription Limits
+    const limitCheck = await subscriptionService.canCreateProduct(vendorId);
+    if (!limitCheck.allowed) {
+      return res.status(403).json({
+        message: limitCheck.reason,
+      });
+    }
+
     if (vendor.subscription?.status !== 'active') {
       return res.status(403).json({
         message: 'You need an active subscription to upload products.',
@@ -184,9 +194,14 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 
     const images = await uploadImages(req.files);
 
+    const sku = skuGenerator.generate(vendor, existingSubCategory, { isDigital: false, hasVariants: false, uniqueId: Date.now().toString().slice(-4) });
+    const barcode = skuGenerator.generateBarcode();
+
     const productData = {
       name,
       description,
+      sku,
+      barcode,
       mainCategory: existingMainCategory.slug,
       subCategory: existingSubCategory.slug,
       subSubCategory: existingSubSubCategory.slug,
@@ -338,17 +353,19 @@ const getProductById = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getProductsBySubSubCategory = expressAsyncHandler(async (req, res) => {
   const { subSubCategory } = req.query;
+  // TODO: Remove this duplicated logic after verifying rankingEngine works for subSubCategory
   const regex = new RegExp(
     escapeRegex(subSubCategory).replace(/\s+/g, '[-\\s]?'),
     'i'
   );
 
-  const products = await Product.find({ subSubCategory: regex }).populate({
-    path: 'reviews.user',
-    select: 'name username avatar',
+  const result = await rankingEngine.getHomepageProducts({ 
+    category: subSubCategory,
+    page: 1,
+    limit: 100 
   });
 
-  return res.status(200).json({ success: true, products: products || [] });
+  return res.status(200).json({ success: true, products: result.products || [] });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

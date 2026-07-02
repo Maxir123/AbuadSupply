@@ -21,7 +21,7 @@ const Order = require("../models/orderModel");
 const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ---------------------------------------------------------------------------
-// Tunable weight constants  (super-admin can expose these via config later)
+// Weight constants — super-admin can expose these via config later
 // ---------------------------------------------------------------------------
 const SUBSCRIPTION_MULTIPLIERS = {
   free: 1.0,
@@ -31,30 +31,38 @@ const SUBSCRIPTION_MULTIPLIERS = {
   premium: 5.0,
 };
 
+// Phase 2: Official Priority Multiplier (feeds into RankingEngine — no external sorting)
+// officialPriority (0-100) on the product document scales a ±100k bonus.
+// This keeps RankingEngine as the ONLY ranking authority.
+const OFFICIAL_PRIORITY_SCALE = 1000; // per priority point
+
 const WEIGHTS = {
-  // Tier 1 — absolute overrides
-  ADMIN_PRODUCT: 100_000,
+  // Tier 1 — official university store override (replaces former ADMIN_PRODUCT)
+  OFFICIAL_PRODUCT: 100_000,     // base score — always surfaces first
 
   // Tier 2 — paid boosts
-  PRODUCT_PROMOTION: 25_000, // per-product, multiplied by promotionTier
-  SPONSORSHIP_PACKAGE: 10_000, // account-wide; multiplied by package rank
+  PRODUCT_PROMOTION: 25_000,     // per-product, multiplied by promotionTier
+  SPONSORSHIP_PACKAGE: 10_000,   // account-wide; multiplied by package rank
 
-  // Tier 3 — editorial badges
+  // Tier 3 — editorial badges (now read from dynamic badges[] array)
   FEATURED: 5_000,
   BEST_SELLER: 3_000,
   TRENDING: 2_000,
   TOP_RATED: 1_500,
   NEW_ARRIVAL: 1_000,
+  PREMIUM_VENDOR: 800,
+  FLASH_SALE: 600,
+  VERIFIED: 400,
 
-  // Tier 4 — organic (all capped to prevent runaway scores)
-  SALES_PER_UNIT: 15,       // × totalSales  (cap 10 000)
-  CONVERSION: 500,           // × conversionRate
-  RATING: 100,               // × rating (1-5)
-  REVIEW: 5,                 // × numReviews  (cap 3 000)
-  VIEWS: 0.1,                // × viewCount
-  WISHLIST: 5,               // × wishlistCount
-  ENGAGEMENT: 10,            // × engagementScore
-  FRESHNESS: 50,             // decays linearly over 30 days
+  // Tier 4 — organic (capped to prevent runaway scores)
+  SALES_PER_UNIT: 15,
+  CONVERSION: 500,
+  RATING: 100,
+  REVIEW: 5,
+  VIEWS: 0.1,
+  WISHLIST: 5,
+  ENGAGEMENT: 10,
+  FRESHNESS: 50,
 };
 
 // ---------------------------------------------------------------------------
@@ -143,11 +151,9 @@ class RankingEngine {
     }
 
     // ── Ranking sort: fetch all matching docs, score in memory, paginate ───
-    // NOTE: For large catalogs, pre-compute rankingScore nightly and cache.
-    //       For a campus marketplace this in-memory approach is fine.
     let products = await Product.find(query)
-      .select("-reviews") // skip large reviews array — we have numReviews denormalised
-      .populate("vendorId", "role subscriptionPlan name")
+      .select("-reviews") // skip large reviews array
+      .populate("vendorId", "role subscriptionPlan name isSystemVendor storeType")
       .lean();
 
     // Score every product
@@ -155,7 +161,10 @@ class RankingEngine {
       ...p,
       rankingScore: this.computeScore(
         p,
-        p.vendorId?.role === "admin",
+        // isOfficialProduct is the single source of truth.
+        // Backwards-compat: also check legacy isAdminProduct for documents
+        // created before Phase 2 migration.
+        p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
         p.vendorId?.subscriptionPlan || "free"
       ),
     }));
@@ -246,14 +255,16 @@ class RankingEngine {
   // ─────────────────────────────────────────────────────────────────────────
   // PUBLIC: Compute the ranking score for a single product document
   // ─────────────────────────────────────────────────────────────────────────
-  computeScore(product, isFromAdmin = false, vendorPlan = "free") {
+  computeScore(product, isOfficial = false, vendorPlan = "free") {
     let score = 0;
     let organicScore = 0;
     const now = new Date();
 
-    // ── Tier 1: Admin override ─────────────────────────────────────────────
-    if (isFromAdmin || product.isAdminProduct) {
-      score += WEIGHTS.ADMIN_PRODUCT;
+    // ── Tier 1: Official university store override ─────────────────────────
+    // isOfficialProduct is the single source of truth. officialPriority (0-100)
+    // scales an additional bonus, keeping RankingEngine as sole ranking authority.
+    if (isOfficial || product.isOfficialProduct || product.isAdminProduct) {
+      score += WEIGHTS.OFFICIAL_PRODUCT + (product.officialPriority || 0) * OFFICIAL_PRIORITY_SCALE;
     }
 
     // ── Tier 2: Paid per-product promotion ────────────────────────────────
@@ -269,36 +280,43 @@ class RankingEngine {
         (pkgRank[product.sponsorshipPackage] || 1);
     }
 
-    // ── Tier 3: Editorial badges ───────────────────────────────────────────
+    // ── Tier 3: Dynamic badge system ──────────────────────────────────────
     if (product.isFeatured) score += WEIGHTS.FEATURED;
 
+    // New dynamic badges[] array — each badge adds its own weight.
+    // Also reads legacy badge string for backwards compatibility.
+    const allBadges = new Set([
+      ...(Array.isArray(product.badges) ? product.badges : []),
+      ...(product.badge ? [product.badge] : []),
+    ]);
+
     const badgeWeights = {
-      best_seller: WEIGHTS.BEST_SELLER,
-      trending:    WEIGHTS.TRENDING,
-      top_rated:   WEIGHTS.TOP_RATED,
-      new_arrival: WEIGHTS.NEW_ARRIVAL,
-      hot:         WEIGHTS.NEW_ARRIVAL,
-      limited:     WEIGHTS.NEW_ARRIVAL,
+      best_seller:   WEIGHTS.BEST_SELLER,
+      trending:      WEIGHTS.TRENDING,
+      top_rated:     WEIGHTS.TOP_RATED,
+      new_arrival:   WEIGHTS.NEW_ARRIVAL,
+      hot:           WEIGHTS.NEW_ARRIVAL,
+      limited:       WEIGHTS.NEW_ARRIVAL,
+      new:           WEIGHTS.NEW_ARRIVAL,
+      premium_vendor: WEIGHTS.PREMIUM_VENDOR,
+      flash_sale:    WEIGHTS.FLASH_SALE,
+      verified:      WEIGHTS.VERIFIED,
+      // 'official' and 'featured' and 'sponsored' are handled by their own tiers above
     };
-    if (product.badge) score += badgeWeights[product.badge] || 0;
+    for (const b of allBadges) {
+      score += badgeWeights[b] || 0;
+    }
 
     // ── Tier 4: Organic score ──────────────────────────────────────────────
-    // Sales velocity (capped)
     organicScore += Math.min((product.totalSales || 0) * WEIGHTS.SALES_PER_UNIT, 10_000);
-
-    // Conversion rate
     organicScore += (product.conversionRate || 0) * WEIGHTS.CONVERSION;
-
-    // Ratings & reviews
     organicScore += (product.rating || 0) * WEIGHTS.RATING;
     organicScore += Math.min((product.numReviews || 0) * WEIGHTS.REVIEW, 3_000);
-
-    // Engagement signals
     organicScore += (product.viewCount || 0) * WEIGHTS.VIEWS;
     organicScore += (product.wishlistCount || 0) * WEIGHTS.WISHLIST;
     organicScore += (product.engagementScore || 0) * WEIGHTS.ENGAGEMENT;
 
-    // Freshness bonus — decays linearly over 30 days
+    // Freshness bonus
     if (product.createdAt) {
       const daysOld =
         (now - new Date(product.createdAt)) / (1000 * 60 * 60 * 24);
@@ -307,7 +325,7 @@ class RankingEngine {
       }
     }
 
-    // ── Tier 5: Subscription tier multiplier ──────────────────────────────
+    // ── Subscription tier multiplier ──────────────────────────────────────
     const tierMultiplier = SUBSCRIPTION_MULTIPLIERS[vendorPlan] || 1.0;
     organicScore *= tierMultiplier;
 

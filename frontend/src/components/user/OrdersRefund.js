@@ -291,7 +291,7 @@ const OrdersRefund = () => {
                 No active refunds
               </h3>
               <p className="text-slate-500 max-w-sm mx-auto mb-6 leading-relaxed">
-                You don't have any refund requests at the moment. When an order is processed for a refund, you can track it here.
+                You don&apos;t have any refund requests at the moment. When an order is processed for a refund, you can track it here.
               </p>
               <Link href="/user/orders" passHref>
                 <Button variant="contained" disableElevation sx={{ borderRadius: 2, textTransform: 'none', px: 4 }}>

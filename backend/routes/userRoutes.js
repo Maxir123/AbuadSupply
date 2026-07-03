@@ -15,6 +15,7 @@ const {
   addPaymentMethod,
   deletePaymentMethod,
   googleLogin,
+  toggleWishlist
 } = require('../controllers/userController');
 const { isAuthenticated } = require('../middleware/authMiddleware');
 
@@ -42,6 +43,7 @@ router.put('/update-user-password', isAuthenticated, updateUserPassword);
 router.post("/add-payment-method", isAuthenticated, addPaymentMethod);
 router.delete("/delete-payment-method", isAuthenticated, deletePaymentMethod);
 router.post('/google-login', googleLogin);
+router.post('/wishlist', isAuthenticated, toggleWishlist);
 
 
 module.exports = router;

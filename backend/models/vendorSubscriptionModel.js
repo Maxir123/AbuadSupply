@@ -106,7 +106,6 @@ const vendorSubscriptionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-vendorSubscriptionSchema.index({ vendor: 1 });
 vendorSubscriptionSchema.index({ status: 1, expiresAt: 1 });
 vendorSubscriptionSchema.index({ planSlug: 1, status: 1 });
 

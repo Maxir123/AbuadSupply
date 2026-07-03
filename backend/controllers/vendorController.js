@@ -9,98 +9,12 @@ const sendEmail = require("../utils/sendMail");
 const Product = require("../models/productModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel"); 
+const SubscriptionService = require("../services/subscriptionService");
 const axios = require("axios");
 const mongoose = require('mongoose');
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
-const aiVerificationService = require('../services/aiVerificationService');
-// Register a new vendor with file upload
 
-const registerVendor = expressAsyncHandler(async (req, res) => {
-  const { name, matricNumber, department, phoneNumber, email, password } = req.body;
 
-  // Validation
-  if (!name || !matricNumber || !department || !phoneNumber || !email || !password) {
-    return res.status(400).json({ error: "All fields are required" });
-  }
-  if (await Vendor.findOne({ email })) {
-    return res.status(400).json({ error: "Email already in use" });
-  }
-  if (await Vendor.findOne({ matricNumber })) {
-    return res.status(400).json({ error: "Matric number already registered" });
-  }
-  if (!validator.isEmail(email)) {
-    return res.status(400).json({ error: "Invalid email" });
-  }
-  // Allow any password as long as it's at least 8 characters
-  if (typeof password !== 'string' || password.length < 8) {
-    return res.status(400).json({ error: "Password must be at least 8 characters" });
-  }
-
-  if (!req.file) {
-    return res.status(400).json({ error: "Student ID card is required" });
-  }
-
-  // Local file path (multer already saved the file)
-  const localFilePath = `/uploads/${req.file.filename}`;
-
-  // NEW: AI Verification Integration (Phase 1)
-  try {
-    const fullLocalPath = require('path').join(__dirname, '..', localFilePath);
-    const verificationResult = await aiVerificationService.verifyStudentId(fullLocalPath, matricNumber);
-    
-    if (verificationResult.confidenceScore < 50 || !verificationResult.matricNumberMatch) {
-      return res.status(400).json({ error: "AI Verification failed. Please ensure the ID card is clear and matches the matric number provided." });
-    }
-  } catch (error) {
-    console.error("AI Verification skipped/failed:", error.message);
-    // Proceeding even on error to preserve backwards compatibility during Phase 1
-  }
-
-  // TODO: Consolidate this direct vendor creation with vendorApplicationController.js 
-  // after the frontend is updated to use the full application flow.
-  const vendor = await Vendor.create({
-    name,
-    matricNumber,
-    department,
-    phoneNumber,
-    email,
-    password,
-    studentIdCard: {
-      url: localFilePath,
-      public_id: req.file.filename,
-    },
-    status: "pending",
-    registrationFeePaid: false,
-    subscription: {
-      plan: "intro-3-months",
-      price: 25000,
-      status: "inactive",
-    },
-  });
-
-  // ✅ Auto‑login after registration – sets the auth cookie
-  createVendorToken(res, vendor._id);
-
-  res.status(201).json({
-    success: true,
-    message: "Registration received. Proceed to pay the registration fee.",
-    vendorId: vendor._id,
-    status: vendor.status,
-    vendor: {
-      _id: vendor._id,
-      name: vendor.name,
-      email: vendor.email,
-      phoneNumber: vendor.phoneNumber,
-      matricNumber: vendor.matricNumber,
-      department: vendor.department,
-      avatar: vendor.avatar,
-      status: vendor.status,
-      registrationFeePaid: vendor.registrationFeePaid,
-      subscription: vendor.subscription,
-      studentIdCard: vendor.studentIdCard,
-    },
-  });
-});
 
 // Log in a vendor
 const loginVendor = expressAsyncHandler(async (req, res) => {
@@ -203,193 +117,6 @@ const logoutVendor = expressAsyncHandler(async (req, res) => {
   res.status(200).json({ message: "Logged out successfully" });
 });
 
-const initiateRegistrationPayment = expressAsyncHandler(async (req, res) => {
-  const vendor = await Vendor.findById(req.params.vendorId);
-  if (!vendor) return res.status(404).json({ error: "Vendor not found" });
-  if (vendor.registrationFeePaid) return res.status(400).json({ error: "Registration fee already paid" });
-
-  try {
-    const response = await axios.post(
-      "https://api.paystack.co/transaction/initialize",
-      {
-        email: vendor.email,
-        amount: 2500000,
-        metadata: { vendorId: vendor._id.toString(), type: "registration_fee" },
-        callback_url: `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/paystack/callback?vendorId=${vendor._id}`,
-      },
-      {
-        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
-        timeout: 10000, // 10 seconds
-      }
-    );
-    res.status(200).json({
-      paymentUrl: response.data.data.authorization_url,
-      reference: response.data.data.reference,
-    });
-  } catch (error) {
-    console.error("Paystack error:", error.message);
-    if (error.code === 'ENOTFOUND') {
-      return res.status(500).json({ error: "Network error: Cannot reach Paystack. Check your internet/DNS." });
-    }
-    res.status(500).json({ error: "Payment initialization failed. Please try again later." });
-  }
-});
-
-// Same for initiateSubscription – add timeout and ENOTFOUND handling
-
-const initiateSubscription = expressAsyncHandler(async (req, res) => {
-  // TODO: Remove this duplicated logic and migrate to SubscriptionService.initiatePayment
-  // after the frontend is updated to pass the correct metadata (planSlug, billingCycle).
-  const vendor = await Vendor.findById(req.params.vendorId);
-
-  if (!vendor) {
-    return res.status(404).json({ error: "Vendor not found" });
-  }
-
-  const approvalStatus = vendor.status || vendor.isApproved;
-  if (approvalStatus !== "approved") {
-    return res.status(403).json({ error: "Only approved vendors can subscribe" });
-  }
-
-  const isFirstCycle = !vendor.subscription?.startDate;
-  const amount = isFirstCycle ? 2500000 : 2000000; // ₦25,000 then ₦20,000
-
-  const response = await axios.post(
-    "https://api.paystack.co/transaction/initialize",
-    {
-      email: vendor.email,
-      amount,
-      metadata: {
-        vendorId: vendor._id.toString(),
-        type: "subscription",
-        cycle: isFirstCycle ? "intro" : "renewal",
-      },
-      callback_url: `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/paystack/callback?vendorId=${vendor._id}`,
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-        "Content-Type": "application/json",
-      },
-    }
-  );
-
-  return res.status(200).json({
-    success: true,
-    paymentUrl: response.data.data.authorization_url,
-    reference: response.data.data.reference,
-  });
-});
-
-const verifySubscription = expressAsyncHandler(async (req, res) => {
-  // TODO: Remove this duplicated manual verification logic and fully rely on 
-  // SubscriptionService.verifyAndActivate once frontend correctly passes metadata.
-  const { reference } = req.query;
-
-  if (!reference) {
-    return res.status(400).json({ error: "Payment reference is required" });
-  }
-
-  const response = await axios.get(
-    `https://api.paystack.co/transaction/verify/${reference}`,
-    {
-      headers: {
-        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-      },
-    }
-  );
-
-  const paymentData = response.data.data;
-
-  if (paymentData.status !== "success") {
-    return res.status(400).json({ error: "Payment failed" });
-  }
-
-  const vendorId = paymentData.metadata?.vendorId;
-  const vendor = await Vendor.findById(vendorId);
-
-  if (!vendor) {
-    return res.status(404).json({ error: "Vendor not found" });
-  }
-
-  const isFirstCycle = !vendor.subscription?.startDate;
-  const now = new Date();
-
-  const expiryDate = new Date(now);
-  expiryDate.setDate(expiryDate.getDate() + (isFirstCycle ? 90 : 30));
-
-  vendor.subscription = {
-    status: "active",
-    startDate: isFirstCycle ? now : vendor.subscription?.startDate || now,
-    expiresAt: expiryDate,
-    plan: isFirstCycle ? "3-month" : "ongoing",
-  };
-
-  await vendor.save();
-
-  return res.status(200).json({
-    success: true,
-    message: "Subscription activated successfully",
-    subscription: vendor.subscription,
-  });
-});
-
-const verifyRegistrationPayment = expressAsyncHandler(async (req, res) => {
-  const { reference } = req.query;
-
-  const response = await axios.get(
-    `https://api.paystack.co/transaction/verify/${reference}`,
-    { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
-  );
-
-  const paymentData = response.data.data;
-  const { status, metadata, amount, currency } = paymentData;
-  
-  if (status !== "success")
-    return res.status(400).json({ error: "Payment not successful" });
-
-  const vendor = await Vendor.findByIdAndUpdate(
-    metadata.vendorId,
-    { registrationFeePaid: true, paystackReference: reference },
-    { new: true }
-  );
-
-  // Import VendorPayment model
-  const VendorPayment = require("../models/vendorPaymentModel");
-
-  // Create vendor payment record
-  let vendorPayment = await VendorPayment.findOne({ paystackReference: reference });
-  
-  if (!vendorPayment) {
-    vendorPayment = await VendorPayment.create({
-      vendor: metadata.vendorId,
-      type: 'registration_fee',
-      amount: amount / 100, // Convert from kobo to Naira
-      currency: currency,
-      paystackReference: reference,
-      paymentStatus: 'completed',
-      approvalStatus: 'pending',
-      paystackResponse: paymentData,
-      metadata: {
-        vendorEmail: vendor.email,
-        vendorName: vendor.name,
-        paymentCycle: 'registration',
-      },
-    });
-  }
-
-  // Notify admin
-  await Notification.create({
-    type: "vendor_payment",
-    message: `💳 Vendor ${vendor.name} (${vendor.email}) paid registration fee. Awaiting approval.`,
-  });
-
-  res.status(200).json({ 
-    success: true, 
-    message: "Payment confirmed. Your application is under review.",
-    vendorPayment,
-  });
-});
 
 // Get all vendors
 const getAllVendors = expressAsyncHandler(async (req, res) => {
@@ -442,9 +169,16 @@ const getVendorInfo = expressAsyncHandler(async (req, res) => {
 
 // Get Admin Profile
 const getVendorProfile = expressAsyncHandler(async (req, res) => {
-  const vendor = await Vendor.findById(req.vendor._id).select("-password"); 
+  const vendor = await Vendor.findById(req.vendor._id).select("-password").lean(); 
   if (vendor) {
-    res.status(200).json({ success: true, vendor });
+    const subscriptionInfo = await SubscriptionService.getVendorDashboardDetails(req.vendor._id);
+    res.status(200).json({ 
+      success: true, 
+      vendor: {
+        ...vendor,
+        subscriptionDetails: subscriptionInfo
+      }
+    });
   } else {
     return res.status(404).json({ message: "Vendor not found" });
   }
@@ -623,7 +357,6 @@ const deleteVendorNotification = expressAsyncHandler(async (req, res) => {
 
 
 module.exports = {
-  registerVendor,
   loginVendor,
   forgotVendorPassword,
   resetVendorPassword,
@@ -639,8 +372,4 @@ module.exports = {
   getVendorNotificationCount,
   markVendorNotificationAsRead,
   deleteVendorNotification,
-  initiateRegistrationPayment,
-  verifyRegistrationPayment,
-  initiateSubscription,
-  verifySubscription,
 };

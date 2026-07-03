@@ -1,5 +1,4 @@
 const Brand = require('../models/brandModel');
-const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const expressAsyncHandler = require("express-async-handler");
 
 // Get all brands

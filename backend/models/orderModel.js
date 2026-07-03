@@ -147,7 +147,6 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // Indexes
-orderSchema.index({ orderNumber: 1 });
 orderSchema.index({ vendorId: 1, status: 1 });
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ "paymentInfo.status": 1 });

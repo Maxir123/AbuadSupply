@@ -5,7 +5,7 @@ import {
   FaSearch, FaEnvelope, FaComments, FaHeadset, 
   FaShieldAlt, FaStore, FaCreditCard, FaQuestionCircle,
   FaPaperPlane, FaSpinner, FaCheckCircle, FaRobot,
-  FaArrowRight, FaTimes, FaUserHeadset, FaWhatsapp
+  FaArrowRight, FaTimes, FaWhatsapp
 } from 'react-icons/fa';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -67,7 +67,7 @@ const LiveChatModal = ({ isOpen, onClose }) => {
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col h-[500px] animate-fade-in-up">
         <div className="flex justify-between items-center p-4 border-b">
           <div className="flex items-center gap-2">
-            <FaUserHeadset className="text-blue-600 text-xl" />
+            <FaHeadset className="text-blue-600 text-xl" />
             <h3 className="font-bold text-gray-800">Live Support</h3>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>

@@ -59,7 +59,7 @@ class SKUGenerator {
     if (!category) return "GEN";
     if (this.categoryCodes[category]) return this.categoryCodes[category];
 
-    const words = category.split(/[\s_-/]+/);
+    const words = category.split(/[\s_/\-]+/);
     let code = "";
     if (words.length >= 2) {
       code = words.map(w => w[0]).join("").substring(0, 3);

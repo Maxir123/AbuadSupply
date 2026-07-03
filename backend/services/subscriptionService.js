@@ -10,6 +10,7 @@ const SubscriptionPlan = require("../models/subscriptionPlanModel");
 const VendorSubscription = require("../models/vendorSubscriptionModel");
 const SubscriptionPayment = require("../models/subscriptionPaymentModel");
 const SubscriptionHistory = require("../models/subscriptionHistoryModel");
+const badgeService = require("./badgeService");
 const Product = require("../models/productModel");
 const Vendor = require("../models/vendorModel");
 
@@ -307,6 +308,9 @@ class SubscriptionService {
       );
     }
 
+    // Phase 4.2 - Automatic Badge Trigger
+    await badgeService.refreshVendorBadges(vendorId);
+
     return { vendorSub: vendorSub.toObject(), payment: payment.toObject() };
   }
 
@@ -455,6 +459,9 @@ class SubscriptionService {
     await Vendor.findByIdAndUpdate(vendorSub.vendor, {
       "subscription.plan": plan.slug,
     });
+
+    // Phase 4.2 - Automatic Badge Trigger
+    await badgeService.refreshVendorBadges(vendorSub.vendor);
   }
 
   /**
@@ -567,6 +574,50 @@ class SubscriptionService {
       premium: 100,
     };
     return boosts[planSlug] || 0;
+  }
+
+  // ─── Dashboard Integration ──────────────────────────────────────────
+  async getVendorDashboardDetails(vendorId) {
+    const sub = await VendorSubscription.findOne({ vendor: vendorId }).populate('plan').lean();
+    if (!sub) return null;
+
+    // Remaining product limit
+    const limit = sub.productLimits?.maxProducts;
+    let remainingProductLimit = "unlimited";
+    if (limit !== -1) {
+      const currentProducts = await Product.countDocuments({ vendorId, isActive: true });
+      remainingProductLimit = Math.max(0, limit - currentProducts);
+    }
+
+    // Remaining sponsored slots
+    const sponsoredLimit = sub.productLimits?.maxSponsoredSlots || 0;
+    let remainingSponsoredSlots = 0;
+    if (sponsoredLimit > 0) {
+      const activeSponsored = await Product.countDocuments({ 
+        vendorId, 
+        isSponsored: true,
+        isActive: true 
+      });
+      remainingSponsoredSlots = Math.max(0, sponsoredLimit - activeSponsored);
+    }
+
+    return {
+      status: sub.status,
+      plan: sub.planSlug,
+      expiry: sub.expiresAt,
+      productLimit: {
+        max: limit === -1 ? "unlimited" : limit,
+        remaining: remainingProductLimit
+      },
+      sponsoredSlots: {
+        max: sponsoredLimit,
+        remaining: remainingSponsoredSlots
+      },
+      features: sub.features,
+      rankingMultiplier: this.getRankingMultiplier(sub.planSlug),
+      homepageVisibility: sub.features?.homepageVisibility || false,
+      analyticsAvailability: sub.features?.advancedAnalytics || false
+    };
   }
 
   /**

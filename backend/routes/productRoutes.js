@@ -14,10 +14,20 @@ const {
   getProductsBySubSubCategory,
   updateProduct,
   getVendorSingleProduct,
-  getRankedProducts,               // ← NEW
+  getRankedProducts,
+  getOfficialProducts, // Phase 2
+  getDiscoverProducts,
+  getTrending,
+  getBestSellers,
+  getTopRated,
+  getNewArrivals,
+  getRecommendations,
+  getSimilarProducts,
+  searchProducts
 } = require('../controllers/productController');
 
 const { isVendor, isAuthenticated } = require('../middleware/authMiddleware');
+const { requireFeature } = require('../middleware/subscriptionMiddleware');
 
 // Multer memory storage
 const storage = multer.memoryStorage();
@@ -41,32 +51,7 @@ const upload = multer({
 });
 
 // ── Search ─────────────────────────────────────────────────────────────────
-router.get('/search', async (req, res) => {
-  try {
-    const { q } = req.query;
-    if (!q || q.trim() === '') {
-      return res.json({ products: [] });
-    }
-
-    const searchRegex = new RegExp(q, 'i');
-    const products = await Product.find({
-      $or: [
-        { name: searchRegex },
-        { description: searchRegex },
-        { mainCategory: searchRegex },
-        { subCategory: searchRegex },
-        { brand: searchRegex },
-      ],
-    })
-      .select('name images price compareAtPrice mainCategory subCategory')
-      .limit(10);
-
-    res.json({ products });
-  } catch (error) {
-    console.error('Search error:', error);
-    res.status(500).json({ error: 'Search failed' });
-  }
-});
+router.get('/search', searchProducts);
 
 // ── Ranked product listing (powers the /products page) ────────────────────
 // GET /api/products/ranked
@@ -77,6 +62,21 @@ router.get('/search', async (req, res) => {
 // MUST stay above /:id so Express doesn't treat "ranked" as a product ID.
 router.get('/ranked', getRankedProducts);
 
+// Phase 2: Official store products — GET /api/products/official
+// ?storeType=abuad_supply&category=electronics&page=1&limit=20
+// Powered by RankingEngine — no manual priority sorting.
+// MUST stay above /:id catch-all.
+router.get('/official', getOfficialProducts);
+
+// ── Phase 4: Ranking Engine Endpoints ─────────────────────────────────────
+router.get('/discover', getDiscoverProducts);
+router.get('/trending', getTrending);
+router.get('/best-sellers', getBestSellers);
+router.get('/top-rated', getTopRated);
+router.get('/new-arrivals', getNewArrivals);
+router.get('/recommendations', getRecommendations);
+router.get('/:id/similar', getSimilarProducts);
+
 // ── Reviews ───────────────────────────────────────────────────────────────
 router.post('/reviews', isAuthenticated, upload.array('images', 5), createProductReview);
 
@@ -85,8 +85,21 @@ router.get('/vendor/product/:id', isVendor, getVendorSingleProduct);
 router.get('/:vendorId/products', getVendorAllProducts);
 
 // ── Create / update / delete ──────────────────────────────────────────────
-router.post('/create-product', isVendor, upload.array('images', 5), createProduct);
-router.put('/update-product/:id', isVendor, updateProduct);
+router.post(
+  '/create-product',
+  isVendor,
+  upload.array('images', 5),
+  requireFeature('featuredSlotGuaranteed', { ifBodyField: 'isFeatured' }),
+  requireFeature('sponsoredEligibility', { ifBodyField: 'isSponsored' }),
+  createProduct
+);
+router.put(
+  '/update-product/:id',
+  isVendor,
+  requireFeature('featuredSlotGuaranteed', { ifBodyField: 'isFeatured' }),
+  requireFeature('sponsoredEligibility', { ifBodyField: 'isSponsored' }),
+  updateProduct
+);
 router.delete('/:id', isVendor, deleteProduct);
 
 // ── Generic (must stay last) ──────────────────────────────────────────────

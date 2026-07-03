@@ -38,9 +38,27 @@ if (!fs.existsSync(uploadsDir)) {
 }
 
 // ======================
-// DATABASE CONNECTION
+// DATABASE CONNECTION & SEEDING
 // ======================
-connectDB();
+const { initSystemVendors } = require('./utils/systemVendorInit');
+const SubscriptionPlan = require('./models/subscriptionPlanModel');
+
+connectDB().then(async () => {
+  // Phase 2: Seed the locked official university stores
+  initSystemVendors();
+  
+  // Phase 3: Seed subscription plans if none exist
+  try {
+    const existingPlansCount = await SubscriptionPlan.countDocuments();
+    if (existingPlansCount === 0) {
+      const plans = SubscriptionPlan.getDefaultPlans();
+      await SubscriptionPlan.insertMany(plans);
+      console.log('✅ Default subscription plans seeded successfully'.green);
+    }
+  } catch (error) {
+    console.error('❌ Failed to seed subscription plans:'.red, error.message);
+  }
+});
 
 // ======================
 // EXPRESS APP
@@ -137,6 +155,7 @@ const stripePaymentRoutes = require('./routes/stripePaymentRoutes');
 const vendorAnalyticsRoutes = require("./routes/vendorAnalyticsRoutes");
 const vendorConversationRoutes = require("./routes/vendorConversationRoutes");
 const walletRoutes = require("./routes/walletRoutes");
+const subscriptionRoutes = require('./routes/subscriptionRoutes');
 
 app.use("/api/vendors", vendorConversationRoutes);
 app.use("/api/vendors", vendorAnalyticsRoutes);
@@ -158,6 +177,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/settings', siteSettingRoutes);
 app.use('/api/support', contactRoutes);
 app.use('/api/wallet', walletRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
 
 // ======================
 // SOCKET.IO SETUP
@@ -266,13 +286,7 @@ io.on('connection', (socket) => {
   });
 });
 
-// ======================
-// SUBSCRIPTION ROUTES
-// ======================
-const subscriptionRoutes = require('./routes/subscriptionRoutes');
-const adminSubscriptionRoutes = require('./routes/adminSubscriptionRoutes');
-app.use('/api/subscriptions', subscriptionRoutes);
-app.use('/api/admin/subscriptions', adminSubscriptionRoutes);
+
 
 // ======================
 // START SUBSCRIPTION CRON

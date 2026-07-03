@@ -4,6 +4,7 @@ const Product = require("../models/productModel");
 const { Wallet } = require("../models/walletModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel");
+const badgeService = require("../services/badgeService");
 
 // ─── Status transition whitelist ─────────────────────────────────────────────
 // Vendors can only move orders forward along this chain.
@@ -102,13 +103,22 @@ const createOrder = expressAsyncHandler(async (req, res) => {
 
       // Decrement stock (safe — we already validated availability above)
       for (const item of vendorItems) {
-        await Product.findByIdAndUpdate(item.productId, {
-          $inc: {
-            stock:        -item.quantity,
-            totalSales:    item.quantity,
-            totalRevenue:  item.price * item.quantity,
+        const updatedProduct = await Product.findByIdAndUpdate(
+          item.productId,
+          {
+            $inc: {
+              stock:        -item.quantity,
+              totalSales:    item.quantity,
+              totalRevenue:  item.price * item.quantity,
+            },
           },
-        });
+          { new: true }
+        );
+
+        // Phase 4.2 - Automatic Badge Trigger
+        if (updatedProduct) {
+          await badgeService.refreshProductBadges(updatedProduct);
+        }
       }
 
       await VendorNotification.create({
@@ -249,6 +259,13 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
       });
       wallet.lastTransactionAt = new Date();
       await wallet.save();
+      
+      const badgeService = require("../services/badgeService");
+      if (order.items && order.items.length > 0) {
+        for (const item of order.items) {
+          await badgeService.refreshProductBadges(item.productId);
+        }
+      }
     }
 
     const statusFormatted = status

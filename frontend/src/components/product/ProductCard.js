@@ -31,24 +31,34 @@ const formatNaira = (amount) => {
  * Priority: isSponsored / promotedUntil > product.badge
  */
 const resolveBadge = (product) => {
-  const now = new Date();
-  const isPromoted =
-    product.isSponsored ||
-    (product.promotedUntil && new Date(product.promotedUntil) > now);
-
-  if (isPromoted) {
-    return { label: "Sponsored", color: "bg-blue-600 text-white" };
-  }
-
   const badgeMap = {
+    official:    { label: "Official Store", color: "bg-blue-600 text-white" },
+    sponsored:   { label: "Sponsored",   color: "bg-blue-600 text-white" },
+    verified:    { label: "Verified",    color: "bg-indigo-600 text-white" },
+    premium_vendor: { label: "Premium", color: "bg-purple-600 text-white" },
     best_seller: { label: "Best Seller", color: "bg-orange-500 text-white" },
     trending:    { label: "Trending",    color: "bg-violet-600 text-white" },
     top_rated:   { label: "Top Rated",   color: "bg-emerald-600 text-white" },
+    new:         { label: "New",         color: "bg-sky-500 text-white" },
     new_arrival: { label: "New",         color: "bg-sky-500 text-white" },
     hot:         { label: "🔥 Hot",      color: "bg-red-500 text-white" },
     limited:     { label: "Limited",     color: "bg-amber-500 text-white" },
+    flash_sale:  { label: "Flash Sale",  color: "bg-rose-600 text-white" },
   };
-  return product.badge ? (badgeMap[product.badge] || null) : null;
+
+  // 1. If backend provides `badges` array, use the highest priority one we have a mapping for
+  if (product.badges && Array.isArray(product.badges) && product.badges.length > 0) {
+    for (const badgeKey of product.badges) {
+      if (badgeMap[badgeKey]) return badgeMap[badgeKey];
+    }
+  }
+
+  // 2. Fallback to legacy `badge` string
+  if (product.badge && badgeMap[product.badge]) {
+    return badgeMap[product.badge];
+  }
+
+  return null;
 };
 
 // ── Star Rating Component ──────────────────────────────────────────────────

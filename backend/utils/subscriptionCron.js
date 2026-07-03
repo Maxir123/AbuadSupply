@@ -122,6 +122,25 @@ const startSubscriptionCron = () => {
   );
 
   console.log("⏰ Subscription cron jobs started (hourly + daily)");
+
+  // Phase 2: Nightly badge refresh at 2AM Lagos time
+  // Computes trending, best_seller, top_rated, flash_sale, new, limited badges for all products.
+  const badgeService = require("../services/badgeService");
+  cron.schedule(
+    "0 2 * * *",
+    async () => {
+      try {
+        console.log("[BadgeService] Starting nightly badge refresh...");
+        const stats = await badgeService.refreshAllBadges();
+        console.log(`[BadgeService] Nightly refresh done — updated: ${stats.updated}, skipped: ${stats.skipped}`);
+      } catch (error) {
+        console.error("[BadgeService] Nightly refresh error:", error.message);
+      }
+    },
+    { timezone: "Africa/Lagos" }
+  );
+
+  console.log("⏰ Badge refresh cron scheduled (nightly 2AM Lagos)");
 };
 
 module.exports = startSubscriptionCron;

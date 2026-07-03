@@ -3,7 +3,6 @@ const multer = require("multer");
 const path = require("path");
 
 const {
-  registerVendor,
   loginVendor,
   forgotVendorPassword,
   resetVendorPassword,
@@ -19,11 +18,14 @@ const {
   getVendorNotificationCount,
   markVendorNotificationAsRead,
   deleteVendorNotification,
-  initiateRegistrationPayment,
-  verifyRegistrationPayment,
-  initiateSubscription,
-  verifySubscription,
 } = require("../controllers/vendorController");
+
+const {
+  submitApplication,
+  getApplicationStatus,
+  initiatePayment,
+  verifyPayment
+} = require("../controllers/vendorApplicationController");
 
 const { approveVendor, rejectVendor } = require("../controllers/adminController");
 const { isVendor, isAdmin } = require("../middleware/authMiddleware");
@@ -63,7 +65,6 @@ router.put("/notifications/:id/read", isVendor, markVendorNotificationAsRead);
 router.delete("/notifications/:id", isVendor, deleteVendorNotification);
 
 // ================= AUTHENTICATION =================
-router.post("/register", upload.single("studentIdCard"), registerVendor);
 router.post("/login", loginVendor);
 router.post("/forgot-password", forgotVendorPassword);
 router.post("/reset-password", resetVendorPassword);
@@ -73,6 +74,12 @@ router.get("/logout", logoutVendor);
 router.get("/profile", isVendor, getVendorProfile);
 router.put("/update-vendor-info", isVendor, updateVendorProfile);
 router.put("/update-avatar/:id", isVendor, upload.single("avatar"), updateVendorAvatar);
+
+// ================= AI VERIFICATION & APPLICATION =================
+router.post("/apply", upload.single("studentIdCard"), submitApplication);
+router.get("/apply/status/:id", getApplicationStatus);
+router.post("/apply/pay/:id", initiatePayment);
+router.post("/verify/:id", verifyPayment);
 
 // ================= PUBLIC VENDOR INFO =================
 router.get("/", getAllVendors);
@@ -85,17 +92,8 @@ router
   .post(isVendor, createOrUpdateBankInfo)
   .put(isVendor, createOrUpdateBankInfo);
 
-// ================= REGISTRATION PAYMENT =================
-router.post("/:vendorId/pay-registration", isVendor, initiateRegistrationPayment);
-router.get("/verify-registration-payment", isVendor, verifyRegistrationPayment);
-
-
 // ================= ADMIN ACTIONS =================
 router.put("/:id/approve", isAdmin, approveVendor);
 router.put("/:id/reject", isAdmin, rejectVendor);
-
-// ================= SUBSCRIPTIONS =================
-router.post("/:vendorId/subscribe", isVendor, initiateSubscription);
-router.get("/verify-subscription", isVendor, verifySubscription);
 
 module.exports = router;

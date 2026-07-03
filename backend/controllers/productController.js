@@ -14,6 +14,7 @@ const SubSubCategory = require('../models/subSubCategory');
 const rankingEngine = require('../services/rankingEngine'); // Adjust the path as needed
 const skuGenerator = require('../services/skuGenerator');
 const subscriptionService = require('../services/subscriptionService');
+const badgeService = require('../services/badgeService');
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, '../uploads');
@@ -228,6 +229,10 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     };
 
     const product = await Product.create(productData);
+    
+    // Phase 4.2 - Automatic Badge Trigger
+    await badgeService.refreshProductBadges(product);
+
 
     res.status(201).json({
       success: true,
@@ -255,11 +260,9 @@ const getVendorAllProducts = expressAsyncHandler(async (req, res) => {
       return res.status(400).json({ message: 'Invalid vendor ID' });
     }
 
-    const products = await Product.find({ vendorId })
-      .sort({ createdAt: -1 })
-      .populate({ path: 'reviews.user', select: 'name username avatar' });
+    const result = await rankingEngine._dbLevelSort({ vendorId }, 'newest', 1, 1000);
 
-    return res.status(200).json({ success: true, products: products || [] });
+    return res.status(200).json({ success: true, products: result.products || [] });
   } catch (error) {
     console.error('Error fetching products:', error.message);
     return res.status(500).json({ message: 'Server error' });
@@ -297,6 +300,9 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       { new: true }
     );
 
+    // Phase 4.2 - Automatic Badge Trigger
+    await badgeService.refreshProductBadges(updatedProduct);
+
     res.json(updatedProduct);
   } catch (error) {
     res.status(500).json({ message: 'Error updating product' });
@@ -308,15 +314,13 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getAllProducts = expressAsyncHandler(async (req, res) => {
   try {
-    const products = await Product.find()
-      .sort({ createdAt: -1 })
-      .populate({ path: 'reviews.user', select: 'name username avatar' });
+    const result = await rankingEngine._dbLevelSort({}, 'newest', 1, 1000);
 
-    if (!products) {
+    if (!result.products) {
       return res.status(404).json({ message: 'No products found' });
     }
 
-    res.status(200).json({ success: true, products });
+    res.status(200).json({ success: true, products: result.products });
   } catch (error) {
     return res.status(500).json({ message: 'Internal server error', error: error.message });
   }
@@ -353,11 +357,6 @@ const getProductById = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getProductsBySubSubCategory = expressAsyncHandler(async (req, res) => {
   const { subSubCategory } = req.query;
-  // TODO: Remove this duplicated logic after verifying rankingEngine works for subSubCategory
-  const regex = new RegExp(
-    escapeRegex(subSubCategory).replace(/\s+/g, '[-\\s]?'),
-    'i'
-  );
 
   const result = await rankingEngine.getHomepageProducts({ 
     category: subSubCategory,
@@ -479,7 +478,7 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
     };
     nextDistribution[reviewRating] = (nextDistribution[reviewRating] || 0) + 1;
 
-    await Product.updateOne(
+    const updatedDoc = await Product.findOneAndUpdate(
       { _id: productId },
       {
         $push: { reviews: newReview },
@@ -488,8 +487,14 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
           rating: newRating,
           ratingDistribution: nextDistribution,
         },
-      }
+      },
+      { new: true }
     );
+
+    // Phase 4.2 - Automatic Badge Trigger
+    if (updatedDoc) {
+      await badgeService.refreshProductBadges(updatedDoc);
+    }
 
     return res.status(201).json({
       success: true,
@@ -506,8 +511,113 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
   }
 });
 
+// ─── Phase 2: Get Official Store Products (public endpoint) ─────────────────
+// GET /api/products/official?storeType=abuad_supply&category=electronics&page=1&limit=20
+// Uses RankingEngine for all sorting — no custom priority logic here.
+// Supports filtering by specific official store (storeType) and category.
+const getOfficialProducts = expressAsyncHandler(async (req, res) => {
+  const {
+    storeType,      // e.g. 'abuad_supply', 'bookshop' — optional
+    category,       // mainCategory slug — optional
+    subCategory,    // subCategory slug — optional
+    page = 1,
+    limit = 20,
+  } = req.query;
+
+  const baseQuery = {
+    isOfficialProduct: true,
+    isActive: true,
+    isApproved: true,
+  };
+
+  if (category) baseQuery.mainCategory = category;
+  if (subCategory) baseQuery.subCategory = subCategory;
+
+  if (storeType) {
+    const systemVendor = await Vendor.findOne({ storeType, isSystemVendor: true }).select("_id").lean();
+    if (!systemVendor) return res.status(404).json({ message: `No official store found for: ${storeType}` });
+    baseQuery.officialStoreId = systemVendor._id;
+  }
+
+  const result = await rankingEngine.getRankedProducts({
+    query: baseQuery,
+    page: parseInt(page),
+    limit: parseInt(limit),
+  });
+
+  res.status(200).json({ success: true, ...result });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PHASE 4: Ranking Engine Endpoints
+// ─────────────────────────────────────────────────────────────────────────────
+const getTrending = expressAsyncHandler(async (req, res) => {
+  const { limit = 20, category } = req.query;
+  const products = await rankingEngine.getTrending(Number(limit), { category });
+  res.json({ products });
+});
+
+const getBestSellers = expressAsyncHandler(async (req, res) => {
+  const { limit = 20, category } = req.query;
+  const products = await rankingEngine.getBestSellers(Number(limit), { category });
+  res.json({ products });
+});
+
+const getTopRated = expressAsyncHandler(async (req, res) => {
+  const { limit = 20, category } = req.query;
+  const products = await rankingEngine.getTopRated(Number(limit), { category });
+  res.json({ products });
+});
+
+const getNewArrivals = expressAsyncHandler(async (req, res) => {
+  const { limit = 20, category } = req.query;
+  const products = await rankingEngine.getNewArrivals(Number(limit), { category });
+  res.json({ products });
+});
+
+const getRecommendations = expressAsyncHandler(async (req, res) => {
+  const { limit = 20 } = req.query;
+  const userId = req.user ? req.user._id : null; 
+  if (userId) {
+    const products = await rankingEngine.getPersonalizedRecommendations(userId, Number(limit));
+    res.json({ products });
+  } else {
+    const products = await rankingEngine.getTrending(Number(limit));
+    res.json({ products });
+  }
+});
+
+const getSimilarProducts = expressAsyncHandler(async (req, res) => {
+  const { limit = 8 } = req.query;
+  const { id } = req.params;
+  const products = await rankingEngine.getSimilarProducts(id, Number(limit));
+  res.json({ products });
+});
+
+const searchProducts = expressAsyncHandler(async (req, res) => {
+  const { q, page = 1, limit = 20, category, minPrice, maxPrice, rating, brand } = req.query;
+  
+  if (!q || q.trim() === '') {
+    return res.json({ products: [] });
+  }
+
+  const result = await rankingEngine.searchProducts({
+    searchQuery: q,
+    page: Number(page),
+    limit: Number(limit),
+    category,
+    minPrice: minPrice ? Number(minPrice) : undefined,
+    maxPrice: maxPrice ? Number(maxPrice) : undefined,
+    minRating: rating ? Number(rating) : undefined,
+    brand
+  });
+
+  res.json(result);
+});
+
 module.exports = {
-  getRankedProducts,        // ← NEW — powers the /ranked route
+  getRankedProducts,
+  getDiscoverProducts: getRankedProducts,
   createProduct,
   getVendorAllProducts,
   deleteProduct,
@@ -517,4 +627,13 @@ module.exports = {
   createProductReview,
   getProductsBySubSubCategory,
   getVendorSingleProduct,
+  getOfficialProducts, // Phase 2
+  getTrending,
+  getBestSellers,
+  getTopRated,
+  getNewArrivals,
+  getRecommendations,
+  getSimilarProducts,
+  searchProducts
 };
+

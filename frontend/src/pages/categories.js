@@ -53,7 +53,7 @@ const CategoriesPage = () => {
               Categories
             </h1>
             <p className="mt-2 text-base sm:text-lg text-white/80 max-w-lg">
-              Discover our wide range of products by category. Find exactly what you're looking for.
+              Discover our wide range of products by category. Find exactly what you&apos;re looking for.
             </p>
             <div className="mt-4 flex items-center gap-2 text-sm text-white/60">
               <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur rounded-full">

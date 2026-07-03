@@ -65,7 +65,7 @@ const vendorApplicationSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 vendorApplicationSchema.index({ status: 1, createdAt: -1 });
-vendorApplicationSchema.index({ matricNumber: 1 }, { unique: true });
+
 vendorApplicationSchema.index({ "aiVerification.status": 1 });
 
 module.exports = mongoose.model("VendorApplication", vendorApplicationSchema);

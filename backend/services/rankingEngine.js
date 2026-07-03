@@ -14,6 +14,7 @@ const Product = require("../models/productModel");
 const Vendor = require("../models/vendorModel");
 const Wishlist = require("../models/wishlistModel");
 const Order = require("../models/orderModel");
+const subscriptionService = require("./subscriptionService");
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -23,13 +24,6 @@ const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // ---------------------------------------------------------------------------
 // Weight constants — super-admin can expose these via config later
 // ---------------------------------------------------------------------------
-const SUBSCRIPTION_MULTIPLIERS = {
-  free: 1.0,
-  starter: 1.5,
-  growth: 2.0,
-  business: 3.5,
-  premium: 5.0,
-};
 
 // Phase 2: Official Priority Multiplier (feeds into RankingEngine — no external sorting)
 // officialPriority (0-100) on the product document scales a ±100k bonus.
@@ -203,6 +197,104 @@ class RankingEngine {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
+  // PUBLIC: Search Products with Text Score + Ranking
+  // ─────────────────────────────────────────────────────────────────────────
+  async searchProducts(options = {}) {
+    const {
+      searchQuery = "",
+      page = 1,
+      limit = 20,
+      category,
+      minPrice,
+      maxPrice,
+      minRating = 0,
+      brand,
+    } = options;
+
+    const query = { isActive: true, isApproved: true };
+
+    if (category) {
+      const cats = Array.isArray(category)
+        ? category
+        : String(category).split(",").map((s) => s.trim()).filter(Boolean);
+
+      if (cats.length === 1) {
+        query.mainCategory = this._buildCategoryMatch(cats[0]);
+      } else if (cats.length > 1) {
+        query.$or = [
+          { mainCategory: { $in: cats.filter((c) => mongoose.Types.ObjectId.isValid(c)).map((c) => new mongoose.Types.ObjectId(c)) } },
+          { mainCategory: { $in: cats.filter((c) => !mongoose.Types.ObjectId.isValid(c)) } },
+        ];
+      }
+    }
+
+    if (searchQuery && searchQuery.trim()) {
+      query.$text = { $search: searchQuery.trim() };
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      query.price = {};
+      if (minPrice !== undefined && Number(minPrice) > 0) {
+        query.price.$gte = Number(minPrice);
+      }
+      if (maxPrice !== undefined && Number(maxPrice) > 0) {
+        query.price.$lte = Number(maxPrice);
+      }
+      if (!Object.keys(query.price).length) delete query.price;
+    }
+
+    if (minRating > 0) {
+      query.rating = { $gte: Number(minRating) };
+    }
+
+    if (brand && brand.trim()) {
+      query.brand = new RegExp(escapeRegex(brand.trim()), "i");
+    }
+
+    let dbQuery = Product.find(query)
+      .select("-reviews")
+      .populate("vendorId", "role subscriptionPlan name isSystemVendor storeType");
+
+    if (searchQuery && searchQuery.trim()) {
+      dbQuery = dbQuery.sort({ score: { $meta: "textScore" } });
+    }
+
+    let products = await dbQuery.lean();
+
+    // Score every product
+    products = products.map((p) => ({
+      ...p,
+      rankingScore: this.computeScore(
+        p,
+        p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
+        p.vendorId?.subscriptionPlan || "free"
+      ),
+    }));
+
+    // Sort descending by rank score
+    products.sort((a, b) => b.rankingScore - a.rankingScore);
+
+    // Paginate in memory
+    const total = products.length;
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+    const skip = (pageNum - 1) * limitNum;
+    const paginated = products.slice(skip, skip + limitNum);
+
+    return {
+      products: paginated,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        pages: Math.ceil(total / limitNum),
+        hasNextPage: pageNum < Math.ceil(total / limitNum),
+        hasPrevPage: pageNum > 1,
+      },
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
   // PRIVATE: DB-level sort + pagination (price, newest, rating, best_selling)
   // ─────────────────────────────────────────────────────────────────────────
   async _dbLevelSort(query, sortBy, page, limit) {
@@ -275,9 +367,11 @@ class RankingEngine {
     // Account-wide sponsorship package
     if (product.isSponsored) {
       const pkgRank = { none: 0, bronze: 1, silver: 2, gold: 3, platinum: 5 };
-      score +=
-        WEIGHTS.SPONSORSHIP_PACKAGE *
-        (pkgRank[product.sponsorshipPackage] || 1);
+      let sponsoredScore = WEIGHTS.SPONSORSHIP_PACKAGE * (pkgRank[product.sponsorshipPackage] || 1);
+      
+      // Add subscription-tier sponsored boost bonus
+      sponsoredScore += subscriptionService.getSponsoredBoost(vendorPlan);
+      score += sponsoredScore;
     }
 
     // ── Tier 3: Dynamic badge system ──────────────────────────────────────
@@ -326,7 +420,7 @@ class RankingEngine {
     }
 
     // ── Subscription tier multiplier ──────────────────────────────────────
-    const tierMultiplier = SUBSCRIPTION_MULTIPLIERS[vendorPlan] || 1.0;
+    const tierMultiplier = subscriptionService.getRankingMultiplier(vendorPlan);
     organicScore *= tierMultiplier;
 
     score += organicScore;

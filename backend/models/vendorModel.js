@@ -76,6 +76,12 @@ const vendorSchema = new mongoose.Schema(
       default: 'pending',
     },
 
+    isVerified: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
     // ── Official University Store Fields (Phase 2) ──────────────────────────
     // When isSystemVendor is true, this vendor represents an official university
     // store (e.g. ABUAD Supply, Bookshop, ICT Centre). These accounts are seeded

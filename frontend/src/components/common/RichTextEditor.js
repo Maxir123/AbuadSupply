@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 
 const RichTextEditor = ({ value, onChange }) => {
@@ -8,22 +7,25 @@ const RichTextEditor = ({ value, onChange }) => {
 
   useEffect(() => {
     if (editorRef.current && !quillInstance.current) {
-      quillInstance.current = new Quill(editorRef.current, {
-        theme: 'snow',
-        modules: {
-          toolbar: [
-            ['bold', 'italic', 'underline', 'strike'],
-            ['blockquote', 'code-block'],
-            [{ list: 'ordered' }, { list: 'bullet' }],
-            ['link', 'image'],
-            ['clean']
-          ]
-        }
-      });
+      import('quill').then((QuillModule) => {
+        const Quill = QuillModule.default || QuillModule;
+        quillInstance.current = new Quill(editorRef.current, {
+          theme: 'snow',
+          modules: {
+            toolbar: [
+              ['bold', 'italic', 'underline', 'strike'],
+              ['blockquote', 'code-block'],
+              [{ list: 'ordered' }, { list: 'bullet' }],
+              ['link', 'image'],
+              ['clean']
+            ]
+          }
+        });
 
-      quillInstance.current.on('text-change', () => {
-        const html = quillInstance.current.root.innerHTML;
-        onChange?.(html);
+        quillInstance.current.on('text-change', () => {
+          const html = quillInstance.current.root.innerHTML;
+          onChange?.(html);
+        });
       });
     }
   }, [onChange]); // No 'value' here – we handle value separately

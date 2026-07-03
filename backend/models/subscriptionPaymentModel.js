@@ -83,7 +83,6 @@ const subscriptionPaymentSchema = new mongoose.Schema(
 );
 
 subscriptionPaymentSchema.index({ vendor: 1, createdAt: -1 });
-subscriptionPaymentSchema.index({ paystackReference: 1 });
 subscriptionPaymentSchema.index({ paymentStatus: 1 });
 
 module.exports = mongoose.model("SubscriptionPayment", subscriptionPaymentSchema);

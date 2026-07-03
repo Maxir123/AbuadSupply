@@ -59,7 +59,7 @@ const walletSchema = new mongoose.Schema({
   transactions: [walletTransactionSchema],
 }, { timestamps: true });
 
-walletSchema.index({ vendor: 1 });
+
 
 // Update balance fields before save
 walletSchema.pre("save", function (next) {

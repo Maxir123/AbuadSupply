@@ -7,6 +7,8 @@ const Notification = require("../models/notificationModel");
 const crypto = require("crypto");
 const sendEmail = require("../utils/sendMail");
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
+const Wishlist = require("../models/wishlistModel");
+const badgeService = require("../services/badgeService");
 
 const registerUser = expressAsyncHandler(async (req, res) => {
   const { name, email, password, avatar } = req.body;
@@ -413,6 +415,35 @@ const googleLogin = expressAsyncHandler(async (req, res) => {
 });
 
 
+// Toggle product in wishlist
+const toggleWishlist = expressAsyncHandler(async (req, res) => {
+  const userId = req.user._id;
+  const { productId } = req.body;
+
+  let wishlist = await Wishlist.findOne({ user: userId });
+  if (!wishlist) {
+    wishlist = await Wishlist.create({ user: userId, items: [] });
+  }
+
+  const existingIndex = wishlist.items.findIndex(
+    (item) => item.product.toString() === productId
+  );
+
+  let message = "";
+  if (existingIndex >= 0) {
+    wishlist.items.splice(existingIndex, 1);
+    message = "Product removed from wishlist";
+  } else {
+    wishlist.items.push({ product: productId });
+    message = "Product added to wishlist";
+  }
+
+  await wishlist.save();
+  await badgeService.refreshProductBadges(productId);
+
+  res.status(200).json({ success: true, message, wishlist });
+});
+
 module.exports = {
   registerUser,
   loginUser,
@@ -427,5 +458,6 @@ module.exports = {
   updateUserPassword,
   addPaymentMethod,
   deletePaymentMethod,
-  googleLogin
+  googleLogin,
+  toggleWishlist
 };

@@ -32,6 +32,28 @@ const PayRegistration = () => {
   const [verifying, setVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // 2. Verify Payment Status after Redirect
+  const handleVerifyPayment = useCallback(async () => {
+    setVerifying(true);
+    setErrorMessage("");
+
+    try {
+      await axios.get(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/verify-payment?reference=${reference}`,
+        { withCredentials: true }
+      );
+
+      router.push("/vendor/dashboard");
+    } catch (err) {
+      console.error("Verification Error:", err);
+      setErrorMessage(
+        err?.response?.data?.error ||
+        "Payment verification failed. Please contact support."
+      );
+      setVerifying(false);
+    }
+  }, [reference, router]);
+
   // Listen for the Paystack reference in the URL on mount/update
   useEffect(() => {
     if (reference) {
@@ -69,28 +91,6 @@ const PayRegistration = () => {
       setLoading(false);
     }
   };
-
-  // 2. Verify Payment Status after Redirect
-  const handleVerifyPayment = useCallback(async () => {
-    setVerifying(true);
-    setErrorMessage("");
-
-    try {
-      await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/verify-payment?reference=${reference}`,
-        { withCredentials: true }
-      );
-
-      router.push("/vendor/dashboard");
-    } catch (err) {
-      console.error("Verification Error:", err);
-      setErrorMessage(
-        err?.response?.data?.error ||
-        "Payment verification failed. Please contact support."
-      );
-      setVerifying(false);
-    }
-  }, [reference, router]);
 
   // Render a clean verifying screen if returning from Paystack
   if (verifying) {

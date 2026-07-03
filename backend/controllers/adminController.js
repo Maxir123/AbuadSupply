@@ -8,6 +8,7 @@ const createAdminToken = require("../utils/adminToken");
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
 const skuGenerator = require("../services/skuGenerator");
 const { getSystemVendorByStoreType } = require("../utils/systemVendorInit");
+const uploadImages = require("../utils/uploadImages");
 
 const Admin = require("../models/adminModel");
 const User = require("../models/userModel");

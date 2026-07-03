@@ -26,6 +26,10 @@ const {
     getProductById,
     editProduct,
     deleteProduct,
+    archiveOfficialProduct,
+    publishOfficialProduct,
+    duplicateOfficialProduct,
+    getOfficialProductAnalytics,
     getAllOrders,
     getOrderById,
     deleteOrder,
@@ -90,6 +94,22 @@ const {
   createNewMessage,
   getAllMessagesWithConversation,
 } = require("../controllers/messageController");
+
+// Import admin subscription controller
+const {
+  getAllPlans,
+  createPlan,
+  updatePlan,
+  deletePlan,
+  getAllVendorSubscriptions,
+  getVendorSubscriptionById,
+  adminUpdateVendorSubscription,
+  forceDowngrade,
+  suspendSubscription,
+  getRevenueAnalytics,
+  getSubscriptionHistory,
+  getSubscriptionDashboardStats,
+} = require("../controllers/adminSubscriptionController");
 
 const router = express.Router();
 
@@ -167,9 +187,33 @@ const upload = multer({
 router.get("/products", isAdmin, getAllProducts);
 router.post("/products", isAdmin, upload.array("images", 5), createProduct);
 router.get("/products/:id", isAdmin, getProductById);
-// router.patch("/products/:id/approve", isAdmin, approveProduct);
 router.put("/products/:id", isAdmin, editProduct);
 router.delete("/products/:id", isAdmin, deleteProduct);
+
+// Phase 2: Official Product Management
+router.get("/official-products/analytics", isAdmin, getOfficialProductAnalytics);
+router.patch("/official-products/:id/archive", isAdmin, archiveOfficialProduct);
+router.patch("/official-products/:id/publish", isAdmin, publishOfficialProduct);
+router.post("/official-products/:id/duplicate", isAdmin, duplicateOfficialProduct);
+
+// Phase 2: Dynamic Badge Management
+const badgeService = require("../services/badgeService");
+router.post("/products/:id/badges", isAdmin, async (req, res) => {
+  const { badge } = req.body;
+  if (!badge) return res.status(400).json({ message: "badge is required" });
+  const product = await badgeService.addBadge(req.params.id, badge);
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  res.json({ success: true, badges: product.badges });
+});
+router.delete("/products/:id/badges/:badge", isAdmin, async (req, res) => {
+  const product = await badgeService.removeBadge(req.params.id, req.params.badge);
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  res.json({ success: true, badges: product.badges });
+});
+router.post("/badges/refresh-all", isAdmin, async (req, res) => {
+  const stats = await badgeService.refreshAllBadges();
+  res.json({ success: true, ...stats });
+});
 
 // Category Management
 router.get("/categories", isAdmin, getAllCategories);
@@ -245,5 +289,25 @@ router.post("/vendor-payments/:id/approve", isAdmin, approveVendorPayment);
 
 // Reject vendor payment
 router.post("/vendor-payments/:id/reject", isAdmin, rejectVendorPayment);
+
+// ========== ADMIN SUBSCRIPTION MANAGEMENT ==========
+
+// Subscription Dashboard & Analytics
+router.get("/subscription-stats", isAdmin, getSubscriptionDashboardStats);
+router.get("/subscription-analytics", isAdmin, getRevenueAnalytics);
+router.get("/subscription-history", isAdmin, getSubscriptionHistory);
+
+// Subscription Plans
+router.get("/subscription-plans", isAdmin, getAllPlans);
+router.post("/subscription-plans", isAdmin, createPlan);
+router.put("/subscription-plans/:id", isAdmin, updatePlan);
+router.delete("/subscription-plans/:id", isAdmin, deletePlan);
+
+// Vendor Subscriptions
+router.get("/vendor-subscriptions", isAdmin, getAllVendorSubscriptions);
+router.get("/vendor-subscriptions/:id", isAdmin, getVendorSubscriptionById);
+router.put("/vendor-subscriptions/:id", isAdmin, adminUpdateVendorSubscription);
+router.post("/vendor-subscriptions/:id/force-downgrade", isAdmin, forceDowngrade);
+router.post("/vendor-subscriptions/:id/suspend", isAdmin, suspendSubscription);
 
 module.exports = router;

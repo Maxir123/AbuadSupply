@@ -326,6 +326,12 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Registration fee not yet paid" });
   }
 
+  // Determine if vendor is AI verified
+  const isVerified = 
+    application.aiVerification && 
+    application.aiVerification.confidenceScore >= 50 && 
+    application.aiVerification.matricNumberMatch;
+
   // Create vendor account
   const vendor = await Vendor.create({
     name: application.fullName,
@@ -337,6 +343,7 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     studentIdCard: application.studentIdCard,
     status: "approved",
     registrationFeePaid: true,
+    isVerified: isVerified,
   });
 
   // Update application

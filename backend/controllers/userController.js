@@ -13,7 +13,7 @@ const badgeService = require("../services/badgeService");
 const registerUser = expressAsyncHandler(async (req, res) => {
   const { name, email, password, avatar } = req.body;
 
-  if (!name || !email || !password || !avatar || !validator.isEmail(email)) {
+  if (!name || !email || !password || (!avatar && !req.file) || !validator.isEmail(email)) {
     res.status(400).json({ error: "Invalid input data" });
     return;
   }
@@ -26,7 +26,22 @@ const registerUser = expressAsyncHandler(async (req, res) => {
     }
 
     // Upload avatar to Cloudinary
-    const myCloud = await cloudinary.uploader.upload(avatar, { folder: "avatars" });
+    let myCloud;
+    if (req.file) {
+      const uploadPromise = new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "avatars", width: 150 },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          }
+        );
+        stream.end(req.file.buffer);
+      });
+      myCloud = await uploadPromise;
+    } else {
+      myCloud = await cloudinary.uploader.upload(avatar, { folder: "avatars", width: 150 });
+    }
 
     const newUser = {
       name,
@@ -203,10 +218,17 @@ const updateUserAvatar = expressAsyncHandler(async (req, res) => {
       }
 
       // Upload new avatar to Cloudinary
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: "avatars",
-        width: 150,
+      const uploadPromise = new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "avatars", width: 150 },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          }
+        );
+        stream.end(req.file.buffer);
       });
+      const result = await uploadPromise;
 
       user.avatar = {
         public_id: result.public_id,

@@ -15,6 +15,7 @@ const rankingEngine = require('../services/rankingEngine'); // Adjust the path a
 const skuGenerator = require('../services/skuGenerator');
 const subscriptionService = require('../services/subscriptionService');
 const badgeService = require('../services/badgeService');
+const uploadImages = require('../utils/uploadImages');
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, '../uploads');
@@ -36,36 +37,7 @@ const findCategory = async (model, value) => {
 };
 
 // Upload images locally and return public URLs
-const uploadImages = async (files) => {
-  if (!files?.length) throw new Error('No image files provided');
-
-  const imagesLinks = [];
-
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    const filename = `product-${Date.now()}-${Math.round(Math.random() * 1e9)}.jpg`;
-    const fullPath = path.join(uploadsDir, filename);
-
-    try {
-      const input = file.buffer ? file.buffer : file.path;
-
-      await sharp(input)
-        .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 80 })
-        .toFile(fullPath);
-
-      imagesLinks.push({
-        public_id: filename,
-        url: `/uploads/${filename}`,
-      });
-    } catch (err) {
-      console.error(`Failed to save image ${i} locally:`, err);
-      throw new Error('Local image save failed');
-    }
-  }
-
-  return imagesLinks;
-};
+// Removed local uploadImages in favor of utils/uploadImages
 
 const toIdString = (value) => {
   if (!value) return '';
@@ -133,13 +105,16 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     attributes: attributesRaw,
     name,
     description,
-    price,
-    compareAtPrice,
+    originalPrice,
+    discountPrice,
     stock,
   } = req.body;
 
   try {
     const vendor = await Vendor.findById(vendorId);
+
+    const price = originalPrice || req.body.price;
+    const compareAtPrice = discountPrice || req.body.compareAtPrice;
 
     if (!vendor) {
       return res.status(400).json({ message: 'Vendor Id is invalid!' });

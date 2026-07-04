@@ -3,6 +3,8 @@ const VendorApplication = require("../models/vendorApplicationModel");
 const Vendor = require("../models/vendorModel");
 const User = require("../models/userModel");
 const aiVerificationService = require("../services/aiVerificationService");
+const SubscriptionPlan = require("../models/subscriptionPlanModel");
+const cloudinary = require("../utils/cloudinary");
 const AuditLog = require("../models/auditLogModel");
 const path = require("path");
 const fs = require("fs");
@@ -11,12 +13,41 @@ const axios = require("axios");
 
 // ============= SUBMIT VENDOR APPLICATION =============
 const submitApplication = expressAsyncHandler(async (req, res) => {
-  const { fullName, matricNumber, department, phoneNumber } = req.body;
-  const userId = req.user._id;
+  const { name, fullName, email, password, matricNumber, department, phoneNumber } = req.body;
+  
+  // Use fullName or name depending on frontend payload
+  const finalName = fullName || name;
 
   // Validate required fields
-  if (!fullName || !matricNumber || !department || !phoneNumber) {
+  if (!finalName || !matricNumber || !department || !phoneNumber) {
     return res.status(400).json({ error: "All fields are required" });
+  }
+
+  let userId;
+  
+  if (req.user) {
+    userId = req.user._id;
+  } else {
+    // Unauthenticated guest user flow (Vendor Registration page)
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required for new registration" });
+    }
+    
+    // Check if user already exists
+    const userExists = await User.findOne({ email });
+    if (userExists) {
+      return res.status(400).json({ error: "User already exists with this email" });
+    }
+    
+    // Create new user account
+    const user = await User.create({
+      name: finalName,
+      email,
+      password,
+      role: "user", // Base role, will be promoted to vendor upon approval
+    });
+    
+    userId = user._id;
   }
 
   // Check existing application
@@ -30,17 +61,21 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Student ID card image is required" });
   }
 
-  // Save uploaded ID
-  const fileName = `vendor-id-${userId}-${Date.now()}${path.extname(req.file.originalname)}`;
-  const uploadDir = path.join(__dirname, "../uploads/vendor-ids");
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
+  // Upload ID card to Cloudinary
+  const uploadPromise = new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: "vendor-ids" },
+      (error, result) => {
+        if (error) reject(error);
+        else resolve(result);
+      }
+    );
+    stream.end(req.file.buffer);
+  });
+  const uploadResult = await uploadPromise;
 
-  const filePath = path.join(uploadDir, fileName);
-  await sharp(req.file.buffer).jpeg({ quality: 85 }).toFile(filePath);
-
-  const idCardUrl = `/uploads/vendor-ids/${fileName}`;
+  const idCardUrl = uploadResult.secure_url;
+  const publicId = uploadResult.public_id;
 
   // Create or update application
   let application;
@@ -50,13 +85,13 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     application = new VendorApplication({ user: userId });
   }
 
-  application.fullName = fullName;
+  application.fullName = finalName;
   application.matricNumber = matricNumber;
   application.department = department;
   application.phoneNumber = phoneNumber;
   application.studentIdCard = {
     url: idCardUrl,
-    publicId: fileName,
+    publicId: publicId,
     mimeType: req.file.mimetype,
     originalName: req.file.originalname,
     fileSize: req.file.size,
@@ -73,13 +108,13 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     action: "vendor_application_submitted",
     entity: "VendorApplication",
     entityId: application._id,
-    performedBy: { type: "user", id: userId, name: fullName },
-    description: `Vendor application submitted by ${fullName} (${matricNumber})`,
+    performedBy: { type: "user", id: userId, name: finalName },
+    description: `Vendor application submitted by ${finalName} (${matricNumber})`,
   });
 
   // Run AI verification (non-blocking - will update application)
   aiVerificationService
-    .verifyStudentId(filePath, matricNumber)
+    .verifyStudentId(req.file.buffer, matricNumber)
     .then(async (result) => {
       application.aiVerification = { ...application.aiVerification.toObject(), ...result };
       application.status = "under_review";
@@ -104,6 +139,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
   res.status(201).json({
     success: true,
     message: "Application submitted successfully. Your ID is being verified.",
+    vendorId: userId,
     application: {
       _id: application._id,
       status: application.status,
@@ -146,25 +182,40 @@ const getApplicationStatus = expressAsyncHandler(async (req, res) => {
 
 // ============= INITIATE REGISTRATION PAYMENT =============
 const initiatePayment = expressAsyncHandler(async (req, res) => {
-  const userId = req.user._id;
+  const userId = req.user ? req.user._id : req.params.id;
+  
+  if (!userId) {
+    return res.status(400).json({ error: "User ID is required" });
+  }
+
   const application = await VendorApplication.findOne({
     user: userId,
-    status: { $in: ["under_review", "approved"] },
-  });
+    status: { $in: ["under_review", "approved", "submitted"] }, // Include submitted since AI might take a moment
+  }).populate("user", "email");
 
   if (!application) {
     return res.status(400).json({ error: "No active application found" });
   }
 
-  if (application.registrationFee.status === "paid") {
+  if (!application.user || !application.user.email) {
+    return res.status(400).json({ error: "User email not found for Paystack" });
+  }
+
+  if (application.registrationFee && application.registrationFee.status === "paid") {
     return res.status(400).json({ error: "Registration fee already paid" });
+  }
+
+  // Ensure registrationFee object exists with amount
+  if (!application.registrationFee || !application.registrationFee.amount) {
+     application.registrationFee = { amount: 25000, currency: 'NGN', status: 'pending' };
+     await application.save();
   }
 
   try {
     const response = await axios.post(
       "https://api.paystack.co/transaction/initialize",
       {
-        email: req.user.email,
+        email: application.user.email,
         amount: application.registrationFee.amount * 100, // to kobo
         metadata: {
           applicationId: application._id.toString(),

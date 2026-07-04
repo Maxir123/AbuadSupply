@@ -97,7 +97,7 @@ const VendorRegister = () => {
 
     try {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/register`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/apply`,
         formData,
         { withCredentials: true }   // send cookies if needed
       );
@@ -127,7 +127,7 @@ const VendorRegister = () => {
     setLoading(true);
     try {
       const { data } = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/${vendorId}/pay-registration`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/apply/pay/${vendorId}`,
         {},
         { withCredentials: true }
       );
@@ -245,7 +245,7 @@ const VendorRegister = () => {
                   </label>
                 ) : (
                   <div className="relative rounded-lg overflow-hidden border border-gray-200">
-                    <Image src={idCardPreview} alt="Student ID preview" className="w-full h-40 object-cover" />
+                    <img src={idCardPreview} alt="Student ID preview" className="w-full h-40 object-cover" />
                     <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-md hover:bg-red-600">Remove</button>
                   </div>
                 )}

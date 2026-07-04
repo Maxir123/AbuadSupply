@@ -2,7 +2,7 @@ require("dotenv").config();
 
 console.log("----- ENV TEST -----");
 
-console.log("Cloud Name:", process.env.CLOUD_NAME);
+console.log("Cloud Name:", process.env.CLOUDINARY_CLOUD_NAME);
 console.log("Cloudinary API Key:", process.env.CLOUDINARY_API_KEY);
 console.log("Cloudinary API Secret:", process.env.CLOUDINARY_API_SECRET);
 
@@ -12,10 +12,10 @@ console.log("Port:", process.env.PORT);
 
 console.log("--------------------");
 
-if (!process.env.CLOUD_NAME) {
-  console.log("❌ CLOUD_NAME is NOT loaded");
+if (!process.env.CLOUDINARY_CLOUD_NAME) {
+  console.log("❌ CLOUDINARY_CLOUD_NAME is NOT loaded");
 } else {
-  console.log("✅ CLOUD_NAME loaded correctly");
+  console.log("✅ CLOUDINARY_CLOUD_NAME loaded correctly");
 }
 
 if (!process.env.CLOUDINARY_API_KEY) {

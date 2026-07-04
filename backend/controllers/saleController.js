@@ -7,6 +7,7 @@ const cloudinary = require("../utils/cloudinary");
 const SubCategory = require("../models/subCategory");
 const SubSubCategory = require("../models/subSubCategory");
 const MainCategory = require("../models/mainCategory");
+const uploadImages = require("../utils/uploadImages");
 
 // Create product
 const createSale = expressAsyncHandler(async (req, res) => {
@@ -54,7 +55,10 @@ console.log("BODY ", req.body)
     }
 
     // Upload images to cloudinary
-    const images = await uploadImages(req.body.images);
+    let images = [];
+    if (req.files && req.files.length > 0) {
+      images = await uploadImages(req.files);
+    }
     // Create product data
     const saleData = {
       name: req.body.name,
@@ -93,34 +97,7 @@ console.log("BODY ", req.body)
   }
 });
 
-// Function to upload images to cloudinary
-const uploadImages = async (images) => {
-  if (!Array.isArray(images)) {
-    throw new Error("Images should be an array of URLs or file paths.");
-  }
 
-  const imagesLinks = [];
-  for (let i = 0; i < images.length; i++) {
-    const imagePath = images[i]; // Expecting images[i] to be a string URL or file path
-    if (typeof imagePath !== "string") {
-      throw new Error("Each image should be a URL or file path string.");
-    }
-
-    try {
-      const result = await cloudinary.uploader.upload(imagePath, {
-        folder: "products",
-      });
-      imagesLinks.push({
-        public_id: result.public_id,
-        url: result.secure_url,
-      });
-    } catch (uploadError) {
-      // console.error("ERROR_UPLOADING_IMAGE", uploadError);
-      throw new Error("Error uploading image to Cloudinary.");
-    }
-  }
-  return imagesLinks;
-};
 
 // Get all Sales
 const getAllSales = expressAsyncHandler(async (req, res) => {

@@ -21,11 +21,7 @@ const { isAuthenticated } = require('../middleware/authMiddleware');
 
 const multer = require('multer');
 
-const storage = multer.diskStorage({
-  filename: function (req, file, cb) {
-    cb(null, file.originalname);
-  }
-});
+const storage = multer.memoryStorage();
 
 const upload = multer({ storage: storage, limits: { fieldSize: 25 * 1024 * 1024 } });
 

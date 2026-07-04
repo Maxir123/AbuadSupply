@@ -231,10 +231,17 @@ const updateVendorAvatar = expressAsyncHandler(async (req, res) => {
       }
 
       // Upload new avatar to Cloudinary
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: "avatars",
-        width: 150,
+      const uploadPromise = new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "avatars", width: 150 },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          }
+        );
+        stream.end(req.file.buffer);
       });
+      const result = await uploadPromise;
 
       vendor.avatar = {
         public_id: result.public_id,

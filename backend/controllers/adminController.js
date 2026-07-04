@@ -345,7 +345,11 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
 // correct official university store.
 const createProduct = expressAsyncHandler(async (req, res) => {
   try {
-    const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, stock, vendorId, isFeatured, attributes, officialPriority } = req.body;
+    const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, originalPrice, discountPrice, stock, vendorId, isFeatured, attributes, officialPriority } = req.body;
+    
+    // Map legacy frontend fields to the new Product schema fields
+    const finalPrice = price !== undefined ? price : originalPrice;
+    const finalCompareAtPrice = compareAtPrice !== undefined ? compareAtPrice : discountPrice;
 
     // ── Resolve the owning vendor ─────────────────────────────────────────
     // If vendorId is provided and it is NOT a system vendor, treat as a regular
@@ -367,7 +371,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       isOfficial = true;
     }
 
-    if (!name || !description || !mainCategory || !subCategory || !subSubCategory || stock == null || price == null) {
+    if (!name || !description || !mainCategory || !subCategory || !subSubCategory || stock == null || finalPrice == null) {
       return res.status(400).json({ message: "Missing required fields." });
     }
 
@@ -383,8 +387,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 
     let uploadedImages = [];
     if (req.files?.length > 0) {
-      const imagesBase64 = req.files.map(file => `data:${file.mimetype};base64,${file.buffer.toString("base64")}`);
-      uploadedImages = await uploadImages(imagesBase64);
+      uploadedImages = await uploadImages(req.files);
     } else if (req.body.images) {
       let rawImages = req.body.images;
       if (typeof rawImages === "string") rawImages = JSON.parse(rawImages);
@@ -410,8 +413,8 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       subCategory: existingSubCategory.slug,
       subSubCategory: existingSubSubCategory.slug,
       brand: brand || "",
-      price: Number(price),
-      compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
+      price: Number(finalPrice),
+      compareAtPrice: finalCompareAtPrice ? Number(finalCompareAtPrice) : undefined,
       stock,
       vendorId: owningVendor._id,
       vendor: {
@@ -813,8 +816,7 @@ const createSale = expressAsyncHandler(async (req, res) => {
   if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory) return res.status(400).json({ message: "Invalid category references" });
   let uploadedImages = [];
   if (req.files?.length > 0) {
-    const imagesBase64 = req.files.map(file => `data:${file.mimetype};base64,${file.buffer.toString("base64")}`);
-    uploadedImages = await uploadImages(imagesBase64);
+    uploadedImages = await uploadImages(req.files);
   }
   const parsedAttributes = attributes ? JSON.parse(attributes) : {};
   const sale = await Sale.create({

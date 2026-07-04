@@ -29,13 +29,7 @@ if (missing.length) {
 }
 
 // ======================
-// CREATE UPLOADS FOLDER IF MISSING
-// ======================
-const uploadsDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-  console.log('📁 Created uploads directory'.green);
-}
+// (Uploads directory logic removed for Cloudinary migration)
 
 // ======================
 // DATABASE CONNECTION & SEEDING
@@ -130,7 +124,7 @@ app.use(cors({
 // ======================
 // STATIC FILES
 // ======================
-app.use('/uploads', express.static(uploadsDir));
+
 
 // ======================
 // API ROUTES
@@ -315,5 +309,5 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 8000;
 server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`.cyan.bold);
-  console.log(`📁 Uploads served from ${uploadsDir}`.gray);
+
 });

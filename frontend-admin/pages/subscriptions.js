@@ -44,10 +44,10 @@ const SubscriptionsPage = () => {
     setLoading(true);
     try {
       const [plansRes, subsRes, analyticsRes, statsRes] = await Promise.all([
-        axiosInstance.get("/api/admin/subscriptions/plans"),
-        axiosInstance.get("/api/admin/subscriptions/vendor-subscriptions?limit=100"),
-        axiosInstance.get("/api/admin/subscriptions/revenue-analytics"),
-        axiosInstance.get("/api/admin/subscriptions/dashboard-stats"),
+        axiosInstance.get("/api/admin/subscription-plans"),
+        axiosInstance.get("/api/admin/vendor-subscriptions?limit=100"),
+        axiosInstance.get("/api/admin/subscription-analytics"),
+        axiosInstance.get("/api/admin/subscription-stats"),
       ]);
       setPlans(plansRes.data.plans);
       setSubscriptions(subsRes.data.subscriptions);
@@ -67,7 +67,7 @@ const SubscriptionsPage = () => {
     if (!editPlan?._id) return;
     setSaving(true);
     try {
-      const { data } = await axiosInstance.put(`/api/admin/subscriptions/plans/${editPlan._id}`, editPlan);
+      const { data } = await axiosInstance.put(`/api/admin/subscription-plans/${editPlan._id}`, editPlan);
       toast.success("Plan updated");
       setOpenPlanDialog(false);
       fetchAll();
@@ -82,7 +82,7 @@ const SubscriptionsPage = () => {
     if (!selectedSub?._id) return;
     setSaving(true);
     try {
-      await axiosInstance.put(`/api/admin/subscriptions/vendor-subscriptions/${selectedSub._id}`, {
+      await axiosInstance.put(`/api/admin/vendor-subscriptions/${selectedSub._id}`, {
         planSlug: selectedSub.planSlug,
         status: selectedSub.status,
         billingCycle: selectedSub.billingCycle,
@@ -101,7 +101,7 @@ const SubscriptionsPage = () => {
   const handleForceDowngrade = async (id) => {
     if (!confirm("Force downgrade this vendor to FREE? This will deactivate sponsored products.")) return;
     try {
-      await axiosInstance.post(`/api/admin/subscriptions/vendor-subscriptions/${id}/force-downgrade`);
+      await axiosInstance.post(`/api/admin/vendor-subscriptions/${id}/force-downgrade`);
       toast.success("Vendor downgraded to FREE");
       fetchAll();
     } catch (err) {
@@ -112,7 +112,7 @@ const SubscriptionsPage = () => {
   const handleSuspend = async (id) => {
     if (!confirm("Suspend this vendor's subscription?")) return;
     try {
-      await axiosInstance.post(`/api/admin/subscriptions/vendor-subscriptions/${id}/suspend`);
+      await axiosInstance.post(`/api/admin/vendor-subscriptions/${id}/suspend`);
       toast.success("Subscription suspended");
       fetchAll();
     } catch (err) {

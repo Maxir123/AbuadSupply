@@ -13,11 +13,11 @@ class AIVerificationService {
 
   /**
    * Verify student ID card image using real AI OCR and anti-spoofing heuristics.
-   * * @param {string} imagePath - Path to the uploaded ID image.
+   * @param {Buffer} imageBuffer - Buffer of the uploaded ID image.
    * @param {string} submittedMatricNumber - The matric number the user claims to have.
    * @returns {object} result - Detailed verification report.
    */
-  async verifyStudentId(imagePath, submittedMatricNumber) {
+  async verifyStudentId(imageBuffer, submittedMatricNumber) {
     const startTime = Date.now();
 
     // Base verification result structure
@@ -40,7 +40,7 @@ class AIVerificationService {
 
     try {
       // 1. Image Preprocessing & Validation using Sharp
-      const image = sharp(imagePath);
+      const image = sharp(imageBuffer);
       const metadata = await image.metadata();
 
       const minWidth = 300;
@@ -58,10 +58,10 @@ class AIVerificationService {
       }
 
       // Auto-orient and convert to buffer for Google Vision API
-      const imageBuffer = await image.rotate().toBuffer();
+      const processedImageBuffer = await image.rotate().toBuffer();
 
       // 2. Perform real OCR using Google Cloud Vision
-      const [ocrResult] = await this.visionClient.textDetection(imageBuffer);
+      const [ocrResult] = await this.visionClient.textDetection(processedImageBuffer);
       const detections = ocrResult.textAnnotations || [];
       
       if (detections.length === 0) {

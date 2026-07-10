@@ -7,6 +7,7 @@ import {
   TextField,
   MenuItem,
   Button,
+  Autocomplete,
 } from "@mui/material";
 
 const EditProductModal = ({
@@ -422,21 +423,23 @@ const EditProductModal = ({
             />
 
             {/* Brand, Category, and Subcategory fields only for product edit */}
-            <TextField
-              select
-              label="Brand"
-              name="brand"
+            <Autocomplete
+              freeSolo
+              options={brands?.map((b) => b.name) || []}
               value={selectedBrand || ""}
-              onChange={handleBrandChange}
-              fullWidth
-              margin="normal"
-            >
-              {brands && brands.map((brand) => (
-                <MenuItem key={brand.id} value={brand.name}>
-                  {brand.name}
-                </MenuItem>
-              ))}
-            </TextField>
+              onInputChange={(event, newInputValue) => {
+                handleBrandChange({ target: { name: "brand", value: newInputValue || "" } });
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Brand (Optional)"
+                  name="brand"
+                  fullWidth
+                  margin="normal"
+                />
+              )}
+            />
 
             <TextField
               select

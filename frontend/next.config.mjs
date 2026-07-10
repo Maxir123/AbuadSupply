@@ -9,6 +9,7 @@ const nextConfig = {
       { protocol: "https", hostname: "res.cloudinary.com", pathname: "/**" },
       { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/**" },
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" }, // ✅ keep this
+      { protocol: "https", hostname: "unsplash.com", pathname: "/**" },
     ],
     minimumCacheTTL: 60,
   },

@@ -1,15 +1,22 @@
-// createAdmin.js
+require('dotenv').config();
 const { MongoClient } = require("mongodb");
 const bcrypt = require("bcryptjs");
+const dns = require('node:dns');
 
-const uri = "mongodb://localhost:27017";
-const dbName = "test";
+// TEMPORARY WORKAROUND for Node DNS issue on Windows
+if (process.platform === 'win32' && process.env.NODE_ENV !== 'production') {
+  dns.setServers(['8.8.8.8', '1.1.1.1']);
+}
+
+const uri = process.env.MONGO_URI || "mongodb://localhost:27017/abuadsupply";
+// Extract dbName from uri if possible, otherwise fallback
+const dbName = uri.split('/').pop().split('?')[0] || "abuadsupply";
 const collectionName = "admins";
 
 const adminData = {
   name: "Super Admin",
   email: "admin@abuadsupply.com",
-  password: "YourAdminPassword123",
+  password: "SecureAdminPass2026!",
   role: "admin",
 };
 
@@ -28,13 +35,15 @@ const adminData = {
     const result = await admins.updateOne(
       { email: adminData.email }, // filter
       {
+        $set: {
+          password: hashedPassword,
+          updatedAt: new Date(),
+        },
         $setOnInsert: {
           name: adminData.name,
           email: adminData.email,
-          password: hashedPassword,
           role: adminData.role,
           createdAt: new Date(),
-          updatedAt: new Date(),
         },
       },
       { upsert: true } // insert if not exists

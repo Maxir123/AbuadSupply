@@ -1,43 +1,51 @@
-// lib/withVendorAuth.js
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useEffect, useState, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import axios from "@/utils/axiosInstance";
+import { fetchVendorProfile } from "@/redux/slices/vendorSlice";
 
 const withVendorAuth = (Wrapped) => {
   const WrappedName = Wrapped.displayName || Wrapped.name || "Component";
 
   const WithVendorAuth = (props) => {
     const router = useRouter();
+    const dispatch = useDispatch();
     const { vendorInfo } = useSelector((state) => state.vendors);
     const [checking, setChecking] = useState(true);
+    const hasChecked = useRef(false);
 
     useEffect(() => {
+      if (hasChecked.current) return;
+      hasChecked.current = true;
       let alive = true;
 
-      // 1) No client cache? go login
-      if (!vendorInfo?.email) {
-        router.replace("/vendor/login?reason=required");
-        setChecking(false);
-        return;
-      }
-
-      // 2) Soft-verify the cookie with the server (once)
-      (async () => {
+      const verifySession = async () => {
         try {
-          await axios.get("/api/vendors/profile", { withCredentials: true });
+          // If we don't have vendorInfo in Redux, try to fetch it using the cookie
+          if (!vendorInfo?.email) {
+            await dispatch(fetchVendorProfile()).unwrap();
+          } else {
+            // Soft-verify the cookie with the server (once) just to be sure it hasn't expired
+            await axios.get("/api/vendors/profile", { withCredentials: true });
+          }
           if (alive) setChecking(false);
-        } catch {
-          // cookie expired → interceptor will redirect; we just stop rendering
-          if (alive) setChecking(false);
+        } catch (error) {
+          // No valid cookie or session expired
+          if (alive) {
+            setChecking(false);
+            router.replace("/vendor/login?reason=expired");
+          }
         }
-      })();
+      };
+
+      verifySession();
 
       return () => { alive = false; };
-    }, [vendorInfo?.email, router]);
+    }, [dispatch, router]); // Run only once on mount
 
-    if (checking) return null;                  // or a tiny loader
-    if (!vendorInfo?.email) return null;        // guarded above
+    if (checking) return null; // or a tiny loader
+    if (!vendorInfo?.email) return null; // guarded by the catch block redirect
+    
     return <Wrapped {...props} />;
   };
 

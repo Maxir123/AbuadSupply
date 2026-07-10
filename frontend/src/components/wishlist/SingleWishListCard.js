@@ -9,7 +9,7 @@ const SingleWishListCard = ({
   removeFromWishListHandler,
   addToCartHandler,
 }) => {
-  const totalPrice = data.discountPrice;
+  const totalPrice = parseFloat(data.price ?? data.discountPrice) || 0;
 
   return (
     <div className="border-b p-4 flex items-center">
@@ -37,7 +37,7 @@ const SingleWishListCard = ({
       <div className="pl-[5px] flex-1">
         <h1>{data.name}</h1>
         <h4 className="font-[600] pt-3 text-[17px] text-[#d02222]">
-          ${totalPrice}
+          ₦{totalPrice.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
         </h4>
       </div>
 

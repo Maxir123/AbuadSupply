@@ -1,32 +1,50 @@
 // lib/withAdminAuth.js
 import React, { useEffect, useState } from "react";
 import axios from "@/utils/axiosInstance";
+import { useRouter } from "next/router";
 // optional: npm i hoist-non-react-statics
 import hoistNonReactStatics from "hoist-non-react-statics";
+
+// Module-level promise cache to deduplicate simultaneous requests (e.g. Strict Mode double mount)
+let profilePromise = null;
 
 const withAdminAuth = (Wrapped) => {
   const WrappedName = Wrapped.displayName || Wrapped.name || "Component";
 
   const WithAdminAuth = (props) => {
+    const router = useRouter();
     const [ok, setOk] = useState(false);
     const [checking, setChecking] = useState(true);
 
     useEffect(() => {
       let alive = true;
+
       (async () => {
         try {
-          await axios.get("/api/admin/profile", { withCredentials: true });
-          if (alive) { setOk(true); setChecking(false); }
-        } catch {
+          if (!profilePromise) {
+            profilePromise = axios.get("/api/admin/profile", { withCredentials: true });
+            // Clear the cache after 10s so future navigations can re-verify if needed
+            setTimeout(() => { profilePromise = null; }, 10000);
+          }
+          
+          await profilePromise;
+          
+          if (alive) { 
+            setOk(true); 
+            setChecking(false); 
+          }
+        } catch (err) {
+          profilePromise = null; // Clear on error so it can be retried
           try { localStorage.removeItem("adminInfo"); } catch {}
           try { sessionStorage.removeItem("adminInfo"); } catch {}
           if (!alive) return;
           setChecking(false);
-          window.location.replace("/auth/login?reason=expired");
+          router.replace("/auth/login?reason=expired");
         }
       })();
+
       return () => { alive = false; };
-    }, []);
+    }, [router]);
 
     if (checking) return <div className="p-6 text-center">Checking session…</div>;
     if (!ok) return null;

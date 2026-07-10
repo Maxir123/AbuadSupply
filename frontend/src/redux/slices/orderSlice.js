@@ -146,7 +146,11 @@ const orderSlice = createSlice({
       })
       .addCase(createOrder.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.orders.push(action.payload.orders);
+        if (Array.isArray(action.payload.orders)) {
+          state.orders.push(...action.payload.orders);
+        } else if (action.payload.orders) {
+          state.orders.push(action.payload.orders);
+        }
       })
       .addCase(createOrder.rejected, (state, action) => {
         state.isLoading = false;

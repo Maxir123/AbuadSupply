@@ -75,7 +75,7 @@ const PlaceOrder = ({ categories }) => {
   useEffect(() => {
     const newTotalItemPrice = orderItems.reduce(
       (acc, item) =>
-        acc + (item.discountPrice ?? item.originalPrice ?? 0) * (item.qty ?? 1),
+        acc + (parseFloat(item.price ?? item.discountPrice) || 0) * (item.qty ?? 1),
       0
     );
 
@@ -95,8 +95,8 @@ const PlaceOrder = ({ categories }) => {
         productId: item._id,
         name: item.name,
         quantity: item.qty,
-        price: item.discountPrice || item.originalPrice,
-        vendorId: item.vendorId,
+        price: parseFloat(item.price ?? item.discountPrice) || 0,
+        vendorId: item.vendorId || item?.vendor?._id || item?.shop?._id || item?.shopId,
       })) || [],
     user: userInfo?._id,
     shippingAddress: shippingAddress
@@ -134,7 +134,8 @@ const PlaceOrder = ({ categories }) => {
       dispatch(resetCheckout());
       router.push("/order-success");
     } catch (error) {
-      toast.error(`Order failed: ${error.message}`);
+      const errMsg = typeof error === 'string' ? error : error?.message || 'Unknown error';
+      toast.error(`Order failed: ${errMsg}`);
     } finally {
       setIsPlacingOrder(false);
     }
@@ -367,7 +368,7 @@ const PlaceOrder = ({ categories }) => {
                     <div className="text-right md:text-right">
                       <span className="font-semibold text-gray-800">
                         {formatNaira(
-                          (item.discountPrice || item.originalPrice) * item.qty
+                          (parseFloat(item.price ?? item.discountPrice) || 0) * item.qty
                         )}
                       </span>
                     </div>
@@ -438,7 +439,17 @@ const PlaceOrder = ({ categories }) => {
                 disabled={isPlacingOrder}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg mt-6 disabled:opacity-70"
               >
-                {isPlacingOrder ? "Processing..." : "Place Order"}
+                {isPlacingOrder ? (
+                  <span className="flex items-center">
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Processing...
+                  </span>
+                ) : (
+                  "Place Order"
+                )}
               </Button>
             </CardContent>
           </Card>

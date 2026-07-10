@@ -16,9 +16,9 @@ const formatNaira = (amount) => {
 
 const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) => {
   const [value, setValue] = useState(data.qty);
-  const originalPrice = parseFloat(data.originalPrice) || 0;
-  const discountPrice = parseFloat(data.discountPrice) || 0;
-  const finalPrice = discountPrice || originalPrice;
+  const currentPrice = parseFloat(data.price ?? data.discountPrice) || 0;
+  const originalPrice = parseFloat(data.compareAtPrice ?? data.originalPrice) || 0;
+  const finalPrice = currentPrice;
   const totalPrice = finalPrice * value;
 
   const increment = () => {
@@ -94,7 +94,7 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
               <span className="text-sm sm:text-base font-bold text-gray-900">
                 {formatNaira(finalPrice)}
               </span>
-              {discountPrice < originalPrice && (
+              {originalPrice > currentPrice && (
                 <span className="text-xs text-gray-400 line-through">
                   {formatNaira(originalPrice)}
                 </span>

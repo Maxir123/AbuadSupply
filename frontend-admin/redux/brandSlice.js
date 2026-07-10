@@ -2,6 +2,22 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
+const fetchLocks = {};
+
+const withStaticCache = (stateKey) => {
+  return (_, { getState }) => {
+    const state = getState().brands;
+    // Skip if we already have static data
+    if (state[stateKey] && state[stateKey].length > 0) return false;
+    
+    // Also apply throttle to prevent concurrent requests during initial load
+    const now = Date.now();
+    if (fetchLocks[stateKey] && now - fetchLocks[stateKey] < 5000) return false;
+    fetchLocks[stateKey] = now;
+    return true;
+  };
+};
+
 // Thunk to fetch all brands
 export const fetchAllBrands = createAsyncThunk(
   'brands/fetchAllBrands',
@@ -12,7 +28,8 @@ export const fetchAllBrands = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response.data.message);
     }
-  }
+  },
+  { condition: withStaticCache("brands") }
 );
 
 // Thunk to fetch a single brand by ID

@@ -18,24 +18,26 @@ const SignUp = () => {
   const [password, setPassword] = useState('');
   const [avatar, setAvatar] = useState(null);
   const [visible, setVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (success) {
-      toast.success(userInfo?.msg);
-      // redirect to where user came from, fallback "/"
-      const nextPath = router.query.next || "/";
-      router.push(nextPath);
-    }
     if (error) {
       toast.error(error);
       setTimeout(() => {
         window.location.reload();
       }, 3000);
     }
-  }, [success, error, router, userInfo]);
+  }, [error]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!name || !email || !password || !avatar) {
+      toast.error('All fields must be filled');
+      return;
+    }
+    
+    setLoading(true);
 
     const formData = new FormData();
     formData.append('name', name);
@@ -43,17 +45,21 @@ const SignUp = () => {
     formData.append('password', password);
     formData.append('avatar', avatar);
 
-    if (!name || !email || !password || !avatar) {
-      toast.error('All fields must be filled');
-    } else {
-      dispatch(registerUser({ name, email, avatar, password }));
-    }
-
-    if (success) {
-      setName('');
-      setEmail('');
-      setPassword('');
-      setAvatar(null);
+    try {
+      const result = await dispatch(registerUser({ name, email, avatar, password }));
+      if (result.type === 'user/registerUser/fulfilled') {
+        setName('');
+        setEmail('');
+        setPassword('');
+        setAvatar(null);
+        toast.success('Registration successful!');
+        const nextPath = router.query.next || "/";
+        router.push(nextPath);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -178,9 +184,21 @@ const SignUp = () => {
             </div>
 
             <div>
-              <button href={`/user/signup?next=${encodeURIComponent(router.asPath)}`}
-                  className="w-full px-6 py-3 text-sm font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-400 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-50">
-                Sign up
+              <button 
+                disabled={loading}
+                className="w-full flex justify-center items-center px-6 py-3 text-sm font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-400 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-50 disabled:opacity-70 disabled:cursor-not-allowed"
+              >
+                {loading ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Signing up...
+                  </>
+                ) : (
+                  "Sign up"
+                )}
               </button>
             </div>
           </form>

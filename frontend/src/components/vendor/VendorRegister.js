@@ -252,7 +252,17 @@ const VendorRegister = () => {
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => setStep(0)} className="flex-1 border border-gray-300 text-gray-700 py-2.5 px-4 rounded-md text-sm font-medium hover:bg-gray-50 transition">← Back</button>
-                <button type="submit" disabled={loading} className="flex-1 bg-blue-600 text-white py-2.5 px-4 rounded-md text-sm font-medium hover:bg-blue-700 disabled:opacity-60 transition">{loading ? "Submitting..." : "Submit Application"}</button>
+                <button type="submit" disabled={loading} className="flex-1 flex justify-center items-center bg-blue-600 text-white py-2.5 px-4 rounded-md text-sm font-medium hover:bg-blue-700 disabled:opacity-60 transition">
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Submitting...
+                    </>
+                  ) : "Submit Application"}
+                </button>
               </div>
             </form>
           )}
@@ -278,8 +288,16 @@ const VendorRegister = () => {
                 <p>First 3 months: <strong>₦25,000/month</strong></p>
                 <p>After 3 months: <strong>₦20,000/month</strong></p>
               </div>
-              <button onClick={handlePayment} disabled={loading} className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-3 px-4 rounded-md text-sm font-semibold transition shadow-sm">
-                {loading ? "Redirecting to Paystack..." : `Pay ${formatNaira(REGISTRATION_FEE)} via Paystack`}
+              <button onClick={handlePayment} disabled={loading} className="w-full flex justify-center items-center bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-3 px-4 rounded-md text-sm font-semibold transition shadow-sm">
+                {loading ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Redirecting to Paystack...
+                  </>
+                ) : `Pay ${formatNaira(REGISTRATION_FEE)} via Paystack`}
               </button>
               <p className="text-xs text-gray-400">Secured by Paystack · Your payment is protected</p>
             </div>

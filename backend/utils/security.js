@@ -1,57 +1,98 @@
-const rateLimit = require("express-rate-limit");
 const helmet = require("helmet");
 const crypto = require("crypto");
+const { Redis } = require("@upstash/redis");
+const { Ratelimit } = require("@upstash/ratelimit");
 
-// Rate limiting for general API
-const apiLimiter = rateLimit({
-  windowMs: process.env.RATE_LIMIT_WINDOW_MS ? parseInt(process.env.RATE_LIMIT_WINDOW_MS) : 15 * 60 * 1000,
-  max: process.env.RATE_LIMIT_MAX ? parseInt(process.env.RATE_LIMIT_MAX) : 100,
-  message: { error: "Too many requests, please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
+// Initialize Upstash Redis
+// Falls back to dummy URL to prevent crashes in development without credentials
+const redisUrl = process.env.UPSTASH_REDIS_REST_URL || "https://dummy-url.upstash.io";
+const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || "dummy-token";
+
+const redis = new Redis({
+  url: redisUrl,
+  token: redisToken,
 });
 
-// Stricter rate limit for auth routes
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  message: { error: "Too many authentication attempts, please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
+// Helper to create an express middleware from Upstash Ratelimit
+const createUpstashLimiter = (options) => {
+  const ratelimit = new Ratelimit({
+    redis,
+    limiter: options.limiter,
+    analytics: true,
+    prefix: options.prefix || "@upstash/ratelimit",
+  });
+
+  return async (req, res, next) => {
+    // If not configured with UPSTASH credentials, bypass in development
+    if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+      if (process.env.NODE_ENV !== "production") {
+        return next();
+      }
+    }
+
+    try {
+      const identifier = req.ip || req.headers["x-forwarded-for"] || "127.0.0.1";
+      const { success, limit, remaining, reset } = await ratelimit.limit(identifier);
+
+      res.setHeader("X-RateLimit-Limit", limit);
+      res.setHeader("X-RateLimit-Remaining", remaining);
+      res.setHeader("X-RateLimit-Reset", reset);
+
+      if (!success) {
+        return res.status(429).json(options.message || { error: "Too many requests, please try again later." });
+      }
+      next();
+    } catch (error) {
+      console.error("Upstash rate limiting error:", error);
+      // Fail open so the app doesn't go down if Redis is temporarily unreachable
+      next();
+    }
+  };
+};
+
+// Rate limiting for general API: 100 req per 15 min
+const apiLimiter = createUpstashLimiter({
+  limiter: Ratelimit.slidingWindow(
+    process.env.RATE_LIMIT_MAX ? parseInt(process.env.RATE_LIMIT_MAX) : 100,
+    "15 m"
+  ),
+  prefix: "api_limit",
+  message: { error: "Too many requests, please try again later." }
 });
 
-// Rate limit for password reset endpoints
-const passwordResetLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  message: { error: "Too many password reset attempts, please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
+// Stricter rate limit for auth routes: 20 req per 15 min
+const authLimiter = createUpstashLimiter({
+  limiter: Ratelimit.slidingWindow(20, "15 m"),
+  prefix: "auth_limit",
+  message: { error: "Too many authentication attempts, please try again later." }
 });
 
-// Rate limit for product creation
-const createProductLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 50,
-  message: { error: "Product creation limit reached. Please try again later." },
+// Rate limit for password reset endpoints: 5 req per 15 min
+const passwordResetLimiter = createUpstashLimiter({
+  limiter: Ratelimit.slidingWindow(5, "15 m"),
+  prefix: "pw_reset_limit",
+  message: { error: "Too many password reset attempts, please try again later." }
 });
 
-// Rate limit for search endpoints
-const searchLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 30,
-  message: { error: "Too many search requests, please slow down." },
-  standardHeaders: true,
-  legacyHeaders: false,
+// Rate limit for product creation: 50 req per 1 hr
+const createProductLimiter = createUpstashLimiter({
+  limiter: Ratelimit.slidingWindow(50, "1 h"),
+  prefix: "create_prod_limit",
+  message: { error: "Product creation limit reached. Please try again later." }
 });
 
-// Rate limit for order creation
-const orderLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 20,
-  message: { error: "Order creation limit reached. Please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
+// Rate limit for search endpoints: 30 req per 1 min
+const searchLimiter = createUpstashLimiter({
+  limiter: Ratelimit.slidingWindow(30, "1 m"),
+  prefix: "search_limit",
+  message: { error: "Too many search requests, please slow down." }
+});
+
+// Rate limit for order creation: 20 req per 1 hr
+const orderLimiter = createUpstashLimiter({
+  limiter: Ratelimit.slidingWindow(20, "1 h"),
+  prefix: "order_limit",
+  message: { error: "Order creation limit reached. Please try again later." }
 });
 
 // CSRF token generation (requires cookie-parser)
@@ -117,21 +158,33 @@ const sanitizeInput = (req, res, next) => {
   next();
 };
 
-// JWT token blacklist (in-memory — use Redis in production)
-const tokenBlacklist = new Set();
-
-const checkTokenBlacklist = (req, res, next) => {
+// JWT token blacklist (Using Upstash Redis)
+const checkTokenBlacklist = async (req, res, next) => {
   const token = req.cookies?.user_token || req.cookies?.vendor_token || req.cookies?.admin_token;
-  if (token && tokenBlacklist.has(token)) {
-    return res.status(401).json({ error: "Token has been revoked" });
+  if (token) {
+    try {
+      if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+        const isBlacklisted = await redis.get(`blacklist:${token}`);
+        if (isBlacklisted) {
+          return res.status(401).json({ error: "Token has been revoked" });
+        }
+      }
+    } catch (err) {
+      console.error("Redis blacklist check error:", err);
+    }
   }
   next();
 };
 
-const addToBlacklist = (token) => {
-  tokenBlacklist.add(token);
-  // Auto-remove after token expiry (7 days)
-  setTimeout(() => tokenBlacklist.delete(token), 7 * 24 * 60 * 60 * 1000);
+const addToBlacklist = async (token) => {
+  try {
+    if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+      // Auto-remove after token expiry (7 days)
+      await redis.set(`blacklist:${token}`, "true", { ex: 7 * 24 * 60 * 60 });
+    }
+  } catch (err) {
+    console.error("Redis blacklist set error:", err);
+  }
 };
 
 // Prevent MongoDB injection in query parameters

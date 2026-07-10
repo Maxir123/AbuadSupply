@@ -1,5 +1,6 @@
 const Brand = require('../models/brandModel');
 const expressAsyncHandler = require("express-async-handler");
+const cloudinary = require('cloudinary');
 
 // Get all brands
 const getAllBrands = expressAsyncHandler(async (req, res, next) => {
@@ -12,12 +13,20 @@ const getAllBrands = expressAsyncHandler(async (req, res, next) => {
 
 // Create new brand
 const createBrand = expressAsyncHandler(async (req, res, next) => {
-  const { name, description, logo, } = req.body;
+  const { name, description, logo } = req.body;
+  let logoUrl = logo;
+
+  if (logo && logo.startsWith("data:image")) {
+    const result = await cloudinary.v2.uploader.upload(logo, {
+      folder: "brands",
+    });
+    logoUrl = result.secure_url;
+  }
 
   const brand = await Brand.create({
     name,
     description,
-    logo,
+    logo: logoUrl,
   });
 
   res.status(201).json({

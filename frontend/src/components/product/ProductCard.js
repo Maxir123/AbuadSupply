@@ -171,7 +171,7 @@ const ProductCard = ({
                 src={imageUrl || "/images/fallbackImage.jpg"}
                 alt={productName}
                 fill
-                className="object-contain p-1"
+                className="object-cover"
                 sizes="80px"
               />
             </div>
@@ -219,7 +219,7 @@ const ProductCard = ({
                 src={imageUrl || "/images/fallbackImage.jpg"}
                 alt={productName}
                 fill
-                className="object-contain p-2"
+                className="object-cover"
                 sizes="(max-width: 640px) 50vw, 250px"
               />
               {discountPercentage > 0 && (
@@ -262,7 +262,7 @@ const ProductCard = ({
             src={imageUrl || "/images/fallbackImage.jpg"}
             alt={productName}
             fill
-            className="object-contain p-2 sm:p-3 transition-transform duration-300 group-hover:scale-105"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
             sizes="(max-width: 640px) 50vw, 250px"
           />
 

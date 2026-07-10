@@ -61,7 +61,7 @@ const formatNaira = (amount) => {
 
 // Mobile Product Card Component
 const MobileProductCard = ({ product, onEdit, onDelete, onView }) => {
-  const price = product.discountPrice || product.originalPrice;
+  const price = product.discountPrice || product.compareAtPrice || product.originalPrice || product.price;
   return (
     <Card
       sx={{
@@ -76,7 +76,7 @@ const MobileProductCard = ({ product, onEdit, onDelete, onView }) => {
           {product.name}
         </Typography>
         <Typography variant="body2" color="text.secondary" gutterBottom>
-          Brand: {product.brand?.name || "No brand"}
+          Brand: {product.brand || "No brand"}
         </Typography>
         <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
           {formatNaira(price)}
@@ -167,7 +167,7 @@ const AllProducts = () => {
       originalPrice: product.originalPrice,
       discountPrice: product.discountPrice || "",
       stock: product.stock,
-      brand: product.brand?.name || "No brand",
+      brand: product.brand || "No brand",
       mainCategory: product.mainCategory,
       subCategory: product.subCategory,
       subSubCategory: product.subSubCategory,
@@ -175,7 +175,7 @@ const AllProducts = () => {
     setMainCategory(product.mainCategory);
     setSubCategory(product.subCategory);
     setSubSubCategory(product.subSubCategory);
-    setSelectedBrand(product.brand?.name || "No brand");
+    setSelectedBrand(product.brand || "No brand");
     setOpenEditModal(true);
   };
 
@@ -308,13 +308,13 @@ const AllProducts = () => {
       filtered = filtered.filter((product) => product.subSubCategory === subSubCategory);
     }
     if (selectedBrand) {
-      filtered = filtered.filter((product) => product.brand?.name || "No brand" === selectedBrand);
+      filtered = filtered.filter((product) => (product.brand || "No brand") === selectedBrand);
     }
     if (searchQuery) {
       filtered = filtered.filter(
         (product) =>
           product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          product.brand?.name || "No brand".toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (product.brand || "No brand").toLowerCase().includes(searchQuery.toLowerCase()) ||
           product._id.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
@@ -331,11 +331,18 @@ const AllProducts = () => {
   // Table columns (desktop)
   const columns = [
     {
-      field: "id",
-      headerName: "ID",
-      minWidth: 120,
-      flex: 1,
-      renderCell: ({ row: { id } }) => `...${id.slice(-6)}`,
+      field: "image",
+      headerName: "Image",
+      minWidth: 80,
+      flex: 0.5,
+      renderCell: (params) => {
+        const imageUrl = params.row.images?.[0]?.url || "/images/fallbackImage.jpg";
+        return (
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
+            <Image src={imageUrl} alt={params.row.name} width={40} height={40} style={{ borderRadius: 4, objectFit: "cover" }} />
+          </Box>
+        );
+      },
     },
     {
       field: "name",
@@ -359,8 +366,7 @@ const AllProducts = () => {
       headerName: "Price",
       minWidth: 120,
       flex: 0.8,
-      renderCell: ({ row: { originalPrice, discountPrice } }) => {
-        const price = discountPrice ? discountPrice : originalPrice;
+      renderCell: ({ row: { price, compareAtPrice } }) => {
         return formatNaira(price);
       },
     },
@@ -434,12 +440,15 @@ const AllProducts = () => {
     id: item._id,
     name: item.name,
     brand: item.brand,
-    originalPrice: item.originalPrice,
-    discountPrice: item.discountPrice,
+    originalPrice: item.compareAtPrice || item.price,
+    discountPrice: item.compareAtPrice ? item.price : "",
+    price: item.price,
+    compareAtPrice: item.compareAtPrice,
     stock: item.stock,
     mainCategory: item.mainCategory,
     subCategory: item.subCategory,
     subSubCategory: item.subSubCategory,
+    images: item.images,
   }));
 
   if (isLoading) return <Loader />;
@@ -552,7 +561,7 @@ const AllProducts = () => {
                 product={{
                   id: product._id,
                   name: product.name,
-                  brand: product.brand?.name || "No brand",
+                  brand: product.brand || "No brand",
                   originalPrice: product.originalPrice,
                   discountPrice: product.discountPrice,
                   stock: product.stock,
@@ -650,7 +659,7 @@ const AllProducts = () => {
                     </Typography>
                     <Divider sx={{ my: 1 }} />
                     <Typography variant="body2" sx={{ mb: 1 }}>
-                      <strong>Brand:</strong> {product.brand?.name || "No brand"}
+                      <strong>Brand:</strong> {product.brand || "No brand"}
                     </Typography>
                     <Typography variant="body2" sx={{ mb: 1 }}>
                       <strong>Category:</strong> {product.mainCategory}
@@ -674,11 +683,11 @@ const AllProducts = () => {
                     </Typography>
                     <Divider sx={{ my: 1 }} />
                     <Typography variant="body2" sx={{ mb: 1 }}>
-                      <strong>Original Price:</strong> {formatNaira(product.originalPrice)}
+                      <strong>Selling Price:</strong> {formatNaira(product.price)}
                     </Typography>
-                    {product.discountPrice && (
+                    {product.compareAtPrice > product.price && (
                       <Typography variant="body2" sx={{ mb: 1 }}>
-                        <strong>Discount Price:</strong> {formatNaira(product.discountPrice)}
+                        <strong>Original Price:</strong> {formatNaira(product.compareAtPrice)}
                       </Typography>
                     )}
                     <Typography variant="body2">

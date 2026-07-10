@@ -38,12 +38,18 @@ import {
   FormControl,
   Divider,
   InputAdornment,
+  Autocomplete,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Stack,
 } from "@mui/material";
 
 // Local imports
 import { createProduct } from "@/redux/slices/productSlice";
 import { fetchCategories } from "@/redux/slices/categorySlice";
-import { fetchAllBrands } from "@/redux/slices/brandSlice";
+import { fetchAllBrands, createBrand } from "@/redux/slices/brandSlice";
 import RichTextEditor from "../common/RichTextEditor";
 
 // Category-specific attributes
@@ -81,6 +87,13 @@ const CreateProduct = () => {
   const [imageFiles, setImageFiles] = useState([]); // Store actual File objects
   const [imagePreviews, setImagePreviews] = useState([]); // For preview only
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+
+  // Brand Modal State
+  const [brandModalOpen, setBrandModalOpen] = useState(false);
+  const [newBrand, setNewBrand] = useState({ name: "", description: "", logo: "" });
+  const [newBrandLoading, setNewBrandLoading] = useState(false);
+
   const [productData, setProductData] = useState({
     name: "",
     description: "",
@@ -94,8 +107,6 @@ const CreateProduct = () => {
     isFeatured: false,
     attributes: {},
   });
-
-  const [errors, setErrors] = useState({});
 
   // Derived data
   const subcategories = useMemo(() => {
@@ -183,7 +194,6 @@ const CreateProduct = () => {
     if (!productData.name.trim()) newErrors.name = "Product name is required";
     if (!productData.mainCategory) newErrors.mainCategory = "Main category is required";
     if (!productData.subCategory) newErrors.subCategory = "Subcategory is required";
-    if (!productData.brand) newErrors.brand = "Brand is required";
     if (!productData.originalPrice) newErrors.originalPrice = "Original price is required";
     if (!productData.stock) newErrors.stock = "Stock is required";
     if (imageFiles.length === 0) newErrors.images = "At least one image is required";
@@ -238,8 +248,41 @@ const CreateProduct = () => {
     }
   };
 
+  const handleBrandLogoUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Brand logo must be less than 2MB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onloadend = () => {
+      setNewBrand((prev) => ({ ...prev, logo: reader.result }));
+    };
+  };
+
+  const handleCreateBrand = async () => {
+    if (!newBrand.name.trim()) {
+      toast.error("Brand name is required");
+      return;
+    }
+    setNewBrandLoading(true);
+    try {
+      const res = await dispatch(createBrand(newBrand)).unwrap();
+      toast.success("Brand created successfully");
+      setProductData((prev) => ({ ...prev, brand: res.name }));
+      setBrandModalOpen(false);
+      setNewBrand({ name: "", description: "", logo: "" });
+    } catch (err) {
+      toast.error(err || "Failed to create brand");
+    } finally {
+      setNewBrandLoading(false);
+    }
+  };
+
   return (
-    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <Box sx={{ maxWidth: 1200, mx: "auto", p: { xs: 2, md: 4 } }}>
       {/* Header */}
       <Paper
         elevation={0}
@@ -381,25 +424,34 @@ const CreateProduct = () => {
                 </Grid>
 
                 <Grid item xs={12} sm={6} md={3}>
-                  <FormControl fullWidth error={!!errors.brand}>
-                    <InputLabel>Brand</InputLabel>
-                    <Select
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Autocomplete
+                      freeSolo
+                      options={brands?.map((b) => b.name) || []}
                       value={productData.brand}
-                      onChange={(e) => setProductData((prev) => ({ ...prev, brand: e.target.value }))}
-                      label="Brand"
-                      required
-                    >
-                      <MenuItem value="">Choose a brand</MenuItem>
-                      {brands?.map((brand) => (
-                        <MenuItem key={brand.name} value={brand.name}>
-                          {brand.name}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                    {errors.brand && (
-                      <Typography variant="caption" color="error">{errors.brand}</Typography>
-                    )}
-                  </FormControl>
+                      onInputChange={(event, newInputValue) => {
+                        setProductData((prev) => ({ ...prev, brand: newInputValue || "" }));
+                      }}
+                      sx={{ flexGrow: 1 }}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label="Brand (Optional)"
+                          error={!!errors.brand}
+                          helperText={errors.brand}
+                        />
+                      )}
+                    />
+                    <Tooltip title="Add New Brand">
+                      <IconButton 
+                        onClick={() => setBrandModalOpen(true)} 
+                        color="primary" 
+                        sx={{ border: '1px solid', borderColor: 'divider', height: 56, width: 56, borderRadius: 2 }}
+                      >
+                        <AiOutlinePlus />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
                 </Grid>
               </Grid>
             </Paper>
@@ -589,6 +641,70 @@ const CreateProduct = () => {
           </Grid>
         </Grid>
       </form>
+
+      {/* Create Brand Modal */}
+      <Dialog open={brandModalOpen} onClose={() => setBrandModalOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Add New Brand</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={3} sx={{ mt: 1 }}>
+            <TextField
+              label="Brand Name"
+              required
+              fullWidth
+              value={newBrand.name}
+              onChange={(e) => setNewBrand((prev) => ({ ...prev, name: e.target.value }))}
+            />
+            <TextField
+              label="Description (Optional)"
+              multiline
+              rows={3}
+              fullWidth
+              value={newBrand.description}
+              onChange={(e) => setNewBrand((prev) => ({ ...prev, description: e.target.value }))}
+            />
+            <Box>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Brand Logo (Optional)
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Button
+                  variant="outlined"
+                  component="label"
+                  startIcon={<AiOutlineUpload />}
+                >
+                  Upload Logo
+                  <input
+                    type="file"
+                    hidden
+                    accept="image/*"
+                    onChange={handleBrandLogoUpload}
+                  />
+                </Button>
+                {newBrand.logo && (
+                  <Box
+                    component="img"
+                    src={newBrand.logo}
+                    alt="Brand Logo Preview"
+                    sx={{ width: 60, height: 60, objectFit: 'contain', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
+                  />
+                )}
+              </Box>
+            </Box>
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setBrandModalOpen(false)} color="inherit" disabled={newBrandLoading}>
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleCreateBrand} 
+            variant="contained" 
+            disabled={newBrandLoading || !newBrand.name.trim()}
+          >
+            {newBrandLoading ? "Creating..." : "Create Brand"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

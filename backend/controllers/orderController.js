@@ -60,6 +60,8 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       // Overwrite client price with the real server-side price
       item.price = product.price;
       item.name  = product.name;
+      const primaryImage = product.images?.find(img => img.isPrimary)?.url;
+      item.image = primaryImage || product.images?.[0]?.url || "";
     }
 
     // Group items by vendor
@@ -90,10 +92,10 @@ const createOrder = expressAsyncHandler(async (req, res) => {
         user: userId, // FIX 1: always from session
         vendorId,
         shippingAddress,
+        subtotal: vendorTotalPrice,
         totalPrice: vendorTotalPrice,
         status: "pending",
         paymentInfo,
-        paymentMethod,
         isPaid:  isPaid  || false,
         paidAt:  paidAt  || null,
       });
@@ -136,7 +138,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
     res.status(201).json({ success: true, orders, message: "Orders created successfully" });
   } catch (error) {
     console.error("Order creation error:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -189,6 +191,22 @@ const getMyOrderById = expressAsyncHandler(async (req, res) => {
     .lean();
 
   if (!order) return res.status(404).json({ message: "Order not found" });
+
+  let changed = false;
+  for (const item of order.items) {
+    if (!item.image || item.image === '') {
+      const product = await Product.findById(item.productId).select("images");
+      if (product && product.images && product.images.length > 0) {
+        const primaryImage = product.images.find(img => img.isPrimary)?.url;
+        item.image = primaryImage || product.images[0].url || "";
+        changed = true;
+      }
+    }
+  }
+
+  if (changed) {
+    await Order.updateOne({ _id: orderId }, { items: order.items });
+  }
 
   res.status(200).json({ success: true, order });
 });
@@ -335,32 +353,49 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
     const ordersWithReviews = await Promise.all(
       orders.map(async (order) => {
         const items = order.items || [];
+        let orderChanged = false;
 
         const updatedItems = await Promise.all(
           items.map(async (item) => {
+            let itemImage = item.image;
+            let hasReviewed = false;
             try {
               const product = await Product.findById(
                 item.productId
-              ).select("reviews");
+              ).select("reviews images");
 
-              const hasReviewed =
+              hasReviewed =
                 product?.reviews?.some(
                   (review) =>
                     String(review.user) === String(targetUserId)
                 ) || false;
 
+              if (!itemImage || itemImage === '') {
+                if (product && product.images && product.images.length > 0) {
+                  const primaryImage = product.images.find(img => img.isPrimary)?.url;
+                  itemImage = primaryImage || product.images[0].url || "";
+                  orderChanged = true;
+                }
+              }
+
               return {
                 ...item,
+                image: itemImage,
                 hasReviewed,
               };
             } catch (error) {
               return {
                 ...item,
+                image: itemImage,
                 hasReviewed: false,
               };
             }
           })
         );
+
+        if (orderChanged) {
+          await Order.updateOne({ _id: order._id }, { items: updatedItems });
+        }
 
         return {
           ...order,

@@ -57,8 +57,7 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
       filtered = filtered.filter( (product) => product.subSubCategory === subSubCategory);
     }
     if (selectedBrand) {
-      console.log("Selected Brand:", selectedBrand);
-      filtered = filtered.filter((product) => product.brand?.name || "No brand" === selectedBrand);
+      filtered = filtered.filter((product) => (product.brand || "No brand") === selectedBrand);
     }
     if (searchQuery) {
       const lowerCaseQuery = searchQuery.toLowerCase();

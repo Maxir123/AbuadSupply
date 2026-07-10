@@ -3,7 +3,7 @@ const router = express.Router();
 const { getVendorOrders, getMyOrderById, getSingleOrder, updateOrderStatus, deleteOrder, createOrder, getUserOrders, refundOrder, getVendorRefundedOrders,} = require("../controllers/orderController");
 const { isVendor, isAuthenticated } = require("../middleware/authMiddleware");
 
-router.post("/", createOrder);  
+router.post("/", isAuthenticated, createOrder);
 router.get("/vendor-orders/:vendorId", isVendor, getVendorOrders);
 // Customer route
 router.get("/my/:orderId", isAuthenticated, getMyOrderById);

@@ -7,6 +7,7 @@ import {
   TextField,
   MenuItem,
   Button,
+  Autocomplete,
 } from "@mui/material";
 
 const EditProductModal = ({
@@ -419,21 +420,23 @@ const EditProductModal = ({
             />
 
             {/* Brand, Category, and Subcategory fields only for product edit */}
-            <TextField
-              select
-              label="Brand"
-              name="brand"
+            <Autocomplete
+              freeSolo
+              options={brands?.map((b) => b.name) || []}
               value={selectedBrand || ""}
-              onChange={handleBrandChange}
-              fullWidth
-              margin="normal"
-            >
-              {brands && brands.map((brand) => (
-                <MenuItem key={brand.id} value={brand.name}>
-                  {brand.name}
-                </MenuItem>
-              ))}
-            </TextField>
+              onInputChange={(event, newInputValue) => {
+                handleBrandChange({ target: { name: "brand", value: newInputValue || "" } });
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Brand (Optional)"
+                  name="brand"
+                  fullWidth
+                  margin="normal"
+                />
+              )}
+            />
 
             <TextField
               select
@@ -445,7 +448,7 @@ const EditProductModal = ({
               margin="normal"
             >
               {categories && categories.map((category) => (
-                <MenuItem key={category.slug} value={category.slug}>
+                <MenuItem key={category._id} value={category._id}>
                   {category.name}
                 </MenuItem>
               ))}
@@ -462,7 +465,7 @@ const EditProductModal = ({
               disabled={!mainCategory}
             >
               {subcategories && subcategories.map((subcategory) => (
-                <MenuItem key={subcategory.slug} value={subcategory.slug}>
+                <MenuItem key={subcategory._id} value={subcategory._id}>
                   {subcategory.name}
                 </MenuItem>
               ))}
@@ -470,7 +473,7 @@ const EditProductModal = ({
 
             <TextField
               select
-              label="Sub-Sub Category"
+              label="Sub Sub Category"
               name="subSubCategory"
               value={subSubCategory || ""}
               onChange={handleSubSubCategoryChange}
@@ -479,7 +482,7 @@ const EditProductModal = ({
               disabled={!subCategory}
             >
               {subSubcategories && subSubcategories.map((subSubcategory) => (
-                <MenuItem key={subSubcategory.slug} value={subSubcategory.slug}>
+                <MenuItem key={subSubcategory._id} value={subSubcategory._id}>
                   {subSubcategory.name}
                 </MenuItem>
               ))}

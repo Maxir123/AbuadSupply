@@ -19,7 +19,7 @@ const Cart = ({ setOpenCart }) => {
   const dispatch = useDispatch();
 
   const totalPrice = cartItems.reduce(
-    (acc, item) => acc + item.qty * (item.discountPrice || item.originalPrice || 0),
+    (acc, item) => acc + item.qty * (parseFloat(item.price ?? item.discountPrice) || 0),
     0
   );
 

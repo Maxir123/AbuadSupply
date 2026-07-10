@@ -36,6 +36,37 @@ const clearAdminInfoFromStorage = () => {
 };
 
 // ─────────────────────────────────────────────
+// Cache/Throttle Helpers
+// ─────────────────────────────────────────────
+const fetchLocks = {};
+const CACHE_DURATION_MS = 10000; // 10 seconds default for dynamic data
+
+const withThrottle = (key, duration = CACHE_DURATION_MS) => {
+  return (_, { getState }) => {
+    const now = Date.now();
+    if (fetchLocks[key] && now - fetchLocks[key] < duration) {
+      return false; // Skip fetching
+    }
+    fetchLocks[key] = now;
+    return true;
+  };
+};
+
+const withStaticCache = (stateKey) => {
+  return (_, { getState }) => {
+    const state = getState().admin;
+    // Skip if we already have static data
+    if (state[stateKey] && state[stateKey].length > 0) return false;
+    
+    // Also apply throttle to prevent concurrent requests during initial load
+    const now = Date.now();
+    if (fetchLocks[stateKey] && now - fetchLocks[stateKey] < 5000) return false;
+    fetchLocks[stateKey] = now;
+    return true;
+  };
+};
+
+// ─────────────────────────────────────────────
 // ADMIN AUTH
 // ─────────────────────────────────────────────
 export const registerAdmin = createAsyncThunk(
@@ -138,7 +169,8 @@ export const fetchAllUsers = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch users"));
     }
-  }
+  },
+  { condition: withThrottle("fetchAllUsers") }
 );
 
 export const updateUser = createAsyncThunk(
@@ -186,7 +218,8 @@ export const fetchUserOrders = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch user orders")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchUserOrders") }
 );
 
 // ─────────────────────────────────────────────
@@ -203,7 +236,8 @@ export const fetchAllVendors = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch vendors"));
     }
-  }
+  },
+  { condition: withThrottle("fetchAllVendors") }
 );
 
 export const fetchVendorById = createAsyncThunk(
@@ -217,7 +251,8 @@ export const fetchVendorById = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch vendor"));
     }
-  }
+  },
+  { condition: withThrottle("fetchVendorById") }
 );
 
 export const updateVendor = createAsyncThunk(
@@ -329,7 +364,8 @@ export const fetchOrders = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch orders"));
     }
-  }
+  },
+  { condition: withThrottle("fetchOrders") }
 );
 
 export const fetchSingleOrder = createAsyncThunk(
@@ -345,7 +381,8 @@ export const fetchSingleOrder = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch order details")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchSingleOrder") }
 );
 
 export const updateOrderStatus = createAsyncThunk(
@@ -462,7 +499,8 @@ export const fetchAllProducts = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch products"));
     }
-  }
+  },
+  { condition: withThrottle("fetchAllProducts") }
 );
 
 export const fetchSingleProduct = createAsyncThunk(
@@ -478,7 +516,8 @@ export const fetchSingleProduct = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch product details")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchSingleProduct") }
 );
 
 export const updateProduct = createAsyncThunk(
@@ -528,7 +567,8 @@ export const fetchCategories = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch categories")
       );
     }
-  }
+  },
+  { condition: withStaticCache("categories") }
 );
 
 export const createMainCategory = createAsyncThunk(
@@ -606,7 +646,8 @@ export const fetchSubcategories = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch subcategories")
       );
     }
-  }
+  },
+  { condition: withStaticCache("subcategories") }
 );
 
 export const createSubcategory = createAsyncThunk(
@@ -684,7 +725,8 @@ export const fetchSubSubcategories = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch sub-subcategories")
       );
     }
-  }
+  },
+  { condition: withStaticCache("subSubcategories") }
 );
 
 export const createSubSubcategory = createAsyncThunk(
@@ -759,7 +801,8 @@ export const fetchAllCoupons = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch coupons"));
     }
-  }
+  },
+  { condition: withThrottle("fetchAllCoupons") }
 );
 
 export const createCoupon = createAsyncThunk(
@@ -824,7 +867,8 @@ export const fetchAllSales = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch sales"));
     }
-  }
+  },
+  { condition: withThrottle("fetchAllSales") }
 );
 
 export const fetchSingleSale = createAsyncThunk(
@@ -838,7 +882,8 @@ export const fetchSingleSale = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch sale"));
     }
-  }
+  },
+  { condition: withThrottle("fetchSingleSale") }
 );
 
 export const createSale = createAsyncThunk(
@@ -905,7 +950,8 @@ export const fetchAdminProfile = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch admin profile")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchAdminProfile") }
 );
 
 export const updateAdminProfile = createAsyncThunk(
@@ -954,7 +1000,8 @@ export const fetchAdminDashboardStats = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch dashboard stats")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchAdminDashboardStats") }
 );
 
 export const fetchWeeklyTrends = createAsyncThunk(
@@ -971,7 +1018,8 @@ export const fetchWeeklyTrends = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch weekly trends")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchWeeklyTrends") }
 );
 
 // ─────────────────────────────────────────────
@@ -991,7 +1039,8 @@ export const fetchAdminNotificationCount = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch notification count")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchAdminNotificationCount") }
 );
 
 export const fetchAdminNotifications = createAsyncThunk(
@@ -1007,7 +1056,8 @@ export const fetchAdminNotifications = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch notifications")
       );
     }
-  }
+  },
+  { condition: withThrottle("fetchAdminNotifications") }
 );
 
 export const markNotificationAsRead = createAsyncThunk(

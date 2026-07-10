@@ -57,18 +57,20 @@ class SKUGenerator {
 
   getCategoryCode(category) {
     if (!category) return "GEN";
-    if (this.categoryCodes[category]) return this.categoryCodes[category];
+    
+    let catStr = typeof category === "string" ? category : category?.slug || category?.name || category?.toString() || "GEN";
+    if (this.categoryCodes[catStr]) return this.categoryCodes[catStr];
 
-    const words = category.split(/[\s_/\-]+/);
+    const words = catStr.split(/[\s_/\-]+/);
     let code = "";
     if (words.length >= 2) {
       code = words.map(w => w[0]).join("").substring(0, 3);
     } else {
-      code = category.substring(0, 3);
+      code = catStr.substring(0, 3);
     }
 
-    this.categoryCodes[category] = code.toUpperCase();
-    return this.categoryCodes[category];
+    this.categoryCodes[catStr] = code.toUpperCase();
+    return this.categoryCodes[catStr];
   }
 
   getVariantCode(variant) {

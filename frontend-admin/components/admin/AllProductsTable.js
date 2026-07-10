@@ -45,7 +45,7 @@ const formatNaira = (amount) => {
 
 // Mobile Product Card
 const MobileProductCard = ({ product, onEdit, onDelete, onView }) => {
-  const price = product.discountPrice || product.originalPrice;
+  const price = product.discountPrice || product.compareAtPrice || product.originalPrice || product.price;
   return (
     <Card
       sx={{
@@ -60,7 +60,7 @@ const MobileProductCard = ({ product, onEdit, onDelete, onView }) => {
           {product.name}
         </Typography>
         <Typography variant="body2" color="text.secondary" gutterBottom>
-          Brand: {product.brand?.name || "No brand"}
+          Brand: {product.brand || "No brand"}
         </Typography>
         <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
           {formatNaira(price)}
@@ -224,7 +224,7 @@ const AllProductsTable = () => {
       originalPrice: product.originalPrice,
       discountPrice: product.discountPrice || "",
       stock: product.stock,
-      brand: product.brand?.name || "No brand",
+      brand: product.brand || "No brand",
       mainCategory: product.mainCategory,
       subCategory: product.subCategory,
       subSubCategory: product.subSubCategory,
@@ -232,7 +232,7 @@ const AllProductsTable = () => {
     setMainCategory(product.mainCategory);
     setSubCategory(product.subCategory);
     setSubSubCategory(product.subSubCategory);
-    setSelectedBrand(product.brand?.name || "No brand");
+    setSelectedBrand(product.brand || "No brand");
     setOpenEditModal(true);
   };
 
@@ -405,8 +405,10 @@ const AllProductsTable = () => {
     id: p._id,
     name: p.name,
     brand: p.brand,
-    originalPrice: p.originalPrice,
-    discountPrice: p.discountPrice,
+    originalPrice: p.compareAtPrice || p.price,
+    discountPrice: p.compareAtPrice ? p.price : "",
+    price: p.price,
+    compareAtPrice: p.compareAtPrice,
     stock: p.stock,
     mainCategory: p.mainCategory,
   }));
@@ -485,7 +487,7 @@ const AllProductsTable = () => {
                 product={{
                   id: product._id,
                   name: product.name,
-                  brand: product.brand?.name || "No brand",
+                  brand: product.brand || "No brand",
                   originalPrice: product.originalPrice,
                   discountPrice: product.discountPrice,
                   stock: product.stock,

@@ -113,8 +113,24 @@ const createProduct = expressAsyncHandler(async (req, res) => {
   try {
     const vendor = await Vendor.findById(vendorId);
 
-    const price = originalPrice || req.body.price;
-    const compareAtPrice = discountPrice || req.body.compareAtPrice;
+    let finalPrice = Number(req.body.price || originalPrice);
+    let finalCompareAtPrice = req.body.compareAtPrice !== undefined ? Number(req.body.compareAtPrice) : (discountPrice ? Number(discountPrice) : undefined);
+
+    // If using originalPrice/discountPrice convention, price is the selling price (lower) and compareAtPrice is the original (higher)
+    if (originalPrice !== undefined) {
+      const pOrig = Number(originalPrice);
+      const pDisc = discountPrice ? Number(discountPrice) : 0;
+      if (pDisc > 0 && pDisc < pOrig) {
+        finalPrice = pDisc;
+        finalCompareAtPrice = pOrig;
+      } else {
+        finalPrice = pOrig;
+        finalCompareAtPrice = undefined;
+      }
+    }
+
+    const price = finalPrice;
+    const compareAtPrice = finalCompareAtPrice;
 
     if (!vendor) {
       return res.status(400).json({ message: 'Vendor Id is invalid!' });
@@ -178,9 +194,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       description,
       sku,
       barcode,
-      mainCategory: existingMainCategory.slug,
-      subCategory: existingSubCategory.slug,
-      subSubCategory: existingSubSubCategory.slug,
+      mainCategory: existingMainCategory._id,
+      subCategory: existingSubCategory._id,
+      subSubCategory: existingSubSubCategory._id,
       brand,
       price: Number(price),
       compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
@@ -266,21 +282,78 @@ const deleteProduct = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const updateProduct = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, price, compareAtPrice, stock, brand, mainCategory, subCategory, subSubCategory } = req.body;
+  const { 
+    name, 
+    price, 
+    originalPrice,
+    compareAtPrice, 
+    discountPrice,
+    stock, 
+    brand, 
+    mainCategory, 
+    subCategory, 
+    subSubCategory 
+  } = req.body;
 
   try {
+    let finalPrice = price !== undefined ? Number(price) : undefined;
+    let finalCompareAtPrice = compareAtPrice !== undefined ? Number(compareAtPrice) : undefined;
+
+    if (originalPrice !== undefined || discountPrice !== undefined) {
+      const pOrig = originalPrice !== undefined ? Number(originalPrice) : undefined;
+      const pDisc = discountPrice !== undefined ? Number(discountPrice) : undefined;
+
+      if (pDisc > 0 && pOrig > 0 && pDisc < pOrig) {
+        finalPrice = pDisc;
+        finalCompareAtPrice = pOrig;
+      } else if (pOrig > 0 && (!pDisc || pDisc >= pOrig)) {
+        finalPrice = pOrig;
+        finalCompareAtPrice = null; // Unset compare at price
+      }
+    }
+
+    const updateData = { name, stock, brand };
+    
+    if (finalPrice !== undefined) updateData.price = finalPrice;
+    if (finalCompareAtPrice !== undefined) {
+      updateData.compareAtPrice = finalCompareAtPrice;
+    } else if (finalCompareAtPrice === null) {
+      updateData.$unset = { compareAtPrice: 1 };
+    }
+
+    if (mainCategory) {
+      const existingMainCategory = await findCategory(MainCategory, mainCategory);
+      if (!existingMainCategory) return res.status(400).json({ message: 'Invalid main category' });
+      updateData.mainCategory = existingMainCategory._id;
+    }
+    if (subCategory) {
+      const existingSubCategory = await findCategory(SubCategory, subCategory);
+      if (!existingSubCategory) return res.status(400).json({ message: 'Invalid sub category' });
+      updateData.subCategory = existingSubCategory._id;
+    }
+    if (subSubCategory) {
+      const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
+      if (!existingSubSubCategory) return res.status(400).json({ message: 'Invalid sub-sub category' });
+      updateData.subSubCategory = existingSubSubCategory._id;
+    }
+
     const updatedProduct = await Product.findByIdAndUpdate(
       id,
-      { name, stock, price, compareAtPrice, brand, mainCategory, subCategory, subSubCategory },
+      updateData,
       { new: true }
     );
+
+    if (!updatedProduct) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
 
     // Phase 4.2 - Automatic Badge Trigger
     await badgeService.refreshProductBadges(updatedProduct);
 
     res.json(updatedProduct);
   } catch (error) {
-    res.status(500).json({ message: 'Error updating product' });
+    console.error('Update product error:', error);
+    res.status(500).json({ message: 'Error updating product', error: error.message });
   }
 });
 

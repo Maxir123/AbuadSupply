@@ -18,7 +18,16 @@ const isAuthenticated = expressAsyncHandler(async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(user_token, process.env.JWT_SECRET);
-    req.user = await User.findById(decoded.id);
+    const user = await User.findById(decoded.id);
+    
+    if (!user) {
+      return res.status(401).json({
+        message: "User not found or session expired. Please log in again.",
+        code: "AUTH_REQUIRED",
+      });
+    }
+
+    req.user = user;
     next();
   } catch (error) {
     if (error.name === "TokenExpiredError") {

@@ -13,7 +13,7 @@ const vendorNotificationSchema = new mongoose.Schema(
       enum: [
         "new_order", "refund_request", "product_review", "account_approved",
         "payment_rejected", "payment_approved", "withdrawal_approved",
-        "withdrawal_rejected", "subscription_expired", "system_alert",
+        "withdrawal_rejected", "subscription_expired", "subscription_activated", "system_alert",
       ],
     },
     message: {

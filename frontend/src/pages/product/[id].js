@@ -219,8 +219,14 @@ const ProductDetailPage = ({
   const [currentPage, setCurrentPage] = useState(1);
   const reviewsPerPage = 10;
 
-  const originalPrice = product?.originalPrice || 0;
-  const discountPrice = product?.discountPrice || 0;
+  const currentPrice = parseFloat(product?.price ?? product?.discountPrice) || 0;
+  const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
+  
+  const discountPercentage =
+    product?.discountPercent ||
+    (originalPrice > 0 && currentPrice < originalPrice
+      ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
+      : 0);
 
   // Rating calculations
   const totalReviews = product?.reviews?.length || 0;
@@ -337,7 +343,7 @@ const ProductDetailPage = ({
                     src={selectedImage}
                     alt={product.name}
                     fill
-                    className="object-contain p-4"
+                    className="object-cover"
                     sizes="(max-width: 768px) 100vw, 50vw"
                     priority
                   />
@@ -428,19 +434,18 @@ const ProductDetailPage = ({
                   </span>
                 </div>
 
-                {/* Price */}
                 <div className="mt-4 flex items-baseline gap-3">
                   <span className="text-3xl font-bold text-blue-600">
-                    {formatNaira(discountPrice)}
+                    {formatNaira(currentPrice)}
                   </span>
-                  {originalPrice > discountPrice && (
+                  {originalPrice > currentPrice && (
                     <span className="text-lg text-gray-400 line-through">
                       {formatNaira(originalPrice)}
                     </span>
                   )}
-                  {product.discount && (
+                  {discountPercentage > 0 && (
                     <span className="bg-red-100 text-red-700 text-sm px-2 py-0.5 rounded-full">
-                      -{product.discount}%
+                      -{discountPercentage}%
                     </span>
                   )}
                 </div>
@@ -465,9 +470,10 @@ const ProductDetailPage = ({
                 {/* Description */}
                 <div className="mt-4 border-t pt-4">
                   <h3 className="font-semibold text-gray-700">Description</h3>
-                  <p className="text-gray-600 mt-1 leading-relaxed">
-                    {product.description}
-                  </p>
+                  <div 
+                    className="text-gray-600 mt-2 leading-relaxed prose prose-sm max-w-none"
+                    dangerouslySetInnerHTML={{ __html: product.description }}
+                  />
                 </div>
 
                 {/* Attributes */}

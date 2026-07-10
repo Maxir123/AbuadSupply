@@ -14,7 +14,12 @@ axiosInstance.interceptors.response.use(
   (err) => {
     const status = err?.response?.status;
     const url = err?.config?.url || "";
-    if ((status === 401 || status === 403) && isVendorApi(url) && typeof window !== "undefined") {
+    
+    // Check if it's a 403 due to subscription requirements
+    const errorMsg = err?.response?.data?.error || "";
+    const isSubscriptionError = status === 403 && errorMsg.toLowerCase().includes("subscription");
+
+    if ((status === 401 || status === 403) && !isSubscriptionError && isVendorApi(url) && typeof window !== "undefined") {
       try { localStorage.removeItem("vendorInfo"); } catch {}
       try { sessionStorage.removeItem("vendorInfo"); } catch {}
       const { pathname, search, hash } = window.location;

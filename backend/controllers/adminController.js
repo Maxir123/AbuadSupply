@@ -164,7 +164,7 @@ const logoutAdmin = (req, res) => {
 // ---------- USER MANAGEMENT ----------
 const getAllUsers = expressAsyncHandler(async (req, res) => {
   try {
-    const users = await User.find();
+    const users = await User.find().lean();
     if (!users || users.length === 0) return res.status(404).json({ message: "No users found" });
     res.status(200).json({ success: true, message: "Users fetched successfully", users });
   } catch (error) {
@@ -282,7 +282,7 @@ const unblockVendor = expressAsyncHandler(async (req, res) => {
 
 // ---------- ORDER MANAGEMENT ----------
 const getAllOrders = expressAsyncHandler(async (req, res) => {
-  const orders = await Order.find().populate("user").populate("items.productId");
+  const orders = await Order.find().populate("user").populate("items.productId").lean();
   return res.status(200).json({ success: true, orders });
 });
 
@@ -382,8 +382,10 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     const existingMainCategory = await findCategory(MainCategory, mainCategory);
     const existingSubCategory  = await findCategory(SubCategory, subCategory);
     const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
-    if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory)
+    
+    if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory) {
       return res.status(400).json({ message: "Invalid category provided" });
+    }
 
     let uploadedImages = [];
     if (req.files?.length > 0) {
@@ -409,9 +411,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       description,
       sku,
       barcode,
-      mainCategory: existingMainCategory.slug,
-      subCategory: existingSubCategory.slug,
-      subSubCategory: existingSubSubCategory.slug,
+      mainCategory: existingMainCategory._id,
+      subCategory: existingSubCategory._id,
+      subSubCategory: existingSubSubCategory._id,
       brand: brand || "",
       price: Number(finalPrice),
       compareAtPrice: finalCompareAtPrice ? Number(finalCompareAtPrice) : undefined,
@@ -454,7 +456,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 });
 
 const getAllProducts = expressAsyncHandler(async (req, res) => {
-  const products = await Product.find();
+  const products = await Product.find().lean();
   res.json(products);
 });
 
@@ -615,7 +617,7 @@ const deleteProduct = expressAsyncHandler(async (req, res) => {
 // ---------- CATEGORY MANAGEMENT ----------
 const getAllCategories = expressAsyncHandler(async (req, res) => {
   try {
-    const categories = await MainCategory.find().populate({ path: "subcategories", populate: { path: "subsubcategories" } });
+    const categories = await MainCategory.find().populate({ path: "subcategories", populate: { path: "subsubcategories" } }).lean();
     res.status(200).json(categories);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch categories" });
@@ -673,9 +675,9 @@ const getAllSubCategories = expressAsyncHandler(async (req, res) => {
     if (mainCategoryId) {
       const mainCategory = await MainCategory.findById(mainCategoryId);
       if (!mainCategory) return res.status(404).json({ message: "Main category not found" });
-      subcategories = await SubCategory.find({ mainCategory: mainCategory._id }).populate({ path: 'mainCategory', select: 'name slug imageUrl' }).populate('subsubcategories');
+      subcategories = await SubCategory.find({ mainCategory: mainCategory._id }).populate({ path: 'mainCategory', select: 'name slug imageUrl' }).populate('subsubcategories').lean();
     } else {
-      subcategories = await SubCategory.find().populate({ path: 'mainCategory', select: 'name slug imageUrl' }).populate('subsubcategories');
+      subcategories = await SubCategory.find().populate({ path: 'mainCategory', select: 'name slug imageUrl' }).populate('subsubcategories').lean();
     }
     res.status(200).json({ subcategories, message: "Subcategories fetched successfully!" });
   } catch (error) {
@@ -724,9 +726,9 @@ const getAllSubSubCategories = expressAsyncHandler(async (req, res) => {
     if (subCategoryId) {
       const subCategory = await SubCategory.findById(subCategoryId);
       if (!subCategory) return res.status(404).json({ message: "Subcategory not found" });
-      subSubcategories = await SubSubCategory.find({ subCategory: subCategory._id }).populate({ path: 'subCategory', select: 'name slug imageUrl mainCategory' });
+      subSubcategories = await SubSubCategory.find({ subCategory: subCategory._id }).populate({ path: 'subCategory', select: 'name slug imageUrl mainCategory' }).lean();
     } else {
-      subSubcategories = await SubSubCategory.find().populate('subCategory');
+      subSubcategories = await SubSubCategory.find().populate('subCategory').lean();
     }
     res.status(200).json({ subSubcategories, message: 'Sub-subcategories fetched successfully!' });
   } catch (error) {
@@ -767,7 +769,7 @@ const deleteSubSubCategory = expressAsyncHandler(async (req, res) => {
 
 // ---------- COUPON MANAGEMENT ----------
 const getAllCoupons = expressAsyncHandler(async (req, res) => {
-  const coupons = await CouponCode.find().populate("vendorId").populate("selectedProducts");
+  const coupons = await CouponCode.find().populate("vendorId").populate("selectedProducts").lean();
   res.status(200).json({ message: "Coupons fetched successfully", coupons });
 });
 const getCouponById = expressAsyncHandler(async (req, res) => {
@@ -827,7 +829,7 @@ const createSale = expressAsyncHandler(async (req, res) => {
   res.status(201).json({ message: "Sale created successfully", sale });
 });
 const getAllSales = expressAsyncHandler(async (req, res) => {
-  const sales = await Sale.find();
+  const sales = await Sale.find().lean();
   res.status(200).json({ message: "Sales fetched successfully", sales });
 });
 const getSaleById = expressAsyncHandler(async (req, res) => {
@@ -862,7 +864,7 @@ const createBrand = expressAsyncHandler(async (req, res) => {
   res.status(201).json({ success: true, brand });
 });
 const getAllBrands = expressAsyncHandler(async (req, res) => {
-  const brands = await Brand.find().sort({ createdAt: -1 });
+  const brands = await Brand.find().sort({ createdAt: -1 }).lean();
   res.status(200).json({ success: true, brands });
 });
 const getBrandById = expressAsyncHandler(async (req, res) => {
@@ -1043,7 +1045,7 @@ const getAdminNotificationCount = expressAsyncHandler(async (req, res) => {
   res.status(200).json({ count });
 });
 const getAdminNotifications = expressAsyncHandler(async (req, res) => {
-  const notifications = await Notification.find().sort({ createdAt: -1 }).limit(20);
+  const notifications = await Notification.find().sort({ createdAt: -1 }).limit(20).lean();
   res.status(200).json(notifications);
 });
 const markNotificationAsRead = expressAsyncHandler(async (req, res) => {
@@ -1061,7 +1063,7 @@ const deleteAdminNotification = expressAsyncHandler(async (req, res) => {
 // ---------- VENDOR PAYMENT MANAGEMENT ----------
 const getPendingVendorPayments = expressAsyncHandler(async (req, res) => {
   const VendorPayment = require('../models/vendorPaymentModel');
-  const payments = await VendorPayment.find({ approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber department matricNumber avatar').sort({ createdAt: -1 });
+  const payments = await VendorPayment.find({ approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber department matricNumber avatar').sort({ createdAt: -1 }).lean();
   res.status(200).json({ success: true, count: payments.length, payments });
 });
 const getAllVendorPayments = expressAsyncHandler(async (req, res) => {
@@ -1071,7 +1073,7 @@ const getAllVendorPayments = expressAsyncHandler(async (req, res) => {
   if (status) filter.paymentStatus = status;
   if (approvalStatus) filter.approvalStatus = approvalStatus;
   if (type) filter.type = type;
-  const payments = await VendorPayment.find(filter).populate('vendor', 'name email phoneNumber department matricNumber avatar status').sort({ createdAt: -1 });
+  const payments = await VendorPayment.find(filter).populate('vendor', 'name email phoneNumber department matricNumber avatar status').sort({ createdAt: -1 }).lean();
   res.status(200).json({ success: true, count: payments.length, payments });
 });
 const getVendorPaymentById = expressAsyncHandler(async (req, res) => {
@@ -1109,7 +1111,7 @@ const getVendorPaymentStats = expressAsyncHandler(async (req, res) => {
 });
 const getVendorsPendingApproval = expressAsyncHandler(async (req, res) => {
   const VendorPayment = require('../models/vendorPaymentModel');
-  const payments = await VendorPayment.find({ paymentStatus: 'completed', approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber department matricNumber avatar status registrationFeePaid').sort({ createdAt: -1 });
+  const payments = await VendorPayment.find({ paymentStatus: 'completed', approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber department matricNumber avatar status registrationFeePaid').sort({ createdAt: -1 }).lean();
   const vendorsData = payments.map(payment => ({ vendorId: payment.vendor._id, vendorName: payment.vendor.name, vendorEmail: payment.vendor.email, vendorPhone: payment.vendor.phoneNumber, vendorDepartment: payment.vendor.department, vendorMatricNumber: payment.vendor.matricNumber, vendorAvatar: payment.vendor.avatar, vendorStatus: payment.vendor.status, paymentId: payment._id, paymentAmount: payment.amount, paymentDate: payment.createdAt, paymentReference: payment.paystackReference }));
   res.status(200).json({ success: true, count: vendorsData.length, vendors: vendorsData });
 });

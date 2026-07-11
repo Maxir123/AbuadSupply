@@ -7,10 +7,11 @@ import { toast } from 'react-toastify';
 // Icon Imports
 import { RxPerson, RxChevronDown, RxChevronUp } from 'react-icons/rx';
 import { AiOutlineMessage, AiOutlineLogout, AiOutlineSearch, AiOutlineHome } from 'react-icons/ai';
-import { MdPayment, MdOutlineTrackChanges, MdOutlineMoreHoriz } from 'react-icons/md';
+import { MdPayment, MdOutlineTrackChanges, MdOutlineMoreHoriz, MdGavel, MdWallet } from 'react-icons/md';
 import { HiOutlineReceiptRefund, HiOutlineShoppingBag as BagIcon } from 'react-icons/hi';
 import { TbAddressBook } from 'react-icons/tb';
 import { RiLockPasswordLine } from 'react-icons/ri';
+import { FiBell, FiStar, FiUsers } from 'react-icons/fi';
 import { logoutUser } from '@/redux/slices/userSlice';
 
 // Navigation Layout Schema
@@ -34,10 +35,20 @@ const menuSections = [
   },
   {
     id: 'reviews',
-    title: 'Reviews',
+    title: 'Support & Reviews',
     items: [
       { id: 'reviews-list', label: 'Pending Reviews', link: '/user/reviews', icon: AiOutlineMessage, mobileTab: 'More' },
-      { id: 'refunds', label: 'Refund Requests', link: '/user/orders/refund-orders', icon: HiOutlineReceiptRefund, mobileTab: 'More' },
+      { id: 'returns', label: 'Returns', link: '/user/returns', icon: HiOutlineReceiptRefund, mobileTab: 'More' },
+      { id: 'disputes', label: 'Disputes', link: '/user/disputes', icon: MdGavel, mobileTab: 'More' },
+      { id: 'notifications', label: 'Notifications', link: '/user/notifications', icon: FiBell, mobileTab: 'More' },
+    ],
+  },
+  {
+    id: 'rewards',
+    title: 'Rewards & Referrals',
+    items: [
+      { id: 'loyalty', label: 'My Loyalty', link: '/user/loyalty', icon: FiStar, mobileTab: 'More' },
+      { id: 'referrals', label: 'Referrals', link: '/user/referrals', icon: FiUsers, mobileTab: 'More' },
     ],
   },
   {
@@ -45,9 +56,11 @@ const menuSections = [
     title: 'Payments',
     items: [
       { id: 'payment-methods', label: 'Payment Methods', link: '/user/payment-method', icon: MdPayment, mobileTab: 'Wallet' },
+      { id: 'wallet', label: 'My Wallet', link: '/user/wallet', icon: MdWallet, mobileTab: 'Wallet' },
     ],
   },
 ];
+
 
 const ProfileSideBar = ({ active }) => {
   const dispatch = useDispatch();
@@ -60,6 +73,7 @@ const ProfileSideBar = ({ active }) => {
     profile: true,
     orders: true,
     reviews: true,
+    rewards: true,
     wallet: true,
   });
   const [showMobileMore, setShowMobileMore] = useState(false);
@@ -67,7 +81,7 @@ const ProfileSideBar = ({ active }) => {
   // Auto-expand sections during search
   useEffect(() => {
     if (searchTerm) {
-      setOpenSections({ profile: true, orders: true, reviews: true, wallet: true });
+      setOpenSections({ profile: true, orders: true, reviews: true, rewards: true, wallet: true });
     }
   }, [searchTerm]);
 

@@ -144,6 +144,75 @@ const orderSchema = new mongoose.Schema({
     updatedBy: { type: mongoose.Schema.Types.ObjectId },
   }],
   createdAt: { type: Date, default: Date.now },
+
+  // ── Campus delivery (spec §13.1) ────────────────────────────────────────────
+  deliveryType: { type: String, enum: ['campus', 'external', 'pickup'], default: 'campus' },
+  hostelName: { type: String, trim: true },
+  roomNumber: { type: String, trim: true },
+  deliveryNotes: { type: String },
+  estimatedDeliveryAt: { type: Date },
+
+  // ── Parent order status (spec §13.3) ────────────────────────────────────────
+  parentStatus: {
+    type: String,
+    enum: [
+      'awaiting_payment', 'payment_failed', 'paid', 'in_fulfillment',
+      'partially_delivered', 'completed', 'cancelled', 'refunded', 'disputed',
+    ],
+    default: 'awaiting_payment',
+  },
+
+  // ── Status history for audit trail ──────────────────────────────────────────
+  statusHistory: [{
+    status: { type: String },
+    changedBy: { type: mongoose.Schema.Types.ObjectId },
+    changedByModel: { type: String, enum: ['User', 'Vendor', 'Admin'], default: 'User' },
+    timestamp: { type: Date, default: Date.now },
+    note: { type: String },
+  }],
+
+  // ── Sub-orders per vendor (embedded) ────────────────────────────────────────
+  subOrders: [{
+    vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor', required: true },
+    vendorName: { type: String },
+    items: [{
+      productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+      variantId: { type: mongoose.Schema.Types.ObjectId, ref: 'ProductVariant' },
+      sku: { type: String },
+      name: { type: String },
+      quantity: { type: Number },
+      price: { type: Number },
+      total: { type: Number },
+      image: { type: String },
+    }],
+    subtotal: { type: Number, default: 0 },
+    status: {
+      type: String,
+      enum: [
+        'pending_acceptance', 'accepted', 'processing', 'out_for_delivery',
+        'delivered', 'completed', 'rejected_by_vendor', 'cancelled', 'returned', 'refunded',
+      ],
+      default: 'pending_acceptance',
+    },
+    statusHistory: [{
+      status: { type: String },
+      changedBy: { type: mongoose.Schema.Types.ObjectId },
+      changedByModel: { type: String, default: 'Vendor' },
+      timestamp: { type: Date, default: Date.now },
+      note: { type: String },
+    }],
+    deliveryNotes: { type: String },
+    estimatedDeliveryAt: { type: Date },
+    rejectionReason: { type: String },
+  }],
+
+  // ── Payment reference (Paystack) ─────────────────────────────────────────────
+  paymentReference: { type: String, index: true, sparse: true },
+  paymentStatus: {
+    type: String,
+    enum: ['pending', 'paid', 'failed', 'refunded'],
+    default: 'pending',
+  },
 }, { timestamps: true });
 
 // Indexes
@@ -152,6 +221,8 @@ orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ "paymentInfo.status": 1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ "escrow.status": 1 });
+orderSchema.index({ paymentReference: 1 });
+orderSchema.index({ parentStatus: 1, createdAt: -1 });
 
 // Pre-save: auto-generate order number
 orderSchema.pre("save", async function (next) {

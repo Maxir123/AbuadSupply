@@ -374,6 +374,12 @@ const AllProductsTable = () => {
       renderCell: ({ row }) => row.mainCategory,
     },
     {
+      field: "vendorName",
+      headerName: "Vendor",
+      minWidth: 150,
+      flex: 1,
+    },
+    {
       field: "actions",
       headerName: "Actions",
       minWidth: 120,
@@ -411,6 +417,7 @@ const AllProductsTable = () => {
     compareAtPrice: p.compareAtPrice,
     stock: p.stock,
     mainCategory: p.mainCategory,
+    vendorName: p.vendorId?.name || "AbuadSupply",
   }));
 
   if (isLoading) return <Loader />;

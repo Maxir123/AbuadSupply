@@ -22,7 +22,7 @@ import Image from "next/image";
 import {
   fetchAllVendors, blockVendor, unblockVendor,
   fetchVendorById, updateVendor, deleteVendor,
-  approveVendor, rejectVendor,
+  approveVendor, rejectVendor, requestVendorMoreInfo,
 } from "@/redux/adminSlice";
 import EditProductModal from "../common/ProductEditModal";
 import Loader from "./layout/Loader";
@@ -50,11 +50,15 @@ const daysRemaining = (expiresAt) => {
 // ─── Small badges ─────────────────────────────────────────────
 const ApprovalBadge = ({ status }) => {
   const map = {
+    pending_payment: { label: "Pending Payment", color: "default" },
+    payment_received: { label: "Payment Received", color: "info" },
+    pending_verification: { label: "Pending Verification", color: "warning" },
+    needs_more_info: { label: "Needs More Info", color: "secondary" },
     approved: { label: "Approved", color: "success" },
-    pending:  { label: "Pending Review", color: "warning" },
     rejected: { label: "Rejected", color: "error" },
+    pending:  { label: "Pending Review", color: "warning" }, // legacy
   };
-  const cfg = map[status] || map.pending;
+  const cfg = map[status] || { label: status || "Unknown", color: "default" };
   return <Chip label={cfg.label} size="small" color={cfg.color} variant="outlined" />;
 };
 
@@ -103,7 +107,7 @@ const MobileVendorCard = ({ vendor, onEdit, onDelete, onView, onStatusToggle, on
         </Box>
 
         {/* Approve / Reject — only for pending vendors who paid */}
-        {approvalStatus === "pending" && vendor.registrationFeePaid && (
+        {approvalStatus === "pending_verification" && (
           <Box sx={{ display: "flex", gap: 1, mt: 2 }}>
             <Button
               size="small"
@@ -168,6 +172,9 @@ const AllVendorsTable = () => {
   const [openDeleteDialog,  setOpenDeleteDialog]   = useState(false);
   const [openRejectDialog,  setOpenRejectDialog]   = useState(false);
   const [rejectReason,      setRejectReason]       = useState("");
+  const [openNeedsInfoDialog, setOpenNeedsInfoDialog] = useState(false);
+  const [infoReason, setInfoReason] = useState("");
+
   const [selectedVendorId,  setSelectedVendorId]   = useState(null);
   const [updatedVendor,     setUpdatedVendor]      = useState({ name: "", email: "", phoneNumber: "" });
   const [isSubmitting,      setIsSubmitting]       = useState(false);
@@ -182,7 +189,7 @@ const AllVendorsTable = () => {
     let list = [...(vendors || [])];
 
     // Tab filter
-    const tabMap = { 1: "pending", 2: "approved", 3: "rejected" };
+    const tabMap = { 1: "pending_verification", 2: "approved", 3: "rejected" };
     if (tabMap[tab]) {
       list = list.filter((v) => {
         const s = v.status || v.isApproved || "pending";
@@ -280,6 +287,30 @@ const AllVendorsTable = () => {
       dispatch(fetchAllVendors());
     } else {
       toast.error("Failed to approve vendor.");
+    }
+    setIsSubmitting(false);
+  };
+
+
+  const openNeedsInfoPrompt = (id) => {
+    setSelectedVendorId(id);
+    setInfoReason("");
+    setOpenNeedsInfoDialog(true);
+  };
+
+  const handleNeedsInfo = async () => {
+    if (!infoReason.trim()) {
+      toast.error("Please provide a note for what information is needed.");
+      return;
+    }
+    setIsSubmitting(true);
+    const result = await dispatch(requestVendorMoreInfo({ id: selectedVendorId, reason: infoReason }));
+    if (result.type?.endsWith("/fulfilled")) {
+      toast.success("Vendor requested for more info.");
+      dispatch(fetchAllVendors());
+      setOpenNeedsInfoDialog(false);
+    } else {
+      toast.error("Failed to request more info.");
     }
     setIsSubmitting(false);
   };
@@ -403,14 +434,14 @@ const AllVendorsTable = () => {
     },
     {
       field: "approval",
-      headerName: "Approval",
-      minWidth: 160,
-      flex: 1.2,
+      headerName: "Approval Actions",
+      minWidth: 220,
+      flex: 1.5,
       sortable: false,
       renderCell: ({ row }) => {
-        if (row.approvalStatus === "pending" && row.registrationFeePaid) {
+        if (row.approvalStatus === "pending_verification" || (row.approvalStatus === "pending" && row.registrationFeePaid)) {
           return (
-            <Box sx={{ display: "flex", gap: 0.5 }}>
+            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
               <Button
                 size="small"
                 variant="contained"
@@ -431,13 +462,23 @@ const AllVendorsTable = () => {
               >
                 Reject
               </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                color="secondary"
+                onClick={() => openNeedsInfoPrompt(row.id)}
+                disabled={isSubmitting}
+                sx={{ textTransform: "none", fontSize: "0.7rem", px: 1, minWidth: 0 }}
+              >
+                More Info
+              </Button>
             </Box>
           );
         }
-        if (row.approvalStatus === "pending" && !row.registrationFeePaid) {
+        if (row.approvalStatus === "pending_payment") {
           return (
             <Typography variant="caption" color="text.disabled">
-              Fee not paid yet
+              Awaiting Payment
             </Typography>
           );
         }
@@ -764,70 +805,26 @@ const AllVendorsTable = () => {
                 </CardContent>
               </Card>
 
-              {/* ── Subscription ── */}
+              {/* ⭐ Registration Fee ⭐ */}
               <Card variant="outlined" sx={{ borderRadius: 2 }}>
                 <CardContent>
                   <Typography variant="subtitle2" fontWeight="bold" sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
-                    <FaCrown color="#f59e0b" /> Subscription
+                    Registration Fee Payment
                   </Typography>
-                  {singleVendor.subscription?.status === "active" ? (
-                    <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">Status</Typography>
-                        <Box mt={0.5}><SubBadge status="active" /></Box>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">Plan</Typography>
-                        <Typography variant="body2" fontWeight={600}>
-                          {singleVendor.subscription.plan === "intro-3-months"
-                            ? "Intro — ₦25,000/mo"
-                            : "Standard — ₦20,000/mo"}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">Start Date</Typography>
-                        <Typography variant="body2" fontWeight={600}>
-                          {formatDate(singleVendor.subscription.startDate)}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">Expires On</Typography>
-                        <Typography
-                          variant="body2"
-                          fontWeight={600}
-                          color={daysRemaining(singleVendor.subscription.expiresAt) <= 7 ? "error.main" : "text.primary"}
-                        >
-                          {formatDate(singleVendor.subscription.expiresAt)}
-                          {daysRemaining(singleVendor.subscription.expiresAt) !== null && (
-                            <Typography component="span" variant="caption" color="text.secondary" ml={0.5}>
-                              ({daysRemaining(singleVendor.subscription.expiresAt)}d left)
-                            </Typography>
-                          )}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  ) : (
-                    <Alert
-                      severity={singleVendor.subscription?.status === "expired" ? "error" : "info"}
-                      sx={{ borderRadius: 2 }}
-                    >
-                      {singleVendor.subscription?.status === "expired"
-                        ? "Subscription expired. Vendor cannot sell until renewed."
-                        : "No active subscription. Vendor must subscribe after approval."}
-                    </Alert>
-                  )}
 
-                  {/* Pricing reminder */}
-                  <Box sx={{ mt: 2, p: 1.5, bgcolor: "#f8fafc", borderRadius: 2, border: "1px solid #f1f5f9" }}>
-                    <Typography variant="caption" color="text.secondary" display="block" mb={0.5} fontWeight={600}>
-                      Pricing Tiers
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" display="block">
-                      First 3 months: <strong>₦25,000/month</strong>
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" display="block">
-                      After 3 months: <strong>₦20,000/month</strong>
-                    </Typography>
+                  <Box display="grid" gridTemplateColumns="1fr 1fr" gap={2}>
+                    <Box>
+                      <Typography variant="caption" color="text.secondary">Fee Paid?</Typography>
+                      <Typography variant="body2" fontWeight={600} color={singleVendor.registrationFeePaid ? "success.main" : "error.main"}>
+                        {singleVendor.registrationFeePaid ? "Yes" : "No"}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="caption" color="text.secondary">Paystack Ref</Typography>
+                      <Typography variant="body2" fontWeight={600} sx={{ wordBreak: "break-all" }}>
+                        {singleVendor.paystackReference || "N/A"}
+                      </Typography>
+                    </Box>
                   </Box>
                 </CardContent>
               </Card>

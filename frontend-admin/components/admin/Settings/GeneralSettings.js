@@ -25,6 +25,12 @@ const AdminGeneralSettings = () => {
     siteDescription: "",
     contactEmail: "",
     supportPhone: "",
+    vendorRegistration: {
+      studentFee: 5000,
+      externalFee: 15000,
+      allowRegistration: true,
+      commissionPercentage: 5,
+    },
     logo: null,
   });
   const [logoPreview, setLogoPreview] = useState("");
@@ -41,6 +47,12 @@ const AdminGeneralSettings = () => {
         siteDescription: siteSettings.siteDescription || "",
         contactEmail: siteSettings.contactEmail || "",
         supportPhone: siteSettings.supportPhone || "",
+        vendorRegistration: siteSettings.vendorRegistration || {
+          studentFee: 5000,
+          externalFee: 15000,
+          allowRegistration: true,
+          commissionPercentage: 5,
+        },
         logo: null,
       });
       if (siteSettings.logo?.url) {
@@ -56,6 +68,17 @@ const AdminGeneralSettings = () => {
 
   const handleChange = (e) => {
     setSettings({ ...settings, [e.target.name]: e.target.value });
+  };
+
+  const handleVendorChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setSettings(prev => ({
+      ...prev,
+      vendorRegistration: {
+        ...prev.vendorRegistration,
+        [name]: type === 'checkbox' ? checked : Number(value)
+      }
+    }));
   };
 
   const handleFileChange = (e) => {
@@ -179,6 +202,36 @@ const AdminGeneralSettings = () => {
           {/* Placeholder for future field if needed */}
         </Grid>
       </Grid>
+
+      <Box sx={{ mt: 4, mb: 2 }}>
+        <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
+          Vendor Registration Settings
+        </Typography>
+        <Grid container spacing={3}>
+          <Grid item xs={12} sm={6}>
+            <TextField
+              label="Student Vendor Fee (₦)"
+              name="studentFee"
+              type="number"
+              value={settings.vendorRegistration?.studentFee || ''}
+              onChange={handleVendorChange}
+              fullWidth
+              required
+            />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField
+              label="External Vendor Fee (₦)"
+              name="externalFee"
+              type="number"
+              value={settings.vendorRegistration?.externalFee || ''}
+              onChange={handleVendorChange}
+              fullWidth
+              required
+            />
+          </Grid>
+        </Grid>
+      </Box>
 
       {/* Logo Upload Section */}
       <Box sx={{ mt: 4 }}>

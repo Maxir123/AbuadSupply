@@ -31,6 +31,7 @@ const PayRegistration = () => {
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
 
   // 2. Verify Payment Status after Redirect
   const handleVerifyPayment = useCallback(async () => {
@@ -43,7 +44,8 @@ const PayRegistration = () => {
         { withCredentials: true }
       );
 
-      router.push("/vendor/dashboard");
+      setPaymentSuccess(true);
+      setVerifying(false);
     } catch (err) {
       console.error("Verification Error:", err);
       setErrorMessage(
@@ -102,8 +104,35 @@ const PayRegistration = () => {
             Confirming Payment...
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Please don&apos;t close this window. We are securing your transaction details and updating your storefront.
+            Please don&apos;t close this window. We are securing your transaction details and updating your application.
           </Typography>
+        </Paper>
+      </Box>
+    );
+  }
+
+  // Render Success Screen
+  if (paymentSuccess) {
+    return (
+      <Box sx={{ bgcolor: "#f5f5f5", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", p: 2 }}>
+        <Paper elevation={0} sx={{ p: { xs: 3, md: 5 }, borderRadius: 3, textAlign: "center", border: "1px solid #e2e8f0", bgcolor: "white", maxWidth: 500 }}>
+          <Box sx={{ color: "success.main", fontSize: 64, mb: 2, display: "flex", justifyContent: "center" }}>
+            <FaCheckCircle />
+          </Box>
+          <Typography variant="h5" fontWeight={800} mb={1}>
+            Payment Successful!
+          </Typography>
+          <Typography variant="body1" color="text.secondary" mb={4}>
+            Your vendor registration fee has been received and your application is now <b>Pending Verification</b>.
+          </Typography>
+          <Typography variant="body2" color="text.secondary" mb={4}>
+            Our admin team will review your submitted documents. You will receive an email once your storefront is approved!
+          </Typography>
+          <Link href="/" passHref legacyBehavior>
+            <Button variant="contained" size="large" fullWidth sx={{ borderRadius: 2.5, py: 1.5, fontWeight: 700, textTransform: "none" }}>
+              Return to Homepage
+            </Button>
+          </Link>
         </Paper>
       </Box>
     );

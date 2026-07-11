@@ -663,6 +663,166 @@ const searchProducts = expressAsyncHandler(async (req, res) => {
   res.json(result);
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/products/frequently-bought/:id — co-purchased products (spec §10.3)
+// ─────────────────────────────────────────────────────────────────────────────
+const getFrequentlyBoughtTogether = expressAsyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const limit = Math.min(parseInt(req.query.limit) || 8, 20);
+
+  try {
+    const Order = require('../models/orderModel');
+
+    // Find all orders that contain this product
+    const ordersWithProduct = await Order.find({
+      'items.productId': new mongoose.Types.ObjectId(id),
+      status: { $in: ['delivered', 'completed'] },
+    }).select('items').lean();
+
+    // Count how often each OTHER product appears alongside this one
+    const coCount = {};
+    for (const order of ordersWithProduct) {
+      for (const item of (order.items || [])) {
+        const pid = item.productId?.toString();
+        if (pid && pid !== id) {
+          coCount[pid] = (coCount[pid] || 0) + 1;
+        }
+      }
+    }
+
+    // Sort by frequency and take top N
+    const topIds = Object.entries(coCount)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit)
+      .map(([pid]) => pid);
+
+    if (topIds.length === 0) {
+      return res.json({ products: [] });
+    }
+
+    const products = await Product.find({
+      _id: { $in: topIds },
+      isActive: true,
+      stock: { $gt: 0 },
+    }).select('name images price discountPrice originalPrice rating numReviews vendorId stock').lean();
+
+    // Restore frequency order
+    const ordered = topIds
+      .map((pid) => products.find((p) => p._id.toString() === pid))
+      .filter(Boolean);
+
+    res.json({ products: ordered });
+  } catch (err) {
+    console.error('FrequentlyBoughtTogether error:', err);
+    res.json({ products: [] }); // graceful degradation
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin: GET /api/admin/reviews — list all product reviews for moderation
+// ─────────────────────────────────────────────────────────────────────────────
+const adminGetAllReviews = expressAsyncHandler(async (req, res) => {
+  const { status = 'all', page = 1, limit = 20, productId } = req.query;
+  const pageNum = Math.max(1, parseInt(page));
+  const limitNum = Math.min(100, parseInt(limit));
+
+  try {
+    // Build a query for products that have reviews matching the filter
+    const productQuery = {};
+    if (productId && mongoose.Types.ObjectId.isValid(productId)) {
+      productQuery._id = new mongoose.Types.ObjectId(productId);
+    }
+
+    const products = await Product.find(productQuery)
+      .select('name images reviews vendorId')
+      .populate('vendorId', 'name')
+      .lean();
+
+    // Flatten all reviews
+    let allReviews = [];
+    for (const product of products) {
+      for (const review of (product.reviews || [])) {
+        allReviews.push({
+          ...review,
+          productId: product._id,
+          productName: product.name,
+          productImage: product.images?.[0]?.url,
+          vendorName: product.vendorId?.name,
+        });
+      }
+    }
+
+    // Filter by status
+    if (status !== 'all') {
+      allReviews = allReviews.filter((r) => r.moderationStatus === status);
+    }
+
+    // Sort newest first
+    allReviews.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const total = allReviews.length;
+    const paginated = allReviews.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+
+    res.json({
+      reviews: paginated,
+      pagination: {
+        total,
+        page: pageNum,
+        pages: Math.ceil(total / limitNum),
+        hasNextPage: pageNum * limitNum < total,
+      },
+    });
+  } catch (err) {
+    console.error('adminGetAllReviews error:', err);
+    res.status(500).json({ message: 'Failed to retrieve reviews', error: err.message });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin: PUT /api/admin/reviews/:productId/:reviewId — moderate a review
+// ─────────────────────────────────────────────────────────────────────────────
+const adminModerateReview = expressAsyncHandler(async (req, res) => {
+  const { productId, reviewId } = req.params;
+  const { action, moderationNote } = req.body;
+
+  const allowedActions = ['approve', 'reject', 'feature', 'unflag'];
+  if (!allowedActions.includes(action)) {
+    return res.status(400).json({ message: `action must be one of: ${allowedActions.join(', ')}` });
+  }
+
+  const product = await Product.findById(productId);
+  if (!product) return res.status(404).json({ message: 'Product not found' });
+
+  const review = product.reviews.id(reviewId);
+  if (!review) return res.status(404).json({ message: 'Review not found' });
+
+  // Map action to status
+  const statusMap = {
+    approve: 'approved',
+    reject: 'rejected',
+    feature: 'featured',
+    unflag: 'approved',
+  };
+
+  review.moderationStatus = statusMap[action] || 'approved';
+  review.moderationNote = moderationNote || '';
+  review.moderatedAt = new Date();
+  review.moderatedBy = req.admin._id;
+
+  // If rejected, hide from public (mark as not verified to exclude from counts)
+  if (action === 'reject') {
+    review.isRejected = true;
+  } else {
+    review.isRejected = false;
+  }
+
+  await product.save();
+
+  res.json({ message: `Review ${action}d successfully`, review });
+});
+
+
+
 module.exports = {
   getRankedProducts,
   getDiscoverProducts: getRankedProducts,
@@ -682,6 +842,11 @@ module.exports = {
   getNewArrivals,
   getRecommendations,
   getSimilarProducts,
-  searchProducts
+  searchProducts,
+  getFrequentlyBoughtTogether,
+  adminGetAllReviews,
+  adminModerateReview,
 };
+
+
 

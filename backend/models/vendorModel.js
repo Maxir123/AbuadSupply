@@ -52,17 +52,43 @@ const vendorSchema = new mongoose.Schema(
       public_id: { type: String, default: '' },
     },
 
+    vendorType: { 
+      type: String, 
+      enum: ["student", "external", "company", "organization", "faculty"], 
+      default: "student" 
+    },
     matricNumber: {
       type: String,
-      required: true,
       unique: true,
+      sparse: true,
       trim: true,
     },
 
     department: {
       type: String,
-      required: true,
       trim: true,
+    },
+    level: { type: String, trim: true },
+    faculty: { type: String, trim: true },
+    selfieHoldingId: {
+      url: { type: String, default: '' },
+      public_id: { type: String, default: '' },
+    },
+    businessName: { type: String, trim: true },
+    businessType: { type: String, trim: true },
+    cacNumber: { type: String, trim: true },
+    socialMediaUrl: { type: String, trim: true },
+    governmentId: {
+      url: { type: String, default: '' },
+      public_id: { type: String, default: '' },
+    },
+    guarantorName: { type: String }, guarantorPhone: { type: String }, guarantorRelationship: { type: String }, utilityBill: {
+      url: { type: String, default: '' },
+      public_id: { type: String, default: '' },
+    },
+    cacCertificate: {
+      url: { type: String, default: '' },
+      public_id: { type: String, default: '' },
     },
 
     studentIdCard: {
@@ -156,6 +182,12 @@ const vendorSchema = new mongoose.Schema(
         type: Date,
         default: null,
       },
+    },
+
+    promoCredits: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
 
     zipCode: {

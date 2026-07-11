@@ -248,17 +248,110 @@ exports.handleWebhook = async (req, res) => {
   const event = req.body;
   if (event.event === 'charge.success') {
     const { reference, amount, currency, metadata } = event.data;
-    const { orderId, vendorId, type } = metadata;
+    const { orderId, vendorId, type, paymentType } = metadata;
 
     try {
+      // Handle product boost payment
+      if (paymentType === 'product_boost') {
+        const ProductBoost = require('../models/productBoostModel');
+        const Product = require('../models/productModel');
+        const { productId, tier, pricePaid, rankingBonus, durationDays, label } = metadata;
+        
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + parseInt(durationDays, 10));
+
+        // Idempotency check
+        const existingBoost = await ProductBoost.findOne({ paystackReference: reference });
+        if (!existingBoost) {
+           await ProductBoost.create({
+             vendorId,
+             productId,
+             tier,
+             pricePaid,
+             rankingBonus,
+             paidWith: 'paystack',
+             paystackReference: reference,
+             expiresAt,
+             status: 'active'
+           });
+
+           const product = await Product.findById(productId);
+           if (product) {
+              product.activeBoost = { tier, label, rankingBonus, expiresAt, status: 'active' };
+              await product.save();
+           }
+           console.log(`Product ${productId} boosted successfully via Paystack`);
+        }
+        return res.sendStatus(200);
+      }
       // Handle order payment
       if (orderId) {
-        await orderModel.findByIdAndUpdate(orderId, {
-          paymentMethod: 'Paystack',
-          paymentReference: reference,
-          paymentStatus: 'paid'
-        });
-        console.log(`Order ${orderId} marked as paid (Paystack)`);
+        const existingOrder = await orderModel.findById(orderId);
+        if (existingOrder && existingOrder.paymentStatus !== 'paid') {
+          existingOrder.paymentStatus = 'paid';
+          existingOrder.parentStatus = 'in_fulfillment';
+          existingOrder.isPaid = true;
+          existingOrder.paidAt = new Date();
+          existingOrder.paymentInfo = {
+            ...existingOrder.paymentInfo,
+            transactionId: event.data.id,
+            status: 'Completed',
+            method: 'paystack',
+            reference: reference,
+            paidAmount: amount / 100,
+            paidAt: new Date(),
+          };
+          existingOrder.paymentReference = reference;
+          existingOrder.statusHistory = existingOrder.statusHistory || [];
+          existingOrder.statusHistory.push({
+            status: 'paid',
+            timestamp: new Date(),
+            note: `Payment confirmed via Paystack. Ref: ${reference}`,
+          });
+
+          // Build sub-orders from items if they don't exist yet
+          if (!existingOrder.subOrders || existingOrder.subOrders.length === 0) {
+            const vendorMap = new Map();
+            for (const item of existingOrder.items) {
+              const vid = item.vendorId?.toString();
+              if (vid) {
+                if (!vendorMap.has(vid)) vendorMap.set(vid, []);
+                vendorMap.get(vid).push(item);
+              }
+            }
+            existingOrder.subOrders = [...vendorMap.entries()].map(([vendorId, items]) => ({
+              vendorId,
+              items: items.map((i) => ({
+                productId: i.productId,
+                name: i.name,
+                quantity: i.quantity,
+                price: i.price,
+                total: i.price * i.quantity,
+                image: i.image,
+                sku: i.sku,
+              })),
+              subtotal: items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+              status: 'pending_acceptance',
+              statusHistory: [{ status: 'pending_acceptance', timestamp: new Date(), note: 'Order paid - awaiting vendor acceptance' }],
+            }));
+          }
+
+          await existingOrder.save();
+
+          // Notify customer
+          const Notification = require('../models/notificationModel');
+          await Notification.create({
+            userId: existingOrder.user,
+            target: 'user',
+            type: 'payment_received',
+            message: `Your order #${existingOrder.orderNumber} has been paid successfully and is now in fulfillment.`,
+            relatedEntityId: existingOrder._id,
+            relatedEntityType: 'order',
+            isRead: false,
+          });
+
+          console.log(`Order ${orderId} paid and moved to in_fulfillment`);
+        }
       }
 
       // Handle vendor payment

@@ -1,0 +1,35 @@
+import ProfileSideBar from "@/components/user/layout/ProfileSideBar";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+import withAuth from "@/lib/withAuth";
+import Head from "next/head";
+import LoyaltyDashboard from "@/components/user/loyalty";
+
+const LoyaltyPage = () => {
+  return (
+    <>
+      <Head>
+        <title>My Loyalty | AbuadSupply</title>
+      </Head>
+      <div className="flex flex-col min-h-screen bg-gray-50">
+        <Header />
+        
+        <div className="flex-grow container mx-auto px-4 py-8 flex flex-col md:flex-row gap-6">
+          {/* Sidebar */}
+          <div className="w-full md:w-[280px] flex-shrink-0">
+            <ProfileSideBar active={6} /> 
+          </div>
+
+          {/* Main Content */}
+          <div className="flex-1 bg-transparent">
+            <LoyaltyDashboard />
+          </div>
+        </div>
+
+        <Footer />
+      </div>
+    </>
+  );
+};
+
+export default withAuth(LoyaltyPage);

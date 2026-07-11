@@ -283,11 +283,11 @@ const OrderTracker = () => {
               const paymentMethodStr = getPaymentDisplay(order);
               const addressStr = getAddressDisplay(order.shippingAddress);
               const metaStr = getItemMetaDisplay(order.items?.[0]);
-              const orderNumber = order._id.slice(-8).toUpperCase();
+              const orderNumber = (order._id || order.id || "00000000").slice(-8).toUpperCase();
               const trackingStep = getTrackingStep(order.status);
 
               return (
-                <div key={order._id} className="px-4 md:px-6 py-4 md:py-5 hover:bg-slate-50/50 transition-all duration-200">
+                <div key={orderId} className="px-4 md:px-6 py-4 md:py-5 hover:bg-slate-50/50 transition-all duration-200">
                   <div className="flex items-start gap-3 md:gap-5">
                     {/* Thumbnail */}
                     <div className="w-[74px] h-[74px] md:w-24 md:h-24 shrink-0 overflow-hidden bg-slate-100 rounded-xl border border-slate-200">

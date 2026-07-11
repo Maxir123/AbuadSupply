@@ -314,6 +314,12 @@ const AllOrdersTable = () => {
       ),
     },
     {
+      field: "vendors",
+      headerName: "Vendors",
+      minWidth: 180,
+      flex: 1,
+    },
+    {
       field: "paymentMethod",
       headerName: "Payment Method",
       minWidth: 150,
@@ -391,6 +397,9 @@ const AllOrdersTable = () => {
     status: order.status,
     shippingAddress: order.shippingAddress,
     paymentInfo: order.paymentInfo,
+    vendors: order.subOrders && order.subOrders.length > 0 
+      ? Array.from(new Set(order.subOrders.map(sub => sub.vendorId?.name || sub.vendorName).filter(Boolean))).join(", ") 
+      : "AbuadSupply",
   }));
 
   if (isLoading) return <Loader />;
@@ -598,14 +607,32 @@ const AllOrdersTable = () => {
                 <CardContent>
                   <Typography variant="h6">Items</Typography>
                   <Divider sx={{ my: 1 }} />
-                  {singleOrder.items.map((item) => (
-                    <Box key={item._id} sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-                      <Typography variant="body2">
-                        {item.name} (x{item.quantity})
-                      </Typography>
-                      <Typography variant="body2">{formatNaira(item.price)}</Typography>
-                    </Box>
-                  ))}
+                  {singleOrder.subOrders && singleOrder.subOrders.length > 0 ? (
+                    singleOrder.subOrders.map((subOrder) => (
+                      <Box key={subOrder._id || subOrder.vendorId?._id || subOrder.vendorId} sx={{ mb: 2 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 'bold', color: 'primary.main', mb: 1 }}>
+                          Vendor: {subOrder.vendorId?.name || subOrder.vendorName || 'AbuadSupply'}
+                        </Typography>
+                        {subOrder.items.map((item) => (
+                          <Box key={item._id} sx={{ display: "flex", justifyContent: "space-between", mb: 1, pl: 2 }}>
+                            <Typography variant="body2">
+                              {item.name} (x{item.quantity})
+                            </Typography>
+                            <Typography variant="body2">{formatNaira(item.price)}</Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    ))
+                  ) : (
+                    singleOrder.items.map((item) => (
+                      <Box key={item._id} sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+                        <Typography variant="body2">
+                          {item.name} (x{item.quantity})
+                        </Typography>
+                        <Typography variant="body2">{formatNaira(item.price)}</Typography>
+                      </Box>
+                    ))
+                  )}
                   <Divider sx={{ my: 1 }} />
                   <Typography variant="h6" sx={{ textAlign: "right" }}>
                     Total: {formatNaira(singleOrder.totalPrice)}

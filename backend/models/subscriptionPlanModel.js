@@ -41,6 +41,10 @@ const subscriptionPlanSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    promoCredits: {
+      type: Number,
+      default: 0,
+    },
     homepageVisibility: {
       type: Boolean,
       default: false,
@@ -114,6 +118,7 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
       productLimit: 10,
       sponsoredEligibility: false,
       sponsoredBoost: 0,
+      promoCredits: 0,
       homepageVisibility: false,
       advancedAnalytics: false,
       vendorBadge: "",
@@ -143,6 +148,7 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
       productLimit: 50,
       sponsoredEligibility: true,
       sponsoredBoost: 10,
+      promoCredits: 1,
       homepageVisibility: false,
       advancedAnalytics: false,
       vendorBadge: "",
@@ -171,6 +177,7 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
       productLimit: 200,
       sponsoredEligibility: true,
       sponsoredBoost: 25,
+      promoCredits: 2,
       homepageVisibility: true,
       advancedAnalytics: true,
       vendorBadge: "",
@@ -200,6 +207,7 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
       productLimit: -1, // unlimited
       sponsoredEligibility: true,
       sponsoredBoost: 50,
+      promoCredits: 5,
       homepageVisibility: true,
       advancedAnalytics: true,
       vendorBadge: "Verified Business",
@@ -229,6 +237,7 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
       productLimit: -1, // unlimited
       sponsoredEligibility: true,
       sponsoredBoost: 100,
+      promoCredits: 10,
       homepageVisibility: true,
       advancedAnalytics: true,
       vendorBadge: "Elite Vendor",

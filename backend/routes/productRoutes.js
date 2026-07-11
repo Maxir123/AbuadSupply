@@ -23,8 +23,12 @@ const {
   getNewArrivals,
   getRecommendations,
   getSimilarProducts,
-  searchProducts
+  searchProducts,
+  getFrequentlyBoughtTogether,
+  adminGetAllReviews,
+  adminModerateReview,
 } = require('../controllers/productController');
+
 
 const { isVendor, isAuthenticated } = require('../middleware/authMiddleware');
 const { requireFeature } = require('../middleware/subscriptionMiddleware');
@@ -76,6 +80,8 @@ router.get('/top-rated', getTopRated);
 router.get('/new-arrivals', getNewArrivals);
 router.get('/recommendations', getRecommendations);
 router.get('/:id/similar', getSimilarProducts);
+router.get('/frequently-bought/:id', getFrequentlyBoughtTogether);
+
 
 // ── Reviews ───────────────────────────────────────────────────────────────
 router.post('/reviews', isAuthenticated, upload.array('images', 5), createProductReview);

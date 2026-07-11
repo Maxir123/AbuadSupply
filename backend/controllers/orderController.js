@@ -5,6 +5,7 @@ const { Wallet } = require("../models/walletModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel");
 const badgeService = require("../services/badgeService");
+const { createUserNotification } = require("./userNotificationController");
 
 // ─── Status transition whitelist ─────────────────────────────────────────────
 // Vendors can only move orders forward along this chain.
@@ -64,7 +65,6 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       item.image = primaryImage || product.images?.[0]?.url || "";
     }
 
-    // Group items by vendor
     const vendorOrdersMap = new Map();
     for (const item of items) {
       const vendorId = item.vendorId;
@@ -72,70 +72,101 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       vendorOrdersMap.get(vendorId).push(item);
     }
 
-    const orders = [];
+    const subOrders = [];
+    let grandTotalPrice = 0;
 
     for (const [vendorId, vendorItems] of vendorOrdersMap) {
       const vendorTotalPrice = vendorItems.reduce(
         (acc, item) => acc + item.price * item.quantity,
         0
       );
+      grandTotalPrice += vendorTotalPrice;
 
-      const newOrder = new Order({
+      subOrders.push({
+        vendorId,
+        vendorName: 'Vendor', // Will be populated when we need it
         items: vendorItems.map((item) => ({
           productId: item.productId,
           name:      item.name,
           quantity:  item.quantity,
           price:     item.price,
-          vendorId:  item.vendorId,
+          total:     item.price * item.quantity,
           image:     item.image,
+          sku:       item.sku || undefined,
         })),
-        user: userId, // FIX 1: always from session
-        vendorId,
-        shippingAddress,
         subtotal: vendorTotalPrice,
-        totalPrice: vendorTotalPrice,
-        status: "pending",
-        paymentInfo,
-        isPaid:  isPaid  || false,
-        paidAt:  paidAt  || null,
+        status: 'pending_acceptance',
+        statusHistory: [{ status: 'pending_acceptance', timestamp: new Date(), note: 'Order created' }],
       });
+    }
 
-      const savedOrder = await newOrder.save();
-      orders.push(savedOrder);
+    const newOrder = new Order({
+      items: items.map((item) => ({
+        productId: item.productId,
+        name:      item.name,
+        quantity:  item.quantity,
+        price:     item.price,
+        vendorId:  item.vendorId,
+        image:     item.image,
+      })),
+      user: userId, // FIX 1: always from session
+      vendorId: items[0].vendorId, // Fallback for legacy fields if any single-vendor views remain
+      shippingAddress,
+      subtotal: grandTotalPrice,
+      totalPrice: grandTotalPrice,
+      status: "pending",
+      parentStatus: isPaid ? "paid" : "awaiting_payment",
+      paymentInfo,
+      isPaid:  isPaid  || false,
+      paidAt:  paidAt  || null,
+      // Campus delivery fields
+      deliveryType:  req.body.deliveryType  || shippingAddress?.deliveryType || 'campus',
+      hostelName:    req.body.hostelName    || shippingAddress?.hostelName   || undefined,
+      roomNumber:    req.body.roomNumber    || shippingAddress?.roomNumber   || undefined,
+      deliveryNotes: req.body.deliveryNotes || shippingAddress?.instructions || undefined,
+      // Sub-orders grouped by vendor
+      subOrders: subOrders,
+    });
 
-      // Decrement stock (safe — we already validated availability above)
-      for (const item of vendorItems) {
-        const updatedProduct = await Product.findByIdAndUpdate(
-          item.productId,
-          {
-            $inc: {
-              stock:        -item.quantity,
-              totalSales:    item.quantity,
-              totalRevenue:  item.price * item.quantity,
-            },
+    const savedOrder = await newOrder.save();
+
+    // Decrement stock for all items
+    for (const item of items) {
+      const updatedProduct = await Product.findByIdAndUpdate(
+        item.productId,
+        {
+          $inc: {
+            stock:        -item.quantity,
+            totalSales:    item.quantity,
+            totalRevenue:  item.price * item.quantity,
           },
-          { new: true }
-        );
+        },
+        { new: true }
+      );
 
-        // Phase 4.2 - Automatic Badge Trigger
-        if (updatedProduct) {
-          await badgeService.refreshProductBadges(updatedProduct);
-        }
+      // Phase 4.2 - Automatic Badge Trigger
+      if (updatedProduct) {
+        await badgeService.refreshProductBadges(updatedProduct);
       }
+    }
 
+    // Send notifications to all vendors
+    for (const [vendorId, vendorItems] of vendorOrdersMap) {
       await VendorNotification.create({
         vendor:  vendorId,
         type:    "new_order",
-        message: `📦 You received a new order with ${vendorItems.length} item(s)!`,
+        message: `📦 You received a new sub-order with ${vendorItems.length} item(s)!`,
       });
     }
 
     await Notification.create({
       type:    "new_order",
-      message: `📦 New order placed with ${items.length} item(s)!`,
+      message: `📦 New parent order placed with ${items.length} item(s) across ${subOrders.length} vendor(s)!`,
+      relatedEntityId: savedOrder._id,
+      relatedEntityType: 'order',
     });
 
-    res.status(201).json({ success: true, orders, message: "Orders created successfully" });
+    res.status(201).json({ success: true, orders: [savedOrder], message: "Order created successfully" });
   } catch (error) {
     console.error("Order creation error:", error);
     res.status(500).json({ message: error.message });
@@ -575,12 +606,132 @@ const getVendorRefundedOrders = expressAsyncHandler(async (req, res) => {
 });
 
 
+// ─── updateSubOrderStatus ─────────────────────────────────────────────────────
+const SUB_ORDER_TRANSITIONS = {
+  pending_acceptance: ['accepted', 'rejected_by_vendor'],
+  accepted:           ['processing', 'cancelled'],
+  processing:         ['out_for_delivery'],
+  out_for_delivery:   ['delivered'],
+  delivered:          ['completed', 'returned'],
+};
+
+const updateSubOrderStatus = expressAsyncHandler(async (req, res) => {
+  const { orderId, subOrderId } = req.params;
+  const { status, note } = req.body;
+  const vendorId = req.vendor._id;
+
+  const order = await Order.findById(orderId);
+  if (!order) return res.status(404).json({ message: 'Order not found.' });
+
+  // Find sub-order by _id or by vendorId
+  let subOrder = subOrderId
+    ? order.subOrders.id(subOrderId)
+    : order.subOrders.find((so) => so.vendorId.toString() === vendorId.toString());
+
+  if (!subOrder) return res.status(404).json({ message: 'Sub-order not found.' });
+  if (subOrder.vendorId.toString() !== vendorId.toString()) {
+    return res.status(403).json({ message: 'Unauthorized: this is not your sub-order.' });
+  }
+
+  const allowedNext = SUB_ORDER_TRANSITIONS[subOrder.status];
+  if (!allowedNext) {
+    return res.status(400).json({ message: `No transitions allowed from status "${subOrder.status}".` });
+  }
+  if (!allowedNext.includes(status)) {
+    return res.status(400).json({
+      message: `Cannot move sub-order from "${subOrder.status}" to "${status}". Allowed: [${allowedNext.join(', ')}]`,
+    });
+  }
+
+  subOrder.status = status;
+  subOrder.statusHistory.push({ status, changedBy: vendorId, changedByModel: 'Vendor', timestamp: new Date(), note });
+  if (status === 'rejected_by_vendor' && req.body.rejectionReason) {
+    subOrder.rejectionReason = req.body.rejectionReason;
+  }
+
+  await order.save();
+
+  // Notify customer
+  const notifTypeMap = {
+    accepted:         'sub_order_accepted',
+    out_for_delivery: 'sub_order_shipped',
+    delivered:        'sub_order_delivered',
+    rejected_by_vendor: 'sub_order_rejected',
+  };
+  const notifType = notifTypeMap[status] || 'order_update';
+  await createUserNotification(
+    order.user,
+    notifType,
+    `Your order #${order.orderNumber || order._id} status has been updated to: ${status.replace(/_/g, ' ')}.`,
+    order._id,
+    'order'
+  );
+
+  // When delivered, credit vendor wallet
+  if (status === 'delivered') {
+    const commissionRate   = 0.10;
+    const commissionAmount = Math.round(subOrder.subtotal * commissionRate);
+    const vendorPayout     = subOrder.subtotal - commissionAmount;
+
+    let wallet = await Wallet.findOne({ vendor: vendorId });
+    if (!wallet) wallet = await Wallet.create({ vendor: vendorId });
+    wallet.balance                 += vendorPayout;
+    wallet.totalEarned             += vendorPayout;
+    wallet.totalCommissionDeducted += commissionAmount;
+    wallet.transactions.push({
+      type:        'sale',
+      amount:      vendorPayout,
+      fee:         commissionAmount,
+      netAmount:   vendorPayout,
+      reference:   order.orderNumber || order._id.toString(),
+      description: `Sub-order payout for Order #${order.orderNumber || order._id}`,
+      status:      'completed',
+      balance:     wallet.balance,
+    });
+    wallet.lastTransactionAt = new Date();
+    await wallet.save();
+  }
+
+  res.status(200).json({ success: true, message: `Sub-order status updated to "${status}"`, order });
+});
+
+// ─── getSubOrdersForVendor ────────────────────────────────────────────────────
+const getSubOrdersForVendor = expressAsyncHandler(async (req, res) => {
+  const vendorId = req.vendor._id;
+  const { status, page = 1, limit = 20 } = req.query;
+  const skip = (Number(page) - 1) * Number(limit);
+
+  const filter = { 'subOrders.vendorId': vendorId };
+  const orders = await Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean();
+
+  // Flatten to just this vendor's sub-orders
+  const subOrders = [];
+  for (const order of orders) {
+    for (const so of order.subOrders || []) {
+      if (so.vendorId.toString() === vendorId.toString()) {
+        if (status && so.status !== status) continue;
+        subOrders.push({
+          ...so,
+          orderId: order._id,
+          orderNumber: order.orderNumber,
+          customerId: order.user,
+          createdAt: order.createdAt,
+        });
+      }
+    }
+  }
+
+  res.status(200).json({ success: true, subOrders, total: subOrders.length });
+});
+
 module.exports = {
   createOrder,
   getVendorOrders,
   getSingleOrder,
   getMyOrderById,
   updateOrderStatus,
+  updateSubOrderStatus,
+  getSubOrdersForVendor,
   deleteOrder,
   getUserOrders,
   refundOrder,

@@ -265,9 +265,24 @@ const productSchema = new mongoose.Schema(
     promotedUntil: { type: Date, index: true }, // Per-product paid boosts
     promotionTier: { type: Number, default: 1 }, // Multiplier for the paid boost
     isFeatured: { type: Boolean, default: false, index: true },
-    isSponsored: { type: Boolean, default: false },
-    sponsorshipPackage: { type: String, enum: ["bronze", "silver", "gold", "platinum", "none"], default: "none" },
+    isSponsored: {
+      type: Boolean,
+      default: false,
+    },
+    sponsorshipPackage: {
+      type: String,
+      enum: ["none", "bronze", "silver", "gold", "platinum"],
+      default: "none",
+    },
     sponsorshipExpiresAt: Date,
+
+    activeBoost: {
+      tier: { type: String, enum: ["basic", "standard", "premium", null], default: null },
+      label: { type: String, default: null },
+      rankingBonus: { type: Number, default: 0 },
+      expiresAt: { type: Date, default: null },
+      status: { type: String, enum: ["active", "expired", "cancelled", null], default: null }
+    },
 
     // Dynamic Badge System (Phase 2)
     // Replaces the former single-value badge enum.

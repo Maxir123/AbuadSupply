@@ -282,12 +282,19 @@ const unblockVendor = expressAsyncHandler(async (req, res) => {
 
 // ---------- ORDER MANAGEMENT ----------
 const getAllOrders = expressAsyncHandler(async (req, res) => {
-  const orders = await Order.find().populate("user").populate("items.productId").lean();
+  const orders = await Order.find()
+    .populate("user")
+    .populate("items.productId")
+    .populate("subOrders.vendorId", "name")
+    .lean();
   return res.status(200).json({ success: true, orders });
 });
 
 const getOrderById = expressAsyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id).populate("user").populate("items.productId");
+  const order = await Order.findById(req.params.id)
+    .populate("user")
+    .populate("items.productId")
+    .populate("subOrders.vendorId", "name");
   if (!order) return res.status(404).json({ message: "Order not found" });
   return res.status(200).json({ success: true, order });
 });
@@ -456,7 +463,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 });
 
 const getAllProducts = expressAsyncHandler(async (req, res) => {
-  const products = await Product.find().lean();
+  const products = await Product.find().populate('vendorId', 'name').lean();
   res.json(products);
 });
 

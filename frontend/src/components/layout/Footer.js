@@ -93,6 +93,7 @@ const Footer = () => {
                 { label: 'Your Account', href: '/user/profile' },
                 { label: 'Track Order', href: '/user/orders/track-order' },
                 { label: 'Refund Policy', href: '/faq' },
+                { label: 'Careers', href: '/careers' },
                 { label: 'Help Center', href: '/support' },
               ].map((item) => (
                 <li key={item.label}>

@@ -310,4 +310,45 @@ router.put("/vendor-subscriptions/:id", isAdmin, adminUpdateVendorSubscription);
 router.post("/vendor-subscriptions/:id/force-downgrade", isAdmin, forceDowngrade);
 router.post("/vendor-subscriptions/:id/suspend", isAdmin, suspendSubscription);
 
+// ── Review Moderation (spec §14.3) ──────────────────────────────────────────
+const { adminGetAllReviews, adminModerateReview } = require('../controllers/productController');
+router.get("/reviews", isAdmin, adminGetAllReviews);
+router.put("/reviews/:productId/:reviewId", isAdmin, adminModerateReview);
+
+// ========== NEW FEATURE ADMIN ROUTES ==========
+
+// Import new controllers
+const { adminGetAllReports, adminGetReportById, adminReviewReport } = require('../controllers/reportController');
+const { adminGetAllReturns, adminDecideReturn } = require('../controllers/returnController');
+const { adminGetAllDisputes, adminDecideDispute, adminEscalateDispute } = require('../controllers/disputeController');
+const { adminGetAllCustomerWallets, adminAdjustCustomerWallet } = require('../controllers/customerWalletController');
+const { adminGetAllLoyalty, adminAdjustLoyalty } = require('../controllers/loyaltyController');
+const { adminGetReferrals } = require('../controllers/referralController');
+
+// Reports (Trust & Safety)
+router.get('/reports', isAdmin, adminGetAllReports);
+router.get('/reports/:id', isAdmin, adminGetReportById);
+router.put('/reports/:id', isAdmin, adminReviewReport);
+
+// Returns
+router.get('/returns', isAdmin, adminGetAllReturns);
+router.put('/returns/:id', isAdmin, adminDecideReturn);
+
+// Disputes
+router.get('/disputes', isAdmin, adminGetAllDisputes);
+router.put('/disputes/:id/decide', isAdmin, adminDecideDispute);
+router.put('/disputes/:id/escalate', isAdmin, adminEscalateDispute);
+
+// Customer Wallets
+router.get('/customer-wallets', isAdmin, adminGetAllCustomerWallets);
+router.put('/customer-wallets/:id/adjust', isAdmin, adminAdjustCustomerWallet);
+
+// Loyalty
+router.get('/loyalty', isAdmin, adminGetAllLoyalty);
+router.put('/loyalty/:id/adjust', isAdmin, adminAdjustLoyalty);
+
+// Referrals
+router.get('/referrals', isAdmin, adminGetReferrals);
+
 module.exports = router;
+

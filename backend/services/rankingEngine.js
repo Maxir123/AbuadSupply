@@ -364,6 +364,14 @@ class RankingEngine {
       score += WEIGHTS.PRODUCT_PROMOTION * (product.promotionTier || 1);
     }
 
+    // New activeBoost feature (replaces older promotedUntil conceptually, though both can exist during transition)
+    if (product.activeBoost && product.activeBoost.status === 'active') {
+      const expiresAt = new Date(product.activeBoost.expiresAt);
+      if (expiresAt > now) {
+        score += product.activeBoost.rankingBonus || 0;
+      }
+    }
+
     // Account-wide sponsorship package
     if (product.isSponsored) {
       const pkgRank = { none: 0, bronze: 1, silver: 2, gold: 3, platinum: 5 };

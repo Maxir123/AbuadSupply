@@ -25,6 +25,11 @@ const HeroPage = dynamic(
   { ssr: false }
 );
 
+const SponsoredDeals = dynamic(
+  () => import('@/components/routes/SponsoredDeals').then((mod) => mod.default),
+  { ssr: false }
+);
+
 const SurpriseDealsBanner = dynamic(
   () => import('@/components/routes/SurpriseDealsBanner').then((mod) => mod.default),
   { ssr: false }
@@ -60,6 +65,18 @@ const HomePage = ({
   bestSellersProducts = [],
   newestProduct,
 }) => {
+  // Amazon-style dynamic categorization
+  // 1. Identify categories that actually contain products
+  const categoriesWithProducts = categories.map(cat => ({
+    ...cat,
+    productCount: products.filter(p => p.category?.toLowerCase() === cat.name?.toLowerCase()).length
+  })).filter(cat => cat.productCount >= 4); // Only show categories with enough products to fill a block
+
+  // 2. Sort by product count to display the most robust categories
+  const topCategories = categoriesWithProducts
+    .sort((a, b) => b.productCount - a.productCount)
+    .slice(0, 5); // Keep the homepage clean by limiting to top 5 categories
+
   return (
     <div className="overflow-x-hidden">
       <HeaderPromo />
@@ -73,58 +90,33 @@ const HomePage = ({
       <HeroPage />
       <FeatureBar />
 
+      <SponsoredDeals products={products} />
+
       {/* 🔥 CATEGORY BLOCK GRID */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 px-4 my-10">
 
-        <CategoryBlock
-          title="🎒 School Essentials"
-          products={products}
-          filterFn={(p) =>
-            ["fashion", "accessories"].includes(p.category?.toLowerCase())
-          }
-        />
-
+        {/* Permanent Smart Block: Hot Discounts */}
         <CategoryBlock
           title="🔥 Hot Discounts"
+          linkUrl="/search?discount=true"
           products={products}
           filterFn={(p) =>
             p.originalPrice && p.discountPrice && p.discountPrice < p.originalPrice
           }
         />
 
-        <CategoryBlock
-          title="💄 Beauty Picks"
-          products={products}
-          filterFn={(p) =>
-            p.category?.toLowerCase() === "beauty"
-          }
-        />
-
-        <CategoryBlock
-          title="🧃 Food & Drinks"
-          products={products}
-          filterFn={(p) =>
-            p.category?.toLowerCase() === "food"
-          }
-        />
-
-        <CategoryBlock
-          title="🎧 Accessories"
-          products={products}
-          filterFn={(p) =>
-            p.category?.toLowerCase() === "accessories"
-          }
-        />
-
-        <CategoryBlock
-          title="📚 Back to School"
-          products={products}
-          filterFn={(p) =>
-            ["fashion", "food", "accessories"].includes(
-              p.category?.toLowerCase()
-            )
-          }
-        />
+        {/* Dynamic Curated Category Blocks */}
+        {topCategories.map((cat) => (
+          <CategoryBlock
+            key={cat._id}
+            title={`✨ ${cat.name}`}
+            linkUrl={`/search?category=${cat._id}`}
+            products={products}
+            filterFn={(p) =>
+              p.category?.toLowerCase() === cat.name?.toLowerCase()
+            }
+          />
+        ))}
 
       </div>
 

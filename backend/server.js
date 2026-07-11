@@ -151,12 +151,25 @@ const vendorConversationRoutes = require("./routes/vendorConversationRoutes");
 const walletRoutes = require("./routes/walletRoutes");
 const subscriptionRoutes = require('./routes/subscriptionRoutes');
 
+// New Routes
+const reportRoutes = require('./routes/reportRoutes');
+const returnRoutes = require('./routes/returnRoutes');
+const disputeRoutes = require('./routes/disputeRoutes');
+const customerWalletRoutes = require('./routes/customerWalletRoutes');
+const loyaltyRoutes = require('./routes/loyaltyRoutes');
+const referralRoutes = require('./routes/referralRoutes');
+const userNotificationRoutes = require('./routes/userNotificationRoutes');
+const boostRoutes = require('./routes/boostRoutes');
+const jobRoutes = require('./routes/jobRoutes');
+
 app.use("/api/vendors", vendorConversationRoutes);
 app.use("/api/vendors", vendorAnalyticsRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/vendors', vendorRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/products', productRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/payments", stripePaymentRoutes);
+app.use("/debug", require("./routes/debugRoutes"));
 app.use('/api/categories', mainCategoryRoutes);
 app.use('/api/subcategories', subCategoryRoutes);
 app.use('/api/sub-subcategories', subSubCategoryRoutes);
@@ -172,6 +185,17 @@ app.use('/api/settings', siteSettingRoutes);
 app.use('/api/support', contactRoutes);
 app.use('/api/wallet', walletRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
+app.use('/api/boosts', boostRoutes);
+app.use('/api/jobs', jobRoutes);
+
+// Register New Routes
+app.use('/api/reports', reportRoutes);
+app.use('/api/returns', returnRoutes);
+app.use('/api/disputes', disputeRoutes);
+app.use('/api/customer-wallet', customerWalletRoutes);
+app.use('/api/loyalty', loyaltyRoutes);
+app.use('/api/referrals', referralRoutes);
+app.use('/api/notifications', userNotificationRoutes);
 
 // ======================
 // SOCKET.IO SETUP
@@ -299,8 +323,8 @@ app.use((req, res) => {
 // GLOBAL ERROR HANDLER
 // ======================
 app.use((err, req, res, next) => {
-  console.error(err.stack.red);
-  res.status(err.status || 500).json({ message: err.message || 'Internal Server Error' });
+  console.error(err.stack ? err.stack : err);
+  res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
 });
 
 // ======================

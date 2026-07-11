@@ -1,7 +1,7 @@
 import React from "react";
 import { AiOutlineGift } from "react-icons/ai";
-import { FiPackage, FiShoppingBag } from "react-icons/fi";
-import { MdOutlineDashboard } from "react-icons/md";
+import { FiPackage, FiShoppingBag, FiBarChart2 } from "react-icons/fi";
+import { MdOutlineDashboard, MdGavel, MdVerified } from "react-icons/md";
 import { CiBank, CiMoneyBill, CiSettings } from "react-icons/ci";
 import { BiMessageSquareDetail } from "react-icons/bi";
 import { HiOutlineReceiptRefund } from "react-icons/hi";
@@ -9,7 +9,6 @@ import { LuLogOut } from "react-icons/lu";
 import { BsAlexa } from "react-icons/bs";
 import { IoIosAddCircle, IoMdAdd } from "react-icons/io";
 import { FaCrown, FaLock, FaClock, FaTimesCircle } from "react-icons/fa";
-import { MdVerified } from "react-icons/md";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { logoutVendor } from "@/redux/slices/vendorSlice";
@@ -30,9 +29,11 @@ const NAV_ITEMS = [
   { id: 8,  href: "/vendor/bank-info",        icon: CiBank,                label: "Bank",           requiresActive: false },
   { id: 9,  href: "/vendor/inbox",            icon: BiMessageSquareDetail, label: "Inbox",          requiresActive: false },
   { id: 10, href: "/vendor/coupons",          icon: AiOutlineGift,         label: "Coupons",        requiresActive: true  },
-  { id: 11, href: "/vendor/refunds",          icon: HiOutlineReceiptRefund,label: "Refunds",        requiresActive: true  },
-  { id: 12, href: "/vendor/settings",         icon: CiSettings,            label: "Settings",       requiresActive: false },
-  { id: 13, href: "/vendor/subscription",     icon: FaCrown,               label: "Subscription",   requiresActive: false },
+  { id: 11, href: "/vendor/analytics",        icon: FiBarChart2,           label: "Analytics",      requiresActive: true  },
+  { id: 12, href: "/vendor/returns",          icon: HiOutlineReceiptRefund,label: "Returns",        requiresActive: true  },
+  { id: 13, href: "/vendor/disputes",         icon: MdGavel,               label: "Disputes",       requiresActive: true  },
+  { id: 14, href: "/vendor/settings",         icon: CiSettings,            label: "Settings",       requiresActive: false },
+  { id: 15, href: "/vendor/subscription",     icon: FaCrown,               label: "Subscription",   requiresActive: false },
 ];
 
 // ─── Status pill shown in sidebar header ─────────────────────

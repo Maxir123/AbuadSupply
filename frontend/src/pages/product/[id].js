@@ -25,12 +25,13 @@ import {
   FaChevronRight,
   FaCheckCircle,
 } from "react-icons/fa";
-import { MdOutlineVerified, MdOutlineLocalShipping } from "react-icons/md";
+import { MdOutlineVerified, MdOutlineLocalShipping, MdOutlineFlag } from "react-icons/md";
 import { FiImage } from "react-icons/fi";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductCard from "@/components/product/ProductCard";
+import ReportModal from "@/components/common/ReportModal";
 
 import { addItemToCart } from "@/redux/slices/cartSlice";
 import {
@@ -196,6 +197,7 @@ const ProductDetailPage = ({
   product,
   vendor,
   similarProducts,
+  frequentlyBought = [],
   vendorProducts,
   categories = [],
 }) => {
@@ -215,6 +217,7 @@ const ProductDetailPage = ({
     product?.images?.[0]?.url || "/default-image.jpg"
   );
   const [showReviews, setShowReviews] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
   const [sortOrder, setSortOrder] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const reviewsPerPage = 10;
@@ -504,6 +507,23 @@ const ProductDetailPage = ({
                     <AiOutlineShoppingCart size={20} /> Add to Cart
                   </button>
                 </div>
+
+                <div className="mt-3">
+                  <button
+                    onClick={() => setReportModalOpen(true)}
+                    className="text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors"
+                    id="report-product-btn"
+                  >
+                    <MdOutlineFlag className="text-sm" /> Report this product
+                  </button>
+                </div>
+                <ReportModal
+                  isOpen={reportModalOpen}
+                  onClose={() => setReportModalOpen(false)}
+                  targetType="product"
+                  targetId={product._id}
+                  targetName={product.name}
+                />
               </div>
             </div>
           </div>
@@ -689,6 +709,18 @@ const ProductDetailPage = ({
             )}
           </div>
           
+          {frequentlyBought.length > 0 && (
+            <div className="mt-12">
+              <ScrollableRow title="Frequently Bought Together">
+                {frequentlyBought.map((p) => (
+                  <div key={p._id} className="w-64 flex-shrink-0">
+                    <ProductCard product={p} />
+                  </div>
+                ))}
+              </ScrollableRow>
+            </div>
+          )}
+
           {/* You May Also Like */}
           {similarProducts.length > 0 && (
             <div className="mt-12">
@@ -742,10 +774,11 @@ export async function getServerSideProps({ params }) {
       }
     }
 
-    const [similarProductsRes, vendorProductsRes, categoriesRes] = await Promise.all([
+    const [similarProductsRes, frequentlyBoughtRes, vendorProductsRes, categoriesRes] = await Promise.all([
       axios
         .get(`${baseURL}/api/products`, { params: { subSubCategory: product.subSubCategory } })
         .catch(() => null),
+      axios.get(`${baseURL}/api/products/frequently-bought/${id}`).catch(() => null),
       axios.get(`${baseURL}/api/products/${product.vendorId}/products`).catch(() => null),
       axios.get(`${baseURL}/api/categories`).catch(() => null),
     ]);
@@ -755,6 +788,7 @@ export async function getServerSideProps({ params }) {
         product,
         vendor,
         similarProducts: similarProductsRes?.data?.products || [],
+        frequentlyBought: frequentlyBoughtRes?.data?.products || [],
         vendorProducts: vendorProductsRes?.data?.products || [],
         categories: categoriesRes?.data?.categories || [],
       },

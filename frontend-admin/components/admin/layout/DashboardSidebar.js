@@ -2,6 +2,10 @@ import React from "react";
 import {
   MdOutlineDashboard,
   MdCategory,
+  MdOutlineFlag,
+  MdAutorenew,
+  MdGavel,
+  MdStar
 } from "react-icons/md";
 import { FiPackage, FiShoppingBag } from "react-icons/fi";
 import { CiBank, CiMoneyBill, CiSettings } from "react-icons/ci";
@@ -49,6 +53,10 @@ const DashboardSideBar = ({ active }) => {
     { id: 13, href: "/bank", icon: CiBank, label: "Bank" },
     { id: 14, href: "/settings", icon: CiSettings, label: "Settings" },
     { id: 15, href: "/subscriptions", icon: FaCrown, label: "Subscriptions" },
+    { id: 16, href: "/reports", icon: MdOutlineFlag, label: "Reports" },
+    { id: 17, href: "/returns", icon: MdAutorenew, label: "Returns" },
+    { id: 18, href: "/disputes", icon: MdGavel, label: "Disputes" },
+    { id: 19, href: "/reviews", icon: MdStar, label: "Reviews" },
   ];
 
   return (

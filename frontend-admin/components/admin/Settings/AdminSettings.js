@@ -6,6 +6,7 @@ import GeneralSettings from "./GeneralSettings";
 import SecuritySettings from "./SecuritySettings";
 import NotificationSettings from "./NotificationSettings";
 import AdvancedSettings from "./AdvancedSettings";
+import BoostSettings from "./BoostSettings";
 
 const AdminSettings = () => {
   const [tabIndex, setTabIndex] = useState(0);
@@ -44,6 +45,7 @@ const AdminSettings = () => {
             <Tab label="Notifications" />
             <Tab label="Integrations" />
             <Tab label="Advanced" />
+            <Tab label="Product Boosts" />
           </Tabs>
         </Box>
 
@@ -62,6 +64,9 @@ const AdminSettings = () => {
           </TabPanel>
           <TabPanel value={tabIndex} index={5}>
             <AdvancedSettings />
+          </TabPanel>
+          <TabPanel value={tabIndex} index={6}>
+            <BoostSettings />
           </TabPanel>
         </Box>
       </Paper>

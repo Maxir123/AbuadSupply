@@ -91,6 +91,7 @@ class SubscriptionService {
     await Vendor.findByIdAndUpdate(vendorId, {
       "subscription.status": "active",
       "subscription.plan": "free",
+      promoCredits: freePlan.promoCredits || 0,
     });
 
     return sub;
@@ -298,6 +299,7 @@ class SubscriptionService {
       "subscription.plan": plan.slug,
       "subscription.startDate": vendorSub.startDate,
       "subscription.expiresAt": expiresAt,
+      promoCredits: plan.promoCredits || 0, // Reset and grant new credits for the cycle
     });
 
     // If upgrade, update existing sponsored products' boost

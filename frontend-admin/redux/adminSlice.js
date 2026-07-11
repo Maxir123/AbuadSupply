@@ -169,7 +169,8 @@ export const fetchAllUsers = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch users"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAllUsers") }
 );
 
@@ -218,13 +219,47 @@ export const fetchUserOrders = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch user orders")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchUserOrders") }
 );
 
 // ─────────────────────────────────────────────
 // VENDORS
 // ─────────────────────────────────────────────
+
+
+export const fetchVendorApplicationById = createAsyncThunk(
+  "admin/fetchVendorApplicationById",
+  async (id, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get(`/api/vendors/admin/applications/${id}`);
+      return data.application;
+    } catch (error) {
+      return rejectWithValue(
+        error.response && error.response.data.error
+          ? error.response.data.error
+          : error.message
+      );
+    }
+  }
+);
+
+export const fetchVendorApplications = createAsyncThunk(
+  "admin/fetchVendorApplications",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/vendors/admin/applications", {
+        ...authConfig,
+      });
+      return data.applications || [];
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to fetch vendor applications"));
+    }
+  },
+  { condition: withThrottle("fetchVendorApplications") }
+);
+
 export const fetchAllVendors = createAsyncThunk(
   "admin/fetchAllVendors",
   async (_, { rejectWithValue }) => {
@@ -236,7 +271,8 @@ export const fetchAllVendors = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch vendors"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAllVendors") }
 );
 
@@ -251,7 +287,8 @@ export const fetchVendorById = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch vendor"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchVendorById") }
 );
 
@@ -323,7 +360,7 @@ export const approveVendor = createAsyncThunk(
   async (id, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.put(
-        `/api/vendors/${id}/approve`,
+        `/api/vendors/admin/applications/${id}/approve`,
         {},
         { ...authConfig }
       );
@@ -334,12 +371,29 @@ export const approveVendor = createAsyncThunk(
   }
 );
 
+
+export const requestVendorMoreInfo = createAsyncThunk(
+  "admin/requestVendorMoreInfo",
+  async ({ id, reason }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/vendors/admin/applications/${id}/more-info`,
+        { reason },
+        { ...authConfig }
+      );
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Failed to request more info"));
+    }
+  }
+);
+
 export const rejectVendor = createAsyncThunk(
   "admin/rejectVendor",
   async ({ id, reason }, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.put(
-        `/api/admin/vendors/${id}/reject`,
+        `/api/vendors/admin/applications/${id}/reject`,
         { reason },
         { ...authConfig }
       );
@@ -364,7 +418,8 @@ export const fetchOrders = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch orders"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchOrders") }
 );
 
@@ -381,7 +436,8 @@ export const fetchSingleOrder = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch order details")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchSingleOrder") }
 );
 
@@ -499,7 +555,8 @@ export const fetchAllProducts = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch products"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAllProducts") }
 );
 
@@ -516,7 +573,8 @@ export const fetchSingleProduct = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch product details")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchSingleProduct") }
 );
 
@@ -567,7 +625,8 @@ export const fetchCategories = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch categories")
       );
     }
-  },
+  }
+,
   { condition: withStaticCache("categories") }
 );
 
@@ -646,7 +705,8 @@ export const fetchSubcategories = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch subcategories")
       );
     }
-  },
+  }
+,
   { condition: withStaticCache("subcategories") }
 );
 
@@ -725,7 +785,8 @@ export const fetchSubSubcategories = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch sub-subcategories")
       );
     }
-  },
+  }
+,
   { condition: withStaticCache("subSubcategories") }
 );
 
@@ -801,7 +862,8 @@ export const fetchAllCoupons = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch coupons"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAllCoupons") }
 );
 
@@ -867,7 +929,8 @@ export const fetchAllSales = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch sales"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAllSales") }
 );
 
@@ -882,7 +945,8 @@ export const fetchSingleSale = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(getErrorMessage(error, "Failed to fetch sale"));
     }
-  },
+  }
+,
   { condition: withThrottle("fetchSingleSale") }
 );
 
@@ -950,7 +1014,8 @@ export const fetchAdminProfile = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch admin profile")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAdminProfile") }
 );
 
@@ -1000,7 +1065,8 @@ export const fetchAdminDashboardStats = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch dashboard stats")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAdminDashboardStats") }
 );
 
@@ -1018,7 +1084,8 @@ export const fetchWeeklyTrends = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch weekly trends")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchWeeklyTrends") }
 );
 
@@ -1039,7 +1106,8 @@ export const fetchAdminNotificationCount = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch notification count")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAdminNotificationCount") }
 );
 
@@ -1056,7 +1124,8 @@ export const fetchAdminNotifications = createAsyncThunk(
         getErrorMessage(error, "Failed to fetch notifications")
       );
     }
-  },
+  }
+,
   { condition: withThrottle("fetchAdminNotifications") }
 );
 
@@ -1101,6 +1170,7 @@ const initialState = {
   adminInfo: getAdminInfoFromStorage(),
   users: [],
   vendors: [],
+  vendorApplications: [],
   userOrders: [],
   orders: [],
   singleOrder: null,
@@ -1136,6 +1206,9 @@ const adminSlice = createSlice({
     },
     clearAdminError(state) {
       state.error = null;
+    },
+    setSingleVendor(state, action) {
+      state.singleVendor = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -1267,6 +1340,40 @@ const adminSlice = createSlice({
       })
 
       // vendors
+      
+      // Vendor Applications
+      
+      .addCase(fetchVendorApplicationById.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchVendorApplicationById.fulfilled, (state, action) => {
+        state.isLoading = false;
+        // Optionally update the vendorApplications array if it's there
+        const index = state.vendorApplications.findIndex(a => a._id === action.payload._id);
+        if (index !== -1) {
+          state.vendorApplications[index] = action.payload;
+        } else {
+          state.vendorApplications.push(action.payload);
+        }
+      })
+      .addCase(fetchVendorApplicationById.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+.addCase(fetchVendorApplications.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchVendorApplications.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.vendorApplications = action.payload;
+        state.error = null;
+      })
+      .addCase(fetchVendorApplications.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
       .addCase(fetchAllVendors.pending, (state) => {
         state.isLoading = true;
       })
@@ -1355,13 +1462,12 @@ const adminSlice = createSlice({
 
       .addCase(approveVendor.fulfilled, (state, action) => {
         state.isLoading = false;
-        const updatedVendor = action.payload.vendor;
-        if (updatedVendor?._id) {
-          state.vendors = state.vendors.map((vendor) =>
-            vendor._id === updatedVendor._id ? updatedVendor : vendor
+        const updatedApp = action.payload.application;
+        if (updatedApp?._id) {
+          state.vendorApplications = state.vendorApplications.map((app) =>
+            app._id === updatedApp._id ? updatedApp : app
           );
         }
-        state.message = action.payload.message || "Vendor approved successfully";
       })
       .addCase(approveVendor.rejected, (state, action) => {
         state.isLoading = false;
@@ -1370,15 +1476,37 @@ const adminSlice = createSlice({
 
       .addCase(rejectVendor.fulfilled, (state, action) => {
         state.isLoading = false;
-        const updatedVendor = action.payload.vendor;
-        if (updatedVendor?._id) {
-          state.vendors = state.vendors.map((vendor) =>
-            vendor._id === updatedVendor._id ? updatedVendor : vendor
+        const updatedApp = action.payload.application;
+        if (updatedApp?._id) {
+          state.vendorApplications = state.vendorApplications.map((app) =>
+            app._id === updatedApp._id ? updatedApp : app
           );
         }
-        state.message = action.payload.message || "Vendor rejected successfully";
       })
       .addCase(rejectVendor.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(deleteVendorApplication.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.vendorApplications = state.vendorApplications.filter(
+          (app) => app._id !== action.payload.applicationId
+        );
+      })
+      .addCase(deleteVendorApplication.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(requestVendorMoreInfo.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const updatedApp = action.payload.application;
+        if (updatedApp?._id) {
+          state.vendorApplications = state.vendorApplications.map((app) =>
+            app._id === updatedApp._id ? updatedApp : app
+          );
+        }
+      })
+      .addCase(requestVendorMoreInfo.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
@@ -1913,5 +2041,22 @@ const adminSlice = createSlice({
   },
 });
 
-export const { clearAdminMessage, clearAdminError } = adminSlice.actions;
+export const { clearAdminMessage, clearAdminError, setSingleVendor } = adminSlice.actions;
 export default adminSlice.reducer;
+export const deleteVendorApplication = createAsyncThunk(
+  "admin/deleteVendorApplication",
+  async (id, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.delete(`/api/vendors/admin/applications/${id}`);
+      return data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response && error.response.data.error
+          ? error.response.data.error
+          : error.message
+      );
+    }
+  }
+);
+
+;

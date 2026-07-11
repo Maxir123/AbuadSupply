@@ -252,10 +252,10 @@ const AllOrders = () => {
               const paymentMethodStr = getPaymentDisplay(order);
               const addressStr = getAddressDisplay(order.shippingAddress);
               const metaStr = getItemMetaDisplay(order.items?.[0]);
-              const orderNumber = order._id.slice(-8).toUpperCase();
+              const orderNumber = (order._id || order.id || "00000000").slice(-8).toUpperCase();
 
               return (
-                <Link href={`/user/orders/${order._id}`} passHref legacyBehavior key={order._id}>
+                <Link href={`/user/orders/${order._id || order.id}`} passHref legacyBehavior key={order._id || order.id}>
                   <a className="flex items-center gap-3 md:gap-5 px-4 md:px-6 py-4 md:py-5 hover:bg-slate-50 transition-all duration-200">
                     {/* Image */}
                     <div className="w-[74px] h-[74px] md:w-24 md:h-24 shrink-0 overflow-hidden bg-slate-100 rounded-xl border border-slate-200">

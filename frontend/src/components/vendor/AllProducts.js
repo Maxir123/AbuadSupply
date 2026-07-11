@@ -9,6 +9,7 @@ import {
   AiOutlineEdit,
   AiOutlineSearch,
 } from "react-icons/ai";
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import {
   Button,
   Card,
@@ -49,6 +50,7 @@ import EditProductModal from "../common/ProductEditModal";
 import FilterProducts from "../common/FilterProducts";
 import SearchProducts from "../common/SearchProducts";
 import ConfirmationModal from "../common/ConfirmationModal";
+import ProductBoostModal from "./ProductBoostModal";
 
 // Nigerian Naira formatter
 const formatNaira = (amount) => {
@@ -60,7 +62,7 @@ const formatNaira = (amount) => {
 };
 
 // Mobile Product Card Component
-const MobileProductCard = ({ product, onEdit, onDelete, onView }) => {
+const MobileProductCard = ({ product, onEdit, onDelete, onView, onBoost }) => {
   const price = product.discountPrice || product.compareAtPrice || product.originalPrice || product.price;
   return (
     <Card
@@ -92,6 +94,11 @@ const MobileProductCard = ({ product, onEdit, onDelete, onView }) => {
             <Tooltip title="Edit">
               <IconButton size="small" color="primary" onClick={() => onEdit(product)}>
                 <AiOutlineEdit size={18} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Boost">
+              <IconButton size="small" color="success" onClick={() => onBoost(product)}>
+                <TrendingUpIcon fontSize="small" />
               </IconButton>
             </Tooltip>
             <Tooltip title="Delete">
@@ -137,6 +144,8 @@ const AllProducts = () => {
   const [openViewModal, setOpenViewModal] = useState(false);
   const [productToDelete, setProductToDelete] = useState(null);
   const [isViewLoading, setIsViewLoading] = useState(false);
+  const [boostModalOpen, setBoostModalOpen] = useState(false);
+  const [productToBoost, setProductToBoost] = useState(null);
 
   const [updatedProduct, setUpdatedProduct] = useState({
     name: "",
@@ -431,6 +440,18 @@ const AllProducts = () => {
               <AiOutlineEye size={18} />
             </IconButton>
           </Tooltip>
+          <Tooltip title="Boost">
+            <IconButton
+              color="success"
+              size="small"
+              onClick={() => {
+                setProductToBoost(params.row);
+                setBoostModalOpen(true);
+              }}
+            >
+              <TrendingUpIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Box>
       ),
     },
@@ -633,6 +654,19 @@ const AllProducts = () => {
         subcategories={subcategories}
         subSubcategories={subSubcategories}
       />
+
+      {/* Boost Product Modal */}
+      {productToBoost && (
+        <ProductBoostModal
+          open={boostModalOpen}
+          onClose={() => {
+            setBoostModalOpen(false);
+            setProductToBoost(null);
+          }}
+          product={productToBoost}
+          onBoostSuccess={() => dispatch(vendorGetAllProducts(vendorInfo._id))}
+        />
+      )}
 
       {/* View Product Modal */}
       <Dialog

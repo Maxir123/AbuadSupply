@@ -23,8 +23,14 @@ const {
 const {
   submitApplication,
   getApplicationStatus,
+  adminApproveApplication,
+  adminRejectApplication,
+  adminNeedsMoreInfo,
+  adminViewStudentId,
+  adminGetApplications,
+  adminGetApplicationById,
   initiatePayment,
-  verifyPayment
+  verifyPayment, adminDeleteApplication
 } = require("../controllers/vendorApplicationController");
 
 const { approveVendor, rejectVendor } = require("../controllers/adminController");
@@ -68,10 +74,22 @@ router.put("/update-vendor-info", isVendor, updateVendorProfile);
 router.put("/update-avatar/:id", isVendor, upload.single("avatar"), updateVendorAvatar);
 
 // ================= AI VERIFICATION & APPLICATION =================
-router.post("/apply", upload.single("studentIdCard"), submitApplication);
+router.post("/apply", upload.fields([{ name: "studentIdCard", maxCount: 1 }, { name: "selfieHoldingId", maxCount: 1 }, { name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
 router.get("/apply/status/:id", getApplicationStatus);
 router.post("/apply/pay/:id", initiatePayment);
-router.post("/verify/:id", verifyPayment);
+router.get("/verify-payment", verifyPayment, adminDeleteApplication);
+
+// ================= ADMIN: VENDOR APPLICATIONS =================
+router.get("/admin/applications", isAdmin, adminGetApplications);
+router.get("/admin/applications/:id", isAdmin, adminGetApplicationById);
+router.put("/admin/applications/:id/approve", isAdmin, adminApproveApplication);
+router.put("/admin/applications/:id/reject", isAdmin, adminRejectApplication);
+router.delete("/admin/applications/:id", isAdmin, adminDeleteApplication);
+router.put("/admin/applications/:id/more-info", isAdmin, adminNeedsMoreInfo);
+
+// ================= ADMIN ACTIONS =================
+router.put("/:id/approve", isAdmin, approveVendor);
+router.put("/:id/reject", isAdmin, rejectVendor);
 
 // ================= PUBLIC VENDOR INFO =================
 router.get("/", getAllVendors);
@@ -83,9 +101,5 @@ router
   .route("/:vendorId/bank-info")
   .post(isVendor, createOrUpdateBankInfo)
   .put(isVendor, createOrUpdateBankInfo);
-
-// ================= ADMIN ACTIONS =================
-router.put("/:id/approve", isAdmin, approveVendor);
-router.put("/:id/reject", isAdmin, rejectVendor);
 
 module.exports = router;

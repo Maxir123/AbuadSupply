@@ -2,7 +2,7 @@ const expressAsyncHandler = require("express-async-handler");
 const VendorApplication = require("../models/vendorApplicationModel");
 const Vendor = require("../models/vendorModel");
 const User = require("../models/userModel");
-const aiVerificationService = require("../services/aiVerificationService");
+const SiteSetting = require("../models/siteSettingModel");
 const SubscriptionPlan = require("../models/subscriptionPlanModel");
 const cloudinary = require("../utils/cloudinary");
 const AuditLog = require("../models/auditLogModel");
@@ -13,140 +13,150 @@ const axios = require("axios");
 
 // ============= SUBMIT VENDOR APPLICATION =============
 const submitApplication = expressAsyncHandler(async (req, res) => {
-  const { name, fullName, email, password, matricNumber, department, phoneNumber } = req.body;
+  const { vendorType = "student", name, fullName, email, password, matricNumber, department, level, faculty, phoneNumber, businessName, businessType, cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship } = req.body;
   
-  // Use fullName or name depending on frontend payload
   const finalName = fullName || name;
 
-  // Validate required fields
-  if (!finalName || !matricNumber || !department || !phoneNumber) {
-    return res.status(400).json({ error: "All fields are required" });
+  if (!finalName || !phoneNumber) {
+    return res.status(400).json({ error: "Name and phone number are required" });
+  }
+
+  if (vendorType === "student" && (!matricNumber || !department || !level)) {
+    return res.status(400).json({ error: "Matric number, department, and level are required for students" });
+  }
+
+  if (vendorType === "external" && (!businessName || !businessType)) {
+    return res.status(400).json({ error: "Business name and type are required for external vendors" });
   }
 
   let userId;
-  
   if (req.user) {
     userId = req.user._id;
   } else {
-    // Unauthenticated guest user flow (Vendor Registration page)
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required for new registration" });
     }
-    
-    // Check if user already exists
     const userExists = await User.findOne({ email });
     if (userExists) {
       return res.status(400).json({ error: "User already exists with this email" });
     }
-    
-    // Create new user account
     const user = await User.create({
       name: finalName,
       email,
       password,
-      role: "user", // Base role, will be promoted to vendor upon approval
+      role: "user",
+      avatar: {
+        public_id: "default_avatar",
+        url: "https://res.cloudinary.com/dwyxugzla/image/upload/v1722002360/default_avatar.png",
+      },
     });
-    
     userId = user._id;
   }
 
-  // Check existing application
   const existing = await VendorApplication.findOne({ user: userId });
-  if (existing && ["submitted", "under_review", "approved"].includes(existing.status)) {
+  if (existing && !["rejected", "pending_payment"].includes(existing.status)) {
     return res.status(400).json({ error: "You already have a pending or approved application" });
   }
 
-  // Check if ID image was uploaded
-  if (!req.file) {
+  // Upload helper
+  const uploadFile = async (fileArray) => {
+    if (!fileArray || fileArray.length === 0) return null;
+    const file = fileArray[0];
+    const uploadPromise = new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { folder: "vendor-docs" },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      );
+      stream.end(file.buffer);
+    });
+    const result = await uploadPromise;
+    return {
+      url: result.secure_url,
+      publicId: result.public_id,
+      mimeType: file.mimetype,
+      originalName: file.originalname,
+      fileSize: file.size,
+    };
+  };
+
+  const files = req.files || {};
+  
+  if (vendorType === "student" && !files.studentIdCard) {
     return res.status(400).json({ error: "Student ID card image is required" });
   }
-
-  // Upload ID card to Cloudinary
-  const uploadPromise = new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      { folder: "vendor-ids" },
-      (error, result) => {
-        if (error) reject(error);
-        else resolve(result);
-      }
-    );
-    stream.end(req.file.buffer);
-  });
-  const uploadResult = await uploadPromise;
-
-  const idCardUrl = uploadResult.secure_url;
-  const publicId = uploadResult.public_id;
-
-  // Create or update application
-  let application;
-  if (existing) {
-    application = existing;
-  } else {
-    application = new VendorApplication({ user: userId });
+  
+  if (vendorType === "external" && !files.governmentId) {
+    return res.status(400).json({ error: "Government ID is required for external vendors" });
   }
 
+  const application = existing || new VendorApplication({ user: userId });
+  
+  application.vendorType = vendorType;
   application.fullName = finalName;
-  application.matricNumber = matricNumber;
-  application.department = department;
   application.phoneNumber = phoneNumber;
-  application.studentIdCard = {
-    url: idCardUrl,
-    publicId: publicId,
-    mimeType: req.file.mimetype,
-    originalName: req.file.originalname,
-    fileSize: req.file.size,
-  };
-  application.status = "submitted";
+  application.email = email || req.user?.email;
+
+  if (vendorType === "student") {
+    application.matricNumber = matricNumber;
+    application.department = department;
+    application.level = level;
+    application.faculty = faculty;
+    if (files.studentIdCard) application.studentIdCard = await uploadFile(files.studentIdCard);
+    if (files.selfieHoldingId) application.selfieHoldingId = await uploadFile(files.selfieHoldingId);
+  } else {
+    application.businessName = businessName;
+    application.businessType = businessType;
+    application.cacNumber = cacNumber;
+    application.socialMediaUrl = socialMediaUrl;
+    application.guarantorName = req.body.guarantorName;
+    application.guarantorPhone = req.body.guarantorPhone;
+    application.guarantorRelationship = req.body.guarantorRelationship;
+    if (files.governmentId) application.governmentId = await uploadFile(files.governmentId);
+    if (files.utilityBill) application.utilityBill = await uploadFile(files.utilityBill);
+    if (files.cacCertificate) application.cacCertificate = await uploadFile(files.cacCertificate);
+  }
+
+  application.status = "pending_payment";
   application.submittedAt = new Date();
 
-  // Run AI verification asynchronously
-  application.aiVerification.status = "processing";
+  // Fetch fee from settings
+  const settings = await SiteSetting.findOne();
+  let fee = 5000;
+  if (settings && settings.vendorRegistration && settings.vendorRegistration.fees) {
+     fee = vendorType === "external" ? settings.vendorRegistration.fees.external : settings.vendorRegistration.fees.student;
+  } else {
+     fee = vendorType === "external" ? 15000 : 5000;
+  }
+  
+  application.registrationFee = {
+    amount: fee,
+    currency: "NGN",
+    status: "pending"
+  };
+
   await application.save();
 
-  // Audit log
   await AuditLog.create({
     action: "vendor_application_submitted",
     entity: "VendorApplication",
     entityId: application._id,
     performedBy: { type: "user", id: userId, name: finalName },
-    description: `Vendor application submitted by ${finalName} (${matricNumber})`,
+    description: `Vendor application submitted by ${finalName} (${vendorType})`,
   });
-
-  // Run AI verification (non-blocking - will update application)
-  aiVerificationService
-    .verifyStudentId(req.file.buffer, matricNumber)
-    .then(async (result) => {
-      application.aiVerification = { ...application.aiVerification.toObject(), ...result };
-      application.status = "under_review";
-      await application.save();
-
-      // Audit log
-      await AuditLog.create({
-        action: "vendor_ai_verification_completed",
-        entity: "VendorApplication",
-        entityId: application._id,
-        performedBy: { type: "system" },
-        description: `AI verification completed. Confidence: ${result.confidenceScore}%. Matric match: ${result.matricNumberMatch}`,
-        changes: { after: result },
-      });
-    })
-    .catch(async (err) => {
-      application.aiVerification.status = "failed";
-      application.aiVerification.errors.push({ message: err.message, code: "ASYNC_ERROR" });
-      await application.save();
-    });
 
   res.status(201).json({
     success: true,
-    message: "Application submitted successfully. Your ID is being verified.",
+    message: "Application submitted successfully. Please complete payment.",
     vendorId: userId,
     application: {
       _id: application._id,
       status: application.status,
+      vendorType: application.vendorType,
+      registrationFee: application.registrationFee,
       fullName: application.fullName,
-      matricNumber: application.matricNumber,
-      department: application.department,
-      submittedAt: application.submittedAt,
     },
   });
 });
@@ -190,7 +200,7 @@ const initiatePayment = expressAsyncHandler(async (req, res) => {
 
   const application = await VendorApplication.findOne({
     user: userId,
-    status: { $in: ["under_review", "approved", "submitted"] }, // Include submitted since AI might take a moment
+    status: { $in: ["pending_payment", "under_review", "approved", "submitted"] },
   }).populate("user", "email");
 
   if (!application) {
@@ -222,7 +232,7 @@ const initiatePayment = expressAsyncHandler(async (req, res) => {
           userId: userId.toString(),
           type: "vendor_registration",
         },
-        callback_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/vendor/verify-payment`,
+        callback_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/vendor/pay-registration`,
       },
       {
         headers: {
@@ -247,7 +257,6 @@ const initiatePayment = expressAsyncHandler(async (req, res) => {
 // ============= VERIFY REGISTRATION PAYMENT =============
 const verifyPayment = expressAsyncHandler(async (req, res) => {
   const { reference } = req.query;
-  const userId = req.user._id;
 
   if (!reference) {
     return res.status(400).json({ error: "Payment reference is required" });
@@ -267,6 +276,11 @@ const verifyPayment = expressAsyncHandler(async (req, res) => {
       return res.status(400).json({ error: "Payment was not successful" });
     }
 
+    const userId = paymentData.metadata?.userId;
+    if (!userId) {
+      return res.status(400).json({ error: "User ID not found in payment metadata" });
+    }
+
     const application = await VendorApplication.findOne({
       user: userId,
     });
@@ -283,8 +297,10 @@ const verifyPayment = expressAsyncHandler(async (req, res) => {
       status: "paid",
     };
 
+    application.status = "pending_verification";
+
     application.statusHistory.push({
-      status: "fee_paid",
+      status: "pending_verification",
       changedBy: userId,
       changedByModel: "User",
       note: "Registration fee paid successfully",
@@ -331,6 +347,8 @@ const adminGetApplications = expressAsyncHandler(async (req, res) => {
     .limit(parseInt(limit))
     .select("-studentIdCard.publicId");
 
+  require('fs').writeFileSync('c:/Users/maxBuisness/.gemini/antigravity/brain/b7ab76d5-1ea7-4f07-ac55-8eeb5aff0b82/scratch/db_log.json', JSON.stringify({ count: applications.length, apps: applications }, null, 2));
+
   res.status(200).json({
     success: true,
     applications,
@@ -369,33 +387,47 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     return res.status(404).json({ error: "Application not found" });
   }
 
-  if (application.status !== "under_review") {
-    return res.status(400).json({ error: `Cannot approve application with status "${application.status}"` });
+  if (application.status === "approved") {
+    return res.status(400).json({ error: `Application is already approved` });
   }
 
   if (application.registrationFee.status !== "paid") {
     return res.status(400).json({ error: "Registration fee not yet paid" });
   }
 
-  // Determine if vendor is AI verified
-  const isVerified = 
-    application.aiVerification && 
-    application.aiVerification.confidenceScore >= 50 && 
-    application.aiVerification.matricNumberMatch;
+  // Fetch the user to get their hashed password
+  const user = await User.findById(application.user._id).select("+password");
 
   // Create vendor account
   const vendor = await Vendor.create({
-    name: application.fullName,
+    vendorType: application.vendorType,
+    name: application.businessName || application.fullName,
     email: application.user.email,
-    password: crypto.randomBytes(16).toString("hex"), // temporary, vendor will set password
+    password: require("crypto").randomBytes(16).toString("hex"), // temp, will be overwritten
     phoneNumber: application.phoneNumber,
     matricNumber: application.matricNumber,
     department: application.department,
+    level: application.level,
+    faculty: application.faculty,
+    businessName: application.businessName,
+    businessType: application.businessType,
+    cacNumber: application.cacNumber,
+    socialMediaUrl: application.socialMediaUrl,
     studentIdCard: application.studentIdCard,
+    selfieHoldingId: application.selfieHoldingId,
+    governmentId: application.governmentId,
+    utilityBill: application.utilityBill,
+    cacCertificate: application.cacCertificate,
+    guarantorName: application.guarantorName,
+    guarantorPhone: application.guarantorPhone,
+    guarantorRelationship: application.guarantorRelationship,
     status: "approved",
     registrationFeePaid: true,
-    isVerified: isVerified,
+    isVerified: true,
   });
+
+  // Copy the hashed password directly to avoid double-hashing
+  await Vendor.updateOne({ _id: vendor._id }, { $set: { password: user.password } });
 
   // Update application
   application.status = "approved";
@@ -405,20 +437,19 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     status: "approved",
     changedBy: req.admin._id,
     changedByModel: "Admin",
-    note: req.body.note || "Application approved",
+    note: req.body.note || "Application approved manually",
   });
   await application.save();
 
   // Update user role
   await User.findByIdAndUpdate(application.user._id, { role: "vendor" });
 
-  // Audit log
   await AuditLog.create({
     action: "vendor_application_approved",
     entity: "VendorApplication",
     entityId: application._id,
     performedBy: { type: "admin", id: req.admin._id, email: req.admin.email },
-    description: `Vendor application approved for ${application.fullName} (${application.matricNumber})`,
+    description: `Vendor application approved for ${application.fullName}`,
     changes: { after: { vendorId: vendor._id } },
   });
 
@@ -498,7 +529,47 @@ const adminViewStudentId = expressAsyncHandler(async (req, res) => {
   res.sendFile(filePath);
 });
 
+const adminNeedsMoreInfo = expressAsyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { reason } = req.body;
+
+  const application = await VendorApplication.findById(id).populate("user", "name email");
+  if (!application) {
+    return res.status(404).json({ error: "Application not found" });
+  }
+
+  application.status = "needs_more_info";
+  application.adminNotes = reason || "Please provide more information to process your application.";
+  await application.save();
+
+  await AuditLog.create({
+    action: "vendor_application_needs_info",
+    entity: "VendorApplication",
+    entityId: application._id,
+    performedBy: { type: "admin", id: req.admin._id, name: req.admin.name },
+    description: `Requested more info from ${application.fullName}`,
+  });
+
+  res.json({
+    success: true,
+    message: "Status updated to Needs More Information",
+  });
+});
+
+
+
+// ============= ADMIN: DELETE APPLICATION =============
+const adminDeleteApplication = expressAsyncHandler(async (req, res) => {
+  const application = await VendorApplication.findByIdAndDelete(req.params.id);
+  if (!application) {
+    return res.status(404).json({ error: "Application not found" });
+  }
+
+  res.status(200).json({ success: true, message: "Application deleted successfully", applicationId: req.params.id });
+});
+
 module.exports = {
+  adminDeleteApplication,
   submitApplication,
   getApplicationStatus,
   initiatePayment,
@@ -507,5 +578,6 @@ module.exports = {
   adminGetApplicationById,
   adminApproveApplication,
   adminRejectApplication,
+  adminNeedsMoreInfo,
   adminViewStudentId,
 };

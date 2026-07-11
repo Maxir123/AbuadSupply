@@ -93,6 +93,92 @@ const siteSettingSchema = new mongoose.Schema(
         type: Date,
       },
     },
+    vendorRegistration: {
+      fees: {
+        student: { type: Number, default: 5000 },
+        external: { type: Number, default: 15000 },
+        renewal: { type: Number, default: 5000 },
+        featured: { type: Number, default: 10000 }
+      },
+      commissionPercentage: { type: Number, default: 5 },
+      maxUploadSizeMb: { type: Number, default: 5 }
+    },
+
+    // Delivery fee configuration (spec §12)
+    deliveryFees: {
+      campusDeliveryFee: { type: Number, default: 1000 },     // ₦1,000 flat campus fee
+      externalDeliveryFee: { type: Number, default: 5000 },   // ₦5,000 standard external
+      freeShippingThreshold: { type: Number, default: 50000 }, // ₦50,000+ free shipping
+      pickupDiscount: { type: Number, default: 0 },
+    },
+
+    // Ranking algorithm weights (spec §10 — tunable by super admin)
+    rankingWeights: {
+      salesPerUnit: { type: Number, default: 15 },
+      conversion: { type: Number, default: 500 },
+      rating: { type: Number, default: 100 },
+      review: { type: Number, default: 5 },
+      views: { type: Number, default: 0.1 },
+      wishlist: { type: Number, default: 5 },
+      engagement: { type: Number, default: 10 },
+      freshness: { type: Number, default: 50 },
+      officialProduct: { type: Number, default: 100000 },
+      productPromotion: { type: Number, default: 25000 },
+      sponsorshipPackage: { type: Number, default: 10000 },
+    },
+
+    // Feature flags (spec §12 — toggle features without code deploys)
+    featureFlags: {
+      wishlistEnabled: { type: Boolean, default: true },
+      couponsEnabled: { type: Boolean, default: true },
+      flashSalesEnabled: { type: Boolean, default: true },
+      customerWalletEnabled: { type: Boolean, default: true },
+      loyaltyProgramEnabled: { type: Boolean, default: true },
+      referralsEnabled: { type: Boolean, default: true },
+      returnsEnabled: { type: Boolean, default: true },
+      disputesEnabled: { type: Boolean, default: true },
+      reviewsEnabled: { type: Boolean, default: true },
+      vendorSubscriptionsEnabled: { type: Boolean, default: true },
+      productPromotionsEnabled: { type: Boolean, default: true },
+    },
+
+    // Configurable Boost Tiers for Vendors
+    boostTiers: {
+      basic: {
+        price: { type: Number, default: 1000 },
+        durationDays: { type: Number, default: 7 },
+        rankingBonus: { type: Number, default: 25000 },
+        label: { type: String, default: "Boosted" }
+      },
+      standard: {
+        price: { type: Number, default: 1800 },
+        durationDays: { type: Number, default: 14 },
+        rankingBonus: { type: Number, default: 50000 },
+        label: { type: String, default: "Popular" }
+      },
+      premium: {
+        price: { type: Number, default: 3500 },
+        durationDays: { type: Number, default: 30 },
+        rankingBonus: { type: Number, default: 100000 },
+        label: { type: String, default: "Featured" }
+      }
+    },
+
+    // Review thresholds (spec §14)
+    reviewSettings: {
+      minRatingForBestSeller: { type: Number, default: 4 },
+      minReviewsForTopRated: { type: Number, default: 5 },
+      autoFlagSuspiciousReviews: { type: Boolean, default: true },
+      reviewWindowDays: { type: Number, default: 30 },  // days after delivery to leave review
+    },
+
+    // Wallet settings (spec §16)
+    walletSettings: {
+      pendingHoldDays: { type: Number, default: 5 },  // days before moving to available
+      minWithdrawalAmount: { type: Number, default: 1000 }, // ₦1,000
+      maxWithdrawalAmount: { type: Number, default: 500000 }, // ₦500,000
+      withdrawalFeePercent: { type: Number, default: 0 },
+    },
   },
   {
     timestamps: true,

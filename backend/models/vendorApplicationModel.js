@@ -1,42 +1,68 @@
 const mongoose = require("mongoose");
 
 const vendorApplicationSchema = new mongoose.Schema({
+  vendorType: { 
+    type: String, 
+    enum: ["student", "external", "company", "organization", "faculty"], 
+    default: "student" 
+  },
+  
+  // Base fields
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true },
   fullName: { type: String, required: true },
-  matricNumber: { type: String, required: true, unique: true },
-  department: { type: String, required: true },
   phoneNumber: { type: String, required: true },
+  email: { type: String }, // For external vendors
+  
+  // Student Vendor fields
+  matricNumber: { type: String, unique: true, sparse: true },
+  department: { type: String },
+  level: { type: String },
+  faculty: { type: String },
   studentIdCard: {
-    url: { type: String, required: true },
+    url: { type: String },
     publicId: { type: String },
     mimeType: { type: String },
     originalName: { type: String },
     fileSize: { type: Number },
   },
-  // AI Verification Results
-  aiVerification: {
-    status: {
-      type: String,
-      enum: ["pending", "processing", "completed", "failed"],
-      default: "pending",
-    },
-    isIdDetected: { type: Boolean, default: false },
-    isFakeDetected: { type: Boolean, default: false },
-    confidenceScore: { type: Number, default: 0 },
-    extractedMatricNumber: { type: String },
-    matricNumberMatch: { type: Boolean, default: false },
-    isDuplicateId: { type: Boolean, default: false },
-    isPreviouslyVerified: { type: Boolean, default: false },
-    fraudFlags: [{ type: String }],
-    ocrRaw: { type: String },
-    ocrConfidence: { type: Number },
-    processingTime: { type: Number }, // ms
-    modelVersion: { type: String },
-    errors: [{ message: String, code: String }],
+  selfieHoldingId: {
+    url: { type: String },
+    publicId: { type: String },
+    mimeType: { type: String },
+    originalName: { type: String },
+    fileSize: { type: Number },
   },
+
+  // External Vendor fields
+  businessName: { type: String },
+  businessType: { type: String },
+  cacNumber: { type: String },
+  socialMediaUrl: { type: String },
+  governmentId: {
+    url: { type: String },
+    publicId: { type: String },
+    mimeType: { type: String },
+    originalName: { type: String },
+    fileSize: { type: Number },
+  },
+  utilityBill: {
+    url: { type: String },
+    publicId: { type: String },
+    mimeType: { type: String },
+    originalName: { type: String },
+    fileSize: { type: Number },
+  },
+  cacCertificate: {
+    url: { type: String },
+    publicId: { type: String },
+    mimeType: { type: String },
+    originalName: { type: String },
+    fileSize: { type: Number },
+  },
+
   // Payment
   registrationFee: {
-    amount: { type: Number, default: 2500 }, // ₦2,500
+    amount: { type: Number }, // Set dynamically based on vendorType
     currency: { type: String, default: "NGN" },
     paystackReference: { type: String },
     paidAt: { type: Date },
@@ -45,13 +71,14 @@ const vendorApplicationSchema = new mongoose.Schema({
   // Status and Review
   status: {
     type: String,
-    enum: ["draft", "submitted", "under_review", "approved", "rejected"],
-    default: "draft",
+    enum: ["pending_payment", "payment_received", "pending_verification", "needs_more_info", "approved", "rejected"],
+    default: "pending_payment",
   },
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
   reviewedAt: { type: Date },
   rejectionReason: { type: String },
   adminNotes: { type: String },
+  verificationNotes: { type: String }, // Used when asking for more info
   // Timelines
   statusHistory: [{
     status: String,
@@ -66,6 +93,6 @@ const vendorApplicationSchema = new mongoose.Schema({
 
 vendorApplicationSchema.index({ status: 1, createdAt: -1 });
 
-vendorApplicationSchema.index({ "aiVerification.status": 1 });
+
 
 module.exports = mongoose.model("VendorApplication", vendorApplicationSchema);

@@ -97,6 +97,7 @@ const PlaceOrder = ({ categories }) => {
         quantity: item.qty,
         price: parseFloat(item.price ?? item.discountPrice) || 0,
         vendorId: item.vendorId || item?.vendor?._id || item?.shop?._id || item?.shopId,
+        image: item.images?.[0]?.url || item.image || "",
       })) || [],
     user: userInfo?._id,
     shippingAddress: shippingAddress
@@ -243,6 +244,14 @@ const PlaceOrder = ({ categories }) => {
     localStorage.setItem("cartItems", JSON.stringify(updatedItems));
   };
 
+  const groupedItems = orderItems.reduce((acc, item) => {
+    const vId = item.vendorId || item?.vendor?._id || item?.shop?._id || item?.shopId || 'unknown';
+    const vName = item.shop?.name || item.vendor?.name || 'Vendor';
+    if (!acc[vId]) acc[vId] = { vendorName: vName, items: [] };
+    acc[vId].items.push(item);
+    return acc;
+  }, {});
+
   if (!isMounted) return null;
 
   return (
@@ -314,18 +323,25 @@ const PlaceOrder = ({ categories }) => {
           )}
 
           {orderItems.length > 0 ? (
-            <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
-              <CardContent className="p-6">
-                <h3 className="text-xl font-semibold mb-4">Order Items</h3>
+            <div className="space-y-6">
+              {Object.entries(groupedItems).map(([vendorId, group], index) => (
+                <Card key={vendorId} className="shadow-md rounded-xl overflow-hidden border border-gray-100">
+                  <CardContent className="p-6">
+                    <div className="flex justify-between items-center mb-4">
+                      <h3 className="text-lg font-semibold">
+                        Package {index + 1} 
+                        <span className="text-sm font-normal text-gray-500 ml-2">sold by {group.vendorName}</span>
+                      </h3>
+                    </div>
 
-                <div className="hidden md:grid grid-cols-4 gap-4 pb-3 border-b text-gray-500 text-sm font-medium">
-                  <span>Item</span>
-                  <span className="text-center">Quantity</span>
-                  <span className="text-right">Price</span>
-                  <span className="text-right">Action</span>
-                </div>
+                    <div className="hidden md:grid grid-cols-4 gap-4 pb-3 border-b text-gray-500 text-sm font-medium">
+                      <span>Item</span>
+                      <span className="text-center">Quantity</span>
+                      <span className="text-right">Price</span>
+                      <span className="text-right">Action</span>
+                    </div>
 
-                {orderItems.map((item) => (
+                    {group.items.map((item) => (
                   <div
                     key={item._id}
                     className="flex flex-col md:grid md:grid-cols-4 gap-4 py-4 border-b last:border-0"
@@ -395,6 +411,8 @@ const PlaceOrder = ({ categories }) => {
                 ))}
               </CardContent>
             </Card>
+            ))}
+            </div>
           ) : (
             <div className="text-center py-12">
               <p className="text-gray-500">Your cart is empty.</p>

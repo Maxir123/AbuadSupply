@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from "react";
-import {
-  Box, Paper, Typography, Button, TextField, Tooltip,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
-  Chip, InputAdornment, CircularProgress, Tabs, Tab,
-  useMediaQuery, useTheme, Card, CardContent,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
-import { AiOutlineSearch, AiOutlineEye } from "react-icons/ai";
-import { MdOutlineFlag, MdCheckCircle, MdCancel, MdGavel } from "react-icons/md";
 import { format } from "date-fns";
 import { toast } from "react-toastify";
+import { Search, Eye, Flag, Loader2 } from "lucide-react";
+
 import axiosInstance from "@/utils/axiosInstance";
 import Loader from "./layout/Loader";
+
+import { DataTable } from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // ─── Helpers ──────────────────────────────────────────────────
 const formatDate = (date) => {
@@ -22,51 +20,27 @@ const formatDate = (date) => {
 
 // ─── Status badge ─────────────────────────────────────────────
 const STATUS_CONFIG = {
-  pending:    { label: "Pending",    color: "warning" },
-  reviewed:   { label: "Reviewed",  color: "info"    },
-  actioned:   { label: "Actioned",  color: "success" },
-  dismissed:  { label: "Dismissed", color: "default" },
+  pending:    { label: "Pending",    className: "bg-amber-100 text-amber-800 border-amber-200" },
+  reviewed:   { label: "Reviewed",  className: "bg-blue-100 text-blue-800 border-blue-200" },
+  actioned:   { label: "Actioned",  className: "bg-green-100 text-green-800 border-green-200" },
+  dismissed:  { label: "Dismissed", className: "bg-gray-100 text-gray-800 border-gray-200" },
 };
 
 const StatusBadge = ({ status }) => {
-  const cfg = STATUS_CONFIG[status] || { label: status || "Unknown", color: "default" };
-  return <Chip label={cfg.label} size="small" color={cfg.color} variant="outlined" />;
+  const cfg = STATUS_CONFIG[status] || { label: status || "Unknown", className: "bg-gray-100 text-gray-800 border-gray-200" };
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${cfg.className}`}>
+      {cfg.label}
+    </span>
+  );
 };
-
-// ─── Mobile card ──────────────────────────────────────────────
-const MobileReportCard = ({ report, onAction }) => (
-  <Card sx={{ mb: 2, borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-    <CardContent sx={{ p: 2 }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-        <Typography variant="subtitle2" fontWeight="bold">
-          {report.reporter}
-        </Typography>
-        <StatusBadge status={report.status} />
-      </Box>
-      <Typography variant="body2" color="text.secondary">Target: {report.targetName}</Typography>
-      <Typography variant="body2" color="text.secondary">Type: {report.targetType}</Typography>
-      <Typography variant="body2" color="text.secondary">Reason: {report.reason}</Typography>
-      <Typography variant="body2" color="text.secondary">Date: {formatDate(report.createdAt)}</Typography>
-      {report.status === "pending" && (
-        <Box sx={{ display: "flex", gap: 1, mt: 1.5, flexWrap: "wrap" }}>
-          <Button size="small" variant="contained" color="info" onClick={() => onAction(report, "reviewed")}>Mark Reviewed</Button>
-          <Button size="small" variant="contained" color="error" onClick={() => onAction(report, "actioned")}>Action</Button>
-          <Button size="small" variant="outlined" onClick={() => onAction(report, "dismissed")}>Dismiss</Button>
-        </Box>
-      )}
-    </CardContent>
-  </Card>
-);
 
 // ─── Main component ───────────────────────────────────────────
 const AllReportsTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
   const [reports, setReports] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -97,15 +71,13 @@ const AllReportsTable = () => {
   useEffect(() => { fetchReports(); }, []);
 
   // ── Filter ─────────────────────────────────────────────────
-  const TAB_STATUSES = [null, "pending", "reviewed", "actioned", "dismissed"];
-
   const filtered = reports.filter((r) => {
-    const statusOk = !TAB_STATUSES[tab] || r.status === TAB_STATUSES[tab];
+    const statusOk = tab === "all" || r.status === tab;
     const q = searchQuery.toLowerCase();
     const searchOk = !q ||
-      (r.reporter || "").toLowerCase().includes(q) ||
+      (r.reporter?.name || r.reporterName || "").toLowerCase().includes(q) ||
       (r.reason || "").toLowerCase().includes(q) ||
-      (r.targetName || "").toLowerCase().includes(q);
+      (r.targetId?.name || r.targetName || "").toLowerCase().includes(q);
     return statusOk && searchOk;
   });
 
@@ -152,187 +124,175 @@ const AllReportsTable = () => {
   // ── Columns ────────────────────────────────────────────────
   const columns = [
     {
-      field: "id", headerName: "ID", minWidth: 100, flex: 0.6,
-      renderCell: ({ value }) => (
-        <Typography variant="caption" color="text.secondary">...{value.slice(-6)}</Typography>
+      accessorKey: "id",
+      header: "ID",
+      cell: ({ row }) => (
+        <span className="text-xs text-gray-500">...{row.original.id.slice(-6)}</span>
       ),
     },
-    { field: "reporter", headerName: "Reporter", minWidth: 140, flex: 1 },
-    { field: "targetName", headerName: "Target", minWidth: 160, flex: 1.2 },
-    { field: "targetType", headerName: "Type", minWidth: 100, flex: 0.7 },
-    { field: "reason", headerName: "Reason", minWidth: 180, flex: 1.5 },
+    { accessorKey: "reporter", header: "Reporter" },
+    { accessorKey: "targetName", header: "Target" },
+    { accessorKey: "targetType", header: "Type" },
+    { accessorKey: "reason", header: "Reason" },
     {
-      field: "status", headerName: "Status", minWidth: 120, flex: 0.8,
-      renderCell: ({ value }) => <StatusBadge status={value} />,
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     {
-      field: "createdAt", headerName: "Date", minWidth: 120, flex: 0.8,
-      renderCell: ({ value }) => formatDate(value),
+      accessorKey: "createdAt",
+      header: "Date",
+      cell: ({ row }) => formatDate(row.original.createdAt),
     },
     {
-      field: "actions", headerName: "Actions", minWidth: 230, flex: 1.8, sortable: false,
-      renderCell: ({ row }) => (
-        <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", alignItems: "center" }}>
-          <Tooltip title="View Details">
-            <IconButton size="small" color="info" onClick={() => { setViewReport(row._raw); setViewOpen(true); }}>
-              <AiOutlineEye size={17} />
-            </IconButton>
-          </Tooltip>
-          {row.status === "pending" && (
-            <>
-              <Button size="small" variant="contained" color="info"
-                sx={{ textTransform: "none", fontSize: "0.7rem", px: 1, minWidth: 0 }}
-                onClick={() => openConfirm(row._raw, "reviewed")}>
-                Reviewed
-              </Button>
-              <Button size="small" variant="contained" color="error"
-                sx={{ textTransform: "none", fontSize: "0.7rem", px: 1, minWidth: 0 }}
-                onClick={() => openConfirm(row._raw, "actioned")}>
-                Action
-              </Button>
-              <Button size="small" variant="outlined"
-                sx={{ textTransform: "none", fontSize: "0.7rem", px: 1, minWidth: 0 }}
-                onClick={() => openConfirm(row._raw, "dismissed")}>
-                Dismiss
-              </Button>
-            </>
-          )}
-        </Box>
-      ),
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => {
+        const r = row.original._raw;
+        return (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+              title="View Details"
+              onClick={() => { setViewReport(r); setViewOpen(true); }}
+            >
+              <Eye className="h-4 w-4" />
+            </Button>
+            {r.status === "pending" && (
+              <>
+                <Button size="sm" className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white" onClick={() => openConfirm(r, "reviewed")}>
+                  Reviewed
+                </Button>
+                <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => openConfirm(r, "actioned")}>
+                  Action
+                </Button>
+                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openConfirm(r, "dismissed")}>
+                  Dismiss
+                </Button>
+              </>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
   if (isLoading) return <Loader />;
   if (error) return (
-    <Box sx={{ p: 3 }}>
-      <Typography color="error">{error}</Typography>
-      <Button onClick={fetchReports} sx={{ mt: 2 }} variant="outlined">Retry</Button>
-    </Box>
+    <div className="p-6">
+      <p className="text-red-500 mb-4">{error}</p>
+      <Button onClick={fetchReports} variant="outline">Retry</Button>
+    </div>
   );
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
-
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid #f1f5f9" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-          <MdOutlineFlag size={22} color="#ef4444" />
-          <Typography variant="h5" fontWeight="bold">Reports</Typography>
-          <Chip label={reports.length} size="small" color="primary" />
+      <div className="p-6 mb-6 bg-white rounded-xl border border-gray-100 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <Flag className="h-6 w-6 text-red-500" />
+          <h2 className="text-xl font-bold">Reports</h2>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+            {reports.length}
+          </span>
           {countByStatus("pending") > 0 && (
-            <Chip
-              label={`${countByStatus("pending")} pending review`}
-              size="small" color="warning"
-              onClick={() => setTab(1)} sx={{ cursor: "pointer" }}
-            />
+            <span 
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 cursor-pointer hover:bg-amber-200 transition-colors"
+              onClick={() => setTab("pending")}
+            >
+              {countByStatus("pending")} pending review
+            </span>
           )}
-        </Box>
-      </Paper>
+        </div>
+      </div>
 
       {/* Tabs + Search */}
-      <Paper elevation={0} sx={{ mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid #f1f5f9", overflow: "hidden" }}>
-        <Tabs
-          value={tab} onChange={(_, v) => setTab(v)}
-          textColor="primary" indicatorColor="primary"
-          sx={{ px: 2, borderBottom: "1px solid #f1f5f9" }}
-        >
-          <Tab label={`All (${reports.length})`} />
-          <Tab label={`Pending (${countByStatus("pending")})`} />
-          <Tab label={`Reviewed (${countByStatus("reviewed")})`} />
-          <Tab label={`Actioned (${countByStatus("actioned")})`} />
-          <Tab label={`Dismissed (${countByStatus("dismissed")})`} />
-        </Tabs>
-        <Box sx={{ p: 2 }}>
-          <TextField
-            fullWidth variant="outlined" size="small"
-            placeholder="Search by reporter, target, or reason..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <AiOutlineSearch size={18} color="#9ca3af" />
-                </InputAdornment>
-              ),
-              sx: { borderRadius: 2 },
-            }}
-          />
-        </Box>
-      </Paper>
-
-      {/* Table / Cards */}
-      {filtered.length === 0 ? (
-        <Paper elevation={0} sx={{ p: 6, borderRadius: 3, bgcolor: "white", border: "1px solid #f1f5f9", textAlign: "center" }}>
-          <MdOutlineFlag size={40} color="#9ca3af" />
-          <Typography color="text.secondary" mt={2}>No reports found.</Typography>
-        </Paper>
-      ) : isMobile ? (
-        <Box>
-          {filtered.map((r) => (
-            <MobileReportCard
-              key={r._id}
-              report={{ ...r, reporter: r.reporter?.name || r.reporterName || "Unknown", targetName: r.targetId?.name || r.targetName || "N/A" }}
-              onAction={openConfirm}
-            />
+      <div className="mb-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="border-b border-gray-100 px-4 pt-2 flex flex-wrap gap-4">
+          {["all", "pending", "reviewed", "actioned", "dismissed"].map(t => (
+            <button 
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-2 py-3 text-sm font-medium border-b-2 outline-none transition-colors ${tab === t ? "border-blue-600 text-blue-600" : "border-transparent text-gray-500 hover:text-gray-700"}`}
+            >
+              {t === "all" ? `All (${reports.length})` : `${t.charAt(0).toUpperCase() + t.slice(1)} (${countByStatus(t)})`}
+            </button>
           ))}
-        </Box>
+        </div>
+        <div className="p-4">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+            <Input
+              type="search"
+              placeholder="Search by reporter, target, or reason..."
+              className="pl-9"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Table */}
+      {filtered.length === 0 ? (
+        <div className="p-12 bg-white rounded-xl border border-gray-100 text-center shadow-sm">
+          <Flag className="h-10 w-10 text-gray-400 mx-auto" />
+          <p className="text-gray-500 mt-4">No reports found.</p>
+        </div>
       ) : (
-        <Paper elevation={0} sx={{ borderRadius: 3, border: "1px solid #f1f5f9", bgcolor: "white", overflow: "hidden" }}>
-          <DataGrid
-            rows={rows}
-            columns={columns}
-            pageSize={10}
-            rowsPerPageOptions={[10, 25, 50]}
-            autoHeight
-            disableSelectionOnClick
-            getRowHeight={() => "auto"}
-            sx={{
-              border: "none",
-              "& .MuiDataGrid-columnHeaders": { backgroundColor: "#fafafa", borderBottom: "1px solid #e5e7eb", fontSize: "0.82rem", fontWeight: 700 },
-              "& .MuiDataGrid-cell": { borderBottom: "1px solid #f3f4f6", py: 1, alignItems: "center" },
-              "& .MuiDataGrid-row:hover": { backgroundColor: "#f9fafb" },
-            }}
-          />
-        </Paper>
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+          <DataTable columns={columns} data={rows} searchKey="reason" />
+        </div>
       )}
 
       {/* Confirmation Dialog */}
-      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle fontWeight="bold">
-          {pendingStatus === "reviewed" && "Mark as Reviewed"}
-          {pendingStatus === "actioned" && "Action this Report"}
-          {pendingStatus === "dismissed" && "Dismiss this Report"}
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" mb={2}>
-            {pendingStatus === "dismissed"
-              ? "This report will be marked as dismissed. Add an optional note."
-              : "Please add a note explaining the action taken."}
-          </Typography>
-          <TextField
-            label="Admin Note (optional)"
-            value={adminNote}
-            onChange={(e) => setAdminNote(e.target.value)}
-            fullWidth multiline rows={3}
-            variant="outlined"
-          />
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-bold">
+              {pendingStatus === "reviewed" && "Mark as Reviewed"}
+              {pendingStatus === "actioned" && "Action this Report"}
+              {pendingStatus === "dismissed" && "Dismiss this Report"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="my-4">
+            <p className="text-sm text-gray-500 mb-4">
+              {pendingStatus === "dismissed"
+                ? "This report will be marked as dismissed. Add an optional note."
+                : "Please add a note explaining the action taken."}
+            </p>
+            <textarea
+              className="w-full min-h-[80px] p-3 text-sm border border-gray-300 rounded-md outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="Admin Note (optional)"
+              value={adminNote}
+              onChange={(e) => setAdminNote(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-4">
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            <Button 
+              variant={pendingStatus === "dismissed" ? "secondary" : pendingStatus === "actioned" ? "destructive" : "default"}
+              onClick={handleConfirmAction}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Confirm
+            </Button>
+          </div>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
-          <Button onClick={() => setConfirmOpen(false)} variant="outlined">Cancel</Button>
-          <Button onClick={handleConfirmAction} variant="contained"
-            color={pendingStatus === "dismissed" ? "inherit" : pendingStatus === "actioned" ? "error" : "primary"}
-            disabled={isSubmitting}>
-            {isSubmitting ? <CircularProgress size={18} /> : "Confirm"}
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* View Details Dialog */}
-      <Dialog open={viewOpen} onClose={() => setViewOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle fontWeight="bold">Report Details</DialogTitle>
-        <DialogContent>
+      <Dialog open={viewOpen} onOpenChange={setViewOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-bold">Report Details</DialogTitle>
+          </DialogHeader>
           {viewReport && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+            <div className="flex flex-col gap-4 my-2">
               {[
                 { label: "Reporter", value: viewReport.reporter?.name || viewReport.reporterName },
                 { label: "Target", value: viewReport.targetId?.name || viewReport.targetName },
@@ -342,19 +302,19 @@ const AllReportsTable = () => {
                 { label: "Admin Note", value: viewReport.adminNote || "None" },
                 { label: "Date", value: formatDate(viewReport.createdAt) },
               ].map(({ label, value }) => (
-                <Box key={label}>
-                  <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</Typography>
-                  <Typography variant="body2" fontWeight={600}>{value || "N/A"}</Typography>
-                </Box>
+                <div key={label}>
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{label}</p>
+                  <p className="text-sm font-medium mt-1">{value || "N/A"}</p>
+                </div>
               ))}
-            </Box>
+            </div>
           )}
+          <div className="flex justify-end mt-4">
+            <Button variant="outline" onClick={() => setViewOpen(false)}>Close</Button>
+          </div>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setViewOpen(false)} variant="outlined">Close</Button>
-        </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

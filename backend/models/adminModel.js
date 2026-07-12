@@ -4,6 +4,11 @@ const validator = require("validator");
 
 const adminSchema = new mongoose.Schema(
   {
+    clerkUserId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     name: {
       type: String,
       required: [true, "Please enter a name"],

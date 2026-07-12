@@ -1,23 +1,13 @@
-import withAdminAuth from '@/lib/withAdminAuth';
-import DashboardHeader from '@/components/admin/layout/DashboardHeader';
-import DashboardSideBar from '@/components/admin/layout/DashboardSidebar';
-import AllRefundsTable from '@/components/admin/AllRefundsTable';
+import React from "react";
+import AdminLayout from "@/components/admin/AdminLayout";
+import AllRefundsTable from "@/components/admin/AllRefundsTable";
+import withAdminAuth from "@/lib/withAdminAuth";
 
 const Refunds = () => {
   return (
-    <div className="flex flex-col h-screen">
-      <DashboardHeader />
-
-      <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <div className="hidden 800px:block">
-          <DashboardSideBar active={11} />
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          <AllRefundsTable />
-        </div>
-      </div>
-    </div>
+    <AdminLayout active={ 11 }>
+      <AllRefundsTable />
+    </AdminLayout>
   );
 };
 

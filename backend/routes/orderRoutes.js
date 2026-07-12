@@ -21,7 +21,8 @@ router.get("/vendor-orders/:vendorId", isVendor, getVendorOrders);
 router.get("/my/:orderId", isAuthenticated, getMyOrderById);
 // Vendor route (unchanged)
 router.get("/:orderId", isVendor, getSingleOrder);
-router.put("/update-status/:orderId", isVendor, updateOrderStatus);
+router.put("/update-status/:orderId", isVendor, updateSubOrderStatus);
+router.put("/:orderId/sub-orders/:subOrderId/status", isVendor, updateSubOrderStatus);
 router.delete("/:orderId", isVendor, deleteOrder);
 router.get("/user-orders/:userId", isAuthenticated, getUserOrders);
 router.put("/refund/:orderId", isAuthenticated, refundOrder);

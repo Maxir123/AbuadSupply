@@ -1,18 +1,16 @@
+"use client";
+
 import React, { useEffect, useState } from "react";
-import {
-  Box,
-  Typography,
-  Switch,
-  TextField,
-  Button,
-  Paper,
-  Grid,
-  FormControlLabel,
-  Divider,
-} from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSiteSettings, updateSiteSettings } from "@/redux/siteSettingsSlice";
 import { toast } from "react-toastify";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 
 const AdvancedSettings = () => {
   const dispatch = useDispatch();
@@ -47,8 +45,8 @@ const AdvancedSettings = () => {
     }
   }, [siteSettings]);
 
-  const handleToggle = (key) => {
-    setAdvanced({ ...advanced, [key]: !advanced[key] });
+  const handleToggle = (key, checked) => {
+    setAdvanced({ ...advanced, [key]: checked });
   };
 
   const handleChange = (e) => {
@@ -66,90 +64,99 @@ const AdvancedSettings = () => {
   };
 
   return (
-    <Paper elevation={0} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, border: "1px solid", borderColor: "grey.100" }}>
-      <Typography variant="h6" fontWeight="bold" gutterBottom>
-        Advanced Site Settings
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Configure system‑level behavior and maintenance options
-      </Typography>
+    <Card className="rounded-xl border border-gray-100 shadow-none">
+      <CardHeader className="p-4 sm:p-6">
+        <CardTitle className="text-xl font-bold">Advanced Site Settings</CardTitle>
+        <CardDescription className="text-sm text-gray-500">
+          Configure system‑level behavior and maintenance options
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-4 sm:p-6 pt-0">
+        <Separator className="mb-6" />
 
-      <Divider sx={{ mb: 3 }} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {/* Switches */}
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="maintenanceMode"
+              checked={advanced.maintenanceMode}
+              onCheckedChange={(checked) => handleToggle("maintenanceMode", checked)}
+            />
+            <Label htmlFor="maintenanceMode">Maintenance Mode</Label>
+          </div>
 
-      <Grid container spacing={3}>
-        {/* Switches */}
-        <Grid item xs={12} sm={6}>
-          <FormControlLabel
-            control={<Switch checked={advanced.maintenanceMode} onChange={() => handleToggle("maintenanceMode")} />}
-            label="Maintenance Mode"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <FormControlLabel
-            control={<Switch checked={advanced.adminOnlyMode} onChange={() => handleToggle("adminOnlyMode")} />}
-            label="Admin-Only Mode"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <FormControlLabel
-            control={<Switch checked={advanced.enableErrorLogging} onChange={() => handleToggle("enableErrorLogging")} />}
-            label="Enable Error Logging"
-          />
-        </Grid>
-      </Grid>
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="adminOnlyMode"
+              checked={advanced.adminOnlyMode}
+              onCheckedChange={(checked) => handleToggle("adminOnlyMode", checked)}
+            />
+            <Label htmlFor="adminOnlyMode">Admin-Only Mode</Label>
+          </div>
 
-      {/* Maintenance End Date (only when maintenance is ON) */}
-      {advanced.maintenanceMode && (
-        <Box sx={{ mt: 2, mb: 3 }}>
-          <TextField
-            name="maintenanceEndTime"
-            label="Maintenance End Time"
-            type="datetime-local"
-            value={advanced.maintenanceEndTime}
-            onChange={handleChange}
-            fullWidth
-            InputLabelProps={{ shrink: true }}
-            helperText="Set when the maintenance should end. Leave empty for indefinite."
-          />
-        </Box>
-      )}
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="enableErrorLogging"
+              checked={advanced.enableErrorLogging}
+              onCheckedChange={(checked) => handleToggle("enableErrorLogging", checked)}
+            />
+            <Label htmlFor="enableErrorLogging">Enable Error Logging</Label>
+          </div>
+        </div>
 
-      <Divider sx={{ my: 3 }} />
+        {/* Maintenance End Date (only when maintenance is ON) */}
+        {advanced.maintenanceMode && (
+          <div className="mt-6 mb-6">
+            <Label htmlFor="maintenanceEndTime" className="mb-2 block">Maintenance End Time</Label>
+            <Input
+              id="maintenanceEndTime"
+              name="maintenanceEndTime"
+              type="datetime-local"
+              value={advanced.maintenanceEndTime}
+              onChange={handleChange}
+              className="w-full"
+            />
+            <p className="text-xs text-gray-500 mt-1">Set when the maintenance should end. Leave empty for indefinite.</p>
+          </div>
+        )}
 
-      {/* Meta fields */}
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
-          <TextField
-            name="defaultMetaTitle"
-            label="Default Meta Title"
-            value={advanced.defaultMetaTitle}
-            placeholder="ShopQ - All You Need"
-            onChange={handleChange}
-            fullWidth
-            helperText="Used when no custom meta title is provided"
-          />
-        </Grid>
-        <Grid item xs={12}>
-          <TextField
-            name="defaultMetaDescription"
-            label="Default Meta Description"
-            value={advanced.defaultMetaDescription}
-            placeholder="Your go-to multivendor marketplace for everything from fashion to electronics."
-            onChange={handleChange}
-            fullWidth
-            multiline
-            rows={3}
-            helperText="Used when no custom meta description is provided"
-          />
-        </Grid>
-      </Grid>
+        <Separator className="my-6" />
 
-      <Box sx={{ mt: 3, display: "flex", justifyContent: "flex-end" }}>
-        <Button variant="contained" onClick={handleSave} sx={{ width: { xs: "100%", sm: "auto" } }}>
-          Save Advanced Settings
-        </Button>
-      </Box>
-    </Paper>
+        {/* Meta fields */}
+        <div className="grid grid-cols-1 gap-4">
+          <div>
+            <Label htmlFor="defaultMetaTitle" className="mb-2 block">Default Meta Title</Label>
+            <Input
+              id="defaultMetaTitle"
+              name="defaultMetaTitle"
+              value={advanced.defaultMetaTitle}
+              placeholder="ShopQ - All You Need"
+              onChange={handleChange}
+              className="w-full"
+            />
+            <p className="text-xs text-gray-500 mt-1">Used when no custom meta title is provided</p>
+          </div>
+          <div>
+            <Label htmlFor="defaultMetaDescription" className="mb-2 block">Default Meta Description</Label>
+            <Textarea
+              id="defaultMetaDescription"
+              name="defaultMetaDescription"
+              value={advanced.defaultMetaDescription}
+              placeholder="Your go-to multivendor marketplace for everything from fashion to electronics."
+              onChange={handleChange}
+              className="w-full min-h-[100px]"
+            />
+            <p className="text-xs text-gray-500 mt-1">Used when no custom meta description is provided</p>
+          </div>
+        </div>
+
+        <div className="mt-8 flex justify-end">
+          <Button onClick={handleSave} className="w-full sm:w-auto">
+            Save Advanced Settings
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

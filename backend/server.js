@@ -61,6 +61,27 @@ const app = express();
 const server = http.createServer(app);
 
 // ======================
+// CORS CONFIGURATION
+// ======================
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  process.env.FRONTEND_URL,
+  process.env.ADMIN_URL,
+].filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    if (/\.vercel\.app$/.test(origin)) return callback(null, true);
+    callback(new Error('CORS not allowed for this origin'), false);
+  },
+  credentials: true,
+}));
+
+
+// ======================
 // SECURITY & PERFORMANCE MIDDLEWARE
 // ======================
 app.use(helmet());
@@ -92,6 +113,9 @@ app.use('/api/', preventNoSQLInjection);
 // ======================
 // PARSING MIDDLEWARE
 // ======================
+// Clerk Webhooks must be parsed as raw body
+app.use('/api/webhooks/clerk', bodyParser.raw({ type: 'application/json' }), require('./routes/clerkWebhookRoutes'));
+
 app.use(cookieParser());
 app.use(bodyParser.json({ limit: '10mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
@@ -100,26 +124,6 @@ app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
 // INPUT SANITIZATION
 // ======================
 app.use(sanitizeInput);
-
-// ======================
-// CORS CONFIGURATION
-// ======================
-const allowedOrigins = [
-  'http://localhost:3000',
-  'http://localhost:3001',
-  process.env.FRONTEND_URL,
-  process.env.ADMIN_URL,
-].filter(Boolean);
-
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    if (/\.vercel\.app$/.test(origin)) return callback(null, true);
-    callback(new Error('CORS not allowed for this origin'), false);
-  },
-  credentials: true,
-}));
 
 // ======================
 // STATIC FILES

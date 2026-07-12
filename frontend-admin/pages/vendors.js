@@ -1,42 +1,35 @@
-import React, { useState } from 'react';
-import { Box, Tabs, Tab } from '@mui/material';
-import withAdminAuth from '@/lib/withAdminAuth';
-import DashboardHeader from '@/components/admin/layout/DashboardHeader';
-import DashboardSideBar from '@/components/admin/layout/DashboardSidebar';
-import AllVendorsTable from '@/components/admin/AllVendorsTable';
-import AllVendorApplicationsTable from '@/components/admin/AllVendorApplicationsTable';
+import React from "react";
+import AdminLayout from "@/components/admin/AdminLayout";
+import withAdminAuth from "@/lib/withAdminAuth";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AllVendorsTable from "@/components/admin/AllVendorsTable";
+import AllVendorApplicationsTable from "@/components/admin/AllVendorApplicationsTable";
 
 const Vendors = () => {
-  const [activeTab, setActiveTab] = useState(0);
-
-  const handleTabChange = (event, newValue) => {
-    setActiveTab(newValue);
-  };
-
   return (
-    <div className="flex flex-col h-screen">
-      <DashboardHeader />
-
-      <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <div className="hidden 800px:block">
-          <DashboardSideBar active={3} />
+    <AdminLayout active={3}>
+      <div className="p-6 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Vendors</h1>
+          <p className="text-muted-foreground">Manage your vendors and vendor applications.</p>
         </div>
-
-        <div className="flex-1 overflow-y-auto">
-          <Box sx={{ p: 3 }}>
-            <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-              <Tabs value={activeTab} onChange={handleTabChange} aria-label="vendor management tabs">
-                <Tab label="Approved Vendors" />
-                <Tab label="Vendor Applications" />
-              </Tabs>
-            </Box>
-
-            {activeTab === 0 && <AllVendorsTable />}
-            {activeTab === 1 && <AllVendorApplicationsTable />}
-          </Box>
-        </div>
+        
+        <Tabs defaultValue="approved" className="w-full">
+          <TabsList className="mb-4">
+            <TabsTrigger value="approved">Approved Vendors</TabsTrigger>
+            <TabsTrigger value="applications">Vendor Applications</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="approved">
+            <AllVendorsTable />
+          </TabsContent>
+          
+          <TabsContent value="applications">
+            <AllVendorApplicationsTable />
+          </TabsContent>
+        </Tabs>
       </div>
-    </div>
+    </AdminLayout>
   );
 };
 

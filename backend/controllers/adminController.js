@@ -310,7 +310,35 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
   const { status } = req.body;
   const order = await Order.findById(id);
   if (!order) return res.status(404).json({ message: "Order not found" });
+  
   order.status = status || order.status;
+
+  if (status && order.subOrders && order.subOrders.length > 0) {
+    const statusMap = {
+      'shipped': 'out_for_delivery',
+      'delivered': 'delivered',
+      'cancelled': 'cancelled',
+      'refunded': 'refunded',
+      'processing': 'processing',
+    };
+    
+    const mappedStatus = statusMap[status] || status;
+    
+    order.subOrders.forEach(sub => {
+      // Only override if the subOrder is not already in a terminal state or if we're forcefully cancelling
+      if (sub.status !== 'completed' && sub.status !== 'refunded' && sub.status !== 'returned') {
+        sub.status = mappedStatus;
+        sub.statusHistory.push({
+          status: mappedStatus,
+          changedBy: req.user._id,
+          changedByModel: 'Admin',
+          timestamp: new Date(),
+          note: `Admin changed parent order status to ${status}`
+        });
+      }
+    });
+  }
+
   await order.save();
   const statusFormatted = status?.replace(/_/g, " ")?.replace(/\b\w/g, (char) => char.toUpperCase());
   return res.status(200).json({ success: true, message: `Order status updated to "${statusFormatted}"`, order });
@@ -1124,14 +1152,90 @@ const getVendorsPendingApproval = expressAsyncHandler(async (req, res) => {
 });
 
 // ========== EXPORTS ==========
+// ─── Clerk-Synced Admin Endpoint ─────────────────────────────────────────────
+
+/**
+ * GET /api/admin/me
+ * Returns the full admin profile for the currently authenticated Clerk user.
+ * Admin accounts must be PRE-CREATED by a super-admin — auto-creation is intentionally
+ * disabled for security. Only Clerk users whose email matches an existing Admin
+ * record (with clerkUserId bound) can access the admin panel.
+ * Protected by isAdmin middleware.
+ */
+const getCurrentAdmin = expressAsyncHandler(async (req, res) => {
+  const admin = req.admin; // set by isAdmin middleware
+
+  if (!admin) {
+    return res.status(404).json({ error: "Admin not found" });
+  }
+
+  res.status(200).json({
+    success: true,
+    admin: {
+      _id: admin._id,
+      clerkId: admin.clerkUserId,
+      name: admin.name,
+      email: admin.email,
+      avatar: admin.avatar,
+      role: admin.role,
+      phoneNumber: admin.phoneNumber,
+      createdAt: admin.createdAt,
+    },
+  });
+});
+
+/**
+ * POST /api/admin/link-clerk
+ * Links a Clerk userId to an existing admin account (by email).
+ * Called once when an existing admin first logs in via Clerk.
+ * This is NOT auto-called — requires the admin to exist in MongoDB first.
+ */
+const linkAdminClerkId = expressAsyncHandler(async (req, res) => {
+  const clerkUserId = req.auth?.userId;
+  if (!clerkUserId) {
+    return res.status(401).json({ error: "Clerk user ID missing" });
+  }
+
+  const { email } = req.body;
+  if (!email) {
+    return res.status(400).json({ error: "Email is required" });
+  }
+
+  const admin = await Admin.findOne({ email });
+  if (!admin) {
+    return res.status(404).json({
+      error: "No admin account found with this email. Contact your super-admin.",
+    });
+  }
+
+  if (admin.clerkUserId && admin.clerkUserId !== clerkUserId) {
+    return res.status(409).json({ error: "This admin account is already linked to a different Clerk user." });
+  }
+
+  admin.clerkUserId = clerkUserId;
+  await admin.save();
+
+  res.status(200).json({
+    success: true,
+    message: "Admin account linked to Clerk successfully",
+    admin: {
+      _id: admin._id,
+      clerkId: admin.clerkUserId,
+      name: admin.name,
+      email: admin.email,
+      role: admin.role,
+    },
+  });
+});
+
 module.exports = {
-    registerAdmin, loginAdmin, forgotPasswordAdmin, resetPasswordAdmin,
-    getAdminProfile, updateAdminProfile, logoutAdmin,
+    registerAdmin, loginAdmin, logoutAdmin,
+    forgotPasswordAdmin, resetPasswordAdmin,
+    getAdminProfile, updateAdminProfile,
     getAllUsers, getUserById, updateUser, deleteUser,
     getAllVendors, getVendorById, updateVendor, deleteVendor, blockVendor, unblockVendor,
     getAllOrders, getOrderById, deleteOrder, updateOrderStatus, updateOrder, refundOrder, getUserOrders,
     createProduct, getAllProducts, getProductById, editProduct, deleteProduct,
-    // Phase 2: Official product management
     archiveOfficialProduct, publishOfficialProduct, duplicateOfficialProduct, getOfficialProductAnalytics,
     getAllCategories, addCategory, getCategoryById, editCategory, deleteCategory,
     getAllSubCategories, createSubCategory, getSubCategoryById, updateSubCategory, deleteSubCategory,
@@ -1144,4 +1248,6 @@ module.exports = {
     approveVendor, rejectVendor,
     getPendingVendorPayments, getAllVendorPayments, getVendorPaymentById, approveVendorPayment, rejectVendorPayment,
     getVendorPaymentStats, getVendorsPendingApproval,
+    getCurrentAdmin, linkAdminClerkId,
 };
+

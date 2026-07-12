@@ -180,12 +180,27 @@ const getVendorOrders = expressAsyncHandler(async (req, res) => {
     const { vendorId } = req.params;
 
     // FIX 5: Vendors can only read their own orders
-    if (vendorId !== req.user._id.toString()) {
+    if (vendorId !== req.vendor._id.toString()) {
       return res.status(403).json({ message: "Unauthorised: you can only view your own orders." });
     }
 
-    const orders = await Order.find({ vendorId }).sort({ createdAt: -1 });
-    res.status(200).json({ success: true, orders });
+    const parentOrders = await Order.find({ 'subOrders.vendorId': vendorId }).sort({ createdAt: -1 }).lean();
+    
+    const vendorOrders = [];
+    for (const order of parentOrders) {
+      const mySubOrder = order.subOrders.find(sub => sub.vendorId.toString() === vendorId);
+      if (mySubOrder) {
+        vendorOrders.push({
+          ...order,
+          subtotal: mySubOrder.subtotal || 0,
+          totalPrice: order.totalPrice,
+          status: mySubOrder.status,
+          items: mySubOrder.items,
+        });
+      }
+    }
+
+    res.status(200).json({ success: true, orders: vendorOrders });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -250,7 +265,7 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     const { status }  = req.body;
 
     // FIX 7: Derive vendorId from session — never trust the request body
-    const vendorId = req.user._id.toString();
+    const vendorId = req.vendor._id.toString();
 
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ message: "Order not found" });
@@ -335,7 +350,7 @@ const deleteOrder = expressAsyncHandler(async (req, res) => {
     const { orderId } = req.params;
 
     // FIX 9: Derive vendorId from session — never trust req.body.vendorId
-    const vendorId = req.user._id.toString();
+    const vendorId = req.vendor._id.toString();
 
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ message: "Order not found." });
@@ -589,15 +604,29 @@ const getVendorRefundedOrders = expressAsyncHandler(async (req, res) => {
     const { vendorId } = req.params;
 
     // FIX 13: Vendors can only read their own refund records
-    if (vendorId !== req.user._id.toString()) {
+    if (vendorId !== req.vendor._id.toString()) {
       return res.status(403).json({ message: "Unauthorised: you can only view your own refund records." });
     }
 
     // FIX 14: Include all four refund-related statuses so vendors see the full picture
-    const refundedOrders = await Order.find({
-      vendorId,
-      status: { $in: ["refund_pending", "refunded", "refund_approved", "refund_rejected"] },
-    }).sort({ createdAt: -1 });
+    const parentOrders = await Order.find({
+      'subOrders.vendorId': vendorId,
+      'subOrders.status': { $in: ["refund_pending", "refunded", "refund_approved", "refund_rejected"] },
+    }).sort({ createdAt: -1 }).lean();
+
+    const refundedOrders = [];
+    for (const order of parentOrders) {
+      const mySubOrder = order.subOrders.find(sub => sub.vendorId.toString() === vendorId);
+      if (mySubOrder && ["refund_pending", "refunded", "refund_approved", "refund_rejected"].includes(mySubOrder.status)) {
+        refundedOrders.push({
+          ...order,
+          subtotal: mySubOrder.subtotal || 0,
+          totalPrice: order.totalPrice,
+          status: mySubOrder.status,
+          items: mySubOrder.items,
+        });
+      }
+    }
 
     res.status(200).json({ success: true, orders: refundedOrders });
   } catch (error) {

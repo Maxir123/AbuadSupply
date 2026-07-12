@@ -9,6 +9,20 @@ const axiosInstance = axios.create({
 
 const isVendorApi = (url = "") => url.includes("/api/vendors");
 
+axiosInstance.interceptors.request.use(async (config) => {
+  if (typeof window !== "undefined" && window.Clerk && window.Clerk.session) {
+    try {
+      const token = await window.Clerk.session.getToken();
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    } catch (err) {
+      console.error("Clerk token error:", err);
+    }
+  }
+  return config;
+});
+
 axiosInstance.interceptors.response.use(
   (res) => res,
   (err) => {

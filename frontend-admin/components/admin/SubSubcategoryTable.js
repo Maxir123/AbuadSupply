@@ -1,91 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  TextField,
-  Tooltip,
-  IconButton,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Card,
-  CardContent,
-  Chip,
-  InputAdornment,
-  CircularProgress,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
-import { AiOutlineDelete, AiOutlineEdit, AiOutlineSearch } from 'react-icons/ai';
 import { toast } from 'react-toastify';
 import Image from 'next/image';
+import { Edit, Trash2, Tag, Search } from 'lucide-react';
 
-import { fetchSubSubcategories, fetchSubcategories, createSubSubcategory, updateSubSubcategory, deleteSubSubcategory } from '@/redux/adminSlice';
+import {
+  fetchSubSubcategories,
+  fetchSubcategories,
+  createSubSubcategory,
+  updateSubSubcategory,
+  deleteSubSubcategory,
+} from '@/redux/adminSlice';
 import EditSubSubCategoryModal from '../common/EditSubSubCategoryModal';
 
-// Mobile card component
-const MobileSubSubCategoryCard = ({ item, subcategories, onEdit, onDelete }) => {
-  // Find the parent subcategory name
-  const parentSubcategory = subcategories?.find(
-    (sc) => sc._id === (item.subCategory?._id || item.subCategory)
-  );
-  const parentName = parentSubcategory?.name || 'No Subcategory';
-
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {item.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Slug: {item.slug}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Subcategory: {parentName}
-        </Typography>
-        {item.imageUrl && (
-          <Box sx={{ mt: 1 }}>
-            <Image
-              src={item.imageUrl}
-              alt={item.name}
-              width={80}
-              height={80}
-              style={{ borderRadius: 4, objectFit: "cover" }}
-            />
-          </Box>
-        )}
-        <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
-          <Tooltip title="Edit">
-            <IconButton size="small" color="primary" onClick={() => onEdit(item)}>
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" color="error" onClick={() => onDelete(item._id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/ui/data-table';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from '@/components/ui/dialog';
 
 const SubSubCategoryTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
 
   // Redux state
@@ -118,7 +58,7 @@ const SubSubCategoryTable = () => {
     dispatch(fetchSubcategories());
   }, [dispatch]);
 
-  // Filter sub‑subcategories by search
+  // Filter sub-subcategories by search
   useEffect(() => {
     const result = subSubcategories?.filter((item) =>
       item.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -155,7 +95,7 @@ const SubSubCategoryTable = () => {
     setSubSubCategoryData({ name: '', slug: '', imageUrl: '', subCategory: '' });
   };
 
-  // Create / update sub‑subcategory
+  // Create / update sub-subcategory
   const handleFormSubmit = async () => {
     const action = isEditMode
       ? updateSubSubcategory({ id: selectedId, formData: subSubCategoryData })
@@ -163,7 +103,7 @@ const SubSubCategoryTable = () => {
 
     const result = await dispatch(action);
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success(`Sub‑subcategory ${isEditMode ? 'updated' : 'created'} successfully!`);
+      toast.success(`Sub-subcategory ${isEditMode ? 'updated' : 'created'} successfully!`);
       handleCloseForm();
     } else {
       toast.error(result.payload || 'Something went wrong.');
@@ -174,7 +114,7 @@ const SubSubCategoryTable = () => {
   const handleDelete = async () => {
     const result = await dispatch(deleteSubSubcategory(selectedId));
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success('Sub‑subcategory deleted!');
+      toast.success('Sub-subcategory deleted!');
     } else {
       toast.error(result.payload || 'Failed to delete.');
     }
@@ -186,64 +126,66 @@ const SubSubCategoryTable = () => {
     setDeleteDialogOpen(true);
   };
 
-  // DataGrid columns (desktop)
   const columns = [
-    { field: 'name', headerName: 'Name', minWidth: 150, flex: 1 },
-    { field: 'slug', headerName: 'Slug', minWidth: 150, flex: 1 },
+    { accessorKey: 'name', header: 'Name' },
+    { accessorKey: 'slug', header: 'Slug' },
     {
-      field: 'imageUrl',
-      headerName: 'Image',
-      minWidth: 100,
-      flex: 0.5,
-      renderCell: (params) =>
-        params.value ? (
+      accessorKey: 'imageUrl',
+      header: 'Image',
+      cell: ({ row }) => {
+        const value = row.original.imageUrl;
+        return value ? (
           <Image
-            src={params.value}
-            alt="Sub‑subcategory"
+            src={value}
+            alt="Sub-subcategory"
             width={50}
             height={50}
-            style={{ borderRadius: 4, objectFit: "cover" }}
+            className="rounded object-cover"
           />
         ) : (
           'No Image'
-        ),
+        );
+      },
     },
     {
-      field: 'subCategory',
-      headerName: 'Subcategory',
-      minWidth: 150,
-      flex: 1,
-      renderCell: (params) => {
-        // params.value can be object or string
-        const subcatId = params.value?._id || params.value;
+      accessorKey: 'subCategory',
+      header: 'Subcategory',
+      cell: ({ row }) => {
+        const value = row.original.subCategory;
+        const subcatId = value?._id || value;
         const parent = subcategories?.find((sc) => sc._id === subcatId);
         return parent?.name || 'No Subcategory';
       },
     },
     {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 120,
-      flex: 0.6,
-      sortable: false,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton size="small" color="primary" onClick={() => handleOpenForm(params.row)}>
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" color="error" onClick={() => openDeleteDialog(params.row._id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+      id: 'actions',
+      header: 'Actions',
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => handleOpenForm(row.original)}
+            className="text-blue-600 hover:text-blue-800"
+            title="Edit"
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => openDeleteDialog(row.original._id)}
+            className="text-red-600 hover:text-red-800"
+            title="Delete"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       ),
     },
   ];
 
-  const rows = filtered?.map((item) => ({
+  const data = filtered?.map((item) => ({
     id: item._id,
     name: item.name,
     slug: item.slug,
@@ -254,142 +196,49 @@ const SubSubCategoryTable = () => {
 
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-        <CircularProgress />
-      </Box>
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+      </div>
     );
   }
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          mb: 3,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 2,
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: "primary.light",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <i className="fas fa-tag text-xl text-primary" />
-          </Box>
-          <Typography variant="h5" fontWeight="bold">
-            Sub‑Subcategories
-          </Typography>
-          <Chip label={subSubcategories?.length || 0} size="small" color="primary" />
-        </Box>
-        <Button variant="contained" onClick={() => handleOpenForm()} sx={{ textTransform: "none", borderRadius: 2 }}>
-          Create Sub‑Subcategory
+      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 flex justify-between items-center flex-wrap gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+            <Tag className="h-5 w-5 text-blue-600" />
+          </div>
+          <h2 className="text-2xl font-bold">Sub-Subcategories</h2>
+          <span className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded">
+            {subSubcategories?.length || 0}
+          </span>
+        </div>
+        <Button onClick={() => handleOpenForm()} className="rounded-lg">
+          Create Sub-Subcategory
         </Button>
-      </Paper>
+      </div>
 
       {/* Search */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 2,
-          mb: 3,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <TextField
-          fullWidth
-          variant="outlined"
-          placeholder="Search by name..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <AiOutlineSearch size={20} color="#9ca3af" />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 2 },
-          }}
-        />
-      </Paper>
+      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100">
+        <div className="relative">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <Search className="h-5 w-5 text-gray-400" />
+          </div>
+          <Input
+            className="pl-10 rounded-lg w-full"
+            placeholder="Search by name..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+      </div>
 
-      {/* Content: DataGrid (desktop) or cards (mobile) */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          {filtered?.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No sub‑subcategories found.
-            </Typography>
-          ) : (
-            filtered.map((item) => (
-              <MobileSubSubCategoryCard
-                key={item._id}
-                item={item}
-                subcategories={subcategories}
-                onEdit={handleOpenForm}
-                onDelete={openDeleteDialog}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "auto",
-            border: "1px solid",
-            borderColor: "grey.100",
-            bgcolor: "white",
-          }}
-        >
-          <Box sx={{ minWidth: "100%" }}>
-            <DataGrid
-              rows={rows}
-              columns={columns}
-              pageSize={10}
-              rowsPerPageOptions={[10, 25, 50]}
-              autoHeight
-              disableSelectionOnClick
-              sx={{
-                border: "none",
-                "& .MuiDataGrid-columnHeaders": {
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                },
-                "& .MuiDataGrid-cell": {
-                  borderBottom: "1px solid #f3f4f6",
-                  py: 1.5,
-                },
-                "& .MuiDataGrid-row:hover": {
-                  backgroundColor: "#f9fafb",
-                },
-              }}
-            />
-          </Box>
-        </Paper>
-      )}
+      {/* Content: DataTable */}
+      <div className="rounded-xl overflow-auto border border-gray-100 bg-white">
+        <DataTable columns={columns} data={data || []} searchKey="name" />
+      </div>
 
       {/* Modal for create/edit */}
       <EditSubSubCategoryModal
@@ -402,21 +251,25 @@ const SubSubCategoryTable = () => {
       />
 
       {/* Delete confirmation dialog */}
-      <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)} PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: "bold" }}>Confirm Deletion</DialogTitle>
-        <DialogContent>
-          <Typography>Are you sure you want to delete this sub‑subcategory? This action cannot be undone.</Typography>
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-bold">Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this sub-subcategory? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0 mt-4">
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setDeleteDialogOpen(false)} color="inherit">
-            Cancel
-          </Button>
-          <Button onClick={handleDelete} color="error" variant="contained">
-            Delete
-          </Button>
-        </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

@@ -1,124 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  TextField,
-  MenuItem,
-  Switch,
-  Tooltip,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  useMediaQuery,
-  useTheme,
-  Chip,
-  InputAdornment,
-  CircularProgress,
-  Card,
-  CardContent,
-  Grid,
-  Divider,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
 import { toast } from "react-toastify";
-import { AiOutlineEdit, AiOutlineDelete, AiOutlineSearch, AiOutlinePlus, AiOutlineTag } from "react-icons/ai";
+import { Edit, Trash2, Search, Plus, Tag } from "lucide-react";
 import { fetchAllCoupons, adminUpdateCoupon, deleteCoupon, createCoupon } from "@/redux/adminSlice";
 import Loader from "../admin/layout/Loader";
 
-// Mobile coupon card component
-const MobileCouponCard = ({ coupon, onStatusToggle, onEdit, onDelete }) => {
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "N/A";
-    return new Date(dateStr).toLocaleDateString();
-  };
-
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: "primary.light", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <AiOutlineTag size={20} color="#1976d2" />
-          </Box>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="subtitle1" fontWeight="bold">
-              {coupon.name}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {coupon.value} discount
-            </Typography>
-          </Box>
-          <Switch
-            checked={coupon.status === "active"}
-            onChange={() => onStatusToggle(coupon.id, coupon.status)}
-            color="primary"
-            size="small"
-          />
-        </Box>
-
-        <Divider sx={{ my: 1.5 }} />
-
-        <Grid container spacing={1} sx={{ mb: 1 }}>
-          <Grid item xs={4}>
-            <Typography variant="caption" color="text.secondary">
-              Type
-            </Typography>
-          </Grid>
-          <Grid item xs={8}>
-            <Chip
-              label={coupon.type}
-              size="small"
-              color={coupon.type === "Purchase" ? "success" : "primary"}
-              variant="outlined"
-              sx={{ height: 24, fontSize: "0.7rem" }}
-            />
-          </Grid>
-
-          <Grid item xs={4}>
-            <Typography variant="caption" color="text.secondary">
-              Valid
-            </Typography>
-          </Grid>
-          <Grid item xs={8}>
-            <Typography variant="body2">
-              {formatDate(coupon.validityStart)} – {formatDate(coupon.validityEnd)}
-            </Typography>
-          </Grid>
-        </Grid>
-
-        <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton size="small" color="primary" onClick={() => onEdit(coupon)}>
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" color="error" onClick={() => onDelete(coupon.id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
+import { DataTable } from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 
 const AllCouponsTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
-  const { isLoading, error, adminInfo, coupons } = useSelector((state) => state.admin);
+  const { isLoading, adminInfo, coupons } = useSelector((state) => state.admin);
 
   const [filteredCoupons, setFilteredCoupons] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -207,7 +104,7 @@ const AllCouponsTable = () => {
       validityStart: updatedCoupon.validityStart,
       validityEnd: updatedCoupon.validityEnd,
     };
-    const result = await dispatch(adminUpdateCoupon({ couponId: selectedCoupon._id, couponData: payload }));
+    const result = await dispatch(adminUpdateCoupon({ couponId: selectedCoupon.id, couponData: payload }));
     if (result.type === "admin/adminUpdateCoupon/fulfilled") {
       toast.success("Coupon updated");
       dispatch(fetchAllCoupons());
@@ -260,70 +157,57 @@ const AllCouponsTable = () => {
     setIsSubmitting(false);
   };
 
-  // DataGrid columns (desktop)
   const columns = [
-    { field: "name", headerName: "Coupon Name", minWidth: 150, flex: 1 },
-    { field: "value", headerName: "Value", minWidth: 100, flex: 0.8 },
+    { accessorKey: "name", header: "Coupon Name" },
+    { accessorKey: "value", header: "Value" },
     {
-      field: "type",
-      headerName: "Type",
-      minWidth: 100,
-      flex: 0.8,
-      renderCell: (params) => (
-        <Chip
-          label={params.value}
-          size="small"
-          color={params.value === "Purchase" ? "success" : "primary"}
-          variant="outlined"
-        />
-      ),
+      accessorKey: "type",
+      header: "Type",
+      cell: ({ row }) => {
+        const type = row.getValue("type");
+        return (
+          <Badge variant={type === "Purchase" ? "default" : "secondary"}>
+            {type}
+          </Badge>
+        );
+      },
     },
     {
-      field: "validityStart",
-      headerName: "Start Date",
-      minWidth: 120,
-      flex: 1,
-      renderCell: (params) => formatDate(params.value),
+      accessorKey: "validityStart",
+      header: "Start Date",
+      cell: ({ row }) => formatDate(row.getValue("validityStart")),
     },
     {
-      field: "validityEnd",
-      headerName: "End Date",
-      minWidth: 120,
-      flex: 1,
-      renderCell: (params) => formatDate(params.value),
+      accessorKey: "validityEnd",
+      header: "End Date",
+      cell: ({ row }) => formatDate(row.getValue("validityEnd")),
     },
     {
-      field: "status",
-      headerName: "Status",
-      minWidth: 100,
-      flex: 0.7,
-      renderCell: (params) => (
-        <Switch
-          checked={params.row.status === "active"}
-          onChange={() => handleStatusChange(params.row.id, params.row.status)}
-          color="primary"
-        />
-      ),
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.getValue("status");
+        const id = row.original.id;
+        return (
+          <Switch
+            checked={status === "active"}
+            onCheckedChange={() => handleStatusChange(id, status)}
+          />
+        );
+      },
     },
     {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 100,
-      flex: 0.6,
-      sortable: false,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton size="small" color="primary" onClick={() => handleEditModalOpen(params.row)}>
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" color="error" onClick={() => handleDeleteClick(params.row.id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <Button variant="ghost" size="icon" onClick={() => handleEditModalOpen(row.original)}>
+            <Edit className="w-4 h-4 text-blue-500" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => handleDeleteClick(row.original.id)}>
+            <Trash2 className="w-4 h-4 text-red-500" />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -341,257 +225,209 @@ const AllCouponsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: "primary.light", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <i className="fas fa-tags text-xl text-primary" />
-            </Box>
-            <Typography variant="h5" fontWeight="bold">
-              Coupons List
-            </Typography>
-            <Chip label={coupons?.length || 0} size="small" color="primary" />
-          </Box>
-          <Button
-            variant="contained"
-            startIcon={<AiOutlinePlus />}
-            onClick={() => setOpenCreateModal(true)}
-            sx={{ textTransform: "none", borderRadius: 2 }}
-          >
-            Add Coupon
-          </Button>
-        </Box>
-      </Paper>
+      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm flex justify-between items-center flex-wrap gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+            <Tag className="w-5 h-5 text-blue-600" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-800">Coupons List</h2>
+          <Badge variant="secondary">{coupons?.length || 0}</Badge>
+        </div>
+        <Button onClick={() => setOpenCreateModal(true)} className="rounded-lg">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Coupon
+        </Button>
+      </div>
 
       {/* Search */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-        <TextField
-          fullWidth
-          variant="outlined"
+      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm flex items-center gap-2">
+        <Search className="w-5 h-5 text-gray-400" />
+        <Input
           placeholder="Search by name or ID..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <AiOutlineSearch size={20} color="#9ca3af" />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 2 },
-          }}
+          className="border-none shadow-none focus-visible:ring-0"
         />
-      </Paper>
+      </div>
 
-      {/* Content: either DataGrid or mobile cards */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          {filteredCoupons.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No coupons found.
-            </Typography>
-          ) : (
-            filteredCoupons.map((coupon) => (
-              <MobileCouponCard
-                key={coupon._id}
-                coupon={{
-                  id: coupon._id,
-                  name: coupon.name,
-                  value: `${coupon.value}%`,
-                  type: coupon.type,
-                  validityStart: coupon.validityStart,
-                  validityEnd: coupon.validityEnd,
-                  status: coupon.status,
-                }}
-                onStatusToggle={handleStatusChange}
-                onEdit={handleEditModalOpen}
-                onDelete={handleDeleteClick}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper elevation={0} sx={{ borderRadius: 3, overflow: "auto", border: "1px solid", borderColor: "grey.100", bgcolor: "white" }}>
-          <Box sx={{ minWidth: "100%" }}>
-            <DataGrid
-              rows={rows}
-              columns={columns}
-              pageSize={10}
-              rowsPerPageOptions={[10, 25, 50]}
-              autoHeight
-              disableSelectionOnClick
-              sx={{
-                border: "none",
-                "& .MuiDataGrid-columnHeaders": {
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                },
-                "& .MuiDataGrid-cell": {
-                  borderBottom: "1px solid #f3f4f6",
-                  py: 1.5,
-                },
-                "& .MuiDataGrid-row:hover": {
-                  backgroundColor: "#f9fafb",
-                },
-              }}
-            />
-          </Box>
-        </Paper>
-      )}
+      {/* Data Table */}
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        {filteredCoupons.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-8">No coupons found.</p>
+        ) : (
+          <DataTable columns={columns} data={rows} searchKey="name" />
+        )}
+      </div>
 
       {/* Edit Modal */}
-      <Dialog open={openEditModal} onClose={() => setOpenEditModal(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: "bold" }}>Edit Coupon</DialogTitle>
-        <DialogContent dividers>
-          <TextField
-            label="Coupon Name"
-            name="name"
-            value={updatedCoupon.name}
-            onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, name: e.target.value })}
-            fullWidth
-            margin="normal"
-            required
-          />
-          <TextField
-            label="Discount (%)"
-            name="value"
-            type="number"
-            value={updatedCoupon.value}
-            onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, value: e.target.value })}
-            fullWidth
-            margin="normal"
-            required
-          />
-          <TextField
-            label="Type"
-            name="type"
-            select
-            value={updatedCoupon.type}
-            onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, type: e.target.value })}
-            fullWidth
-            margin="normal"
-          >
-            <MenuItem value="Purchase">Purchase</MenuItem>
-            <MenuItem value="Delivery">Delivery</MenuItem>
-          </TextField>
-          <TextField
-            label="Status"
-            name="status"
-            select
-            value={updatedCoupon.status}
-            onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, status: e.target.value })}
-            fullWidth
-            margin="normal"
-          >
-            <MenuItem value="active">Active</MenuItem>
-            <MenuItem value="inactive">Inactive</MenuItem>
-          </TextField>
-          <TextField
-            label="Validity Start"
-            type="date"
-            value={updatedCoupon.validityStart}
-            onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, validityStart: e.target.value })}
-            fullWidth
-            margin="normal"
-            InputLabelProps={{ shrink: true }}
-          />
-          <TextField
-            label="Validity End"
-            type="date"
-            value={updatedCoupon.validityEnd}
-            onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, validityEnd: e.target.value })}
-            fullWidth
-            margin="normal"
-            InputLabelProps={{ shrink: true }}
-          />
+      <Dialog open={openEditModal} onOpenChange={setOpenEditModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Coupon</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Coupon Name</label>
+              <Input
+                name="name"
+                value={updatedCoupon.name}
+                onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, name: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Discount (%)</label>
+              <Input
+                name="value"
+                type="number"
+                value={updatedCoupon.value}
+                onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, value: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Type</label>
+              <Select
+                value={updatedCoupon.type}
+                onValueChange={(value) => setUpdatedCoupon({ ...updatedCoupon, type: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Purchase">Purchase</SelectItem>
+                  <SelectItem value="Delivery">Delivery</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Status</label>
+              <Select
+                value={updatedCoupon.status}
+                onValueChange={(value) => setUpdatedCoupon({ ...updatedCoupon, status: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Validity Start</label>
+              <Input
+                type="date"
+                value={updatedCoupon.validityStart}
+                onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, validityStart: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Validity End</label>
+              <Input
+                type="date"
+                value={updatedCoupon.validityEnd}
+                onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, validityEnd: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenEditModal(false)}>Cancel</Button>
+            <Button onClick={handleEditSubmit} disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setOpenEditModal(false)} color="inherit">Cancel</Button>
-          <Button onClick={handleEditSubmit} variant="contained" disabled={isSubmitting}>
-            {isSubmitting ? <CircularProgress size={24} /> : "Save"}
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* Create Modal */}
-      <Dialog open={openCreateModal} onClose={() => setOpenCreateModal(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: "bold" }}>Create Coupon</DialogTitle>
-        <DialogContent dividers>
-          <TextField
-            label="Coupon Name"
-            name="code"
-            value={newCoupon.code}
-            onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })}
-            fullWidth
-            margin="normal"
-            required
-          />
-          <TextField
-            label="Discount (%)"
-            name="discount"
-            type="number"
-            value={newCoupon.discount}
-            onChange={(e) => setNewCoupon({ ...newCoupon, discount: e.target.value })}
-            fullWidth
-            margin="normal"
-            required
-          />
-          <TextField
-            label="Type"
-            name="type"
-            select
-            value={newCoupon.type}
-            onChange={(e) => setNewCoupon({ ...newCoupon, type: e.target.value })}
-            fullWidth
-            margin="normal"
-          >
-            <MenuItem value="Purchase">Purchase</MenuItem>
-            <MenuItem value="Delivery">Delivery</MenuItem>
-          </TextField>
-          <TextField
-            label="Validity Start"
-            type="date"
-            value={newCoupon.validityStart}
-            onChange={(e) => setNewCoupon({ ...newCoupon, validityStart: e.target.value })}
-            fullWidth
-            margin="normal"
-            InputLabelProps={{ shrink: true }}
-          />
-          <TextField
-            label="Validity End"
-            type="date"
-            value={newCoupon.validityEnd}
-            onChange={(e) => setNewCoupon({ ...newCoupon, validityEnd: e.target.value })}
-            fullWidth
-            margin="normal"
-            InputLabelProps={{ shrink: true }}
-          />
+      <Dialog open={openCreateModal} onOpenChange={setOpenCreateModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Coupon</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Coupon Name</label>
+              <Input
+                name="code"
+                value={newCoupon.code}
+                onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Discount (%)</label>
+              <Input
+                name="discount"
+                type="number"
+                value={newCoupon.discount}
+                onChange={(e) => setNewCoupon({ ...newCoupon, discount: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Type</label>
+              <Select
+                value={newCoupon.type}
+                onValueChange={(value) => setNewCoupon({ ...newCoupon, type: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Purchase">Purchase</SelectItem>
+                  <SelectItem value="Delivery">Delivery</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Validity Start</label>
+              <Input
+                type="date"
+                value={newCoupon.validityStart}
+                onChange={(e) => setNewCoupon({ ...newCoupon, validityStart: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Validity End</label>
+              <Input
+                type="date"
+                value={newCoupon.validityEnd}
+                onChange={(e) => setNewCoupon({ ...newCoupon, validityEnd: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenCreateModal(false)}>Cancel</Button>
+            <Button onClick={handleCreateSubmit} disabled={isSubmitting}>
+              {isSubmitting ? "Creating..." : "Create"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setOpenCreateModal(false)} color="inherit">Cancel</Button>
-          <Button onClick={handleCreateSubmit} variant="contained" disabled={isSubmitting}>
-            {isSubmitting ? <CircularProgress size={24} /> : "Create"}
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)} PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: "bold" }}>Confirm Deletion</DialogTitle>
-        <DialogContent>
-          <Typography>Are you sure you want to delete this coupon? This action cannot be undone.</Typography>
+      <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-gray-600">Are you sure you want to delete this coupon? This action cannot be undone.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleDeleteConfirm} disabled={isSubmitting}>
+              {isSubmitting ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setOpenDeleteDialog(false)} color="inherit">Cancel</Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained">
-            Delete
-          </Button>
-        </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

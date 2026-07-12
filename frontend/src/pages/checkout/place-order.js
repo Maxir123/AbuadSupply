@@ -149,24 +149,54 @@ const PlaceOrder = ({ categories }) => {
       return;
     }
 
-    const PaystackPop = (await import("@paystack/inline-js")).default;
-    const paystack = new PaystackPop();
+    try {
+      const orderData = buildOrderData();
+      
+      // 1. Create order first so we have an order ID to pass to Paystack
+      const res = await dispatch(createOrder(orderData)).unwrap();
+      const createdOrder = res.orders[0];
 
-    paystack.newTransaction({
-      key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
-      email: userInfo.email,
-      amount: finalTotal * 100,
-      currency: "NGN",
-      ref: "ORDER_" + Date.now() + "_" + Math.floor(Math.random() * 1000000),
-      onSuccess: async () => {
-        toast.success("Payment successful! Placing order...");
-        await createOrderAndRedirect();
-      },
-      onCancel: () => {
-        toast.info("Payment cancelled.");
-        setIsPlacingOrder(false);
-      },
-    });
+      // 2. Initialize Paystack
+      const PaystackPop = (await import("@paystack/inline-js")).default;
+      const paystack = new PaystackPop();
+
+      paystack.newTransaction({
+        key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
+        email: userInfo.email,
+        amount: finalTotal * 100,
+        currency: "NGN",
+        ref: createdOrder.paymentReference || "ORDER_" + Date.now() + "_" + Math.floor(Math.random() * 1000000),
+        metadata: {
+          orderId: createdOrder._id,
+          type: "customer_order"
+        },
+        onSuccess: async (transaction) => {
+          try {
+            toast.info("Verifying payment...");
+            const { default: axiosInstance } = await import("@/lib/axiosInstance");
+            await axiosInstance.post('/api/paystack/verify-order-payment', {
+              reference: transaction.reference,
+              orderId: createdOrder._id
+            });
+            toast.success("Payment successful! Redirecting...");
+          } catch (err) {
+            console.error("Payment verification failed:", err);
+            toast.warning("Payment logged, but verification delayed. It will be confirmed shortly.");
+          }
+          dispatch(resetCheckout());
+          router.push("/order-success");
+        },
+        onCancel: () => {
+          toast.info("Payment cancelled. Your order has been saved as 'Pending'.");
+          router.push("/user/orders");
+          setIsPlacingOrder(false);
+        },
+      });
+    } catch (error) {
+      const errMsg = typeof error === 'string' ? error : error?.message || 'Unknown error';
+      toast.error(`Order creation failed before payment: ${errMsg}`);
+      setIsPlacingOrder(false);
+    }
   };
 
   const handlePlaceOrder = () => {

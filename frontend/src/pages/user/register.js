@@ -1,9 +1,11 @@
-import SignUp from '@/components/signup/SignUp';
+import { SignUp } from "@clerk/nextjs";
 
-const registerPage = () => {
+const RegisterPage = () => {
   return (
-      <SignUp />
+    <div className="flex justify-center items-center min-h-screen">
+      <SignUp routing="hash" fallbackRedirectUrl="/user/profile" />
+    </div>
   );
 };
 
-export default registerPage;
+export default RegisterPage;

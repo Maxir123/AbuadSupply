@@ -1,21 +1,14 @@
 import React, { useEffect, useState } from "react";
-import {
-  Box,
-  TextField,
-  Button,
-  Typography,
-  CircularProgress,
-  Paper,
-  Grid,
-  Divider,
-  Alert,
-  InputAdornment,
-} from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSiteSettings, updateSiteSettings } from "@/redux/siteSettingsSlice";
 import { toast } from "react-toastify";
 import Image from "next/image";
-import { CloudUpload } from "@mui/icons-material";
+import { CloudUpload, Phone, Mail, Loader2 } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 const AdminGeneralSettings = () => {
   const dispatch = useDispatch();
@@ -72,12 +65,12 @@ const AdminGeneralSettings = () => {
 
   const handleVendorChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setSettings(prev => ({
+    setSettings((prev) => ({
       ...prev,
       vendorRegistration: {
         ...prev.vendorRegistration,
-        [name]: type === 'checkbox' ? checked : Number(value)
-      }
+        [name]: type === "checkbox" ? checked : Number(value),
+      },
     }));
   };
 
@@ -119,184 +112,175 @@ const AdminGeneralSettings = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 300 }}>
-        <CircularProgress />
-      </Box>
+      <div className="flex justify-center items-center min-h-[300px]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
     );
   }
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2, sm: 3, md: 4 },
-        borderRadius: 3,
-        border: "1px solid",
-        borderColor: "grey.100",
-      }}
-    >
-      <Typography variant="h6" fontWeight="bold" gutterBottom>
-        General Site Settings
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Configure the main information about your online store
-      </Typography>
+    <Card className="border-0 shadow-sm rounded-xl">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-xl font-bold">General Site Settings</CardTitle>
+        <CardDescription>
+          Configure the main information about your online store
+        </CardDescription>
+      </CardHeader>
 
-      <Divider sx={{ mb: 3 }} />
+      <Separator className="mb-6" />
 
-      <Grid container spacing={3}>
-        <Grid item xs={12} sm={6}>
-          <TextField
-            label="Site Name"
-            name="siteName"
-            value={settings.siteName}
-            onChange={handleChange}
-            fullWidth
-            required
-            placeholder="ShopQ"
-            helperText="This will appear in the browser title and header"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <TextField
-            label="Support Phone"
-            name="supportPhone"
-            value={settings.supportPhone}
-            onChange={handleChange}
-            fullWidth
-            placeholder="+234 123 456 7890"
-            InputProps={{
-              startAdornment: <InputAdornment position="start">📞</InputAdornment>,
-            }}
-          />
-        </Grid>
-        <Grid item xs={12}>
-          <TextField
-            label="Site Description"
-            name="siteDescription"
-            value={settings.siteDescription}
-            onChange={handleChange}
-            fullWidth
-            multiline
-            rows={3}
-            placeholder="Your go-to multivendor marketplace for everything from fashion to electronics."
-            helperText="Used in meta descriptions and site-wide SEO"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <TextField
-            label="Contact Email"
-            name="contactEmail"
-            type="email"
-            value={settings.contactEmail}
-            onChange={handleChange}
-            fullWidth
-            required
-            placeholder="support@shopq.com"
-            InputProps={{
-              startAdornment: <InputAdornment position="start">✉️</InputAdornment>,
-            }}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          {/* Placeholder for future field if needed */}
-        </Grid>
-      </Grid>
-
-      <Box sx={{ mt: 4, mb: 2 }}>
-        <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
-          Vendor Registration Settings
-        </Typography>
-        <Grid container spacing={3}>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label="Student Vendor Fee (₦)"
-              name="studentFee"
-              type="number"
-              value={settings.vendorRegistration?.studentFee || ''}
-              onChange={handleVendorChange}
-              fullWidth
+      <CardContent className="space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2">
+            <Label htmlFor="siteName">Site Name</Label>
+            <Input
+              id="siteName"
+              name="siteName"
+              value={settings.siteName}
+              onChange={handleChange}
+              placeholder="ShopQ"
               required
             />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label="External Vendor Fee (₦)"
-              name="externalFee"
-              type="number"
-              value={settings.vendorRegistration?.externalFee || ''}
-              onChange={handleVendorChange}
-              fullWidth
-              required
+            <p className="text-xs text-muted-foreground">
+              This will appear in the browser title and header
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="supportPhone">Support Phone</Label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="supportPhone"
+                name="supportPhone"
+                value={settings.supportPhone}
+                onChange={handleChange}
+                placeholder="+234 123 456 7890"
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="siteDescription">Site Description</Label>
+            <textarea
+              id="siteDescription"
+              name="siteDescription"
+              value={settings.siteDescription}
+              onChange={handleChange}
+              rows={3}
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              placeholder="Your go-to multivendor marketplace for everything from fashion to electronics."
             />
-          </Grid>
-        </Grid>
-      </Box>
+            <p className="text-xs text-muted-foreground">
+              Used in meta descriptions and site-wide SEO
+            </p>
+          </div>
 
-      {/* Logo Upload Section */}
-      <Box sx={{ mt: 4 }}>
-        <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
-          Site Logo
-        </Typography>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
-            alignItems: "center",
-            gap: 3,
-            p: 2,
-            bgcolor: "grey.50",
-            borderRadius: 2,
-            border: "1px dashed",
-            borderColor: "grey.300",
-          }}
-        >
-          {logoPreview && (
-            <Box sx={{ position: "relative", width: 120, height: 60 }}>
-              <Image
-                src={logoPreview}
-                alt="Site Logo Preview"
-                fill
-                sizes="120px"
-                style={{ objectFit: "contain" }}
-                unoptimized
-                priority
+          <div className="space-y-2">
+            <Label htmlFor="contactEmail">Contact Email</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="contactEmail"
+                name="contactEmail"
+                type="email"
+                value={settings.contactEmail}
+                onChange={handleChange}
+                placeholder="support@shopq.com"
+                required
+                className="pl-9"
               />
-            </Box>
-          )}
-          <Box sx={{ flex: 1 }}>
-            <Button
-              variant="outlined"
-              component="label"
-              startIcon={<CloudUpload />}
-              sx={{ width: { xs: "100%", sm: "auto" } }}
-            >
-              Upload Logo
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleFileChange}
-                hidden
-              />
-            </Button>
-            <Typography variant="caption" display="block" sx={{ mt: 1, color: "text.secondary" }}>
-              Recommended size: 200x80px. Max 2MB. JPEG, PNG, WEBP.
-            </Typography>
-          </Box>
-        </Box>
-      </Box>
+            </div>
+          </div>
+        </div>
 
-      <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end" }}>
-        <Button
-          variant="contained"
-          onClick={handleUpdate}
-          disabled={saving}
-          sx={{ width: { xs: "100%", sm: "auto" } }}
-        >
-          {saving ? <CircularProgress size={24} color="inherit" /> : "Save Settings"}
-        </Button>
-      </Box>
-    </Paper>
+        <div>
+          <h3 className="text-lg font-medium mb-4">Vendor Registration Settings</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="studentFee">Student Vendor Fee (₦)</Label>
+              <Input
+                id="studentFee"
+                name="studentFee"
+                type="number"
+                value={settings.vendorRegistration?.studentFee || ""}
+                onChange={handleVendorChange}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="externalFee">External Vendor Fee (₦)</Label>
+              <Input
+                id="externalFee"
+                name="externalFee"
+                type="number"
+                value={settings.vendorRegistration?.externalFee || ""}
+                onChange={handleVendorChange}
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-medium mb-4">Site Logo</h3>
+          <div className="flex flex-col sm:flex-row items-center gap-6 p-4 bg-muted/30 rounded-lg border border-dashed">
+            {logoPreview && (
+              <div className="relative w-[120px] h-[60px]">
+                <Image
+                  src={logoPreview}
+                  alt="Site Logo Preview"
+                  fill
+                  sizes="120px"
+                  style={{ objectFit: "contain" }}
+                  unoptimized
+                  priority
+                />
+              </div>
+            )}
+            <div className="flex-1">
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto flex items-center gap-2"
+                asChild
+              >
+                <label className="cursor-pointer">
+                  <CloudUpload className="h-4 w-4" />
+                  Upload Logo
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </Button>
+              <p className="text-xs text-muted-foreground mt-2">
+                Recommended size: 200x80px. Max 2MB. JPEG, PNG, WEBP.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-4">
+          <Button
+            onClick={handleUpdate}
+            disabled={saving}
+            className="w-full sm:w-auto"
+          >
+            {saving ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              "Save Settings"
+            )}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

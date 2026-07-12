@@ -8,46 +8,61 @@ const VendorNotification = require("../models/vendorNotificationModel");
 const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
 
-  const orders = await Order.find({ vendorId }).lean();
-
-  const orderCounts = {
-    processing: 0, shipped: 0, delivered: 0, cancelled: 0,
-    refunded: 0, processingRefund: 0, refundApproved: 0, refundRejected: 0,
-  };
-  let totalSales = 0;
-
-  orders.forEach(order => {
-    const status = order.status;
-    if (orderCounts.hasOwnProperty(status)) orderCounts[status]++;
-    if (status === "delivered") totalSales += order.totalPrice;
-  });
-
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-  sevenDaysAgo.setHours(0, 0, 0, 0);
-
-  const deliveredLast7Days = await Order.find({
-    vendorId,
-    status: "delivered",
-    createdAt: { $gte: sevenDaysAgo },
+  const orders = await Order.find({
+    $or: [{ vendorId }, { "subOrders.vendorId": vendorId }]
   }).lean();
 
-  const salesByDate = {};
-  deliveredLast7Days.forEach(order => {
-    const dateStr = order.createdAt.toISOString().split("T")[0];
-    salesByDate[dateStr] = (salesByDate[dateStr] || 0) + order.totalPrice;
+  const totalOrders = orders.length;
+  
+  let totalRevenue = 0;
+  const productSales = {};
+
+  orders.forEach(order => {
+    let isDelivered = order.status === "delivered" || order.parentStatus === "completed" || order.parentStatus === "delivered";
+    let relevantItems = order.items || [];
+    
+    if (order.subOrders && order.subOrders.length > 0) {
+      const subOrder = order.subOrders.find(sub => sub.vendorId.toString() === vendorId.toString());
+      if (subOrder) {
+        if (subOrder.status === "delivered" || subOrder.status === "completed") isDelivered = true;
+        relevantItems = subOrder.items || [];
+      }
+    }
+
+    if (isDelivered) {
+      relevantItems.forEach(item => {
+        const itemTotal = (item.price || 0) * (item.quantity || 1);
+        totalRevenue += itemTotal;
+        
+        if (item.productId) {
+          const pId = item.productId.toString();
+          if (!productSales[pId]) {
+            productSales[pId] = { productName: item.name || "Unknown Product", quantity: 0, revenue: 0 };
+          }
+          productSales[pId].quantity += item.quantity || 1;
+          productSales[pId].revenue += itemTotal;
+        }
+      });
+    }
   });
 
-  const chartData = [];
-  for (let i = 6; i >= 0; i--) {
-    const date = new Date();
-    date.setDate(date.getDate() - i);
-    const dateStr = date.toISOString().split("T")[0];
-    const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
-    chartData.push({ day: dayName, sales: salesByDate[dateStr] || 0 });
-  }
+  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+  const totalProducts = await Product.countDocuments({ vendorId });
 
-  res.json({ success: true, orderCounts, totalSales, chartData });
+  const topProducts = Object.values(productSales)
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 5);
+
+  res.json({
+    success: true,
+    data: {
+      totalRevenue,
+      totalOrders,
+      totalProducts,
+      avgOrderValue,
+      topProducts
+    }
+  });
 });
 
 // ========== NEW ADVANCED ANALYTICS (for dashboard) ==========

@@ -364,10 +364,6 @@ const deleteVendorNotification = expressAsyncHandler(async (req, res) => {
 
 
 module.exports = {
-  loginVendor,
-  forgotVendorPassword,
-  resetVendorPassword,
-  logoutVendor,
   getAllVendors,
   getVendorInfo,
   getVendorProfile,

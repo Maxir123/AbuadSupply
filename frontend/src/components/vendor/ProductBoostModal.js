@@ -80,7 +80,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
         ) : (
           <Box>
             <Typography variant="body1" mb={3}>
-              Choose a boost tier to increase your product's ranking and get more sales.
+              Choose a boost tier to increase your product&apos;s ranking and get more sales.
             </Typography>
             <Grid container spacing={2}>
               {Object.entries(boostTiers).map(([key, tier]) => (

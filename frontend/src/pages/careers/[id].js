@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import Header from '@/components/Layout/Header';
-import Footer from '@/components/Layout/Footer';
+import Header from '@/components/layout/Header';
+import Footer from '@/components/layout/Footer';
 import { Box, Typography, Container, Grid, Card, TextField, Button, CircularProgress } from '@mui/material';
 import axios from 'axios';
 import { useRouter } from 'next/router';

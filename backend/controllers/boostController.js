@@ -22,7 +22,7 @@ const getBoostTiers = async () => {
  */
 const initiateBoostPayment = asyncHandler(async (req, res) => {
   const { productId, tier } = req.body;
-  const vendorId = req.user._id;
+  const vendorId = req.vendor._id;
 
   const product = await Product.findOne({ _id: productId, vendorId });
   if (!product) {
@@ -93,7 +93,7 @@ const initiateBoostPayment = asyncHandler(async (req, res) => {
  */
 const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
   const { productId } = req.body;
-  const vendorId = req.user._id;
+  const vendorId = req.vendor._id;
   const tier = "basic"; // Credits are strictly for the basic tier
 
   const product = await Product.findOne({ _id: productId, vendorId });

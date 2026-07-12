@@ -6,40 +6,26 @@ import DashboardSideBar from "@/components/admin/layout/DashboardSidebar";
 import { useSocket } from "../contexts/SocketContext";
 import { toast } from "react-toastify";
 import {
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  InputAdornment,
-  IconButton,
-  Avatar,
-  Badge,
-  Divider,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  ListItemButton,
-  Chip,
-  CircularProgress,
-  Drawer,
-  AppBar,
-  Toolbar,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-} from "@mui/material";
-import {
   Search,
   Send,
-  AttachFile,
-  ArrowBack,
-  MoreVert,
-  Notifications,
-  AddComment,
-} from "@mui/icons-material";
+  Paperclip,
+  ArrowLeft,
+  MoreVertical,
+  Bell,
+  MessageSquarePlus,
+  Loader2,
+} from "lucide-react";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 const AdminInboxPage = () => {
   const isMobile = typeof window !== "undefined" && window.innerWidth < 900;
@@ -257,66 +243,41 @@ const AdminInboxPage = () => {
 
   // ---------- Conversation List Panel ----------
   const ConversationList = () => (
-    <Box
-      sx={{
-        width: { xs: "100%", md: 320 },
-        borderRight: "1px solid #e5e7eb",
-        display: "flex",
-        flexDirection: "column",
-        bgcolor: "white",
-        height: "100%",
-      }}
-    >
-      <Box
-        sx={{
-          p: 2,
-          borderBottom: "1px solid #e5e7eb",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Typography variant="h6" fontWeight="bold">
-          Conversations
-        </Typography>
-        <IconButton onClick={() => setNewConvoOpen(true)} color="primary">
-          <AddComment />
-        </IconButton>
-      </Box>
-      <Box sx={{ px: 2, pb: 2 }}>
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="Search conversations..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search fontSize="small" />
-              </InputAdornment>
-            ),
-          }}
-        />
-      </Box>
-      <List sx={{ flex: 1, overflowY: "auto", p: 0 }}>
+    <div className="w-full md:w-80 border-r border-gray-200 flex flex-col bg-white h-full">
+      <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+        <h2 className="text-lg font-bold">Conversations</h2>
+        <Button variant="ghost" size="icon" onClick={() => setNewConvoOpen(true)}>
+          <MessageSquarePlus className="w-5 h-5 text-blue-600" />
+        </Button>
+      </div>
+      <div className="px-4 py-2">
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+          <Input
+            className="pl-9 w-full"
+            placeholder="Search conversations..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto p-0">
         {loading ? (
-          <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
-            <CircularProgress size={32} />
-          </Box>
+          <div className="flex justify-center p-8">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+          </div>
         ) : filteredConversations.length === 0 ? (
-          <Box sx={{ p: 4, textAlign: "center" }}>
-            <Typography variant="body2" color="text.secondary">
-              No conversations found.
-            </Typography>
+          <div className="p-8 text-center">
+            <p className="text-sm text-gray-500">No conversations found.</p>
             <Button
-              startIcon={<AddComment />}
+              variant="outline"
+              className="mt-4"
               onClick={() => setNewConvoOpen(true)}
-              sx={{ mt: 2 }}
             >
+              <MessageSquarePlus className="w-4 h-4 mr-2" />
               Start a new conversation
             </Button>
-          </Box>
+          </div>
         ) : (
           filteredConversations.map((conv) => {
             const other = conv.otherParticipant;
@@ -329,203 +290,140 @@ const AdminInboxPage = () => {
               : "";
             const unread = conv.unreadCount || 0;
             return (
-              <ListItemButton
+              <div
                 key={conv._id}
-                selected={selectedConversation?._id === conv._id}
+                className={`px-4 py-3 border-b border-gray-100 cursor-pointer flex items-center gap-3 hover:bg-gray-50 transition-colors ${
+                  selectedConversation?._id === conv._id ? "bg-gray-100" : ""
+                }`}
                 onClick={() => handleSelectConversation(conv)}
-                sx={{ px: 2, py: 1.5, borderBottom: "1px solid #f1f5f9" }}
               >
-                <ListItemAvatar>
-                  <Badge color="success" variant="dot" invisible={!other?.online}>
-                    <Avatar src={other?.avatar?.url || "/default-avatar.png"} />
-                  </Badge>
-                </ListItemAvatar>
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                      <Typography
-                        variant="body1"
-                        fontWeight={unread ? "bold" : "normal"}
-                      >
-                        {other?.name || "User"}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {lastTime}
-                      </Typography>
-                    </Box>
-                  }
-                  secondary={
-                    <Typography
-                      variant="body2"
-                      color={unread ? "text.primary" : "text.secondary"}
-                      noWrap
-                    >
-                      {lastMsg}
-                    </Typography>
-                  }
-                />
+                <div className="relative">
+                  <Avatar>
+                    <AvatarImage src={other?.avatar?.url || "/default-avatar.png"} />
+                    <AvatarFallback>{other?.name?.[0] || "U"}</AvatarFallback>
+                  </Avatar>
+                  {other?.online && (
+                    <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-baseline mb-1">
+                    <p className={`text-sm truncate ${unread ? "font-bold text-gray-900" : "text-gray-900"}`}>
+                      {other?.name || "User"}
+                    </p>
+                    <span className="text-xs text-gray-500">{lastTime}</span>
+                  </div>
+                  <p className={`text-sm truncate ${unread ? "text-gray-900 font-medium" : "text-gray-500"}`}>
+                    {lastMsg}
+                  </p>
+                </div>
                 {unread > 0 && (
-                  <Chip
-                    label={unread}
-                    size="small"
-                    color="primary"
-                    sx={{ ml: 1 }}
-                  />
+                  <Badge variant="default" className="ml-2 bg-blue-600 hover:bg-blue-700">
+                    {unread}
+                  </Badge>
                 )}
-              </ListItemButton>
+              </div>
             );
           })
         )}
-      </List>
-    </Box>
+      </div>
+    </div>
   );
 
   // ---------- Chat Area ----------
   const ChatArea = () => {
     if (!selectedConversation) {
       return (
-        <Box
-          sx={{
-            flex: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            bgcolor: "#fafafa",
-            flexDirection: "column",
-            gap: 2,
-          }}
-        >
-          <Typography variant="h6" color="text.secondary">
-            Select a conversation
-          </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddComment />}
-            onClick={() => setNewConvoOpen(true)}
-          >
+        <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 gap-4">
+          <p className="text-lg text-gray-500">Select a conversation</p>
+          <Button onClick={() => setNewConvoOpen(true)}>
+            <MessageSquarePlus className="w-4 h-4 mr-2" />
             New conversation
           </Button>
-        </Box>
+        </div>
       );
     }
     const other = selectedConversation.otherParticipant;
     return (
-      <Box
-        sx={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          bgcolor: "#fafafa",
-          height: "100%",
-        }}
-      >
-        <Box
-          sx={{
-            p: 2,
-            borderBottom: "1px solid #e5e7eb",
-            bgcolor: "white",
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-          }}
-        >
+      <div className="flex-1 flex flex-col bg-gray-50 h-full">
+        <div className="p-4 border-b border-gray-200 bg-white flex items-center gap-3">
           {isMobile && (
-            <IconButton onClick={handleBackToList}>
-              <ArrowBack />
-            </IconButton>
+            <Button variant="ghost" size="icon" onClick={handleBackToList} className="mr-2">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
           )}
-          <Avatar src={other?.avatar?.url || "/default-avatar.png"} />
-          <Box>
-            <Typography variant="subtitle1" fontWeight="bold">
-              {other?.name || "User"}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+          <Avatar>
+            <AvatarImage src={other?.avatar?.url || "/default-avatar.png"} />
+            <AvatarFallback>{other?.name?.[0] || "U"}</AvatarFallback>
+          </Avatar>
+          <div className="flex-1">
+            <h3 className="text-base font-bold text-gray-900">{other?.name || "User"}</h3>
+            <p className="text-xs text-gray-500">
               {typingUser
                 ? `${typingUser} is typing...`
                 : other?.online
                 ? "Online"
                 : "Offline"}
-            </Typography>
-          </Box>
-          <IconButton sx={{ ml: "auto" }}>
-            <MoreVert />
-          </IconButton>
-        </Box>
-        <Box
-          sx={{
-            flex: 1,
-            overflowY: "auto",
-            p: 2,
-            display: "flex",
-            flexDirection: "column",
-            gap: 1.5,
-          }}
-        >
+            </p>
+          </div>
+          <Button variant="ghost" size="icon">
+            <MoreVertical className="w-5 h-5 text-gray-500" />
+          </Button>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
           {messages.map((msg) => {
             const isAdmin = msg.sender === other?._id ? false : true;
             return (
-              <Box
+              <div
                 key={msg._id}
-                sx={{
-                  display: "flex",
-                  justifyContent: isAdmin ? "flex-end" : "flex-start",
-                }}
+                className={`flex ${isAdmin ? "justify-end" : "justify-start"}`}
               >
-                <Paper
-                  sx={{
-                    p: 1.5,
-                    maxWidth: "70%",
-                    borderRadius: 2,
-                    bgcolor: isAdmin ? "primary.main" : "white",
-                    color: isAdmin ? "white" : "text.primary",
-                    border: isAdmin ? "none" : "1px solid #e5e7eb",
-                  }}
+                <div
+                  className={`p-3 max-w-[70%] rounded-2xl ${
+                    isAdmin
+                      ? "bg-blue-600 text-white rounded-br-none"
+                      : "bg-white text-gray-900 border border-gray-200 rounded-bl-none"
+                  }`}
                 >
-                  <Typography variant="body2">{msg.text}</Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{ display: "block", textAlign: "right", mt: 0.5, opacity: 0.7 }}
+                  <p className="text-sm break-words">{msg.text}</p>
+                  <span
+                    className={`block text-right mt-1 text-[10px] ${
+                      isAdmin ? "text-blue-100" : "text-gray-400"
+                    }`}
                   >
                     {new Date(msg.createdAt).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
-                  </Typography>
-                </Paper>
-              </Box>
+                  </span>
+                </div>
+              </div>
             );
           })}
-        </Box>
-        <Box
-          sx={{
-            p: 2,
-            borderTop: "1px solid #e5e7eb",
-            bgcolor: "white",
-            display: "flex",
-            gap: 1,
-          }}
-        >
-          <IconButton size="small">
-            <AttachFile />
-          </IconButton>
-          <TextField
-            fullWidth
-            size="small"
+        </div>
+        
+        <div className="p-4 border-t border-gray-200 bg-white flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="shrink-0 text-gray-500">
+            <Paperclip className="w-5 h-5" />
+          </Button>
+          <Input
+            className="flex-1"
             placeholder="Type a message..."
             value={newMessage}
             onChange={handleTyping}
             onKeyPress={(e) => e.key === "Enter" && !sending && sendMessage()}
             disabled={sending}
           />
-          <IconButton
-            color="primary"
+          <Button
             onClick={sendMessage}
             disabled={!newMessage.trim() || sending}
+            className="shrink-0 bg-blue-600 hover:bg-blue-700"
           >
-            {sending ? <CircularProgress size={20} /> : <Send />}
-          </IconButton>
-        </Box>
-      </Box>
+            {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+          </Button>
+        </div>
+      </div>
     );
   };
 
@@ -537,102 +435,81 @@ const AdminInboxPage = () => {
           <DashboardSideBar active={12} />
         </div>
         <div className="flex-1 overflow-hidden p-0 md:p-4">
-          <Paper
-            sx={{
-              height: "100%",
-              display: "flex",
-              flexDirection: "column",
-              borderRadius: 2,
-              overflow: "hidden",
-            }}
-          >
-            <AppBar
-              position="static"
-              color="transparent"
-              elevation={0}
-              sx={{
-                borderBottom: "1px solid #e5e7eb",
-                p: 1,
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <Typography variant="h6" fontWeight="bold" sx={{ ml: 2 }}>
-                Admin Inbox
-              </Typography>
-              <IconButton onClick={() => setNotificationsDrawerOpen(true)}>
-                <Notifications />
-              </IconButton>
-            </AppBar>
-            <Box sx={{ display: "flex", flex: 1, overflow: "hidden" }}>
+          <div className="h-full flex flex-col bg-white rounded-none md:rounded-xl overflow-hidden shadow-sm">
+            <div className="border-b border-gray-200 p-3 flex justify-between items-center bg-white">
+              <h1 className="text-lg font-bold ml-4 text-gray-900">Admin Inbox</h1>
+              <Button variant="ghost" size="icon" onClick={() => setNotificationsDrawerOpen(true)}>
+                <Bell className="w-5 h-5 text-gray-600" />
+              </Button>
+            </div>
+            <div className="flex flex-1 overflow-hidden">
               {(!isMobile || showConversationList) && <ConversationList />}
               {(!isMobile || !showConversationList) && <ChatArea />}
-            </Box>
-          </Paper>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Notifications Drawer */}
-      <Drawer
-        anchor="right"
-        open={notificationsDrawerOpen}
-        onClose={() => setNotificationsDrawerOpen(false)}
-      >
-        <Box sx={{ width: 320, p: 2 }}>
-          <Typography variant="h6">Notifications</Typography>
-          <Divider sx={{ my: 2 }} />
-          <Typography variant="body2" color="text.secondary">
-            No new notifications
-          </Typography>
-        </Box>
-      </Drawer>
+      {notificationsDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div 
+            className="fixed inset-0 bg-black/50" 
+            onClick={() => setNotificationsDrawerOpen(false)}
+          ></div>
+          <div className="relative w-80 bg-white h-full shadow-xl flex flex-col animate-in slide-in-from-right">
+            <div className="p-4 border-b border-gray-200">
+              <h2 className="text-lg font-semibold">Notifications</h2>
+            </div>
+            <div className="p-4">
+              <p className="text-sm text-gray-500">No new notifications</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* New Conversation Modal */}
-      <Dialog
-        open={newConvoOpen}
-        onClose={() => setNewConvoOpen(false)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>Start a new conversation</DialogTitle>
-        <DialogContent>
-          <TextField
-            fullWidth
-            size="small"
-            placeholder="Search vendor..."
-            value={vendorSearch}
-            onChange={(e) => setVendorSearch(e.target.value)}
-            sx={{ mb: 2, mt: 1 }}
-          />
-          {vendorsLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-              <CircularProgress />
-            </Box>
-          ) : (
-            <List sx={{ maxHeight: 400, overflow: "auto" }}>
-              {filteredVendors.map((vendor) => (
-                <ListItemButton
-                  key={vendor._id}
-                  onClick={() => startConversationWithVendor(vendor._id)}
-                >
-                  <ListItemAvatar>
-                    <Avatar src={vendor.avatar?.url || "/default-avatar.png"} />
-                  </ListItemAvatar>
-                  <ListItemText primary={vendor.name} secondary={vendor.email} />
-                </ListItemButton>
-              ))}
-              {filteredVendors.length === 0 && (
-                <Typography sx={{ p: 2, textAlign: "center" }}>
-                  No vendors found
-                </Typography>
-              )}
-            </List>
-          )}
+      <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Start a new conversation</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <Input
+              placeholder="Search vendor..."
+              value={vendorSearch}
+              onChange={(e) => setVendorSearch(e.target.value)}
+              className="mb-4"
+            />
+            {vendorsLoading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+              </div>
+            ) : (
+              <div className="max-h-[400px] overflow-y-auto -mx-4 px-4 space-y-1">
+                {filteredVendors.map((vendor) => (
+                  <div
+                    key={vendor._id}
+                    onClick={() => startConversationWithVendor(vendor._id)}
+                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
+                  >
+                    <Avatar>
+                      <AvatarImage src={vendor.avatar?.url || "/default-avatar.png"} />
+                      <AvatarFallback>{vendor.name?.[0] || "V"}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{vendor.name}</p>
+                      <p className="text-xs text-gray-500 truncate">{vendor.email}</p>
+                    </div>
+                  </div>
+                ))}
+                {filteredVendors.length === 0 && (
+                  <p className="text-center text-sm text-gray-500 py-4">No vendors found</p>
+                )}
+              </div>
+            )}
+          </div>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setNewConvoOpen(false)}>Cancel</Button>
-        </DialogActions>
       </Dialog>
     </div>
   );

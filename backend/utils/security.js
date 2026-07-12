@@ -23,11 +23,9 @@ const createUpstashLimiter = (options) => {
   });
 
   return async (req, res, next) => {
-    // If not configured with UPSTASH credentials, bypass in development
-    if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-      if (process.env.NODE_ENV !== "production") {
-        return next();
-      }
+    // Bypass rate limiting entirely in development to prevent 429s during local testing
+    if (process.env.NODE_ENV !== "production") {
+      return next();
     }
 
     try {

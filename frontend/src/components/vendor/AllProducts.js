@@ -406,6 +406,23 @@ const AllProducts = () => {
       ),
     },
     {
+      field: "status",
+      headerName: "Status",
+      minWidth: 100,
+      flex: 0.8,
+      renderCell: ({ row: { status } }) => (
+        <Chip
+          label={status?.toUpperCase() || "PENDING"}
+          size="small"
+          color={
+            status === "approved" ? "success" :
+            status === "rejected" || status === "flagged" ? "error" : "warning"
+          }
+          variant="outlined"
+        />
+      ),
+    },
+    {
       field: "actions",
       headerName: "Actions",
       minWidth: 120,
@@ -470,6 +487,7 @@ const AllProducts = () => {
     subCategory: item.subCategory,
     subSubCategory: item.subSubCategory,
     images: item.images,
+    status: item.status,
   }));
 
   if (isLoading) return <Loader />;

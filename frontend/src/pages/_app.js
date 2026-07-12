@@ -1,5 +1,5 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { wrapper } from "../redux/store";
 import { ToastContainer } from "react-toastify";
@@ -8,12 +8,48 @@ import { useRouter } from "next/router";
 import "react-toastify/dist/ReactToastify.css";
 import "../styles/globals.css";
 import { Inter } from "next/font/google";
+import { useAuth, useUser } from "@clerk/nextjs";
 
 import { fetchSiteSettings } from "@/redux/slices/siteSettingsSlice";
+import { fetchCurrentUser, clearUser } from "@/redux/slices/userSlice";
 import MaintenancePage from "@/maintenance";
 import Loader from "@/components/vendor/layout/Loader";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
+
+/**
+ * AuthSync — watches the Clerk session and auto-populates Redux with the
+ * full platform profile (name, role, vendorStatus, etc.) from /api/users/me.
+ * Runs silently in the background after every Clerk sign-in.
+ */
+function AuthSync() {
+  const { isSignedIn, isLoaded } = useAuth();
+  const { user: clerkUser } = useUser();
+  const dispatch = useDispatch();
+  const { userInfo } = useSelector((state) => state.user);
+  const syncedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    if (isSignedIn && !syncedRef.current) {
+      // Fetch the full platform profile from backend
+      dispatch(fetchCurrentUser());
+      syncedRef.current = true;
+    }
+
+    if (!isSignedIn && syncedRef.current) {
+      // User signed out — clear Redux state and localStorage
+      dispatch(clearUser());
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("userInfo");
+      }
+      syncedRef.current = false;
+    }
+  }, [isSignedIn, isLoaded, dispatch]);
+
+  return null; // Renders nothing — side-effects only
+}
 
 function InnerApp({ Component, pageProps }) {
   const dispatch = useDispatch();
@@ -40,20 +76,36 @@ const { siteSettings: settings, isLoading: loading, error } = useSelector(
   return <Component {...pageProps} />;
 }
 
-function MyApp({ Component, pageProps }) {
-  const { store } = wrapper.useWrappedStore(pageProps);
+import { ClerkProvider } from "@clerk/nextjs";
 
+function MyApp({ Component, pageProps }) {
   return (
     <div className={inter.className}>
-      <SessionProvider session={pageProps.session}>
-        <Provider store={store}>
+      <ClerkProvider 
+        {...pageProps}
+        appearance={{
+          variables: {
+            colorPrimary: "#f97316", // Orange for primary actions
+            colorText: "#1f2937",    // Dark gray text
+            colorBackground: "#ffffff", // White background
+            colorSuccess: "#22c55e", // Green for success/links
+          },
+          elements: {
+            card: "bg-white shadow-xl rounded-xl",
+            formButtonPrimary: "bg-orange-500 hover:bg-orange-600 text-white font-bold",
+            footerActionLink: "text-green-600 hover:text-green-700 font-semibold",
+          }
+        }}
+      >
+        <SessionProvider session={pageProps.session}>
+          <AuthSync />
           <InnerApp Component={Component} pageProps={pageProps} />
           <ToastContainer />
-        </Provider>
-      </SessionProvider>
+        </SessionProvider>
+      </ClerkProvider>
     </div>
   );
 }
 
-export default MyApp;
+export default wrapper.withRedux(MyApp);
 

@@ -1,38 +1,28 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  TextField,
-  Tooltip,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Card,
-  CardContent,
-  Divider,
-  Chip,
-  InputAdornment,
-  CircularProgress,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
 import { toast } from "react-toastify";
-import { AiOutlineDelete, AiOutlineEye, AiOutlineEdit, AiOutlineSearch } from "react-icons/ai";
-import { fetchAllProducts, updateProduct, deleteProduct, fetchSingleProduct, fetchAllVendors, createProduct } from "@/redux/adminSlice";
+import { Trash2, Eye, Edit, Search, Package } from "lucide-react";
+
+import {
+  fetchAllProducts,
+  updateProduct,
+  deleteProduct,
+  fetchSingleProduct,
+  fetchAllVendors,
+  createProduct,
+} from "@/redux/adminSlice";
 import { fetchAllBrands } from "@/redux/brandSlice";
 import { fetchCategories, fetchSubcategories, fetchSubSubcategories } from "@/redux/categorySlice";
+
 import EditProductModal from "../common/ProductEditModal";
 import FilterProducts from "../common/FilterProducts";
 import Loader from "./layout/Loader";
 import ConfirmationModal from "../common/ConfirmationModal";
 import CreateItemModal from "../common/CreateItemModal";
 import ViewProductModal from "../common/ViewproductModal";
+
+import { DataTable } from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
 
 // Nigerian Naira formatter
 const formatNaira = (amount) => {
@@ -43,61 +33,7 @@ const formatNaira = (amount) => {
   }).format(amount);
 };
 
-// Mobile Product Card
-const MobileProductCard = ({ product, onEdit, onDelete, onView }) => {
-  const price = product.discountPrice || product.compareAtPrice || product.originalPrice || product.price;
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {product.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Brand: {product.brand || "No brand"}
-        </Typography>
-        <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
-          {formatNaira(price)}
-        </Typography>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1 }}>
-          <Chip
-            label={`Stock: ${product.stock}`}
-            size="small"
-            color={product.stock > 10 ? "success" : product.stock > 0 ? "warning" : "error"}
-            variant="outlined"
-          />
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <Tooltip title="Edit">
-              <IconButton size="small" color="primary" onClick={() => onEdit(product)}>
-                <AiOutlineEdit size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete">
-              <IconButton size="small" color="error" onClick={() => onDelete(product.id)}>
-                <AiOutlineDelete size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="View">
-              <IconButton size="small" color="info" onClick={() => onView(product.id)}>
-                <AiOutlineEye size={18} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
-
 const AllProductsTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
 
   // Redux state
@@ -345,69 +281,53 @@ const AllProductsTable = () => {
     }
   };
 
-  // DataGrid columns (desktop)
+  // DataTable columns
   const columns = [
-    { field: "id", headerName: "ID", minWidth: 120, flex: 1, renderCell: ({ value }) => `...${value.slice(-6)}` },
-    { field: "name", headerName: "Name", minWidth: 200, flex: 1.4 },
-    { field: "brand", headerName: "Brand", minWidth: 130, flex: 0.8 },
+    { accessorKey: "id", header: "ID", cell: ({ row }) => `...${row.original.id.slice(-6)}` },
+    { accessorKey: "name", header: "Name" },
+    { accessorKey: "brand", header: "Brand" },
     {
-      field: "price",
-      headerName: "Price",
-      minWidth: 120,
-      flex: 0.8,
-      renderCell: ({ row }) => formatNaira(row.discountPrice || row.originalPrice),
+      accessorKey: "price",
+      header: "Price",
+      cell: ({ row }) => formatNaira(row.original.discountPrice || row.original.originalPrice),
     },
     {
-      field: "stock",
-      headerName: "Stock",
-      minWidth: 80,
-      flex: 0.5,
-      renderCell: ({ value }) => (
-        <Chip label={value} size="small" color={value > 10 ? "success" : value > 0 ? "warning" : "error"} variant="outlined" />
-      ),
+      accessorKey: "stock",
+      header: "Stock",
+      cell: ({ row }) => {
+        const value = row.original.stock;
+        const colorClass = value > 10 ? "bg-green-100 text-green-800" : value > 0 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800";
+        return <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${colorClass}`}>{value}</span>;
+      },
     },
     {
-      field: "category",
-      headerName: "Category",
-      minWidth: 150,
-      flex: 1,
-      renderCell: ({ row }) => row.mainCategory,
+      accessorKey: "mainCategory",
+      header: "Category",
     },
     {
-      field: "vendorName",
-      headerName: "Vendor",
-      minWidth: 150,
-      flex: 1,
+      accessorKey: "vendorName",
+      header: "Vendor",
     },
     {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 120,
-      flex: 0.8,
-      sortable: false,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton size="small" color="primary" onClick={() => handleProductEdit(params.row)}>
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" color="error" onClick={() => handleDeleteClick(params.row.id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="View">
-            <IconButton size="small" color="info" onClick={() => handleViewProduct(params.row.id)}>
-              <AiOutlineEye size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex gap-1">
+          <button title="Edit" className="p-1 text-blue-600 hover:bg-blue-50 rounded" onClick={() => handleProductEdit(row.original)}>
+            <Edit size={18} />
+          </button>
+          <button title="Delete" className="p-1 text-red-600 hover:bg-red-50 rounded" onClick={() => handleDeleteClick(row.original.id)}>
+            <Trash2 size={18} />
+          </button>
+          <button title="View" className="p-1 text-cyan-600 hover:bg-cyan-50 rounded" onClick={() => handleViewProduct(row.original.id)}>
+            <Eye size={18} />
+          </button>
+        </div>
       ),
     },
   ];
 
-  const rows = filteredProducts.map((p) => ({
+  const data = filteredProducts.map((p) => ({
     id: p._id,
     name: p.name,
     brand: p.brand,
@@ -417,33 +337,34 @@ const AllProductsTable = () => {
     compareAtPrice: p.compareAtPrice,
     stock: p.stock,
     mainCategory: p.mainCategory,
+    subCategory: p.subCategory,
+    subSubCategory: p.subSubCategory,
     vendorName: p.vendorId?.name || "AbuadSupply",
   }));
 
   if (isLoading) return <Loader />;
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: "primary.light", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <i className="fas fa-boxes text-xl text-primary" />
-            </Box>
-            <Typography variant="h5" fontWeight="bold">
-              Products
-            </Typography>
-            <Chip label={products?.length || 0} size="small" color="primary" />
-          </Box>
-          <Button variant="contained" startIcon={<AiOutlineEdit />} onClick={() => setOpenCreateModal(true)} sx={{ textTransform: "none", borderRadius: 2 }}>
-            Create Product
-          </Button>
-        </Box>
-      </Paper>
+      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm flex justify-between items-center flex-wrap gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
+            <Package size={20} />
+          </div>
+          <h2 className="text-xl font-bold">Products</h2>
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+            {products?.length || 0}
+          </span>
+        </div>
+        <Button onClick={() => setOpenCreateModal(true)} className="flex items-center gap-2">
+          <Edit size={16} />
+          Create Product
+        </Button>
+      </div>
 
       {/* Filters */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
+      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
         <FilterProducts
           mainCategory={mainCategory}
           subCategory={subCategory}
@@ -459,92 +380,24 @@ const AllProductsTable = () => {
           handleSubSubCategoryChange={handleSubSubCategoryChange}
           handleBrandChange={handleBrandChange}
         />
-      </Paper>
+      </div>
 
       {/* Search */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-        <TextField
-          fullWidth
-          variant="outlined"
+      <div className="mb-6 relative flex items-center border border-gray-200 bg-white rounded-xl shadow-sm p-1">
+        <Search size={20} className="text-gray-400 ml-3" />
+        <input
+          type="text"
+          className="w-full pl-3 pr-4 py-2 bg-transparent border-none focus:outline-none focus:ring-0"
           placeholder="Search by name, brand, or ID..."
           value={searchQuery}
           onChange={handleSearchChange}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <AiOutlineSearch size={20} color="#9ca3af" />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 2 },
-          }}
         />
-      </Paper>
+      </div>
 
-      {/* Content: DataGrid (desktop) or cards (mobile) */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          {filteredProducts.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No products found.
-            </Typography>
-          ) : (
-            filteredProducts.map((product) => (
-              <MobileProductCard
-                key={product._id}
-                product={{
-                  id: product._id,
-                  name: product.name,
-                  brand: product.brand || "No brand",
-                  originalPrice: product.originalPrice,
-                  discountPrice: product.discountPrice,
-                  stock: product.stock,
-                }}
-                onEdit={handleProductEdit}
-                onDelete={handleDeleteClick}
-                onView={handleViewProduct}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "auto",
-            border: "1px solid",
-            borderColor: "grey.100",
-            bgcolor: "white",
-          }}
-        >
-          <Box sx={{ minWidth: "100%" }}>
-            <DataGrid
-              rows={rows}
-              columns={columns}
-              pageSize={10}
-              rowsPerPageOptions={[10, 25, 50]}
-              autoHeight
-              disableSelectionOnClick
-              sx={{
-                border: "none",
-                "& .MuiDataGrid-columnHeaders": {
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                },
-                "& .MuiDataGrid-cell": {
-                  borderBottom: "1px solid #f3f4f6",
-                  py: 1.5,
-                },
-                "& .MuiDataGrid-row:hover": {
-                  backgroundColor: "#f9fafb",
-                },
-              }}
-            />
-          </Box>
-        </Paper>
-      )}
+      {/* Content: DataTable */}
+      <div className="rounded-xl overflow-auto border border-gray-100 bg-white shadow-sm">
+        <DataTable columns={columns} data={data} searchKey="name" />
+      </div>
 
       {/* Modals */}
       <EditProductModal
@@ -602,7 +455,7 @@ const AllProductsTable = () => {
         title="Confirm Deletion"
         message="Are you sure you want to delete this product? This action cannot be undone."
       />
-    </Box>
+    </div>
   );
 };
 

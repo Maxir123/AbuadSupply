@@ -466,20 +466,135 @@ const toggleWishlist = expressAsyncHandler(async (req, res) => {
   res.status(200).json({ success: true, message, wishlist });
 });
 
+// ─── Clerk-Synced Endpoints ───────────────────────────────────────────────────
+
+/**
+ * POST /api/users/sync
+ * Called by the frontend immediately after Clerk sign-up/sign-in.
+ * Creates or updates the MongoDB user record from Clerk identity data.
+ * Protected by isAuthenticated (Clerk token required).
+ */
+const syncUser = expressAsyncHandler(async (req, res) => {
+  const clerkUserId = req.auth?.userId;
+  if (!clerkUserId) {
+    return res.status(401).json({ error: "Clerk user ID missing" });
+  }
+
+  const { name, email, avatar, phoneNumber } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: "Email is required for sync" });
+  }
+
+  try {
+    // Try to find by clerkUserId first, then by email as fallback (migrating old users)
+    let user = await User.findOne({ clerkUserId });
+
+    if (!user) {
+      // Check if an old user with this email already exists
+      user = await User.findOne({ email });
+    }
+
+    if (user) {
+      // Update existing user with Clerk data
+      user.clerkUserId = clerkUserId;
+      if (name && !user.name) user.name = name;
+      if (name) user.name = name; // always sync name from Clerk
+      if (phoneNumber) user.phoneNumber = phoneNumber;
+      // Update avatar only if Clerk provides one and user doesn't have a custom one
+      if (avatar && (!user.avatar?.url || user.avatar?.url?.includes("clerk"))) {
+        user.avatar = { public_id: `clerk_${clerkUserId}`, url: avatar };
+      }
+      await user.save();
+    } else {
+      // Create brand-new user from Clerk data
+      const avatarData = avatar
+        ? { public_id: `clerk_${clerkUserId}`, url: avatar }
+        : { public_id: "default_avatar", url: "https://res.cloudinary.com/demo/image/upload/v1/avatars/default.png" };
+
+      user = await User.create({
+        clerkUserId,
+        name: name || email.split("@")[0],
+        email,
+        avatar: avatarData,
+        phoneNumber: phoneNumber || "",
+        role: "user",
+      });
+
+      // Notify admins of new registration
+      await Notification.create({
+        type: "new_user",
+        message: `👤 New user registered via Clerk: ${user.name}`,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      user: {
+        _id: user._id,
+        clerkUserId: user.clerkUserId,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar,
+        role: user.role,
+        phoneNumber: user.phoneNumber,
+        addresses: user.addresses,
+        paymentMethod: user.paymentMethod,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error) {
+    console.error("syncUser error:", error);
+    res.status(500).json({ error: "Failed to sync user" });
+  }
+});
+
+/**
+ * GET /api/users/me
+ * Returns the full platform profile for the currently authenticated Clerk user.
+ * Protected by isAuthenticated middleware.
+ */
+const getCurrentUser = expressAsyncHandler(async (req, res) => {
+  // req.user is set by isAuthenticated middleware after Clerk token verification
+  const user = req.user;
+
+  if (!user) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  // Check if user has an associated vendor account
+  const Vendor = require("../models/vendorModel");
+  const vendor = await Vendor.findOne({ clerkUserId: user.clerkUserId }).select("status name businessName");
+
+  res.status(200).json({
+    success: true,
+    user: {
+      _id: user._id,
+      clerkId: user.clerkUserId,
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar,
+      role: user.role,
+      phoneNumber: user.phoneNumber,
+      addresses: user.addresses,
+      paymentMethod: user.paymentMethod,
+      createdAt: user.createdAt,
+      vendorStatus: vendor?.status || null,
+      vendorName: vendor?.businessName || vendor?.name || null,
+    },
+  });
+});
+
 module.exports = {
-  registerUser,
-  loginUser,
-  forgotPassword,
-  resetPassword,
-  logoutUser,
   updateUserProfile,
   updateUserAvatar,
   addUserAddress,
   deleteUserAddress,
   getUser,
-  updateUserPassword,
   addPaymentMethod,
   deletePaymentMethod,
-  googleLogin,
-  toggleWishlist
+  toggleWishlist,
+  syncUser,
+  getCurrentUser,
 };
+

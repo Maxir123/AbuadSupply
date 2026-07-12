@@ -10,7 +10,7 @@ const {
   getJobApplications,
   updateApplicationStatus
 } = require('../controllers/jobController');
-const { protect, protectAdmin } = require('../middlewares/authMiddleware');
+const { isAdmin } = require('../middleware/authMiddleware');
 
 // Rate limit for job applications (e.g., max 5 applications per hour per IP)
 const applyLimiter = rateLimit({
@@ -25,9 +25,9 @@ router.get('/:id', getJobById);
 router.post('/:id/apply', applyLimiter, applyForJob);
 
 // Admin routes
-router.get('/admin/applications', protect, protectAdmin, getJobApplications); // Must be before /:id to avoid matching :id = admin
-router.put('/admin/applications/:id', protect, protectAdmin, updateApplicationStatus);
-router.post('/', protect, protectAdmin, createJob);
-router.put('/:id', protect, protectAdmin, updateJob);
+router.get('/admin/applications', isAdmin, getJobApplications); // Must be before /:id to avoid matching :id = admin
+router.put('/admin/applications/:id', isAdmin, updateApplicationStatus);
+router.post('/', isAdmin, createJob);
+router.put('/:id', isAdmin, updateJob);
 
 module.exports = router;

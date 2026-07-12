@@ -3,10 +3,6 @@ const multer = require("multer");
 const path = require("path");
 
 const {
-  loginVendor,
-  forgotVendorPassword,
-  resetVendorPassword,
-  logoutVendor,
   getVendorInfo,
   getVendorProfile,
   updateVendorProfile,
@@ -34,7 +30,7 @@ const {
 } = require("../controllers/vendorApplicationController");
 
 const { approveVendor, rejectVendor } = require("../controllers/adminController");
-const { isVendor, isAdmin } = require("../middleware/authMiddleware");
+const { isVendor, isAdmin, isAuthenticated } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
@@ -62,11 +58,6 @@ router.get("/notifications/count", isVendor, getVendorNotificationCount);
 router.put("/notifications/:id/read", isVendor, markVendorNotificationAsRead);
 router.delete("/notifications/:id", isVendor, deleteVendorNotification);
 
-// ================= AUTHENTICATION =================
-router.post("/login", loginVendor);
-router.post("/forgot-password", forgotVendorPassword);
-router.post("/reset-password", resetVendorPassword);
-router.get("/logout", logoutVendor);
 
 // ================= PROFILE MANAGEMENT =================
 router.get("/profile", isVendor, getVendorProfile);
@@ -74,7 +65,7 @@ router.put("/update-vendor-info", isVendor, updateVendorProfile);
 router.put("/update-avatar/:id", isVendor, upload.single("avatar"), updateVendorAvatar);
 
 // ================= AI VERIFICATION & APPLICATION =================
-router.post("/apply", upload.fields([{ name: "studentIdCard", maxCount: 1 }, { name: "selfieHoldingId", maxCount: 1 }, { name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
+router.post("/apply", isAuthenticated, upload.fields([{ name: "studentIdCard", maxCount: 1 }, { name: "selfieHoldingId", maxCount: 1 }, { name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
 router.get("/apply/status/:id", getApplicationStatus);
 router.post("/apply/pay/:id", initiatePayment);
 router.get("/verify-payment", verifyPayment, adminDeleteApplication);

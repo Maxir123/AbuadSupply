@@ -82,6 +82,8 @@ const {
     rejectVendorPayment,
     getVendorPaymentStats,
     getVendorsPendingApproval,
+    getCurrentAdmin,
+    linkAdminClerkId,
  } = require("../controllers/adminController");
 
 // Import conversation & message controllers for admin
@@ -113,24 +115,13 @@ const {
 
 const router = express.Router();
 
-// Admin — register only allowed with ADMIN_SETUP_KEY from env
-router.post('/register', (req, res, next) => {
-  const setupKey = process.env.ADMIN_SETUP_KEY;
-  if (!setupKey) {
-    return res.status(403).json({ message: "Admin registration is disabled. Set ADMIN_SETUP_KEY in .env to enable." });
-  }
-  const provided = req.headers['x-admin-setup-key'] || req.body.setupKey;
-  if (!provided || provided !== setupKey) {
-    return res.status(403).json({ message: "Invalid or missing admin setup key" });
-  }
-  next();
-}, registerAdmin);
-router.post("/login", loginAdmin);
-router.post("/forgot-password", forgotPasswordAdmin);
-router.post("/reset-password", resetPasswordAdmin);
+// ─── Clerk-synced admin endpoints ────────────────────────────────────────────
+router.get("/me", isAdmin, getCurrentAdmin);
+router.post("/link-clerk", linkAdminClerkId);
+
+// ─── Existing admin routes ────────────────────────────────────────────────────
 router.get("/profile", isAdmin, getAdminProfile); 
 router.put("/profile", isAdmin, updateAdminProfile);
-router.get("/logout", logoutAdmin);
 
 // User Management
 router.get("/users", isAdmin, getAllUsers);

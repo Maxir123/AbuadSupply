@@ -1,25 +1,5 @@
 import React from "react";
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  Grid,
-  Card,
-  CardContent,
-  Divider,
-  Chip,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
-import { AccountBalance, Add, Edit, Delete } from "@mui/icons-material";
-import { DataGrid } from "@mui/x-data-grid";
+import { Landmark, Plus, Pencil, Trash2 } from "lucide-react";
 
 // Nigerian Naira formatter
 const formatNaira = (amount) => {
@@ -69,199 +49,107 @@ const mockTransactions = [
 ];
 
 const BankOverview = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
-  const transactionsColumns = [
-    { field: "date", headerName: "Date", minWidth: 150, flex: 1, renderCell: ({ value }) => new Date(value).toLocaleDateString() },
-    { field: "description", headerName: "Description", minWidth: 200, flex: 1.5 },
-    {
-      field: "amount",
-      headerName: "Amount",
-      minWidth: 120,
-      flex: 0.8,
-      renderCell: ({ value }) => formatNaira(value),
-    },
-    {
-      field: "status",
-      headerName: "Status",
-      minWidth: 120,
-      flex: 0.7,
-      renderCell: ({ value }) => (
-        <Chip
-          label={value}
-          size="small"
-          color={value === "completed" ? "success" : "warning"}
-          variant="outlined"
-        />
-      ),
-    },
-  ];
-
-  const transactionsRows = mockTransactions.map((t) => ({
-    id: t.id,
-    date: t.date,
-    description: t.description,
-    amount: t.amount,
-    status: t.status,
-  }));
-
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          mb: 3,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 2,
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: "primary.light",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <AccountBalance fontSize="large" color="primary" />
-          </Box>
-          <Typography variant="h5" fontWeight="bold">
-            Bank Overview
-          </Typography>
-        </Box>
-        <Button variant="contained" startIcon={<Add />} sx={{ borderRadius: 2, textTransform: "none" }}>
+      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 flex justify-between items-center flex-wrap gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+            <Landmark className="w-6 h-6 text-blue-600" />
+          </div>
+          <h1 className="text-xl font-bold">Bank Overview</h1>
+        </div>
+        <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+          <Plus className="w-4 h-4" />
           Add Bank Account
-        </Button>
-      </Paper>
+        </button>
+      </div>
 
       {/* Bank Accounts Section */}
-      <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-        Bank Accounts
-      </Typography>
-      <Grid container spacing={3} sx={{ mb: 4 }}>
+      <h2 className="text-lg font-bold mb-4">Bank Accounts</h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {mockBankAccounts.length === 0 ? (
-          <Grid item xs={12}>
-            <Paper
-              elevation={0}
-              sx={{
-                p: 3,
-                borderRadius: 3,
-                bgcolor: "white",
-                border: "1px solid",
-                borderColor: "grey.100",
-                textAlign: "center",
-              }}
-            >
-              <Typography color="text.secondary">No bank accounts added yet.</Typography>
-            </Paper>
-          </Grid>
+          <div className="col-span-1 md:col-span-2 p-6 rounded-xl bg-white border border-gray-100 text-center">
+            <p className="text-gray-500">No bank accounts added yet.</p>
+          </div>
         ) : (
           mockBankAccounts.map((account) => (
-            <Grid item xs={12} md={6} key={account.id}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2,
-                  borderRadius: 3,
-                  bgcolor: "white",
-                  border: "1px solid",
-                  borderColor: "grey.100",
-                  position: "relative",
-                }}
-              >
-                {account.isDefault && (
-                  <Chip
-                    label="Default"
-                    size="small"
-                    color="primary"
-                    sx={{ position: "absolute", top: 12, right: 12 }}
-                  />
-                )}
-                <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                  {account.bankName}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Account Holder: {account.accountHolder}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Account Number: {account.accountNumber}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  IBAN: {account.iban}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  SWIFT/BIC: {account.swift}
-                </Typography>
-                <Box sx={{ display: "flex", gap: 1, mt: 2, justifyContent: "flex-end" }}>
-                  <Button size="small" startIcon={<Edit />} color="primary" variant="outlined">
-                    Edit
-                  </Button>
-                  <Button size="small" startIcon={<Delete />} color="error" variant="outlined">
-                    Delete
-                  </Button>
-                </Box>
-              </Paper>
-            </Grid>
+            <div
+              key={account.id}
+              className="p-6 rounded-xl bg-white border border-gray-100 relative"
+            >
+              {account.isDefault && (
+                <span className="absolute top-4 right-4 bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1 rounded-full">
+                  Default
+                </span>
+              )}
+              <h3 className="text-lg font-bold mb-2">{account.bankName}</h3>
+              <p className="text-sm text-gray-600 mb-1">
+                Account Holder: {account.accountHolder}
+              </p>
+              <p className="text-sm text-gray-600 mb-1">
+                Account Number: {account.accountNumber}
+              </p>
+              <p className="text-sm text-gray-600 mb-1">
+                IBAN: {account.iban}
+              </p>
+              <p className="text-sm text-gray-600 mb-4">
+                SWIFT/BIC: {account.swift}
+              </p>
+              <div className="flex gap-2 justify-end mt-4">
+                <button className="flex items-center gap-1 px-3 py-1.5 text-sm text-blue-600 border border-blue-600 rounded hover:bg-blue-50 transition-colors">
+                  <Pencil className="w-4 h-4" />
+                  Edit
+                </button>
+                <button className="flex items-center gap-1 px-3 py-1.5 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 transition-colors">
+                  <Trash2 className="w-4 h-4" />
+                  Delete
+                </button>
+              </div>
+            </div>
           ))
         )}
-      </Grid>
+      </div>
 
       {/* Recent Transactions */}
-      <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-        Recent Transactions
-      </Typography>
-      <Paper
-        elevation={0}
-        sx={{
-          borderRadius: 3,
-          overflow: "auto",
-          border: "1px solid",
-          borderColor: "grey.100",
-          bgcolor: "white",
-        }}
-      >
-        <Box sx={{ minWidth: isMobile ? "600px" : "100%" }}>
-          <DataGrid
-            rows={transactionsRows}
-            columns={transactionsColumns}
-            pageSize={5}
-            rowsPerPageOptions={[5, 10]}
-            autoHeight
-            disableSelectionOnClick
-            sx={{
-              border: "none",
-              "& .MuiDataGrid-columnHeaders": {
-                backgroundColor: "#fafafa",
-                borderBottom: "1px solid #e5e7eb",
-                fontSize: "0.875rem",
-                fontWeight: 600,
-              },
-              "& .MuiDataGrid-cell": {
-                borderBottom: "1px solid #f3f4f6",
-                py: 1.5,
-              },
-              "& .MuiDataGrid-row:hover": {
-                backgroundColor: "#f9fafb",
-              },
-            }}
-          />
-        </Box>
-      </Paper>
-    </Box>
+      <h2 className="text-lg font-bold mb-4">Recent Transactions</h2>
+      <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm whitespace-nowrap">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-6 py-3 font-semibold text-gray-900">Date</th>
+                <th className="px-6 py-3 font-semibold text-gray-900">Description</th>
+                <th className="px-6 py-3 font-semibold text-gray-900">Amount</th>
+                <th className="px-6 py-3 font-semibold text-gray-900">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {mockTransactions.map((t) => (
+                <tr key={t.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-6 py-4 text-gray-700">
+                    {new Date(t.date).toLocaleDateString()}
+                  </td>
+                  <td className="px-6 py-4 text-gray-700">{t.description}</td>
+                  <td className="px-6 py-4 text-gray-700">{formatNaira(t.amount)}</td>
+                  <td className="px-6 py-4">
+                    <span
+                      className={`px-2 py-1 text-xs font-medium rounded-full ${
+                        t.status === "completed"
+                          ? "bg-green-100 text-green-700 border border-green-200"
+                          : "bg-yellow-100 text-yellow-700 border border-yellow-200"
+                      }`}
+                    >
+                      {t.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 };
 

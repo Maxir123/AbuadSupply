@@ -1,21 +1,12 @@
 // components/admin/AdminProfileSettings.js
 import React, { useEffect, useState } from "react";
-import {
-  Box,
-  Typography,
-  TextField,
-  Button,
-  CircularProgress,
-  Paper,
-  Grid,
-  Divider,
-  InputAdornment,
-} from "@mui/material";
-import { CloudUpload, Person, Email, Phone, Lock } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAdminProfile, updateAdminProfile } from "@/redux/adminSlice";
 import { toast } from "react-toastify";
 import Image from "next/image";
+import { Upload, User, Mail, Phone, Lock, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 const ProfileSettings = () => {
   const dispatch = useDispatch();
@@ -98,164 +89,142 @@ const ProfileSettings = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 300 }}>
-        <CircularProgress />
-      </Box>
+      <div className="flex justify-center items-center min-h-[300px]">
+        <Loader2 className="animate-spin h-8 w-8 text-gray-500" />
+      </div>
     );
   }
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2, sm: 3, md: 4 },
-        borderRadius: 3,
-        border: "1px solid",
-        borderColor: "grey.100",
-      }}
-    >
-      <Typography variant="h6" fontWeight="bold" gutterBottom>
-        Profile Settings
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Manage your personal information and avatar
-      </Typography>
+    <div className="p-4 sm:p-6 md:p-8 rounded-xl border border-gray-100 bg-white">
+      <h2 className="text-xl font-bold mb-1">Profile Settings</h2>
+      <p className="text-sm text-gray-500 mb-6">Manage your personal information and avatar</p>
 
-      <Divider sx={{ mb: 3 }} />
+      <hr className="mb-6 border-gray-200" />
 
-      <Grid container spacing={3}>
-        <Grid item xs={12} sm={6}>
-          <TextField
-            fullWidth
-            label="Full Name"
-            name="name"
-            value={profile.name}
-            onChange={handleChange}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Person fontSize="small" color="action" />
-                </InputAdornment>
-              ),
-            }}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <TextField
-            fullWidth
-            label="Email Address"
-            name="email"
-            type="email"
-            value={profile.email}
-            onChange={handleChange}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Email fontSize="small" color="action" />
-                </InputAdornment>
-              ),
-            }}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <TextField
-            fullWidth
-            label="Phone Number"
-            name="phoneNumber"
-            value={profile.phoneNumber}
-            onChange={handleChange}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Phone fontSize="small" color="action" />
-                </InputAdornment>
-              ),
-            }}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6}>
-          <TextField
-            fullWidth
-            label="Password"
-            name="password"
-            type="password"
-            value={profile.password}
-            onChange={handleChange}
-            helperText="Leave blank to keep current password"
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Lock fontSize="small" color="action" />
-                </InputAdornment>
-              ),
-            }}
-          />
-        </Grid>
-      </Grid>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+            Full Name
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <User className="h-4 w-4 text-gray-500" />
+            </div>
+            <Input
+              className="pl-10"
+              name="name"
+              value={profile.name}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+            Email Address
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Mail className="h-4 w-4 text-gray-500" />
+            </div>
+            <Input
+              type="email"
+              className="pl-10"
+              name="email"
+              value={profile.email}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+            Phone Number
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Phone className="h-4 w-4 text-gray-500" />
+            </div>
+            <Input
+              className="pl-10"
+              name="phoneNumber"
+              value={profile.phoneNumber}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+            Password
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Lock className="h-4 w-4 text-gray-500" />
+            </div>
+            <Input
+              type="password"
+              className="pl-10"
+              name="password"
+              value={profile.password}
+              onChange={handleChange}
+            />
+          </div>
+          <p className="text-xs text-gray-500">Leave blank to keep current password</p>
+        </div>
+      </div>
 
       {/* Avatar Upload Section */}
-      <Box sx={{ mt: 4 }}>
-        <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
-          Avatar
-        </Typography>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
-            alignItems: "center",
-            gap: 3,
-            p: 2,
-            bgcolor: "grey.50",
-            borderRadius: 2,
-            border: "1px dashed",
-            borderColor: "grey.300",
-          }}
-        >
+      <div className="mt-8">
+        <h3 className="text-base font-medium mb-2">Avatar</h3>
+        <div className="flex flex-col sm:flex-row items-center gap-6 p-4 bg-gray-50 rounded-lg border border-dashed border-gray-300">
           {avatarPreview && (
-            <Box sx={{ position: "relative", width: 80, height: 80 }}>
+            <div className="relative w-20 h-20 shrink-0">
               <Image
                 src={avatarPreview}
                 alt="Avatar Preview"
                 fill
                 sizes="80px"
-                style={{ borderRadius: "50%", objectFit: "cover" }}
+                className="rounded-full object-cover"
                 unoptimized
               />
-            </Box>
+            </div>
           )}
-          <Box sx={{ flex: 1 }}>
+          <div className="flex-1 text-center sm:text-left">
             <Button
-              variant="outlined"
-              component="label"
-              startIcon={<CloudUpload />}
-              sx={{ width: { xs: "100%", sm: "auto" } }}
+              variant="outline"
+              className="w-full sm:w-auto"
+              onClick={() => document.getElementById('avatar-upload').click()}
             >
+              <Upload className="h-4 w-4 mr-2" />
               Upload Avatar
-              <input
-                type="file"
-                hidden
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleAvatarChange}
-              />
             </Button>
-            <Typography variant="caption" display="block" sx={{ mt: 1, color: "text.secondary" }}>
+            <input
+              id="avatar-upload"
+              type="file"
+              className="hidden"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatarChange}
+            />
+            <span className="block mt-2 text-xs text-gray-500">
               Recommended size: 200x200px. Max 2MB. JPEG, PNG, WEBP.
-            </Typography>
-          </Box>
-        </Box>
-      </Box>
+            </span>
+          </div>
+        </div>
+      </div>
 
-      <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end" }}>
+      <div className="mt-8 flex justify-end">
         <Button
-          variant="contained"
           onClick={handleUpdate}
           disabled={saving}
-          sx={{ width: { xs: "100%", sm: "auto" } }}
+          className="w-full sm:w-auto"
         >
-          {saving ? <CircularProgress size={24} color="inherit" /> : "Update Profile"}
+          {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          {saving ? "Updating..." : "Update Profile"}
         </Button>
-      </Box>
-    </Paper>
+      </div>
+    </div>
   );
 };
 

@@ -1,36 +1,27 @@
 // AllRefundsTable.js
 import React, { useEffect, useState } from "react";
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  TextField,
-  Tooltip,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Card,
-  CardContent,
-  Divider,
-  Chip,
-  InputAdornment,
-  CircularProgress,
-  useMediaQuery,
-  useTheme,
-  FormControl,
-  MenuItem,
-  Select,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
-import { AiOutlineEye, AiOutlineSearch } from "react-icons/ai";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import { Eye, Search, Undo2, Loader2 } from "lucide-react";
 
 import { fetchOrders, fetchSingleOrder, updateOrderStatus, adminRefundOrder } from "@/redux/adminSlice";
 import Loader from "../admin/layout/Loader";
+import { DataTable } from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // Nigerian Naira formatter
 const formatNaira = (amount) => {
@@ -41,71 +32,7 @@ const formatNaira = (amount) => {
   }).format(amount);
 };
 
-// Mobile Refund Order Card
-const MobileRefundCard = ({ order, onStatusChange, onView }) => {
-  const statusOptions = [
-    "processing",
-    "shipped",
-    "delivered",
-    "cancelled",
-    "Processing refund",
-  ];
-  const refundOptions = [
-    "Processing refund",
-    "refund_approved",
-    "refund_rejected",
-  ];
-
-  const handleStatusSelect = (e) => {
-    onStatusChange(order.id, e.target.value);
-  };
-
-  const isRefundPending = order.status === "Processing refund";
-  const selectOptions = isRefundPending ? refundOptions : statusOptions;
-
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          Order #{order.id.slice(-8)}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Customer: {order.customerName}
-        </Typography>
-        <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
-          {formatNaira(order.totalAmount)}
-        </Typography>
-        <FormControl fullWidth size="small" sx={{ mt: 1 }}>
-          <Select value={order.status} onChange={handleStatusSelect}>
-            {selectOptions.map((opt) => (
-              <MenuItem key={opt} value={opt}>
-                {opt === "refund_approved" ? "Approve Refund" : opt === "refund_rejected" ? "Reject Refund" : opt}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 1 }}>
-          <Tooltip title="View Order">
-            <IconButton size="small" color="info" onClick={() => onView(order.id)}>
-              <AiOutlineEye size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
-
 const AllRefundsTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
 
   const { orders, singleOrder, isLoading } = useSelector((state) => state.admin);
@@ -170,60 +97,69 @@ const AllRefundsTable = () => {
     }
   };
 
-  // DataGrid columns (desktop)
   const columns = [
-    { field: "id", headerName: "Order ID", minWidth: 150, flex: 1 },
-    { field: "customerName", headerName: "Customer Name", minWidth: 180, flex: 1.4 },
     {
-      field: "totalAmount",
-      headerName: "Total Amount",
-      minWidth: 150,
-      flex: 1,
-      renderCell: (params) => formatNaira(params.value),
+      accessorKey: "id",
+      header: "Order ID",
+      cell: ({ row }) => <span className="font-medium">{row.original.id}</span>,
     },
     {
-      field: "status",
-      headerName: "Status",
-      minWidth: 220,
-      flex: 1,
-      renderCell: ({ row }) => {
-        const isRefundPending = row.status === "Processing refund";
+      accessorKey: "customerName",
+      header: "Customer Name",
+    },
+    {
+      accessorKey: "totalAmount",
+      header: "Total Amount",
+      cell: ({ row }) => formatNaira(row.original.totalAmount),
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.original.status;
+        const id = row.original.id;
+        const isRefundPending = status === "Processing refund";
         const selectOptions = isRefundPending
           ? ["Processing refund", "refund_approved", "refund_rejected"]
           : ["processing", "shipped", "delivered", "cancelled", "Processing refund"];
+
         return (
-          <FormControl fullWidth>
+          <div className="w-full min-w-[150px]">
             <Select
-              value={row.status}
-              onChange={(e) => handleStatusChange(row.id, e.target.value)}
-              size="small"
+              value={status}
+              onValueChange={(value) => handleStatusChange(id, value)}
             >
-              {selectOptions.map((opt) => (
-                <MenuItem key={opt} value={opt}>
-                  {opt === "refund_approved"
-                    ? "Approve Refund"
-                    : opt === "refund_rejected"
-                    ? "Reject Refund"
-                    : opt}
-                </MenuItem>
-              ))}
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select Status" />
+              </SelectTrigger>
+              <SelectContent>
+                {selectOptions.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt === "refund_approved"
+                      ? "Approve Refund"
+                      : opt === "refund_rejected"
+                      ? "Reject Refund"
+                      : opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
-          </FormControl>
+          </div>
         );
       },
     },
     {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 100,
-      flex: 0.6,
-      sortable: false,
-      renderCell: (params) => (
-        <Tooltip title="View Order">
-          <IconButton color="info" onClick={() => handleViewOrder(params.row.id)}>
-            <AiOutlineEye size={18} />
-          </IconButton>
-        </Tooltip>
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => handleViewOrder(row.original.id)}
+          title="View Order"
+        >
+          <Eye className="w-4 h-4 text-blue-500" />
+        </Button>
       ),
     },
   ];
@@ -238,186 +174,94 @@ const AllRefundsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          mb: 3,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box
-              sx={{
-                width: 40,
-                height: 40,
-                borderRadius: 2,
-                bgcolor: "warning.light",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <i className="fas fa-undo-alt text-xl text-warning" />
-            </Box>
-            <Typography variant="h5" fontWeight="bold">
-              Refund Orders
-            </Typography>
-            <Chip label={orders?.length || 0} size="small" color="warning" />
-          </Box>
-        </Box>
-      </Paper>
+      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
+        <div className="flex justify-between items-center flex-wrap gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
+              <Undo2 className="w-5 h-5 text-orange-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800">Refund Orders</h2>
+            <div className="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-sm font-medium">
+              {orders?.length || 0}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Search */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 2,
-          mb: 3,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <TextField
-          fullWidth
-          variant="outlined"
+      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm flex items-center gap-3">
+        <Search className="w-5 h-5 text-gray-400" />
+        <Input
           placeholder="Search by order ID, customer name, or status..."
           value={searchQuery}
           onChange={handleSearchChange}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <AiOutlineSearch size={20} color="#9ca3af" />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 2 },
-          }}
+          className="border-none shadow-none focus-visible:ring-0 text-base flex-1"
         />
-      </Paper>
+      </div>
 
-      {/* Content: DataGrid (desktop) or cards (mobile) */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          {filteredOrders.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No refund orders found.
-            </Typography>
-          ) : (
-            filteredOrders.map((order) => (
-              <MobileRefundCard
-                key={order._id}
-                order={{
-                  id: order._id,
-                  customerName: order.shippingAddress.fullName,
-                  totalAmount: order.totalPrice,
-                  status: order.status,
-                }}
-                onStatusChange={handleStatusChange}
-                onView={handleViewOrder}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "auto",
-            border: "1px solid",
-            borderColor: "grey.100",
-            bgcolor: "white",
-          }}
-        >
-          <Box sx={{ minWidth: "100%" }}>
-            <DataGrid
-              rows={rows}
-              columns={columns}
-              pageSize={10}
-              rowsPerPageOptions={[10, 25, 50]}
-              autoHeight
-              disableSelectionOnClick
-              sx={{
-                border: "none",
-                "& .MuiDataGrid-columnHeaders": {
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                },
-                "& .MuiDataGrid-cell": {
-                  borderBottom: "1px solid #f3f4f6",
-                  py: 1.5,
-                },
-                "& .MuiDataGrid-row:hover": {
-                  backgroundColor: "#f9fafb",
-                },
-              }}
-            />
-          </Box>
-        </Paper>
-      )}
+      {/* Content: DataTable */}
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <DataTable columns={columns} data={rows} searchKey="id" />
+      </div>
 
       {/* View Order Modal */}
-      <Dialog
-        open={openViewModal}
-        onClose={handleCloseViewModal}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
-      >
-        <DialogTitle sx={{ fontWeight: "bold" }}>Order Details</DialogTitle>
-        <DialogContent dividers>
-          {isLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
-              <CircularProgress />
-            </Box>
-          ) : singleOrder ? (
-            <Card variant="outlined" sx={{ borderRadius: 2 }}>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>Order #{singleOrder._id}</Typography>
-                <Divider sx={{ my: 1 }} />
-                <Typography variant="body2">
-                  <strong>Status:</strong> {singleOrder.status}
-                </Typography>
-                <Typography variant="body2">
-                  <strong>Total:</strong> {formatNaira(singleOrder.totalPrice)}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 2 }}>
-                  <strong>Items:</strong>
-                </Typography>
-                <ul>
-                  {singleOrder.items?.map((item) => (
-                    <li key={item._id}>
-                      <Typography variant="body2">
-                        {item.name} (x{item.quantity}) – {formatNaira(item.price)}
-                      </Typography>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              Order details are not available.
-            </Typography>
-          )}
+      <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
+        <DialogContent className="sm:max-w-[600px] bg-white rounded-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-gray-900">Order Details</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            {isLoading ? (
+              <div className="flex justify-center p-6">
+                <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+              </div>
+            ) : singleOrder ? (
+              <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+                <div className="p-5">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Order #{singleOrder._id}</h3>
+                  <hr className="mb-4 border-gray-100" />
+                  
+                  <div className="space-y-3">
+                    <p className="text-sm text-gray-700">
+                      <span className="font-semibold text-gray-900 mr-2">Status:</span> 
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                        {singleOrder.status}
+                      </span>
+                    </p>
+                    <p className="text-sm text-gray-700">
+                      <span className="font-semibold text-gray-900 mr-2">Total:</span> 
+                      {formatNaira(singleOrder.totalPrice)}
+                    </p>
+                    
+                    <div className="mt-6">
+                      <h4 className="font-semibold text-gray-900 mb-2">Items:</h4>
+                      <ul className="space-y-2">
+                        {singleOrder.items?.map((item) => (
+                          <li key={item._id} className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <span className="font-medium text-gray-900">{item.name}</span> (x{item.quantity}) – {formatNaira(item.price)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500 text-center py-6">
+                Order details are not available.
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end pt-4 border-t border-gray-100">
+            <Button onClick={handleCloseViewModal}>
+              Close
+            </Button>
+          </div>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={handleCloseViewModal} variant="contained">
-            Close
-          </Button>
-        </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

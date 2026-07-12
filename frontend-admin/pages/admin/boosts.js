@@ -1,13 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
-import { 
-  Box, Typography, Table, TableBody, TableCell, 
-  TableContainer, TableHead, TableRow, Paper, Button, Chip
-} from '@mui/material';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import { TrendingUp } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 
 const BoostsPage = () => {
   const { adminToken } = useSelector((state) => state.admin);
@@ -42,59 +50,71 @@ const BoostsPage = () => {
 
   return (
     <AdminLayout>
-      <Box sx={{ p: 3 }}>
-        <Typography variant="h4" mb={3}><TrendingUpIcon sx={{ mr: 1, verticalAlign: 'bottom' }}/> Active Product Boosts</Typography>
+      <div className="p-6 space-y-6">
+        <div className="flex items-center space-x-2">
+          <TrendingUp className="h-8 w-8 text-primary" />
+          <h1 className="text-3xl font-bold tracking-tight">Active Product Boosts</h1>
+        </div>
         
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Vendor</TableCell>
-                <TableCell>Product</TableCell>
-                <TableCell>Tier</TableCell>
-                <TableCell>Paid With</TableCell>
-                <TableCell>Price Paid</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Expires At</TableCell>
-                <TableCell align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {boosts.map(boost => (
-                <TableRow key={boost._id}>
-                  <TableCell>{boost.vendorId?.storeName || boost.vendorId?.name}</TableCell>
-                  <TableCell>{boost.productId?.name}</TableCell>
-                  <TableCell sx={{ textTransform: 'capitalize' }}>{boost.tier}</TableCell>
-                  <TableCell>
-                    {boost.paidWith === 'promo_credit' 
-                      ? <Chip size="small" color="primary" label="Promo Credit" /> 
-                      : <Chip size="small" color="success" label="Paystack" />}
-                  </TableCell>
-                  <TableCell>₦{boost.pricePaid?.toLocaleString()}</TableCell>
-                  <TableCell>
-                    <Chip 
-                      size="small" 
-                      label={boost.status} 
-                      color={boost.status === 'active' ? 'success' : boost.status === 'cancelled' ? 'error' : 'default'} 
-                    />
-                  </TableCell>
-                  <TableCell>{new Date(boost.expiresAt).toLocaleDateString()}</TableCell>
-                  <TableCell align="right">
-                    {boost.status === 'active' && new Date(boost.expiresAt) > new Date() && (
-                      <Button size="small" color="error" variant="outlined" onClick={() => handleCancelBoost(boost._id)}>
-                        Cancel Boost
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {boosts.length === 0 && (
-                <TableRow><TableCell colSpan={8} align="center">No boosts found.</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Box>
+        <Card>
+          <CardContent className="p-0">
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Vendor</TableHead>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Tier</TableHead>
+                    <TableHead>Paid With</TableHead>
+                    <TableHead>Price Paid</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Expires At</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {boosts.map(boost => (
+                    <TableRow key={boost._id}>
+                      <TableCell className="font-medium">{boost.vendorId?.storeName || boost.vendorId?.name}</TableCell>
+                      <TableCell>{boost.productId?.name}</TableCell>
+                      <TableCell className="capitalize">{boost.tier}</TableCell>
+                      <TableCell>
+                        {boost.paidWith === 'promo_credit' 
+                          ? <Badge variant="default">Promo Credit</Badge> 
+                          : <Badge variant="secondary" className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900 dark:text-green-300">Paystack</Badge>}
+                      </TableCell>
+                      <TableCell>₦{boost.pricePaid?.toLocaleString()}</TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant={boost.status === 'active' ? 'default' : boost.status === 'cancelled' ? 'destructive' : 'secondary'}
+                          className={boost.status === 'active' ? 'bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700' : 'capitalize'}
+                        >
+                          {boost.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{new Date(boost.expiresAt).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-right">
+                        {boost.status === 'active' && new Date(boost.expiresAt) > new Date() && (
+                          <Button size="sm" variant="destructive" onClick={() => handleCancelBoost(boost._id)}>
+                            Cancel Boost
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {boosts.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center h-24 text-muted-foreground">
+                        No boosts found.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </AdminLayout>
   );
 };

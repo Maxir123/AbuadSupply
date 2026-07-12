@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useSelector } from 'react-redux';
-import { FiWallet, FiArrowDownCircle, FiArrowUpCircle, FiClock, FiRefreshCw, FiAlertCircle } from 'react-icons/fi';
+import { FiArrowDownCircle, FiArrowUpCircle, FiClock, FiRefreshCw, FiAlertCircle } from 'react-icons/fi';
+import { FaWallet } from 'react-icons/fa';
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -116,7 +117,7 @@ const Wallet = () => {
         {/* Available Balance */}
         <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-lg">
           <div className="flex items-center gap-2 mb-3">
-            <FiWallet className="text-blue-200" />
+            <FaWallet className="text-blue-200" />
             <span className="text-blue-100 text-sm font-medium">Available Balance</span>
           </div>
           <div className="text-3xl font-bold">{formatNaira(wallet?.balance || 0)}</div>
@@ -160,7 +161,7 @@ const Wallet = () => {
 
         {transactions.length === 0 && !txLoading ? (
           <div className="text-center py-16 text-gray-400">
-            <FiWallet className="text-4xl mx-auto mb-3" />
+            <FaWallet className="text-4xl mx-auto mb-3" />
             <p className="font-medium">No transactions yet</p>
             <p className="text-sm mt-1">Your wallet activity will appear here</p>
           </div>

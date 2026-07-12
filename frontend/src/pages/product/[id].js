@@ -409,7 +409,7 @@ const ProductDetailPage = ({
                     href={`/store/${product.vendorId}`}
                     className="text-sm text-blue-600 hover:underline flex items-center gap-1"
                   >
-                    {vendor?.name || "Store"}
+                    {vendor?.businessName || vendor?.name || "Store"}
                     <MdOutlineVerified className="text-green-500" size={14} />
                   </Link>
                 </div>

@@ -1,30 +1,76 @@
-import React from "react";
-import {
-  MdOutlineDashboard,
-  MdCategory,
-  MdOutlineFlag,
-  MdAutorenew,
-  MdGavel,
-  MdStar
-} from "react-icons/md";
-import { FiPackage, FiShoppingBag } from "react-icons/fi";
-import { CiBank, CiMoneyBill, CiSettings } from "react-icons/ci";
-import { BiMessageSquareDetail } from "react-icons/bi";
-import { HiOutlineReceiptRefund, HiOutlineCollection } from "react-icons/hi";
-import { LuLogOut } from "react-icons/lu";
-import { IoMdPeople } from "react-icons/io";
-import { FaStoreAlt, FaCrown } from "react-icons/fa";
-import { AiOutlineGift } from "react-icons/ai";
-import { RiSubscript2 } from "react-icons/ri";
+import React, { useState } from "react";
 import Link from "next/link";
-import { useDispatch } from "react-redux";
 import { useRouter } from "next/router";
+import { useDispatch } from "react-redux";
 import { toast } from "react-toastify";
 import { logoutAdmin } from "@/redux/adminSlice";
+import {
+  LayoutDashboard,
+  Users,
+  Store,
+  Crown,
+  Package,
+  Layers,
+  ShoppingBag,
+  Undo2,
+  RefreshCcw,
+  Scale,
+  Star,
+  Ticket,
+  CircleDollarSign,
+  Landmark,
+  MessageSquare,
+  Settings,
+  Flag,
+  LogOut,
+  ChevronDown,
+  ChevronRight,
+  PackageSearch,
+  Box
+} from "lucide-react";
+
+const NavGroup = ({ title, children }) => (
+  <div className="mb-6">
+    <h4 className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+      {title}
+    </h4>
+    <div className="space-y-1">{children}</div>
+  </div>
+);
+
+const NavItem = ({ item, isActive }) => {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      className={`
+        flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 group text-sm font-medium
+        ${isActive
+          ? "bg-primary/10 text-primary"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+        }
+      `}
+    >
+      <Icon
+        size={18}
+        className={`transition-colors ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`}
+      />
+      <span>{item.label}</span>
+    </Link>
+  );
+};
 
 const DashboardSideBar = ({ active }) => {
   const router = useRouter();
   const dispatch = useDispatch();
+  const [collapsedGroups, setCollapsedGroups] = useState({});
+
+  const toggleGroup = (groupName) => {
+    setCollapsedGroups(prev => ({
+      ...prev,
+      [groupName]: !prev[groupName]
+    }));
+  };
 
   const handleAdminLogout = async () => {
     try {
@@ -37,88 +83,103 @@ const DashboardSideBar = ({ active }) => {
     }
   };
 
-  const navItems = [
-    { id: 1, href: "/dashboard", icon: MdOutlineDashboard, label: "Dashboard" },
-    { id: 2, href: "/customers", icon: IoMdPeople, label: "Customers" },
-    { id: 3, href: "/vendors", icon: FaStoreAlt, label: "Vendors" },
-    { id: 4, href: "/orders", icon: FiShoppingBag, label: "Orders" },
-    { id: 5, href: "/products", icon: FiPackage, label: "Products" },
-    { id: 6, href: "/categories", icon: MdCategory, label: "Categories" },
-    { id: 7, href: "/subcategories", icon: RiSubscript2, label: "Subcategories" },
-    { id: 8, href: "/sub-subcategories", icon: HiOutlineCollection, label: "Sub-subcategories" },
-    { id: 9, href: "/coupons", icon: AiOutlineGift, label: "Coupons" },
-    { id: 10, href: "/sales", icon: CiMoneyBill, label: "Sales" },
-    { id: 11, href: "/refunds", icon: HiOutlineReceiptRefund, label: "Refunds" },
-    { id: 12, href: "/inbox", icon: BiMessageSquareDetail, label: "Inbox" },
-    { id: 13, href: "/bank", icon: CiBank, label: "Bank" },
-    { id: 14, href: "/settings", icon: CiSettings, label: "Settings" },
-    { id: 15, href: "/subscriptions", icon: FaCrown, label: "Subscriptions" },
-    { id: 16, href: "/reports", icon: MdOutlineFlag, label: "Reports" },
-    { id: 17, href: "/returns", icon: MdAutorenew, label: "Returns" },
-    { id: 18, href: "/disputes", icon: MdGavel, label: "Disputes" },
-    { id: 19, href: "/reviews", icon: MdStar, label: "Reviews" },
+  const menuGroups = [
+    {
+      title: "Overview",
+      items: [
+        { id: 1, href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+      ]
+    },
+    {
+      title: "Marketplace",
+      items: [
+        { id: 2, href: "/customers", icon: Users, label: "Customers" },
+        { id: 3, href: "/vendors", icon: Store, label: "Vendors" },
+        { id: 15, href: "/subscriptions", icon: Crown, label: "Subscriptions" },
+      ]
+    },
+    {
+      title: "Catalog",
+      items: [
+        { id: 5, href: "/products", icon: Package, label: "Products" },
+        { id: 6, href: "/categories", icon: Layers, label: "Categories" },
+        { id: 7, href: "/subcategories", icon: PackageSearch, label: "Subcategories" },
+        { id: 8, href: "/sub-subcategories", icon: Box, label: "Sub-subcategories" },
+      ]
+    },
+    {
+      title: "Operations",
+      items: [
+        { id: 4, href: "/orders", icon: ShoppingBag, label: "Orders" },
+        { id: 11, href: "/refunds", icon: Undo2, label: "Refunds" },
+        { id: 17, href: "/returns", icon: RefreshCcw, label: "Returns" },
+        { id: 18, href: "/disputes", icon: Scale, label: "Disputes" },
+        { id: 19, href: "/reviews", icon: Star, label: "Reviews" },
+      ]
+    },
+    {
+      title: "Finance & Marketing",
+      items: [
+        { id: 10, href: "/sales", icon: CircleDollarSign, label: "Sales" },
+        { id: 9, href: "/coupons", icon: Ticket, label: "Coupons" },
+        { id: 13, href: "/bank", icon: Landmark, label: "Bank" },
+      ]
+    },
+    {
+      title: "System",
+      items: [
+        { id: 12, href: "/inbox", icon: MessageSquare, label: "Inbox" },
+        { id: 16, href: "/reports", icon: Flag, label: "Reports" },
+        { id: 14, href: "/settings", icon: Settings, label: "Settings" },
+      ]
+    }
   ];
 
   return (
-    <div className="w-full h-screen bg-white/80 backdrop-blur-sm shadow-xl rounded-r-2xl overflow-y-auto sticky top-0 left-0 z-10 flex flex-col border-r border-gray-100/50">
-      <div className="p-6 border-b border-gray-100/80 mb-2">
+    <aside className="hidden md:flex flex-col w-64 h-screen bg-card border-r border-border overflow-y-auto">
+      <div className="p-6 sticky top-0 bg-card/95 backdrop-blur z-10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-400 flex items-center justify-center text-white font-semibold shadow-md">
-            A
+          <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-primary-foreground font-bold shadow">
+            AS
           </div>
-          <div className="hidden 800px:block">
-            <h3 className="font-semibold text-gray-800">Admin Panel</h3>
-            <p className="text-xs text-gray-500">Manage platform</p>
+          <div>
+            <h3 className="font-semibold text-foreground text-sm tracking-tight">AbuadSupply</h3>
+            <p className="text-xs text-muted-foreground">Admin Portal</p>
           </div>
         </div>
       </div>
 
-      <div className="flex-grow px-4 py-2 space-y-1">
-        {navItems.map((item) => {
-          const isActive = active === item.id;
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              className={`
-                relative flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group
-                ${isActive
-                  ? "bg-gradient-to-r from-blue-50/80 to-white text-blue-600 shadow-sm"
-                  : "text-gray-600 hover:bg-gray-50/70 hover:text-gray-900"
-                }
-              `}
+      <div className="flex-1 px-3 py-2">
+        {menuGroups.map((group) => (
+          <div key={group.title} className="mb-6">
+            <button 
+              onClick={() => toggleGroup(group.title)}
+              className="w-full flex items-center justify-between px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 hover:text-foreground transition-colors"
             >
-              {isActive && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-blue-500 to-indigo-400 rounded-r-full" />
-              )}
-              <Icon
-                size={20}
-                className={`transition-colors ${isActive ? "text-blue-500" : "text-gray-500 group-hover:text-gray-700"}`}
-              />
-              <h5 className={`
-                text-[14px] font-medium tracking-wide hidden 800px:block
-                ${isActive ? "text-blue-600" : "text-gray-600 group-hover:text-gray-800"}
-              `}>
-                {item.label}
-              </h5>
-            </Link>
-          );
-        })}
+              {group.title}
+              {collapsedGroups[group.title] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+            </button>
+            {!collapsedGroups[group.title] && (
+              <div className="space-y-1">
+                {group.items.map((item) => (
+                  <NavItem key={item.id} item={item} isActive={active === item.id} />
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
-      <div className="p-4 border-t border-gray-100/80 mt-auto">
+      <div className="p-4 border-t border-border mt-auto">
         <button
           onClick={handleAdminLogout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gray-50/80 hover:bg-red-500 text-gray-700 hover:text-white transition-all duration-200 group"
+          className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors group"
         >
-          <LuLogOut size={20} className="text-gray-500 group-hover:text-white transition-colors" />
-          <h5 className="text-[14px] font-medium hidden 800px:block group-hover:text-white">
-            Logout
-          </h5>
+          <LogOut size={18} className="group-hover:text-destructive transition-colors" />
+          <span>Logout</span>
         </button>
       </div>
-    </div>
+    </aside>
   );
 };
 

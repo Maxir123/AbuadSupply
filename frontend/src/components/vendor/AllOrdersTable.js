@@ -70,13 +70,16 @@ const getDisplayAddress = (shippingAddress) => {
 
 const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
   const statusOptions = [
-    "processing",
-    "shipped",
-    "delivered",
-    "cancelled",
-    "Processing refund",
-    "refund_approved",
-    "refund_rejected",
+    { value: "pending_acceptance", label: "Pending Acceptance" },
+    { value: "accepted", label: "Accepted" },
+    { value: "processing", label: "Processing" },
+    { value: "out_for_delivery", label: "Out for Delivery" },
+    { value: "delivered", label: "Delivered" },
+    { value: "completed", label: "Completed" },
+    { value: "rejected_by_vendor", label: "Rejected" },
+    { value: "cancelled", label: "Cancelled" },
+    { value: "returned", label: "Returned" },
+    { value: "refunded", label: "Refunded" },
   ];
 
   return (
@@ -89,13 +92,21 @@ const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
       }}
     >
       <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          Order #{order.id.slice(-8)}
-        </Typography>
-
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Customer: {order.customerName}
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
+          {order.image ? (
+            <img src={order.image} alt="Item" style={{ width: 50, height: 50, objectFit: "cover", borderRadius: 8, marginRight: 16 }} />
+          ) : (
+            <Box sx={{ width: 50, height: 50, bgcolor: "grey.200", borderRadius: 2, marginRight: 2 }} />
+          )}
+          <Box>
+            <Typography variant="subtitle1" fontWeight="bold">
+              Order #{order.id.slice(-8)}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Customer: {order.customerName}
+            </Typography>
+          </Box>
+        </Box>
 
         <Typography variant="body2" color="text.secondary" gutterBottom>
           {order.address}
@@ -117,8 +128,8 @@ const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
             sx={{ fontSize: "0.875rem" }}
           >
             {statusOptions.map((opt) => (
-              <MenuItem key={opt} value={opt}>
-                {opt}
+              <MenuItem key={opt.value} value={opt.value}>
+                {opt.label}
               </MenuItem>
             ))}
           </Select>
@@ -154,6 +165,7 @@ const AllOrdersTable = () => {
   const [openModal, setOpenModal] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [selectedOrderData, setSelectedOrderData] = useState(null);
 
   useEffect(() => {
     if (vendorInfo?._id) {
@@ -232,13 +244,28 @@ const AllOrdersTable = () => {
     setOpenDeleteDialog(false);
   };
 
-  const handlePreviewClick = async (orderId) => {
-    await dispatch(fetchSingleOrder(orderId));
+  const handlePreviewClick = (orderId) => {
+    const orderData = orders.find(o => o._id === orderId);
+    setSelectedOrderData(orderData);
     setOpenModal(true);
   };
 
   const columns = [
-    { field: "id", headerName: "Order ID", minWidth: 180, flex: 1 },
+    { 
+      field: "image", 
+      headerName: "Item Image", 
+      minWidth: 100, 
+      flex: 0.8,
+      renderCell: (params) => (
+        <Box sx={{ display: "flex", alignItems: "center" }}>
+          {params.value ? (
+            <img src={params.value} alt="Item" style={{ width: 45, height: 45, objectFit: "cover", borderRadius: 8 }} />
+          ) : (
+            <Box sx={{ width: 45, height: 45, bgcolor: "grey.200", borderRadius: 2 }} />
+          )}
+        </Box>
+      ),
+    },
     { field: "customerName", headerName: "Customer Name", minWidth: 180, flex: 1.2 },
     {
       field: "totalAmount",
@@ -265,13 +292,16 @@ const AllOrdersTable = () => {
             variant="outlined"
             sx={{ fontSize: "0.875rem" }}
           >
+            <MenuItem value="pending_acceptance">Pending Acceptance</MenuItem>
+            <MenuItem value="accepted">Accepted</MenuItem>
             <MenuItem value="processing">Processing</MenuItem>
-            <MenuItem value="shipped">Shipped</MenuItem>
+            <MenuItem value="out_for_delivery">Out for Delivery</MenuItem>
             <MenuItem value="delivered">Delivered</MenuItem>
+            <MenuItem value="completed">Completed</MenuItem>
+            <MenuItem value="rejected_by_vendor">Rejected</MenuItem>
             <MenuItem value="cancelled">Cancelled</MenuItem>
-            <MenuItem value="Processing refund">Processing refund</MenuItem>
-            <MenuItem value="refund_approved">Refund Approved</MenuItem>
-            <MenuItem value="refund_rejected">Refund Rejected</MenuItem>
+            <MenuItem value="returned">Returned</MenuItem>
+            <MenuItem value="refunded">Refunded</MenuItem>
           </Select>
         </FormControl>
       ),
@@ -307,13 +337,15 @@ const AllOrdersTable = () => {
     },
   ];
 
-  const rows = filteredOrders.map((order) => ({
-    id: order._id,
-    customerName: order.shippingAddress?.fullName || "N/A",
-    totalAmount: order.totalPrice,
-    address: getDisplayAddress(order.shippingAddress),
-    status: order.status,
-  }));
+    const rows = filteredOrders.map((order) => ({
+      id: order._id,
+      image: order.items && order.items.length > 0 ? order.items[0].image : "",
+      customerName: order.shippingAddress?.fullName || "N/A",
+      totalAmount: order.subtotal || 0,
+      subtotal: order.subtotal || 0,
+      address: getDisplayAddress(order.shippingAddress),
+      status: order.status,
+    }));
 
   if (isLoading) return <Loader />;
 
@@ -411,8 +443,9 @@ const AllOrdersTable = () => {
                   key={order._id}
                   order={{
                     id: order._id,
+                    image: order.items && order.items.length > 0 ? order.items[0].image : "",
                     customerName: order.shippingAddress?.fullName || "N/A",
-                    totalAmount: order.totalPrice,
+                    totalAmount: order.subtotal || 0,
                     status: order.status,
                     address: getDisplayAddress(order.shippingAddress),
                   }}
@@ -500,29 +533,29 @@ const AllOrdersTable = () => {
                   General Information
                 </Typography>
                 <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
-                  <strong>Order ID:</strong> {singleOrder?._id}
+                  <strong>Order ID:</strong> {selectedOrderData?._id}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
                   <strong>Status:</strong>{" "}
                   <Chip
-                    label={singleOrder?.status}
+                    label={selectedOrderData?.status}
                     size="small"
                     color={
-                      singleOrder?.status === "delivered"
+                      selectedOrderData?.status === "delivered"
                         ? "success"
-                        : singleOrder?.status === "cancelled"
+                        : selectedOrderData?.status === "cancelled"
                         ? "error"
                         : "warning"
                     }
                   />
                 </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Total Price:</strong> {formatNaira(singleOrder?.totalPrice)}
-                </Typography>
+                  <Typography variant="body2" sx={{ mt: 1 }}>
+                    <strong>Total Amount:</strong> {formatNaira(selectedOrderData?.subtotal || 0)}
+                  </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
                   <strong>Created At:</strong>{" "}
-                  {singleOrder?.createdAt
-                    ? new Date(singleOrder.createdAt).toLocaleString()
+                  {selectedOrderData?.createdAt
+                    ? new Date(selectedOrderData?.createdAt).toLocaleString()
                     : "N/A"}
                 </Typography>
               </Paper>
@@ -534,47 +567,47 @@ const AllOrdersTable = () => {
                   Shipping Address
                 </Typography>
                 <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
-                  <strong>Name:</strong> {singleOrder?.shippingAddress?.fullName || "N/A"}
+                  <strong>Name:</strong> {selectedOrderData?.shippingAddress?.fullName || "N/A"}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
                   <strong>Delivery Type:</strong>{" "}
-                  {singleOrder?.shippingAddress?.deliveryType === "campus"
+                  {selectedOrderData?.shippingAddress?.deliveryType === "campus"
                     ? "On Campus"
                     : "Off Campus"}
                 </Typography>
 
-                {singleOrder?.shippingAddress?.deliveryType === "campus" ? (
+                {selectedOrderData?.shippingAddress?.deliveryType === "campus" ? (
                   <>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                       <strong>Hostel:</strong>{" "}
-                      {singleOrder?.shippingAddress?.hostelName || "N/A"}
+                      {selectedOrderData?.shippingAddress?.hostelName || "N/A"}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                       <strong>Room Number:</strong>{" "}
-                      {singleOrder?.shippingAddress?.roomNumber || "N/A"}
+                      {selectedOrderData?.shippingAddress?.roomNumber || "N/A"}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                       <strong>Phone Number:</strong>{" "}
-                      {singleOrder?.shippingAddress?.phoneNumber || "N/A"}
+                      {selectedOrderData?.shippingAddress?.phoneNumber || "N/A"}
                     </Typography>
                   </>
                 ) : (
                   <>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                       <strong>Address:</strong>{" "}
-                      {singleOrder?.shippingAddress?.address || "N/A"}
+                      {selectedOrderData?.shippingAddress?.address || "N/A"}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                       <strong>City:</strong>{" "}
-                      {singleOrder?.shippingAddress?.city || "N/A"}
+                      {selectedOrderData?.shippingAddress?.city || "N/A"}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                       <strong>Postal Code:</strong>{" "}
-                      {singleOrder?.shippingAddress?.postalCode || "N/A"}
+                      {selectedOrderData?.shippingAddress?.postalCode || "N/A"}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 1 }}>
                       <strong>Country:</strong>{" "}
-                      {singleOrder?.shippingAddress?.country || "N/A"}
+                      {selectedOrderData?.shippingAddress?.country || "N/A"}
                     </Typography>
                   </>
                 )}
@@ -586,7 +619,7 @@ const AllOrdersTable = () => {
                 <Typography variant="h6" fontWeight="bold" gutterBottom>
                   Order Items
                 </Typography>
-                {singleOrder?.items?.map((item, index) => (
+                {selectedOrderData?.items?.map((item, index) => (
                   <Box
                     key={index}
                     sx={{
@@ -595,7 +628,7 @@ const AllOrdersTable = () => {
                       alignItems: "center",
                       py: 1,
                       borderBottom:
-                        index !== singleOrder.items.length - 1 ? "1px solid #eee" : "none",
+                        index !== selectedOrderData?.items.length - 1 ? "1px solid #eee" : "none",
                       flexWrap: "wrap",
                       gap: 1,
                     }}
@@ -618,13 +651,13 @@ const AllOrdersTable = () => {
                 </Typography>
                 <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
                   <strong>Transaction ID:</strong>{" "}
-                  {singleOrder?.paymentInfo?.transactionId || "N/A"}
+                  {selectedOrderData?.paymentInfo?.transactionId || "N/A"}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Status:</strong> {singleOrder?.paymentInfo?.status || "N/A"}
+                  <strong>Status:</strong> {selectedOrderData?.paymentInfo?.status || "N/A"}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Method:</strong> {singleOrder?.paymentInfo?.method || "N/A"}
+                  <strong>Method:</strong> {selectedOrderData?.paymentInfo?.method || "N/A"}
                 </Typography>
               </Paper>
             </Grid>

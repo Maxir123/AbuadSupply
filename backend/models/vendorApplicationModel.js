@@ -8,7 +8,8 @@ const vendorApplicationSchema = new mongoose.Schema({
   },
   
   // Base fields
-  user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true },
+  clerkUserId: { type: String, sparse: true },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
   fullName: { type: String, required: true },
   phoneNumber: { type: String, required: true },
   email: { type: String }, // For external vendors

@@ -5,7 +5,8 @@ const {
   initializePayment,
   handleWebhook,
   verifyVendorPayment,
-  handlePaymentCallback
+  handlePaymentCallback,
+  verifyOrderPayment
 } = require('../controllers/paystackController');
 
 // Initialize payment
@@ -16,6 +17,9 @@ router.get('/verify-vendor-payment', verifyVendorPayment);
 
 // Payment callback (Redirect from Paystack after payment)
 router.get('/callback', handlePaymentCallback);
+
+// Verify order payment (API call from frontend after Paystack inline payment)
+router.post('/verify-order-payment', verifyOrderPayment);
 
 // Paystack webhook
 router.post('/webhook', handleWebhook);

@@ -1,36 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
-import { 
-  Box, Typography, Button, Table, TableBody, TableCell, 
-  TableContainer, TableHead, TableRow, Paper, Modal, 
-  TextField, Select, MenuItem, FormControl, InputLabel, Chip,
-  IconButton
-} from '@mui/material';
-import EditIcon from '@mui/icons-material/Edit';
-import WorkIcon from '@mui/icons-material/Work';
-import VisibilityIcon from '@mui/icons-material/Visibility';
+import { Edit, Briefcase } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
 
-const modalStyle = {
-  position: 'absolute',
-  top: '50%',
-  left: '50%',
-  transform: 'translate(-50%, -50%)',
-  width: '600px',
-  maxHeight: '90vh',
-  overflowY: 'auto',
-  bgcolor: 'background.paper',
-  boxShadow: 24,
-  p: 4,
-  borderRadius: 2
-};
-
-const appModalStyle = {
-  ...modalStyle,
-  width: '800px',
-};
+// Shadcn UI components
+import { Button } from '../../components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { Badge } from '../../components/ui/badge';
 
 const JobsPage = () => {
   const { adminToken } = useSelector((state) => state.admin);
@@ -127,127 +109,233 @@ const JobsPage = () => {
 
   return (
     <AdminLayout>
-      <Box sx={{ p: 3 }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-          <Typography variant="h4"><WorkIcon sx={{ mr: 1, verticalAlign: 'bottom' }}/> Jobs Portal</Typography>
-          <Button variant="contained" color="primary" onClick={() => handleOpenJobModal()}>Post New Job</Button>
-        </Box>
+      <div className="p-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+          <h1 className="text-2xl font-bold flex items-center text-gray-800">
+            <Briefcase className="mr-2 h-6 w-6 text-blue-600" /> 
+            Jobs Portal
+          </h1>
+          <Button onClick={() => handleOpenJobModal()}>Post New Job</Button>
+        </div>
 
-        <TableContainer component={Paper}>
+        <div className="rounded-md border bg-white shadow-sm overflow-hidden">
           <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Title</TableCell>
-                <TableCell>Category</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell>Location</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell align="right">Actions</TableCell>
+            <TableHeader>
+              <TableRow className="bg-gray-50">
+                <TableHead className="font-semibold text-gray-700">Title</TableHead>
+                <TableHead className="font-semibold text-gray-700">Category</TableHead>
+                <TableHead className="font-semibold text-gray-700">Type</TableHead>
+                <TableHead className="font-semibold text-gray-700">Location</TableHead>
+                <TableHead className="font-semibold text-gray-700">Status</TableHead>
+                <TableHead className="text-right font-semibold text-gray-700">Actions</TableHead>
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {jobs.map(job => (
-                <TableRow key={job._id}>
-                  <TableCell><strong>{job.title}</strong></TableCell>
-                  <TableCell>{job.category}</TableCell>
-                  <TableCell>{job.jobType}</TableCell>
-                  <TableCell>{job.campusLocation}</TableCell>
+                <TableRow key={job._id} className="hover:bg-gray-50/50">
+                  <TableCell className="font-medium text-gray-900">{job.title}</TableCell>
+                  <TableCell className="text-gray-600">{job.category}</TableCell>
+                  <TableCell className="text-gray-600">{job.jobType}</TableCell>
+                  <TableCell className="text-gray-600">{job.campusLocation}</TableCell>
                   <TableCell>
-                    <Chip label={job.status} color={job.status === 'Open' ? 'success' : 'error'} size="small"/>
+                    <Badge variant={job.status === 'Open' ? 'default' : 'secondary'} className={job.status === 'Open' ? 'bg-green-100 text-green-800 hover:bg-green-100' : 'bg-gray-100 text-gray-800 hover:bg-gray-100'}>
+                      {job.status}
+                    </Badge>
                   </TableCell>
-                  <TableCell align="right">
-                    <Button size="small" variant="outlined" sx={{ mr: 1 }} onClick={() => fetchApplications(job._id)}>
+                  <TableCell className="text-right">
+                    <Button size="sm" variant="outline" className="mr-2" onClick={() => fetchApplications(job._id)}>
                       View Apps
                     </Button>
-                    <IconButton onClick={() => handleOpenJobModal(job)} color="primary">
-                      <EditIcon />
-                    </IconButton>
+                    <Button size="icon" variant="ghost" onClick={() => handleOpenJobModal(job)} className="text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+                      <Edit className="h-4 w-4" />
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
               {jobs.length === 0 && (
-                <TableRow><TableCell colSpan={6} align="center">No jobs posted yet.</TableCell></TableRow>
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center h-24 text-gray-500">
+                    No jobs posted yet.
+                  </TableCell>
+                </TableRow>
               )}
             </TableBody>
           </Table>
-        </TableContainer>
-      </Box>
+        </div>
 
-      {/* Job Create/Edit Modal */}
-      <Modal open={isJobModalOpen} onClose={() => setIsJobModalOpen(false)}>
-        <Box sx={modalStyle}>
-          <Typography variant="h6" mb={2}>{editingJob ? 'Edit Job' : 'Create Job'}</Typography>
-          <form onSubmit={handleSaveJob}>
-            <TextField fullWidth label="Job Title" margin="normal" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
-            <TextField fullWidth label="Category (e.g. Engineering, Sales)" margin="normal" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} required />
-            <TextField fullWidth label="Campus Location" margin="normal" value={formData.campusLocation} onChange={e => setFormData({...formData, campusLocation: e.target.value})} required />
-            
-            <FormControl fullWidth margin="normal">
-              <InputLabel>Job Type</InputLabel>
-              <Select value={formData.jobType} label="Job Type" onChange={e => setFormData({...formData, jobType: e.target.value})}>
-                <MenuItem value="Full-time">Full-time</MenuItem>
-                <MenuItem value="Part-time">Part-time</MenuItem>
-                <MenuItem value="Contract">Contract</MenuItem>
-              </Select>
-            </FormControl>
+        {/* Job Create/Edit Modal */}
+        <Dialog open={isJobModalOpen} onOpenChange={setIsJobModalOpen}>
+          <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-semibold">
+                {editingJob ? 'Edit Job' : 'Create Job'}
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSaveJob} className="space-y-5 mt-4">
+              <div className="space-y-2">
+                <Label htmlFor="title">Job Title</Label>
+                <Input 
+                  id="title" 
+                  value={formData.title} 
+                  onChange={e => setFormData({...formData, title: e.target.value})} 
+                  required 
+                  placeholder="e.g. Senior Software Engineer"
+                />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="category">Category</Label>
+                  <Input 
+                    id="category" 
+                    value={formData.category} 
+                    onChange={e => setFormData({...formData, category: e.target.value})} 
+                    required 
+                    placeholder="e.g. Engineering"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="campusLocation">Campus Location</Label>
+                  <Input 
+                    id="campusLocation" 
+                    value={formData.campusLocation} 
+                    onChange={e => setFormData({...formData, campusLocation: e.target.value})} 
+                    required 
+                    placeholder="e.g. Main Campus"
+                  />
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="jobType">Job Type</Label>
+                  <Select value={formData.jobType} onValueChange={(value) => setFormData({...formData, jobType: value})}>
+                    <SelectTrigger id="jobType">
+                      <SelectValue placeholder="Select Job Type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Full-time">Full-time</SelectItem>
+                      <SelectItem value="Part-time">Part-time</SelectItem>
+                      <SelectItem value="Contract">Contract</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <FormControl fullWidth margin="normal">
-              <InputLabel>Status</InputLabel>
-              <Select value={formData.status} label="Status" onChange={e => setFormData({...formData, status: e.target.value})}>
-                <MenuItem value="Open">Open</MenuItem>
-                <MenuItem value="Closed">Closed</MenuItem>
-              </Select>
-            </FormControl>
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select value={formData.status} onValueChange={(value) => setFormData({...formData, status: value})}>
+                    <SelectTrigger id="status">
+                      <SelectValue placeholder="Select Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Open">Open</SelectItem>
+                      <SelectItem value="Closed">Closed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-            <TextField fullWidth label="Description" multiline rows={4} margin="normal" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} required />
-            <TextField fullWidth label="Requirements" multiline rows={4} margin="normal" value={formData.requirements} onChange={e => setFormData({...formData, requirements: e.target.value})} required />
-            
-            <Button type="submit" variant="contained" fullWidth sx={{ mt: 2 }}>Save Job</Button>
-          </form>
-        </Box>
-      </Modal>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <textarea 
+                  id="description" 
+                  className="flex min-h-[120px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+                  value={formData.description} 
+                  onChange={e => setFormData({...formData, description: e.target.value})} 
+                  required 
+                  placeholder="Describe the job role..."
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="requirements">Requirements</Label>
+                <textarea 
+                  id="requirements" 
+                  className="flex min-h-[120px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+                  value={formData.requirements} 
+                  onChange={e => setFormData({...formData, requirements: e.target.value})} 
+                  required 
+                  placeholder="List the job requirements..."
+                />
+              </div>
+              
+              <div className="pt-2">
+                <Button type="submit" className="w-full">
+                  {editingJob ? 'Save Changes' : 'Post Job'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
-      {/* Applications Modal */}
-      <Modal open={isAppsModalOpen} onClose={() => setIsAppsModalOpen(false)}>
-        <Box sx={appModalStyle}>
-          <Typography variant="h6" mb={2}>Job Applications</Typography>
-          <TableContainer component={Paper} sx={{ maxHeight: 500 }}>
-            <Table stickyHeader>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Applicant</TableCell>
-                  <TableCell>Contact</TableCell>
-                  <TableCell>Answer / Resume</TableCell>
-                  <TableCell>Status</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {applications.map(app => (
-                  <TableRow key={app._id}>
-                    <TableCell><strong>{app.applicantName}</strong></TableCell>
-                    <TableCell>{app.email}<br/><Typography variant="caption">{app.phone}</Typography></TableCell>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ maxWidth: 200, maxHeight: 60, overflow: 'auto', mb: 1 }}>{app.shortAnswer}</Typography>
-                      {app.resumeUrl && <a href={app.resumeUrl} target="_blank" rel="noreferrer">View Resume</a>}
-                    </TableCell>
-                    <TableCell>
-                      <Select size="small" value={app.status} onChange={(e) => handleStatusChange(app._id, e.target.value)}>
-                        <MenuItem value="Under Review">Under Review</MenuItem>
-                        <MenuItem value="Accepted">Accepted</MenuItem>
-                        <MenuItem value="Rejected">Rejected</MenuItem>
-                      </Select>
-                    </TableCell>
+        {/* Applications Modal */}
+        <Dialog open={isAppsModalOpen} onOpenChange={setIsAppsModalOpen}>
+          <DialogContent className="sm:max-w-[800px] max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-semibold">Job Applications</DialogTitle>
+            </DialogHeader>
+            <div className="flex-1 overflow-auto rounded-md border mt-4">
+              <Table>
+                <TableHeader className="sticky top-0 bg-white shadow-sm z-10">
+                  <TableRow className="bg-gray-50">
+                    <TableHead className="font-semibold text-gray-700">Applicant</TableHead>
+                    <TableHead className="font-semibold text-gray-700">Contact</TableHead>
+                    <TableHead className="font-semibold text-gray-700">Answer / Resume</TableHead>
+                    <TableHead className="font-semibold text-gray-700 w-[160px]">Status</TableHead>
                   </TableRow>
-                ))}
-                {applications.length === 0 && (
-                  <TableRow><TableCell colSpan={4} align="center">No applications yet.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Box>
-      </Modal>
-
+                </TableHeader>
+                <TableBody>
+                  {applications.map(app => (
+                    <TableRow key={app._id} className="hover:bg-gray-50/50">
+                      <TableCell className="font-medium text-gray-900 align-top">
+                        {app.applicantName}
+                      </TableCell>
+                      <TableCell className="align-top text-gray-600">
+                        <div>{app.email}</div>
+                        <div className="text-xs text-gray-500 mt-1">{app.phone}</div>
+                      </TableCell>
+                      <TableCell className="align-top">
+                        <div className="max-w-[250px] max-h-[80px] overflow-auto mb-2 text-sm text-gray-700 bg-gray-50 p-2 rounded border border-gray-100">
+                          {app.shortAnswer || <span className="text-gray-400 italic">No answer provided</span>}
+                        </div>
+                        {app.resumeUrl && (
+                          <a 
+                            href={app.resumeUrl} 
+                            target="_blank" 
+                            rel="noreferrer" 
+                            className="inline-flex items-center text-blue-600 hover:text-blue-800 hover:underline text-sm font-medium"
+                          >
+                            View Resume
+                          </a>
+                        )}
+                      </TableCell>
+                      <TableCell className="align-top">
+                        <Select value={app.status} onValueChange={(value) => handleStatusChange(app._id, value)}>
+                          <SelectTrigger className="w-full h-9 text-sm">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Under Review">Under Review</SelectItem>
+                            <SelectItem value="Accepted">Accepted</SelectItem>
+                            <SelectItem value="Rejected">Rejected</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {applications.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center h-32 text-gray-500">
+                        No applications found for this job.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
     </AdminLayout>
   );
 };

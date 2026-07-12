@@ -1,19 +1,14 @@
 import React, { useState } from "react";
-import {
-  Box,
-  TextField,
-  Button,
-  Typography,
-  CircularProgress,
-  Paper,
-  Divider,
-  InputAdornment,
-  Alert,
-} from "@mui/material";
-import { Lock, VpnKey, CheckCircle } from "@mui/icons-material";
+import { Lock, Key, CheckCircle, Loader2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { updateAdminSecurity } from "@/redux/adminSlice";
 import { toast } from "react-toastify";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 const SecuritySettings = () => {
   const dispatch = useDispatch();
@@ -62,86 +57,89 @@ const SecuritySettings = () => {
   };
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2, sm: 3, md: 4 },
-        borderRadius: 3,
-        border: "1px solid",
-        borderColor: "grey.100",
-      }}
-    >
-      <Typography variant="h6" fontWeight="bold" gutterBottom>
-        Security Settings
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Update your password to keep your account secure.
-      </Typography>
-      <Divider sx={{ mb: 3 }} />
+    <Card className="border-gray-100 shadow-none rounded-xl">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-xl font-bold">Security Settings</CardTitle>
+        <CardDescription>
+          Update your password to keep your account secure.
+        </CardDescription>
+      </CardHeader>
+      
+      <Separator className="mb-6" />
 
-      <Box sx={{ maxWidth: 500, mx: "auto" }}>
-        <TextField
-          label="Current Password"
-          name="currentPassword"
-          type="password"
-          value={securityData.currentPassword}
-          onChange={handleChange}
-          fullWidth
-          margin="normal"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Lock fontSize="small" color="action" />
-              </InputAdornment>
-            ),
-          }}
-        />
-        <TextField
-          label="New Password"
-          name="newPassword"
-          type="password"
-          value={securityData.newPassword}
-          onChange={handleChange}
-          fullWidth
-          margin="normal"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <VpnKey fontSize="small" color="action" />
-              </InputAdornment>
-            ),
-          }}
-          helperText="At least 6 characters"
-        />
-        <TextField
-          label="Confirm New Password"
-          name="confirmNewPassword"
-          type="password"
-          value={securityData.confirmNewPassword}
-          onChange={handleChange}
-          fullWidth
-          margin="normal"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <CheckCircle fontSize="small" color="action" />
-              </InputAdornment>
-            ),
-          }}
-        />
+      <CardContent>
+        <div className="max-w-md mx-auto space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="currentPassword">Current Password</Label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Lock className="h-4 w-4 text-gray-400" />
+              </div>
+              <Input
+                id="currentPassword"
+                name="currentPassword"
+                type="password"
+                value={securityData.currentPassword}
+                onChange={handleChange}
+                className="pl-10"
+              />
+            </div>
+          </div>
 
-        <Box sx={{ mt: 3, display: "flex", justifyContent: "flex-end" }}>
-          <Button
-            variant="contained"
-            onClick={handleUpdate}
-            disabled={saving || isLoading}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            {saving ? <CircularProgress size={24} color="inherit" /> : "Update Password"}
-          </Button>
-        </Box>
-      </Box>
-    </Paper>
+          <div className="space-y-2">
+            <Label htmlFor="newPassword">New Password</Label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Key className="h-4 w-4 text-gray-400" />
+              </div>
+              <Input
+                id="newPassword"
+                name="newPassword"
+                type="password"
+                value={securityData.newPassword}
+                onChange={handleChange}
+                className="pl-10"
+              />
+            </div>
+            <p className="text-xs text-gray-500">At least 6 characters</p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <CheckCircle className="h-4 w-4 text-gray-400" />
+              </div>
+              <Input
+                id="confirmNewPassword"
+                name="confirmNewPassword"
+                type="password"
+                value={securityData.confirmNewPassword}
+                onChange={handleChange}
+                className="pl-10"
+              />
+            </div>
+          </div>
+
+          <div className="pt-4 flex justify-end">
+            <Button
+              onClick={handleUpdate}
+              disabled={saving || isLoading}
+              className="w-full sm:w-auto"
+            >
+              {saving || isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Updating...
+                </>
+              ) : (
+                "Update Password"
+              )}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

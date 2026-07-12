@@ -33,24 +33,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
   if (req.user) {
     userId = req.user._id;
   } else {
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required for new registration" });
-    }
-    const userExists = await User.findOne({ email });
-    if (userExists) {
-      return res.status(400).json({ error: "User already exists with this email" });
-    }
-    const user = await User.create({
-      name: finalName,
-      email,
-      password,
-      role: "user",
-      avatar: {
-        public_id: "default_avatar",
-        url: "https://res.cloudinary.com/dwyxugzla/image/upload/v1722002360/default_avatar.png",
-      },
-    });
-    userId = user._id;
+    return res.status(401).json({ error: "Authentication required to apply as a vendor" });
   }
 
   const existing = await VendorApplication.findOne({ user: userId });
@@ -395,15 +378,15 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Registration fee not yet paid" });
   }
 
-  // Fetch the user to get their hashed password
+  // Fetch the user to get their clerkUserId and password (for migration safety)
   const user = await User.findById(application.user._id).select("+password");
 
   // Create vendor account
   const vendor = await Vendor.create({
+    clerkUserId: user.clerkUserId,
     vendorType: application.vendorType,
     name: application.businessName || application.fullName,
     email: application.user.email,
-    password: require("crypto").randomBytes(16).toString("hex"), // temp, will be overwritten
     phoneNumber: application.phoneNumber,
     matricNumber: application.matricNumber,
     department: application.department,
@@ -426,8 +409,10 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     isVerified: true,
   });
 
-  // Copy the hashed password directly to avoid double-hashing
-  await Vendor.updateOne({ _id: vendor._id }, { $set: { password: user.password } });
+  // Copy the hashed password directly to avoid double-hashing (migration safety)
+  if (user.password) {
+    await Vendor.updateOne({ _id: vendor._id }, { $set: { password: user.password } });
+  }
 
   // Update application
   application.status = "approved";

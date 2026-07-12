@@ -1,7 +1,7 @@
 import ProfileSideBar from "@/components/user/layout/ProfileSideBar";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import withAuth from "@/lib/withAuth";
+import withUserAuth from "@/lib/withUserAuth";
 import Head from "next/head";
 import LoyaltyDashboard from "@/components/user/loyalty";
 
@@ -32,4 +32,4 @@ const LoyaltyPage = () => {
   );
 };
 
-export default withAuth(LoyaltyPage);
+export default withUserAuth(LoyaltyPage);

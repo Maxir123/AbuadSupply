@@ -1,18 +1,10 @@
 import React, { useEffect, useState } from "react";
-import {
-  Box,
-  FormControlLabel,
-  Switch,
-  Typography,
-  Button,
-  CircularProgress,
-  Paper,
-  Divider,
-  Grid,
-} from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSiteSettings, updateSiteSettings } from "@/redux/siteSettingsSlice";
 import { toast } from "react-toastify";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 
 // Helper to format label and add descriptions
 const notificationConfig = {
@@ -82,87 +74,73 @@ const NotificationsSettings = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 300 }}>
-        <CircularProgress />
-      </Box>
+      <div className="flex justify-center items-center min-h-[300px]">
+        <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
+      </div>
     );
   }
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 2, sm: 3, md: 4 },
-        borderRadius: 3,
-        border: "1px solid",
-        borderColor: "grey.100",
-      }}
-    >
-      <Typography variant="h6" fontWeight="bold" gutterBottom>
-        Notification Preferences
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+    <div className="p-4 sm:p-6 md:p-8 rounded-xl border border-gray-100 bg-white shadow-sm">
+      <h2 className="text-xl font-bold mb-1">Notification Preferences</h2>
+      <p className="text-sm text-gray-500 mb-6">
         Choose which events you want to be notified about
-      </Typography>
+      </p>
 
-      <Divider sx={{ mb: 3 }} />
+      <hr className="mb-6 border-gray-100" />
 
-      <Grid container spacing={2}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {Object.entries(notifications).map(([key, value]) => {
           const config = notificationConfig[key] || {
             label: key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase()),
             description: "",
           };
           return (
-            <Grid item xs={12} sm={6} key={key}>
-              <Box
-                sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  bgcolor: "grey.50",
-                  transition: "all 0.2s",
-                  "&:hover": { bgcolor: "grey.100" },
-                }}
-              >
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={value}
-                      onChange={() => handleToggle(key)}
-                      color="primary"
-                    />
-                  }
-                  label={
-                    <Box>
-                      <Typography variant="body1" fontWeight="500">
-                        {config.label}
-                      </Typography>
-                      {config.description && (
-                        <Typography variant="caption" color="text.secondary">
-                          {config.description}
-                        </Typography>
-                      )}
-                    </Box>
-                  }
-                  sx={{ m: 0, width: "100%" }}
-                />
-              </Box>
-            </Grid>
+            <div
+              key={key}
+              className="p-4 rounded-lg bg-gray-50 transition-all duration-200 hover:bg-gray-100 flex items-start space-x-4"
+            >
+              <Switch
+                checked={value}
+                onCheckedChange={() => handleToggle(key)}
+                id={`switch-${key}`}
+                className="mt-1"
+              />
+              <div className="flex-1">
+                <label
+                  htmlFor={`switch-${key}`}
+                  className="text-base font-medium text-gray-900 cursor-pointer block"
+                >
+                  {config.label}
+                </label>
+                {config.description && (
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {config.description}
+                  </p>
+                )}
+              </div>
+            </div>
           );
         })}
-      </Grid>
+      </div>
 
-      <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end" }}>
+      <div className="mt-8 flex justify-end">
         <Button
-          variant="contained"
           onClick={handleSave}
           disabled={saving}
-          sx={{ width: { xs: "100%", sm: "auto" } }}
+          className="w-full sm:w-auto"
         >
-          {saving ? <CircularProgress size={24} color="inherit" /> : "Save Preferences"}
+          {saving ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            "Save Preferences"
+          )}
         </Button>
-      </Box>
-    </Paper>
+      </div>
+    </div>
   );
 };
 

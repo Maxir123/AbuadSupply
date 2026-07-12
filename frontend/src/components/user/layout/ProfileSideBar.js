@@ -12,8 +12,7 @@ import { HiOutlineReceiptRefund, HiOutlineShoppingBag as BagIcon } from 'react-i
 import { TbAddressBook } from 'react-icons/tb';
 import { RiLockPasswordLine } from 'react-icons/ri';
 import { FiBell, FiStar, FiUsers } from 'react-icons/fi';
-import { logoutUser } from '@/redux/slices/userSlice';
-
+import { useAuth } from "@clerk/nextjs";
 // Navigation Layout Schema
 const menuSections = [
   {
@@ -66,6 +65,7 @@ const ProfileSideBar = ({ active }) => {
   const dispatch = useDispatch();
   const router = useRouter();
   const { userInfo } = useSelector((state) => state.user);
+  const { signOut } = useAuth();
 
   // States
   const [searchTerm, setSearchTerm] = useState('');
@@ -90,7 +90,7 @@ const ProfileSideBar = ({ active }) => {
   };
 
   const logoutHandler = async () => {
-    await dispatch(logoutUser());
+    await signOut();
     toast.success('Logged out successfully');
     router.push('/user/login');
   };

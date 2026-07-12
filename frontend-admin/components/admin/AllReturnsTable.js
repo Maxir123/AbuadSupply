@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from "react";
-import {
-  Box, Paper, Typography, Button, TextField, Tooltip,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
-  Chip, InputAdornment, CircularProgress, Tabs, Tab,
-  useMediaQuery, useTheme, Card, CardContent,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
-import { AiOutlineSearch, AiOutlineEye } from "react-icons/ai";
-import { HiOutlineReceiptRefund } from "react-icons/hi";
-import { FaCheckCircle, FaTimesCircle } from "react-icons/fa";
 import { format } from "date-fns";
 import { toast } from "react-toastify";
+import { Search, Eye, RefreshCcw, CheckCircle, XCircle } from "lucide-react";
 import axiosInstance from "@/utils/axiosInstance";
 import Loader from "./layout/Loader";
+
+import { DataTable } from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 // ─── Helpers ──────────────────────────────────────────────────
 const formatDate = (date) => {
@@ -26,52 +26,25 @@ const formatNaira = (amount) =>
 
 // ─── Status badge ─────────────────────────────────────────────
 const STATUS_CONFIG = {
-  pending:        { label: "Pending",         color: "warning" },
-  vendor_review:  { label: "Vendor Review",   color: "info"    },
-  approved:       { label: "Approved",        color: "success" },
-  rejected:       { label: "Rejected",        color: "error"   },
-  completed:      { label: "Completed",       color: "success" },
-  cancelled:      { label: "Cancelled",       color: "default" },
+  pending:        { label: "Pending",         color: "text-amber-700 bg-amber-50 border-amber-200" },
+  vendor_review:  { label: "Vendor Review",   color: "text-blue-700 bg-blue-50 border-blue-200"    },
+  approved:       { label: "Approved",        color: "text-green-700 bg-green-50 border-green-200" },
+  rejected:       { label: "Rejected",        color: "text-red-700 bg-red-50 border-red-200"   },
+  completed:      { label: "Completed",       color: "text-green-700 bg-green-50 border-green-200" },
+  cancelled:      { label: "Cancelled",       color: "text-gray-700 bg-gray-50 border-gray-200" },
 };
 
 const StatusBadge = ({ status }) => {
-  const cfg = STATUS_CONFIG[status] || { label: status || "Unknown", color: "default" };
-  return <Chip label={cfg.label} size="small" color={cfg.color} variant="outlined" />;
+  const cfg = STATUS_CONFIG[status] || { label: status || "Unknown", color: "text-gray-700 bg-gray-50 border-gray-200" };
+  return (
+    <span className={`px-2 py-1 text-xs font-medium rounded-full border whitespace-nowrap ${cfg.color}`}>
+      {cfg.label}
+    </span>
+  );
 };
-
-// ─── Mobile card ──────────────────────────────────────────────
-const MobileReturnCard = ({ ret, onDecision }) => (
-  <Card sx={{ mb: 2, borderRadius: 2, boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-    <CardContent sx={{ p: 2 }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-        <Typography variant="caption" color="text.secondary" fontFamily="monospace">...{ret._id?.slice(-6)}</Typography>
-        <StatusBadge status={ret.status} />
-      </Box>
-      <Typography variant="body2">Order #: {ret.orderId?.orderNumber || ret.orderId?.slice(-6) || "N/A"}</Typography>
-      <Typography variant="body2" color="text.secondary">Customer: {ret.customerId?.name || "N/A"}</Typography>
-      <Typography variant="body2" color="text.secondary">Vendor: {ret.vendorId?.name || "N/A"}</Typography>
-      <Typography variant="body2" color="text.secondary">Reason: {ret.reason}</Typography>
-      <Typography variant="body2" color="text.secondary">Refund: {formatNaira(ret.refundAmount)}</Typography>
-      <Typography variant="body2" color="text.secondary">Date: {formatDate(ret.createdAt)}</Typography>
-      {(ret.status === "pending" || ret.status === "vendor_review") && (
-        <Box sx={{ display: "flex", gap: 1, mt: 1.5 }}>
-          <Button size="small" variant="contained" color="success" onClick={() => onDecision(ret, "approve")}>
-            Approve
-          </Button>
-          <Button size="small" variant="outlined" color="error" onClick={() => onDecision(ret, "reject")}>
-            Reject
-          </Button>
-        </Box>
-      )}
-    </CardContent>
-  </Card>
-);
 
 // ─── Main component ───────────────────────────────────────────
 const AllReturnsTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
   const [returns, setReturns] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -164,175 +137,192 @@ const AllReturnsTable = () => {
   // ── Columns ────────────────────────────────────────────────
   const columns = [
     {
-      field: "id", headerName: "Return ID", minWidth: 100, flex: 0.7,
-      renderCell: ({ value }) => <Typography variant="caption" color="text.secondary">...{value.slice(-6)}</Typography>,
+      accessorKey: "id",
+      header: "Return ID",
+      cell: ({ row }) => <span className="text-xs text-gray-500 font-mono">...{row.original.id?.slice(-6)}</span>,
     },
-    { field: "orderNumber", headerName: "Order #", minWidth: 100, flex: 0.8 },
-    { field: "customer", headerName: "Customer", minWidth: 140, flex: 1 },
-    { field: "vendor", headerName: "Vendor", minWidth: 140, flex: 1 },
-    { field: "itemsCount", headerName: "Items", minWidth: 70, flex: 0.5 },
-    { field: "reason", headerName: "Reason", minWidth: 180, flex: 1.3 },
+    { accessorKey: "orderNumber", header: "Order #" },
+    { accessorKey: "customer", header: "Customer" },
+    { accessorKey: "vendor", header: "Vendor" },
+    { accessorKey: "itemsCount", header: "Items" },
+    { accessorKey: "reason", header: "Reason" },
     {
-      field: "refundAmount", headerName: "Refund", minWidth: 120, flex: 0.8,
-      renderCell: ({ value }) => <Typography variant="body2" fontWeight={600}>{formatNaira(value)}</Typography>,
-    },
-    {
-      field: "status", headerName: "Status", minWidth: 130, flex: 0.9,
-      renderCell: ({ value }) => <StatusBadge status={value} />,
+      accessorKey: "refundAmount",
+      header: "Refund",
+      cell: ({ row }) => <span className="font-semibold text-sm">{formatNaira(row.original.refundAmount)}</span>,
     },
     {
-      field: "createdAt", headerName: "Date", minWidth: 110, flex: 0.8,
-      renderCell: ({ value }) => formatDate(value),
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     {
-      field: "actions", headerName: "Actions", minWidth: 200, flex: 1.4, sortable: false,
-      renderCell: ({ row }) => (
-        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
-          <Tooltip title="View Details">
-            <IconButton size="small" color="info" onClick={() => { setViewReturn(row._raw); setViewOpen(true); }}>
-              <AiOutlineEye size={17} />
-            </IconButton>
-          </Tooltip>
-          {(row.status === "pending" || row.status === "vendor_review") && (
+      accessorKey: "createdAt",
+      header: "Date",
+      cell: ({ row }) => <span className="text-sm whitespace-nowrap">{formatDate(row.original.createdAt)}</span>,
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <button
+            title="View Details"
+            className="p-1 text-blue-600 hover:bg-blue-50 rounded"
+            onClick={() => { setViewReturn(row.original._raw); setViewOpen(true); }}
+          >
+            <Eye size={17} />
+          </button>
+          {(row.original.status === "pending" || row.original.status === "vendor_review") && (
             <>
-              <Button size="small" variant="contained" color="success"
-                sx={{ textTransform: "none", fontSize: "0.7rem", px: 1, minWidth: 0 }}
-                startIcon={<FaCheckCircle size={11} />}
-                onClick={() => openDecision(row._raw, "approve")}>
-                Approve
+              <Button
+                size="sm"
+                className="bg-green-600 hover:bg-green-700 text-white h-7 px-2 text-xs flex items-center gap-1"
+                onClick={() => openDecision(row.original._raw, "approve")}
+              >
+                <CheckCircle size={11} /> Approve
               </Button>
-              <Button size="small" variant="outlined" color="error"
-                sx={{ textTransform: "none", fontSize: "0.7rem", px: 1, minWidth: 0 }}
-                startIcon={<FaTimesCircle size={11} />}
-                onClick={() => openDecision(row._raw, "reject")}>
-                Reject
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-red-600 border-red-200 hover:bg-red-50 h-7 px-2 text-xs flex items-center gap-1"
+                onClick={() => openDecision(row.original._raw, "reject")}
+              >
+                <XCircle size={11} /> Reject
               </Button>
             </>
           )}
-        </Box>
+        </div>
       ),
     },
   ];
 
   if (isLoading) return <Loader />;
   if (error) return (
-    <Box sx={{ p: 3 }}>
-      <Typography color="error">{error}</Typography>
-      <Button onClick={fetchReturns} sx={{ mt: 2 }} variant="outlined">Retry</Button>
-    </Box>
+    <div className="p-6">
+      <p className="text-red-500 mb-4">{error}</p>
+      <Button onClick={fetchReturns} variant="outline">Retry</Button>
+    </div>
   );
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
-
+    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
       {/* Header */}
-      <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid #f1f5f9" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-          <HiOutlineReceiptRefund size={22} color="#3b82f6" />
-          <Typography variant="h5" fontWeight="bold">Returns</Typography>
-          <Chip label={returns.length} size="small" color="primary" />
-          {countByStatus("pending") > 0 && (
-            <Chip
-              label={`${countByStatus("pending")} pending`}
-              size="small" color="warning"
-              onClick={() => setTab(1)} sx={{ cursor: "pointer" }}
-            />
-          )}
-        </Box>
-      </Paper>
+      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 flex flex-wrap items-center gap-4">
+        <RefreshCcw size={22} className="text-blue-500" />
+        <h2 className="text-xl font-bold">Returns</h2>
+        <span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-700">
+          {returns.length}
+        </span>
+        {countByStatus("pending") > 0 && (
+          <span
+            className="px-2 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-700 cursor-pointer hover:bg-amber-200 transition-colors"
+            onClick={() => setTab(1)}
+          >
+            {countByStatus("pending")} pending
+          </span>
+        )}
+      </div>
 
       {/* Tabs + Search */}
-      <Paper elevation={0} sx={{ mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid #f1f5f9", overflow: "hidden" }}>
-        <Tabs
-          value={tab} onChange={(_, v) => setTab(v)}
-          textColor="primary" indicatorColor="primary" variant="scrollable" scrollButtons="auto"
-          sx={{ px: 2, borderBottom: "1px solid #f1f5f9" }}
-        >
-          <Tab label={`All (${returns.length})`} />
-          <Tab label={`Pending (${countByStatus("pending")})`} />
-          <Tab label={`Vendor Review (${countByStatus("vendor_review")})`} />
-          <Tab label={`Approved (${countByStatus("approved")})`} />
-          <Tab label={`Rejected (${countByStatus("rejected")})`} />
-          <Tab label={`Completed (${countByStatus("completed")})`} />
-        </Tabs>
-        <Box sx={{ p: 2 }}>
-          <TextField
-            fullWidth variant="outlined" size="small"
-            placeholder="Search by customer, vendor, reason or ID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            InputProps={{
-              startAdornment: <InputAdornment position="start"><AiOutlineSearch size={18} color="#9ca3af" /></InputAdornment>,
-              sx: { borderRadius: 2 },
-            }}
-          />
-        </Box>
-      </Paper>
+      <div className="mb-6 rounded-xl bg-white border border-gray-100 overflow-hidden">
+        <div className="flex overflow-x-auto border-b border-gray-100 px-4">
+          {[
+            { label: `All (${returns.length})` },
+            { label: `Pending (${countByStatus("pending")})` },
+            { label: `Vendor Review (${countByStatus("vendor_review")})` },
+            { label: `Approved (${countByStatus("approved")})` },
+            { label: `Rejected (${countByStatus("rejected")})` },
+            { label: `Completed (${countByStatus("completed")})` },
+          ].map((t, i) => (
+            <button
+              key={i}
+              onClick={() => setTab(i)}
+              className={`whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                tab === i
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="p-4 relative">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input
+              type="text"
+              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              placeholder="Search by customer, vendor, reason or ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
 
-      {/* Table / Cards */}
+      {/* Table */}
       {filtered.length === 0 ? (
-        <Paper elevation={0} sx={{ p: 6, borderRadius: 3, bgcolor: "white", border: "1px solid #f1f5f9", textAlign: "center" }}>
-          <HiOutlineReceiptRefund size={40} color="#9ca3af" />
-          <Typography color="text.secondary" mt={2}>No returns found.</Typography>
-        </Paper>
-      ) : isMobile ? (
-        <Box>
-          {filtered.map((r) => <MobileReturnCard key={r._id} ret={r} onDecision={openDecision} />)}
-        </Box>
+        <div className="p-12 rounded-xl bg-white border border-gray-100 text-center">
+          <RefreshCcw size={40} className="text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-500">No returns found.</p>
+        </div>
       ) : (
-        <Paper elevation={0} sx={{ borderRadius: 3, border: "1px solid #f1f5f9", bgcolor: "white", overflow: "hidden" }}>
-          <DataGrid
-            rows={rows} columns={columns}
-            pageSize={10} rowsPerPageOptions={[10, 25, 50]}
-            autoHeight disableSelectionOnClick
-            getRowHeight={() => "auto"}
-            sx={{
-              border: "none",
-              "& .MuiDataGrid-columnHeaders": { backgroundColor: "#fafafa", borderBottom: "1px solid #e5e7eb", fontSize: "0.82rem", fontWeight: 700 },
-              "& .MuiDataGrid-cell": { borderBottom: "1px solid #f3f4f6", py: 1, alignItems: "center" },
-              "& .MuiDataGrid-row:hover": { backgroundColor: "#f9fafb" },
-            }}
-          />
-        </Paper>
+        <div className="rounded-xl border border-gray-100 bg-white overflow-hidden">
+          <DataTable columns={columns} data={rows} searchKey="reason" />
+        </div>
       )}
 
       {/* Decision Dialog */}
-      <Dialog open={decisionOpen} onClose={() => setDecisionOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle fontWeight="bold">
-          {pendingDecision === "approve" ? "Approve Return Request" : "Reject Return Request"}
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" mb={2}>
-            {pendingDecision === "approve"
-              ? "This will approve the return and initiate the refund process."
-              : "This will reject the return request. Please provide a reason for the customer."}
-          </Typography>
-          <TextField
-            label={pendingDecision === "approve" ? "Admin Note (optional)" : "Rejection Reason (required)"}
-            value={adminNote}
-            onChange={(e) => setAdminNote(e.target.value)}
-            fullWidth multiline rows={3} variant="outlined"
-          />
+      <Dialog open={decisionOpen} onOpenChange={setDecisionOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {pendingDecision === "approve" ? "Approve Return Request" : "Reject Return Request"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-gray-500 mb-4">
+              {pendingDecision === "approve"
+                ? "This will approve the return and initiate the refund process."
+                : "This will reject the return request. Please provide a reason for the customer."}
+            </p>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">
+                {pendingDecision === "approve" ? "Admin Note (optional)" : "Rejection Reason (required)"}
+              </label>
+              <textarea
+                value={adminNote}
+                onChange={(e) => setAdminNote(e.target.value)}
+                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px] text-sm"
+                placeholder={pendingDecision === "approve" ? "Add a note..." : "Reason for rejection..."}
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={() => setDecisionOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              className={pendingDecision === "approve" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-red-600 hover:bg-red-700 text-white"}
+              onClick={handleConfirmDecision}
+              disabled={isSubmitting || (pendingDecision === "reject" && !adminNote.trim())}
+            >
+              {isSubmitting ? "Processing..." : pendingDecision === "approve" ? "Approve" : "Reject"}
+            </Button>
+          </div>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
-          <Button onClick={() => setDecisionOpen(false)} variant="outlined">Cancel</Button>
-          <Button
-            onClick={handleConfirmDecision}
-            variant="contained"
-            color={pendingDecision === "approve" ? "success" : "error"}
-            disabled={isSubmitting || (pendingDecision === "reject" && !adminNote.trim())}
-          >
-            {isSubmitting ? <CircularProgress size={18} /> : pendingDecision === "approve" ? "Approve" : "Reject"}
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* View Dialog */}
-      <Dialog open={viewOpen} onClose={() => setViewOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle fontWeight="bold">Return Details</DialogTitle>
-        <DialogContent>
+      <Dialog open={viewOpen} onOpenChange={setViewOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Return Details</DialogTitle>
+          </DialogHeader>
           {viewReturn && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+            <div className="flex flex-col gap-4 py-4 max-h-[70vh] overflow-y-auto pr-2">
               {[
                 { label: "Return ID", value: viewReturn._id },
                 { label: "Order #", value: viewReturn.orderId?.orderNumber || viewReturn.orderId?.slice?.(-6) },
@@ -345,19 +335,19 @@ const AllReturnsTable = () => {
                 { label: "Admin Note", value: viewReturn.adminNote || "None" },
                 { label: "Date", value: formatDate(viewReturn.createdAt) },
               ].map(({ label, value }) => (
-                <Box key={label}>
-                  <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</Typography>
-                  <Typography variant="body2" fontWeight={600}>{value || "N/A"}</Typography>
-                </Box>
+                <div key={label}>
+                  <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">{label}</p>
+                  <p className="text-sm font-medium mt-1">{value || "N/A"}</p>
+                </div>
               ))}
-            </Box>
+            </div>
           )}
+          <div className="flex justify-end mt-2">
+            <Button variant="outline" onClick={() => setViewOpen(false)}>Close</Button>
+          </div>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setViewOpen(false)} variant="outlined">Close</Button>
-        </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

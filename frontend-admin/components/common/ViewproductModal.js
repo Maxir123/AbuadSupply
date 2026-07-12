@@ -1,100 +1,83 @@
 import React from "react";
+import Image from "next/image";
 import {
   Dialog,
-  DialogTitle,
   DialogContent,
-  DialogActions,
-  Button,
-  CircularProgress,
-  Typography,
-  Divider,
-  Card,
-  CardContent,
-} from "@mui/material";
-import Image from "next/image";
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 
-const ViewProductModal = ({
-  open,
-  onClose,
-  isLoading,
-  singleProduct
-}) => {
+const ViewProductModal = ({ open, onClose, isLoading, singleProduct }) => {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle style={{ fontWeight: "bold" }}>Product Details</DialogTitle>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-bold text-xl">Product Details</DialogTitle>
+        </DialogHeader>
+        
         {isLoading ? (
-          <div style={{ display: "flex", justifyContent: "center", padding: "20px" }}>
-            <CircularProgress />
+          <div className="flex justify-center p-5">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : singleProduct ? (
-          <div>
+          <div className="space-y-6">
             {/* Product Information */}
-            <Card style={{ marginBottom: "20px" }}>
-              <CardContent>
-                <Typography variant="h6">Product Name: {singleProduct.name}</Typography>
-                <Divider style={{ margin: "10px 0" }} />
-                <Typography variant="body2" color="textSecondary">
-                  <strong>Brand:</strong> {singleProduct.brand?.name || "No brand"}
-                </Typography>
-                <Typography variant="body2" color="textSecondary">
-                  <strong>Main Category:</strong> {singleProduct.mainCategory}
-                </Typography>
-                <Typography variant="body2" color="textSecondary">
-                  <strong>Sub Category:</strong> {singleProduct.subCategory}
-                </Typography>
-                <Typography variant="body2" color="textSecondary">
-                  <strong>Sub Sub Category:</strong> {singleProduct.subSubCategory}
-                </Typography>
+            <Card>
+              <CardContent className="pt-6">
+                <h3 className="text-lg font-semibold">Product Name: {singleProduct.name}</h3>
+                <div className="my-3 border-b" />
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  <p><strong>Brand:</strong> {singleProduct.brand?.name || "No brand"}</p>
+                  <p><strong>Main Category:</strong> {singleProduct.mainCategory}</p>
+                  <p><strong>Sub Category:</strong> {singleProduct.subCategory}</p>
+                  <p><strong>Sub Sub Category:</strong> {singleProduct.subSubCategory}</p>
+                </div>
               </CardContent>
             </Card>
 
             {/* Vendor Information */}
-            <Card style={{ marginBottom: "20px" }}>
-              <CardContent>
-                <Typography variant="h6">Vendor Information</Typography>
-                <Divider style={{ margin: "10px 0" }} />
-                <Typography variant="body2">
-                  <strong>Vendor Name:</strong> {singleProduct?.vendorId?.name}
-                </Typography>
-                <Typography variant="body2">
-                  <strong>Vendor Address:</strong> {singleProduct?.vendorId?.address}
-                </Typography>
-                {singleProduct?.vendorId?.avatar?.url && (
-                  <Image
-                    src={singleProduct?.vendorId?.avatar.url}
-                    alt="Vendor Avatar"
-                    width={50}
-                    height={50}
-                    style={{ borderRadius: "50%" }}
-                  />
-                )}
+            <Card>
+              <CardContent className="pt-6">
+                <h3 className="text-lg font-semibold">Vendor Information</h3>
+                <div className="my-3 border-b" />
+                <div className="space-y-2 text-sm">
+                  <p><strong>Vendor Name:</strong> {singleProduct?.vendorId?.name}</p>
+                  <p><strong>Vendor Address:</strong> {singleProduct?.vendorId?.address}</p>
+                  {singleProduct?.vendorId?.avatar?.url && (
+                    <Image
+                      src={singleProduct?.vendorId?.avatar.url}
+                      alt="Vendor Avatar"
+                      width={50}
+                      height={50}
+                      className="rounded-full"
+                    />
+                  )}
+                </div>
               </CardContent>
             </Card>
 
             {/* Product Pricing and Stock */}
-            <Card style={{ marginBottom: "20px" }}>
-              <CardContent>
-                <Typography variant="h6">Pricing & Stock</Typography>
-                <Divider style={{ margin: "10px 0" }} />
-                <Typography variant="body2">
-                  <strong>Original Price:</strong> ${singleProduct.originalPrice}
-                </Typography>
-                <Typography variant="body2">
-                  <strong>Discount Price:</strong> ${singleProduct.discountPrice}
-                </Typography>
-                <Typography variant="body2">
-                  <strong>Stock:</strong> {singleProduct.stock}
-                </Typography>
+            <Card>
+              <CardContent className="pt-6">
+                <h3 className="text-lg font-semibold">Pricing & Stock</h3>
+                <div className="my-3 border-b" />
+                <div className="space-y-2 text-sm">
+                  <p><strong>Original Price:</strong> ${singleProduct.originalPrice}</p>
+                  <p><strong>Discount Price:</strong> ${singleProduct.discountPrice}</p>
+                  <p><strong>Stock:</strong> {singleProduct.stock}</p>
+                </div>
               </CardContent>
             </Card>
 
             {/* Product Images */}
-            <Card style={{ marginBottom: "20px" }}>
-              <CardContent>
-                <Typography variant="h6">Product Images</Typography>
-                <Divider style={{ margin: "10px 0" }} />
-                <div style={{ display: "flex", gap: "10px" }}>
+            <Card>
+              <CardContent className="pt-6">
+                <h3 className="text-lg font-semibold">Product Images</h3>
+                <div className="my-3 border-b" />
+                <div className="flex flex-wrap gap-3">
                   {singleProduct.images.map((img, index) => (
                     <Image
                       key={img?._id || index}
@@ -112,41 +95,36 @@ const ViewProductModal = ({
 
             {/* Product Reviews */}
             <Card>
-              <CardContent>
-                <Typography variant="h6">Product Reviews</Typography>
-                <Divider style={{ margin: "10px 0" }} />
+              <CardContent className="pt-6">
+                <h3 className="text-lg font-semibold">Product Reviews</h3>
+                <div className="my-3 border-b" />
                 {singleProduct.reviews.length > 0 ? (
-                  <ul>
+                  <ul className="space-y-4">
                     {singleProduct.reviews.map((review) => (
                       <li key={review._id}>
-                        <Typography variant="body2">
-                          <strong>
-                            {review.user.name} ({review.rating} stars)
-                          </strong>
-                        </Typography>
-                        <Typography variant="body2">{review.comment}</Typography>
+                        <p className="text-sm font-semibold">
+                          {review.user.name} ({review.rating} stars)
+                        </p>
+                        <p className="text-sm text-muted-foreground">{review.comment}</p>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <Typography variant="body2" color="textSecondary">
-                    No reviews yet.
-                  </Typography>
+                  <p className="text-sm text-muted-foreground">No reviews yet.</p>
                 )}
               </CardContent>
             </Card>
           </div>
         ) : (
-          <Typography variant="body2" color="textSecondary">
-            Product details are not available.
-          </Typography>
+          <p className="text-sm text-muted-foreground">Product details are not available.</p>
         )}
+        
+        <div className="mt-4 flex justify-end">
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        </div>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} color="secondary">
-          Close
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 };

@@ -1,51 +1,43 @@
-import React, { useEffect } from 'react';
+import React, { useEffect } from "react";
+import Link from "next/link";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchAdminDashboardStats, fetchWeeklyTrends } from "@/redux/adminSlice";
+import Loader from "./Loader";
+import WeeklyTrendsChart from "../charts/WeeklyTrendsChart";
 import {
-  FaTruck,
-  FaBoxOpen,
-  FaTimesCircle,
-  FaCheckCircle,
-  FaDollarSign,
-  FaShoppingCart,
-  FaChartLine,
-  FaCrown,
-} from 'react-icons/fa';
-import Link from 'next/link';
-import { useDispatch, useSelector } from 'react-redux';
-import WeeklyTrendsChart from '../charts/WeeklyTrendsChart';
-import { fetchAdminDashboardStats, fetchWeeklyTrends } from '@/redux/adminSlice';
-import Loader from './Loader';
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  ShoppingCart,
+  PackageSearch,
+  Truck,
+  Ban,
+  CircleDollarSign,
+  TrendingUp,
+  Activity,
+  Crown,
+  Package,
+} from "lucide-react";
 
 const formatNaira = (amount) => {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
     minimumFractionDigits: 2,
-  }).format(amount);
+  }).format(amount || 0);
 };
-
-const StatCard = ({ title, value, icon, trend, trendUp }) => (
-  <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-2 active:scale-[0.98] transition">
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-gray-500">{title}</span>
-      <span className="text-lg text-gray-400">{icon}</span>
-    </div>
-
-    <div className="flex items-end justify-between">
-      <p className="text-xl font-semibold text-gray-800 leading-tight">{value}</p>
-      {trend && (
-        <span className={`text-xs font-medium ${trendUp ? 'text-green-600' : 'text-red-600'}`}>
-          {trend}
-        </span>
-      )}
-    </div>
-  </div>
-);
 
 const DashboardHero = () => {
   const dispatch = useDispatch();
-  const { dashboardStats, weeklyTrends, isLoading, adminInfo } = useSelector((state) => state.admin);
+  const { dashboardStats, weeklyTrends, isLoading, adminInfo } = useSelector(
+    (state) => state.admin
+  );
 
-  const displayName = adminInfo?.name?.split(' ')[0] || adminInfo?.email;
+  const displayName = adminInfo?.name?.split(" ")[0] || adminInfo?.email;
 
   useEffect(() => {
     if (!adminInfo) return;
@@ -55,108 +47,156 @@ const DashboardHero = () => {
 
   if (isLoading || !dashboardStats) return <Loader />;
 
-  const stats = [
+  const orderStats = [
     {
       title: "Today's Orders",
-      value: dashboardStats.ordersToday,
-      icon: <FaCheckCircle className="text-green-500" />,
+      value: dashboardStats.ordersToday || 0,
+      icon: <ShoppingCart className="h-4 w-4 text-emerald-500" />,
+      desc: "Total orders placed today",
     },
     {
       title: "Processing",
-      value: dashboardStats.pendingOrders,
-      icon: <FaTruck className="text-yellow-500" />,
+      value: dashboardStats.pendingOrders || 0,
+      icon: <PackageSearch className="h-4 w-4 text-amber-500" />,
+      desc: "Orders waiting fulfillment",
     },
     {
       title: "Delivered",
-      value: dashboardStats.deliveredOrders,
-      icon: <FaBoxOpen className="text-blue-500" />,
+      value: dashboardStats.deliveredOrders || 0,
+      icon: <Truck className="h-4 w-4 text-blue-500" />,
+      desc: "Successfully delivered",
     },
     {
       title: "Cancelled",
       value: dashboardStats.canceledOrders || 0,
-      icon: <FaTimesCircle className="text-red-500" />,
+      icon: <Ban className="h-4 w-4 text-destructive" />,
+      desc: "Failed or cancelled",
     },
   ];
 
-  const salesStats = [
+  const revenueStats = [
     {
-      title: "Today",
+      title: "Today's Revenue",
       value: formatNaira(dashboardStats.todaySales),
-      icon: <FaDollarSign />,
+      icon: <CircleDollarSign className="h-4 w-4 text-muted-foreground" />,
       trend: dashboardStats.todaySalesTrend ? `${dashboardStats.todaySalesTrend}%` : null,
       trendUp: dashboardStats.todaySalesTrend > 0,
     },
     {
       title: "Yesterday",
       value: formatNaira(dashboardStats.yesterdaySales),
-      icon: <FaDollarSign />,
+      icon: <CircleDollarSign className="h-4 w-4 text-muted-foreground" />,
+      trend: null,
     },
     {
       title: "This Month",
       value: formatNaira(dashboardStats.thisMonthSales),
-      icon: <FaChartLine />,
+      icon: <Activity className="h-4 w-4 text-muted-foreground" />,
+      trend: null,
     },
     {
-      title: "All Time",
+      title: "All Time Revenue",
       value: formatNaira(dashboardStats.allTimeSales),
-      icon: <FaChartLine />,
-    },
-    {
-      title: "Avg Order",
-      value: formatNaira(dashboardStats.avgOrderValue),
-      icon: <FaShoppingCart />,
-    },
-    {
-      title: "Best Seller",
-      value: dashboardStats.bestSellingProduct || "N/A",
-      icon: <FaCrown />,
+      icon: <TrendingUp className="h-4 w-4 text-muted-foreground" />,
+      trend: null,
     },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 p-3 sm:p-5">
-      {/* Header */}
-      <div className="flex flex-col gap-3 mb-5">
+    <div className="flex-1 space-y-4">
+      <div className="flex items-center justify-between space-y-2">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-800">
-            Hi, {displayName}
-          </h1>
-          <p className="text-xs text-gray-500">Store overview</p>
+          <h2 className="text-3xl font-bold tracking-tight">Overview</h2>
+          <p className="text-muted-foreground text-sm">
+            Welcome back, {displayName}. Here&apos;s what&apos;s happening today.
+          </p>
         </div>
-
-      <Link href="/admin/products">
-        <button className="w-full sm:w-auto flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md hover:shadow-lg hover:from-blue-700 hover:to-blue-600 active:scale-[0.97] transition-all duration-200">
-          
-          {/* Optional icon */}
-          <span className="text-base">📦</span>
-
-          Manage Products
-        </button>
-      </Link>
+        <div className="flex items-center space-x-2">
+          <Link href="/admin/products">
+            <Button className="gap-2">
+              <Package className="h-4 w-4" />
+              Manage Products
+            </Button>
+          </Link>
+        </div>
       </div>
 
-      {/* Orders */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        {stats.map((stat, idx) => (
-          <StatCard key={idx} {...stat} />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {revenueStats.map((stat, idx) => (
+          <Card key={idx}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                {stat.title}
+              </CardTitle>
+              {stat.icon}
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stat.value}</div>
+              {stat.trend ? (
+                <p className="text-xs text-muted-foreground mt-1">
+                  <span className={stat.trendUp ? "text-emerald-500 font-medium" : "text-destructive font-medium"}>
+                    {stat.trendUp ? "+" : ""}{stat.trend}
+                  </span>{" "}
+                  from yesterday
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1 opacity-0">Placeholder</p>
+              )}
+            </CardContent>
+          </Card>
         ))}
       </div>
 
-      {/* Sales */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        {salesStats.map((stat, idx) => (
-          <StatCard key={idx} {...stat} />
-        ))}
-      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="col-span-4 border">
+          <CardHeader>
+            <CardTitle>Revenue Overview</CardTitle>
+          </CardHeader>
+          <CardContent className="pl-2">
+            {!isLoading && weeklyTrends?.length > 0 ? (
+              <WeeklyTrendsChart trends={weeklyTrends} />
+            ) : (
+              <div className="h-[350px] flex items-center justify-center text-muted-foreground">
+                No recent data available.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="col-span-3 border">
+          <CardHeader>
+            <CardTitle>Order Fulfillment</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {orderStats.map((stat, idx) => (
+              <div className="flex items-center" key={idx}>
+                <div className="h-10 w-10 flex items-center justify-center rounded-full bg-muted">
+                  {stat.icon}
+                </div>
+                <div className="ml-4 space-y-1">
+                  <p className="text-sm font-medium leading-none">{stat.title}</p>
+                  <p className="text-sm text-muted-foreground">{stat.desc}</p>
+                </div>
+                <div className="ml-auto font-medium text-lg">
+                  {stat.value}
+                </div>
+              </div>
+            ))}
 
-      {/* Chart */}
-      {!isLoading && weeklyTrends.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3">
-          <h2 className="text-sm font-semibold text-gray-700 mb-1">Weekly Trend</h2>
-          <p className="text-xs text-gray-400 mb-3">Last 7 days</p>
-          <WeeklyTrendsChart trends={weeklyTrends} />
-        </div>
-      )}
+            <div className="pt-4 border-t mt-4 flex items-center">
+               <div className="h-10 w-10 flex items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Crown className="h-4 w-4" />
+                </div>
+                <div className="ml-4 space-y-1">
+                  <p className="text-sm font-medium leading-none">Best Seller</p>
+                  <p className="text-sm text-muted-foreground">Top product</p>
+                </div>
+                <div className="ml-auto font-medium text-sm text-right max-w-[120px] truncate">
+                  {dashboardStats.bestSellingProduct || "N/A"}
+                </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

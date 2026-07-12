@@ -7,17 +7,17 @@ const {
   getAdminBoosts, 
   getActiveBoosts 
 } = require('../controllers/boostController');
-const { protect, protectAdmin } = require('../middlewares/authMiddleware');
+const { isVendor, isAdmin } = require('../middleware/authMiddleware');
 
 // Public route for homepage
 router.get('/active', getActiveBoosts);
 
 // Vendor routes
-router.post('/initiate', protect, initiateBoostPayment);
-router.post('/credit', protect, purchaseBoostWithCredit);
+router.post('/initiate', isVendor, initiateBoostPayment);
+router.post('/credit', isVendor, purchaseBoostWithCredit);
 
 // Admin routes
-router.get('/', protect, protectAdmin, getAdminBoosts);
-router.post('/:id/cancel', protect, protectAdmin, cancelBoost);
+router.get('/', isAdmin, getAdminBoosts);
+router.post('/:id/cancel', isAdmin, cancelBoost);
 
 module.exports = router;

@@ -20,7 +20,7 @@ const AnalyticsContent = () => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`${API_URL}/api/vendors/analytics`, { withCredentials: true });
+        const res = await axios.get(`${API_URL}/api/vendors/dashboard/analytics`, { withCredentials: true });
         setData(res.data.data);
       } catch (error) {
         toast.error('Failed to load analytics');
@@ -48,7 +48,7 @@ const AnalyticsContent = () => {
         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <FiBarChart2 className="text-blue-600" /> Analytics Dashboard
         </h1>
-        <p className="text-gray-500 text-sm mt-1">Track your store's performance and sales</p>
+        <p className="text-gray-500 text-sm mt-1">Track your store&apos;s performance and sales</p>
       </div>
 
       {/* Stat Cards */}

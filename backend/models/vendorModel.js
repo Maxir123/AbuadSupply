@@ -4,6 +4,11 @@ const validator = require('validator');
 
 const vendorSchema = new mongoose.Schema(
   {
+    clerkUserId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     name: {
       type: String,
       required: [true, 'Please enter a name'],
@@ -21,7 +26,7 @@ const vendorSchema = new mongoose.Schema(
 
     password: {
       type: String,
-      required: [true, 'Please enter a password'],
+      required: false, // Optional due to Clerk integration
       minlength: [6, 'Minimum password length is 6 characters'],
     },
 
@@ -162,8 +167,7 @@ const vendorSchema = new mongoose.Schema(
     subscription: {
       plan: {
         type: String,
-        enum: ['intro-3-months', 'monthly'],
-        default: 'intro-3-months',
+        default: 'starter',
       },
       price: {
         type: Number,

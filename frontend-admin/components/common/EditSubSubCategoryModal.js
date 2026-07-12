@@ -1,5 +1,21 @@
 import React from 'react';
-import { Dialog, DialogActions, DialogContent, DialogTitle, TextField, MenuItem, Button } from '@mui/material';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const EditSubSubCategoryModal = ({
   open,
@@ -10,64 +26,76 @@ const EditSubSubCategoryModal = ({
   subcategories,
 }) => {
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>
-        {data._id ? 'Edit Sub-Subcategory' : 'Create Sub-Subcategory'}
-      </DialogTitle>
-      <DialogContent>
-        <TextField
-          label="Name"
-          name="name"
-          value={data.name || ''}
-          onChange={onInputChange}
-          fullWidth
-          margin="normal"
-        />
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {data._id ? 'Edit Sub-Subcategory' : 'Create Sub-Subcategory'}
+          </DialogTitle>
+        </DialogHeader>
 
-        <TextField
-          label="Slug"
-          name="slug"
-          value={data.slug || ''}
-          onChange={onInputChange}
-          fullWidth
-          margin="normal"
-        />
+        <div className="grid gap-4 py-4">
+          <div className="grid gap-2">
+            <Label htmlFor="name">Name</Label>
+            <Input
+              id="name"
+              name="name"
+              value={data.name || ''}
+              onChange={onInputChange}
+            />
+          </div>
 
-        <TextField
-          label="Image URL"
-          name="imageUrl"
-          value={data.imageUrl || ''}
-          onChange={onInputChange}
-          fullWidth
-          margin="normal"
-        />
+          <div className="grid gap-2">
+            <Label htmlFor="slug">Slug</Label>
+            <Input
+              id="slug"
+              name="slug"
+              value={data.slug || ''}
+              onChange={onInputChange}
+            />
+          </div>
 
-        {/* Parent SubCategory */}
-        <TextField
-          select
-          label="Parent Subcategory"
-          name="subCategory"
-          value={data.subCategory || ''}
-          onChange={onInputChange}
-          fullWidth
-          margin="normal"
-        >
-          {subcategories.map((subcat) => (
-            <MenuItem key={subcat._id} value={subcat._id}>
-              {subcat.name}
-            </MenuItem>
-          ))}
-        </TextField>
+          <div className="grid gap-2">
+            <Label htmlFor="imageUrl">Image URL</Label>
+            <Input
+              id="imageUrl"
+              name="imageUrl"
+              value={data.imageUrl || ''}
+              onChange={onInputChange}
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="subCategory">Parent Subcategory</Label>
+            <Select
+              value={data.subCategory || ''}
+              onValueChange={(value) =>
+                onInputChange({ target: { name: 'subCategory', value } })
+              }
+            >
+              <SelectTrigger id="subCategory">
+                <SelectValue placeholder="Select a parent subcategory" />
+              </SelectTrigger>
+              <SelectContent>
+                {subcategories.map((subcat) => (
+                  <SelectItem key={subcat._id} value={subcat._id}>
+                    {subcat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={onSave}>
+            Save Changes
+          </Button>
+        </DialogFooter>
       </DialogContent>
-
-      <DialogActions>
-        <Button onClick={onClose} color="secondary">
-          Cancel
-        </Button>
-        <Button onClick={onSave} color="primary" variant="contained">
-          Save Changes
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 };

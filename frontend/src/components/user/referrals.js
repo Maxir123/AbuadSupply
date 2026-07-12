@@ -147,7 +147,7 @@ const ReferralsDashboard = () => {
         ) : (
           <div className="p-8 text-center text-gray-500">
             <FaUsers className="text-4xl mx-auto mb-3 text-gray-300" />
-            <p>You haven't referred anyone yet.</p>
+            <p>You haven&apos;t referred anyone yet.</p>
             <p className="text-sm mt-1">Share your code above to get started!</p>
           </div>
         )}

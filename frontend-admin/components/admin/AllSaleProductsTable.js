@@ -1,28 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  TextField,
-  Tooltip,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Card,
-  CardContent,
-  Divider,
-  Chip,
-  InputAdornment,
-  CircularProgress,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
-import { AiOutlineDelete, AiOutlineEye, AiOutlineEdit, AiOutlineSearch } from "react-icons/ai";
+import { Edit, Trash2, Eye, Search, Percent } from "lucide-react";
 import { toast } from "react-toastify";
 import Image from "next/image";
 
@@ -38,6 +16,16 @@ import Loader from "../admin/layout/Loader";
 import ConfirmationModal from "../common/ConfirmationModal";
 import CreateItemModal from "../common/CreateItemModal";
 
+// Shadcn component imports
+import { DataTable } from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
 // Nigerian Naira formatter
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -47,60 +35,7 @@ const formatNaira = (amount) => {
   }).format(amount);
 };
 
-// Mobile Sale Card
-const MobileSaleCard = ({ sale, onEdit, onDelete, onView }) => {
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {sale.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Brand: {sale.brand}
-        </Typography>
-        <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
-          {formatNaira(sale.discountPrice)}
-        </Typography>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1 }}>
-          <Chip
-            label={`Stock: ${sale.stock}`}
-            size="small"
-            color={sale.stock > 10 ? "success" : sale.stock > 0 ? "warning" : "error"}
-            variant="outlined"
-          />
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <Tooltip title="Edit">
-              <IconButton size="small" color="primary" onClick={() => onEdit(sale)}>
-                <AiOutlineEdit size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete">
-              <IconButton size="small" color="error" onClick={() => onDelete(sale.id)}>
-                <AiOutlineDelete size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="View">
-              <IconButton size="small" color="info" onClick={() => onView(sale.id)}>
-                <AiOutlineEye size={18} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
-
 const AllSaleProductsTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
 
   // Redux state
@@ -222,7 +157,7 @@ const AllSaleProductsTable = () => {
   const handleSaleEdit = (sale) => {
     setSelectedSale(sale);
     setUpdatedSale({
-      id: sale.id,
+      id: sale.id || sale._id,
       name: sale.name,
       description: sale.description || "",
       brand: sale.brand,
@@ -350,63 +285,81 @@ const AllSaleProductsTable = () => {
     }
   };
 
-  // DataGrid columns (desktop)
+  // DataTable columns
   const columns = [
-    { field: "id", headerName: "ID", minWidth: 120, flex: 1, renderCell: ({ value }) => `...${value.slice(-6)}` },
-    { field: "name", headerName: "Name", minWidth: 200, flex: 1.4 },
-    { field: "brand", headerName: "Brand", minWidth: 130, flex: 0.8 },
-    {
-      field: "discountPrice",
-      headerName: "Sale Price",
-      minWidth: 120,
-      flex: 0.8,
-      renderCell: ({ value }) => formatNaira(value),
+    { 
+      accessorKey: "id", 
+      header: "ID", 
+      cell: ({ row }) => `...${String(row.original.id).slice(-6)}` 
+    },
+    { 
+      accessorKey: "name", 
+      header: "Name" 
+    },
+    { 
+      accessorKey: "brand", 
+      header: "Brand" 
     },
     {
-      field: "stock",
-      headerName: "Stock",
-      minWidth: 80,
-      flex: 0.5,
-      renderCell: ({ value }) => (
-        <Chip label={value} size="small" color={value > 10 ? "success" : value > 0 ? "warning" : "error"} variant="outlined" />
-      ),
+      accessorKey: "discountPrice",
+      header: "Sale Price",
+      cell: ({ row }) => formatNaira(row.original.discountPrice),
     },
     {
-      field: "category",
-      headerName: "Category",
-      minWidth: 150,
-      flex: 1,
-      renderCell: ({ row }) => row.mainCategory,
+      accessorKey: "stock",
+      header: "Stock",
+      cell: ({ row }) => {
+        const value = row.original.stock;
+        let colorClass = "text-red-700 bg-red-50 border-red-200";
+        if (value > 10) {
+          colorClass = "text-green-700 bg-green-50 border-green-200";
+        } else if (value > 0) {
+          colorClass = "text-yellow-700 bg-yellow-50 border-yellow-200";
+        }
+        return (
+          <span className={`px-2 py-1 text-xs rounded-full border ${colorClass}`}>
+            {value}
+          </span>
+        );
+      },
     },
     {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 120,
-      flex: 0.8,
-      sortable: false,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton size="small" color="primary" onClick={() => handleSaleEdit(params.row)}>
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" color="error" onClick={() => handleDeleteClick(params.row.id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="View">
-            <IconButton size="small" color="info" onClick={() => handleViewSale(params.row.id)}>
-              <AiOutlineEye size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+      accessorKey: "mainCategory",
+      header: "Category",
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <button 
+            title="Edit" 
+            className="p-1 text-blue-600 hover:bg-blue-50 rounded" 
+            onClick={() => handleSaleEdit(row.original)}
+          >
+            <Edit size={18} />
+          </button>
+          <button 
+            title="Delete" 
+            className="p-1 text-red-600 hover:bg-red-50 rounded" 
+            onClick={() => handleDeleteClick(row.original.id)}
+          >
+            <Trash2 size={18} />
+          </button>
+          <button 
+            title="View" 
+            className="p-1 text-cyan-600 hover:bg-cyan-50 rounded" 
+            onClick={() => handleViewSale(row.original.id)}
+          >
+            <Eye size={18} />
+          </button>
+        </div>
       ),
     },
   ];
 
   const rows = filteredSales.map((sale) => ({
+    ...sale,
     id: sale._id,
     name: sale.name,
     brand: sale.brand,
@@ -418,37 +371,30 @@ const AllSaleProductsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          mb: 3,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: "secondary.light", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <i className="fas fa-percent text-xl text-secondary" />
-            </Box>
-            <Typography variant="h5" fontWeight="bold">
+      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
+        <div className="flex justify-between items-center flex-wrap gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
+              <Percent className="w-5 h-5 text-purple-600" />
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
               Sale Products
-            </Typography>
-            <Chip label={sales?.length || 0} size="small" color="secondary" />
-          </Box>
-          <Button variant="contained" startIcon={<AiOutlineEdit />} onClick={() => setOpenCreateModal(true)} sx={{ textTransform: "none", borderRadius: 2 }}>
+            </h2>
+            <span className="px-2.5 py-0.5 text-sm font-medium rounded-full bg-purple-100 text-purple-800">
+              {sales?.length || 0}
+            </span>
+          </div>
+          <Button onClick={() => setOpenCreateModal(true)} className="rounded-lg">
+            <Edit className="w-4 h-4 mr-2" />
             Create Sale Product
           </Button>
-        </Box>
-      </Paper>
+        </div>
+      </div>
 
       {/* Filters */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
+      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
         <FilterProducts
           mainCategory={mainCategory}
           subCategory={subCategory}
@@ -464,91 +410,26 @@ const AllSaleProductsTable = () => {
           handleSubSubCategoryChange={handleSubSubCategoryChange}
           handleBrandChange={handleBrandChange}
         />
-      </Paper>
+      </div>
 
       {/* Search */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-        <TextField
-          fullWidth
-          variant="outlined"
+      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm relative">
+        <div className="absolute inset-y-0 left-4 pl-3 flex items-center pointer-events-none">
+          <Search className="h-5 w-5 text-gray-400" />
+        </div>
+        <input
+          type="text"
+          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
           placeholder="Search by name, brand, or ID..."
           value={searchQuery}
           onChange={handleSearchChange}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <AiOutlineSearch size={20} color="#9ca3af" />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 2 },
-          }}
         />
-      </Paper>
+      </div>
 
-      {/* Content: DataGrid (desktop) or cards (mobile) */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          {filteredSales.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No sale products found.
-            </Typography>
-          ) : (
-            filteredSales.map((sale) => (
-              <MobileSaleCard
-                key={sale._id}
-                sale={{
-                  id: sale._id,
-                  name: sale.name,
-                  brand: sale.brand,
-                  discountPrice: sale.discountPrice,
-                  stock: sale.stock,
-                }}
-                onEdit={handleSaleEdit}
-                onDelete={handleDeleteClick}
-                onView={handleViewSale}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "auto",
-            border: "1px solid",
-            borderColor: "grey.100",
-            bgcolor: "white",
-          }}
-        >
-          <Box sx={{ minWidth: "100%" }}>
-            <DataGrid
-              rows={rows}
-              columns={columns}
-              pageSize={10}
-              rowsPerPageOptions={[10, 25, 50]}
-              autoHeight
-              disableSelectionOnClick
-              sx={{
-                border: "none",
-                "& .MuiDataGrid-columnHeaders": {
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                },
-                "& .MuiDataGrid-cell": {
-                  borderBottom: "1px solid #f3f4f6",
-                  py: 1.5,
-                },
-                "& .MuiDataGrid-row:hover": {
-                  backgroundColor: "#f9fafb",
-                },
-              }}
-            />
-          </Box>
-        </Paper>
-      )}
+      {/* Content: DataTable */}
+      <div className="rounded-xl border border-gray-100 bg-white overflow-hidden shadow-sm">
+         <DataTable columns={columns} data={rows} searchKey="name" />
+      </div>
 
       {/* Edit Sale Modal */}
       <EditProductModal
@@ -594,77 +475,55 @@ const AllSaleProductsTable = () => {
       />
 
       {/* View Sale Modal */}
-      <Dialog open={openViewModal} onClose={() => setOpenViewModal(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: "bold" }}>Sale Details</DialogTitle>
-        <DialogContent dividers>
-          {isLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
-              <CircularProgress />
-            </Box>
-          ) : singleSale ? (
-            <Box>
-              <Card variant="outlined" sx={{ mb: 2 }}>
-                <CardContent>
-                  <Typography variant="h6">{singleSale.name}</Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography variant="body2">
-                    <strong>Brand:</strong> {singleSale.brand}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Category:</strong> {singleSale.mainCategory}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Subcategory:</strong> {singleSale.subCategory}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Sub‑subcategory:</strong> {singleSale.subSubCategory}
-                  </Typography>
-                </CardContent>
-              </Card>
+      <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-xl">Sale Details</DialogTitle>
+          </DialogHeader>
+          <div className="mt-4">
+            {isLoading ? (
+              <div className="flex justify-center p-6">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              </div>
+            ) : singleSale ? (
+              <div className="space-y-4">
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-800">{singleSale.name}</h3>
+                  <hr className="my-2 border-gray-200" />
+                  <p className="text-sm text-gray-600 mb-1"><strong>Brand:</strong> {singleSale.brand}</p>
+                  <p className="text-sm text-gray-600 mb-1"><strong>Category:</strong> {singleSale.mainCategory}</p>
+                  <p className="text-sm text-gray-600 mb-1"><strong>Subcategory:</strong> {singleSale.subCategory}</p>
+                  <p className="text-sm text-gray-600"><strong>Sub‑subcategory:</strong> {singleSale.subSubCategory}</p>
+                </div>
 
-              <Card variant="outlined" sx={{ mb: 2 }}>
-                <CardContent>
-                  <Typography variant="h6">Vendor Information</Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography variant="body2">
-                    <strong>Name:</strong> {singleSale.vendor?.name}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Address:</strong> {singleSale.vendor?.address}
-                  </Typography>
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-800">Vendor Information</h3>
+                  <hr className="my-2 border-gray-200" />
+                  <p className="text-sm text-gray-600 mb-1"><strong>Name:</strong> {singleSale.vendor?.name}</p>
+                  <p className="text-sm text-gray-600"><strong>Address:</strong> {singleSale.vendor?.address}</p>
                   {singleSale.vendor?.avatar?.url && (
                     <Image
                       src={singleSale.vendor.avatar.url}
                       alt="Vendor Avatar"
                       width={50}
                       height={50}
-                      style={{ borderRadius: "50%", marginTop: 8 }}
+                      className="rounded-full mt-3 border border-gray-200"
                     />
                   )}
-                </CardContent>
-              </Card>
+                </div>
 
-              <Card variant="outlined" sx={{ mb: 2 }}>
-                <CardContent>
-                  <Typography variant="h6">Pricing & Stock</Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography variant="body2">
-                    <strong>Original Price:</strong> {formatNaira(singleSale.originalPrice)}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Sale Price:</strong> {formatNaira(singleSale.discountPrice)}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Stock:</strong> {singleSale.stock}
-                  </Typography>
-                </CardContent>
-              </Card>
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-800">Pricing & Stock</h3>
+                  <hr className="my-2 border-gray-200" />
+                  <p className="text-sm text-gray-600 mb-1"><strong>Original Price:</strong> {formatNaira(singleSale.originalPrice)}</p>
+                  <p className="text-sm text-gray-600 mb-1"><strong>Sale Price:</strong> {formatNaira(singleSale.discountPrice)}</p>
+                  <p className="text-sm text-gray-600"><strong>Stock:</strong> {singleSale.stock}</p>
+                </div>
 
-              <Card variant="outlined">
-                <CardContent>
-                  <Typography variant="h6">Images</Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-800">Images</h3>
+                  <hr className="my-2 border-gray-200" />
+                  <div className="flex gap-3 flex-wrap mt-2">
                     {singleSale.images?.map((img, idx) => (
                       <Image
                         key={img._id || idx}
@@ -672,24 +531,20 @@ const AllSaleProductsTable = () => {
                         alt={`Sale ${idx + 1}`}
                         width={100}
                         height={100}
-                        style={{ objectFit: "cover", borderRadius: 8 }}
+                        className="object-cover rounded-lg border border-gray-200"
                       />
                     ))}
-                  </Box>
-                </CardContent>
-              </Card>
-            </Box>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              Sale details are not available.
-            </Typography>
-          )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">Sale details are not available.</p>
+            )}
+          </div>
+          <div className="mt-6 flex justify-end">
+            <Button onClick={() => setOpenViewModal(false)}>Close</Button>
+          </div>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setOpenViewModal(false)} variant="contained">
-            Close
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Modal */}
@@ -700,7 +555,7 @@ const AllSaleProductsTable = () => {
         title="Confirm Deletion"
         message="Are you sure you want to delete this sale product? This action cannot be undone."
       />
-    </Box>
+    </div>
   );
 };
 

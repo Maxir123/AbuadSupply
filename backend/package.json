@@ -10,6 +10,7 @@
   "author": "Aidarous Jibril",
   "license": "ISC",
   "dependencies": {
+    "@clerk/clerk-sdk-node": "^4.13.23",
     "@google-cloud/vision": "^5.3.7",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.0",
@@ -42,6 +43,7 @@
     "slugify": "^1.6.6",
     "socket.io": "^4.8.3",
     "stripe": "^15.7.0",
+    "svix": "^1.96.1",
     "validator": "^13.12.0"
   },
   "devDependencies": {

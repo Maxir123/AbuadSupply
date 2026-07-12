@@ -1,8 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
-import { MdGavel } from 'react-icons/md';
-import { FiSearch, FiRefreshCcw, FiEye, FiCheckCircle } from 'react-icons/fi';
+import { Gavel, RefreshCcw, CheckCircle } from 'lucide-react';
+import { DataTable } from '@/components/ui/data-table';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -64,12 +77,94 @@ const AllDisputesTable = () => {
     }
   };
 
+  const columns = [
+    {
+      accessorKey: "customer",
+      header: "Customer",
+      cell: ({ row }) => {
+        const dispute = row.original;
+        return (
+          <div>
+            <p className="font-medium text-gray-900">{dispute.customerId?.name || 'Unknown'}</p>
+            <p className="text-xs text-gray-500">{dispute.customerId?.email}</p>
+          </div>
+        );
+      }
+    },
+    {
+      accessorKey: "vendor",
+      header: "Vendor",
+      cell: ({ row }) => {
+        const dispute = row.original;
+        return (
+          <div>
+            <p className="font-medium text-gray-900">{dispute.vendorId?.name || 'Unknown'}</p>
+            <p className="text-xs text-gray-500">Sub-Order: #{dispute.orderId?.substring(0,6)}</p>
+          </div>
+        );
+      }
+    },
+    {
+      accessorKey: "reason",
+      header: "Reason",
+      cell: ({ row }) => {
+        const reason = row.original.reason || '';
+        return (
+          <span className="capitalize text-sm text-gray-700">
+            {reason.replace(/_/g, ' ')}
+          </span>
+        );
+      }
+    },
+    {
+      accessorKey: "claimAmount",
+      header: "Amount",
+      cell: ({ row }) => {
+        const amount = row.original.claimAmount;
+        return (
+          <span className="text-sm font-medium">
+            {amount ? formatNaira(amount) : '-'}
+          </span>
+        );
+      }
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.original.status;
+        return (
+          <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${statusColors[status] || 'bg-gray-100'}`}>
+            {status?.replace(/_/g, ' ')}
+          </span>
+        );
+      }
+    },
+    {
+      id: "actions",
+      header: () => <div className="text-right">Actions</div>,
+      cell: ({ row }) => {
+        const dispute = row.original;
+        return (
+          <div className="text-right">
+            <button 
+              onClick={() => setSelectedDispute(dispute)}
+              className="text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            >
+              Review
+            </button>
+          </div>
+        );
+      }
+    }
+  ];
+
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <MdGavel className="text-blue-600" /> Dispute Resolution
+            <Gavel className="text-blue-600" /> Dispute Resolution
           </h1>
           <p className="text-sm text-gray-500 mt-1">Manage and resolve customer-vendor disputes</p>
         </div>
@@ -77,7 +172,7 @@ const AllDisputesTable = () => {
           onClick={fetchDisputes}
           className="flex items-center gap-2 bg-white border border-gray-200 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors"
         >
-          <FiRefreshCcw className={loading ? "animate-spin" : ""} /> Refresh
+          <RefreshCcw className={loading ? "animate-spin" : ""} /> Refresh
         </button>
       </div>
 
@@ -88,70 +183,23 @@ const AllDisputesTable = () => {
           </div>
         ) : disputes.length === 0 ? (
           <div className="text-center p-12 text-gray-500">
-            <MdGavel className="text-4xl mx-auto mb-3 text-gray-300" />
+            <Gavel className="text-4xl mx-auto mb-3 text-gray-300" />
             <p>No disputes found.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Customer</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Vendor</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Reason</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Amount</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {disputes.map((dispute) => (
-                  <tr key={dispute._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-gray-900">{dispute.customerId?.name || 'Unknown'}</p>
-                      <p className="text-xs text-gray-500">{dispute.customerId?.email}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-gray-900">{dispute.vendorId?.name || 'Unknown'}</p>
-                      <p className="text-xs text-gray-500">Sub-Order: #{dispute.orderId?.substring(0,6)}</p>
-                    </td>
-                    <td className="px-6 py-4 capitalize text-sm text-gray-700">
-                      {dispute.reason?.replace(/_/g, ' ')}
-                    </td>
-                    <td className="px-6 py-4 text-sm font-medium">
-                      {dispute.claimAmount ? formatNaira(dispute.claimAmount) : '-'}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${statusColors[dispute.status] || 'bg-gray-100'}`}>
-                        {dispute.status?.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button 
-                        onClick={() => setSelectedDispute(dispute)}
-                        className="text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-                      >
-                        Review
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable columns={columns} data={disputes} searchKey="reason" />
         )}
       </div>
 
       {/* Review Modal */}
-      {selectedDispute && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-gray-900">Resolve Dispute</h2>
-              <button onClick={() => setSelectedDispute(null)} className="text-gray-400 hover:text-gray-600">✕</button>
-            </div>
-            
-            <div className="p-6 space-y-6">
+      <Dialog open={!!selectedDispute} onOpenChange={(open) => !open && setSelectedDispute(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Resolve Dispute</DialogTitle>
+          </DialogHeader>
+          
+          {selectedDispute && (
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
                   <p className="text-gray-500 mb-1">Customer Claim</p>
@@ -170,16 +218,17 @@ const AllDisputesTable = () => {
                   
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Resolution Outcome</label>
-                    <select 
-                      value={actionDecision}
-                      onChange={(e) => setActionDecision(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg p-2.5 text-sm"
-                    >
-                      <option value="favor_customer">Favor Customer (Full Refund)</option>
-                      <option value="favor_vendor">Favor Vendor (No Refund)</option>
-                      <option value="split">Split / Partial Refund</option>
-                      <option value="no_action">Dismiss (No Action)</option>
-                    </select>
+                    <Select value={actionDecision} onValueChange={setActionDecision}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select outcome" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="favor_customer">Favor Customer (Full Refund)</SelectItem>
+                        <SelectItem value="favor_vendor">Favor Vendor (No Refund)</SelectItem>
+                        <SelectItem value="split">Split / Partial Refund</SelectItem>
+                        <SelectItem value="no_action">Dismiss (No Action)</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   {(actionDecision === 'favor_customer' || actionDecision === 'split') && (
@@ -220,14 +269,14 @@ const AllDisputesTable = () => {
                       disabled={submitting}
                       className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium flex items-center gap-2"
                     >
-                      {submitting ? 'Resolving...' : <><FiCheckCircle /> Finalize Decision</>}
+                      {submitting ? 'Resolving...' : <><CheckCircle className="w-4 h-4" /> Finalize Decision</>}
                     </button>
                   </div>
                 </form>
               ) : (
                 <div className="border-t border-gray-100 pt-6">
                   <div className="bg-green-50 text-green-800 p-4 rounded-lg flex items-start gap-3">
-                    <FiCheckCircle className="text-xl mt-0.5" />
+                    <CheckCircle className="text-xl mt-0.5" />
                     <div>
                       <h4 className="font-bold">Dispute Resolved</h4>
                       <p className="text-sm mt-1">Decision: {selectedDispute.adminDecision?.decision}</p>
@@ -240,9 +289,9 @@ const AllDisputesTable = () => {
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

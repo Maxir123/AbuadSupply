@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import axios from "axios";
 import Link from "next/link";
 import { useSelector } from "react-redux";
+import { useAuth } from "@clerk/nextjs";
 
 const DEPARTMENTS = [
   "Accounting", "Architecture", "Banking and Finance", "Biochemistry",
@@ -32,10 +33,6 @@ const VendorRegister = () => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [visible, setVisible] = useState(false);
-  const [confirmVisible, setConfirmVisible] = useState(false);
 
   // Student specific
   const [matricNumber, setMatricNumber] = useState("");
@@ -93,14 +90,13 @@ const VendorRegister = () => {
     setStep(1);
   };
 
+  const { getToken, isSignedIn } = useAuth();
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match.");
-      return;
-    }
-    if (password.length < 8) {
-      toast.error("Password must be at least 8 characters.");
+    if (!isSignedIn) {
+      toast.error("Please sign in or register first to apply as a vendor.");
+      router.push("/user/login");
       return;
     }
     
@@ -119,7 +115,6 @@ const VendorRegister = () => {
     formData.append("fullName", fullName);
     formData.append("email", email);
     formData.append("phoneNumber", phoneNumber);
-    formData.append("password", password);
 
     if (vendorType === "student") {
       formData.append("matricNumber", matricNumber);
@@ -136,11 +131,13 @@ const VendorRegister = () => {
     }
 
     try {
+      const token = await getToken();
+
       // 1. Submit Application
       const applyRes = await axios.post(
         `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/apply`,
         formData,
-        { withCredentials: true }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (applyRes.data.success && applyRes.data.vendorId) {
@@ -149,7 +146,7 @@ const VendorRegister = () => {
         const payRes = await axios.post(
           `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/apply/pay/${applyRes.data.vendorId}`,
           {},
-          { withCredentials: true }
+          { headers: { Authorization: `Bearer ${token}` } }
         );
         window.location.href = payRes.data.paymentUrl;
       } else {
@@ -234,24 +231,6 @@ const VendorRegister = () => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
                   <input type="tel" required value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Password *</label>
-                  <div className="relative">
-                    <input type={visible ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                    <button type="button" className="absolute right-2 top-2 text-gray-500" onClick={() => setVisible(!visible)}>
-                      {visible ? <AiOutlineEye size={20} /> : <AiOutlineEyeInvisible size={20} />}
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password *</label>
-                  <div className="relative">
-                    <input type={confirmVisible ? "text" : "password"} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                    <button type="button" className="absolute right-2 top-2 text-gray-500" onClick={() => setConfirmVisible(!confirmVisible)}>
-                      {confirmVisible ? <AiOutlineEye size={20} /> : <AiOutlineEyeInvisible size={20} />}
-                    </button>
-                  </div>
                 </div>
               </div>
 

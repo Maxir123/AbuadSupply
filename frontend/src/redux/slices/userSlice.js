@@ -9,10 +9,54 @@ const isBrowser = () => typeof window !== "undefined";
 const getStoreInfoFromStorage = () => {
   if (isBrowser()) {
     const userInfo = localStorage.getItem("userInfo");
-    return userInfo ? JSON.parse(userInfo) : {};
+    return userInfo ? JSON.parse(userInfo) : null;
   }
   return null;
 };
+
+// ─── Clerk-Synced Thunks ──────────────────────────────────────────────────────
+
+/**
+ * Fetch the full platform profile from /api/users/me.
+ * Called after Clerk login to populate Redux with name, role, vendorStatus, etc.
+ */
+export const fetchCurrentUser = createAsyncThunk(
+  "user/fetchCurrentUser",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/users/me", { withCredentials: true });
+      if (isBrowser()) {
+        localStorage.setItem("userInfo", JSON.stringify(data.user));
+      }
+      return data.user;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.error || "Failed to load user");
+    }
+  }
+);
+
+/**
+ * Sync the Clerk user identity to the backend database.
+ * Called immediately after Clerk sign-up so a MongoDB user record is created.
+ */
+export const syncUserWithBackend = createAsyncThunk(
+  "user/syncUserWithBackend",
+  async ({ name, email, avatar, phoneNumber } = {}, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post(
+        "/api/users/sync",
+        { name, email, avatar, phoneNumber },
+        { withCredentials: true }
+      );
+      if (isBrowser()) {
+        localStorage.setItem("userInfo", JSON.stringify(data.user));
+      }
+      return data.user;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.error || "Sync failed");
+    }
+  }
+);
 
 // Login User
 export const loginUser = createAsyncThunk(
@@ -250,9 +294,39 @@ const userSlice = createSlice({
     clearMessages: (state) => {
       state.successMessage = null;
     },
+    clearUser: (state) => {
+      state.userInfo = null;
+      state.error = null;
+      state.successMessage = null;
+    },
   },
   extraReducers: (builder) => {
     builder
+      // Fetch Current User (Clerk-synced)
+      .addCase(fetchCurrentUser.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.userInfo = action.payload;
+        state.successMessage = null;
+      })
+      .addCase(fetchCurrentUser.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+      // Sync User With Backend (Clerk-synced)
+      .addCase(syncUserWithBackend.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(syncUserWithBackend.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.userInfo = action.payload;
+      })
+      .addCase(syncUserWithBackend.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
       // Login User
       .addCase(loginUser.pending, (state) => {
         state.isLoading = true;
@@ -397,6 +471,6 @@ const userSlice = createSlice({
   },
 });
 
-export const { clearErrors, clearMessages } = userSlice.actions;
+export const { clearErrors, clearMessages, clearUser } = userSlice.actions;
 
 export default userSlice.reducer;

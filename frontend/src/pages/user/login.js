@@ -1,30 +1,11 @@
-import SignIn from '@/components/signin/Signin';
-import Loader from '@/components/vendor/layout/Loader';
-import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { SignIn } from "@clerk/nextjs";
 
 const LoginPage = () => {
-  const router = useRouter();
-  const [loading, setLoading] = useState(true);
-
-  const { userInfo } = useSelector((state) => state.user);
-
-  useEffect(() => {
-    if (userInfo && userInfo._id) {
-      router.replace("/user/profile");
-    } else {
-      setLoading(false);
-    }
-  }, [userInfo, router]);
-
-  if (loading) {
-    return <Loader />; 
-  }
   return (
-      <SignIn />
+    <div className="flex justify-center items-center min-h-screen">
+      <SignIn routing="hash" fallbackRedirectUrl="/user/profile" />
+    </div>
   );
 };
 
 export default LoginPage;
-

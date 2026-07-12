@@ -67,6 +67,31 @@ const withStaticCache = (stateKey) => {
 };
 
 // ─────────────────────────────────────────────
+// CLERK AUTH SYNC
+// ─────────────────────────────────────────────
+
+/**
+ * Fetch the admin profile from /api/admin/me.
+ * Called automatically after Clerk login in the AdminAuthSync component.
+ * Only succeeds if the Clerk user has a matching Admin record in MongoDB.
+ */
+export const fetchCurrentAdmin = createAsyncThunk(
+  "admin/fetchCurrentAdmin",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/admin/me", { withCredentials: true });
+      if (isBrowser() && data.admin) {
+        saveAdminInfoToStorage(data.admin);
+      }
+      return data.admin;
+    } catch (error) {
+      // Don't save error to storage — admin may not exist yet
+      return rejectWithValue(getErrorMessage(error, "Failed to load admin profile"));
+    }
+  }
+);
+
+// ─────────────────────────────────────────────
 // ADMIN AUTH
 // ─────────────────────────────────────────────
 export const registerAdmin = createAsyncThunk(
@@ -1210,9 +1235,28 @@ const adminSlice = createSlice({
     setSingleVendor(state, action) {
       state.singleVendor = action.payload;
     },
+    clearAdminUser(state) {
+      state.adminInfo = null;
+      state.error = null;
+      state.message = null;
+    },
   },
   extraReducers: (builder) => {
     builder
+      // Fetch Current Admin (Clerk-synced)
+      .addCase(fetchCurrentAdmin.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchCurrentAdmin.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.adminInfo = action.payload;
+      })
+      .addCase(fetchCurrentAdmin.rejected, (state, action) => {
+        state.isLoading = false;
+        // Don't set error here — user might just not be an admin
+        // The AdminAuthSync component handles the redirect
+      })
       // auth
       .addCase(registerAdmin.pending, (state) => {
         state.isLoading = true;
@@ -2041,7 +2085,7 @@ const adminSlice = createSlice({
   },
 });
 
-export const { clearAdminMessage, clearAdminError, setSingleVendor } = adminSlice.actions;
+export const { clearAdminMessage, clearAdminError, setSingleVendor, clearAdminUser } = adminSlice.actions;
 export default adminSlice.reducer;
 export const deleteVendorApplication = createAsyncThunk(
   "admin/deleteVendorApplication",

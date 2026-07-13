@@ -9,6 +9,7 @@ const sendEmail = require("../utils/sendMail");
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
 const Wishlist = require("../models/wishlistModel");
 const badgeService = require("../services/badgeService");
+const { ensureUserHasReferralCode } = require("./referralController");
 
 const registerUser = expressAsyncHandler(async (req, res) => {
   const { name, email, password, avatar } = req.body;
@@ -53,7 +54,18 @@ const registerUser = expressAsyncHandler(async (req, res) => {
       },
     };
 
+    // Capture referral code from query param (?ref=CODE)
+    const refCode = req.body.referralCode || req.query.ref;
+    if (refCode) {
+      const referrer = await User.findOne({ referralCode: refCode });
+      if (referrer) {
+        newUser.referredBy = referrer._id;
+      }
+    }
+
     const user = await User.create(newUser);
+    // Assign a unique referral code immediately upon creation
+    await ensureUserHasReferralCode(user._id);
 
     const token = userToken(res, user._id);
     

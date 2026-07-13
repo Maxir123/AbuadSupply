@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
 // Utils
-import axios from "axios";
+import axios from "@/utils/axiosInstance";
 import { toast } from "react-toastify";
 import { Country, State, City } from "country-state-city";
 // UI – internal

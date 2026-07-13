@@ -6,13 +6,11 @@ import withVendorAuth from "@/lib/withVendorAuth";
 const VendorProducts = () => {
   return (
     <div className="flex flex-col h-screen">
-      <DashboardHeader />
+      <DashboardHeader active={3} />
 
       <div className="flex flex-1 overflow-hidden bg-gray-100">
         {/* Sidebar - hidden on mobile, visible on 800px and above */}
-        <div className="hidden 800px:block">
-          <DashboardSideBar active={3} />
-        </div>
+        <DashboardSideBar active={3} />
 
         {/* Main content - takes full width when sidebar hidden */}
         <div className="flex-1 overflow-y-auto">

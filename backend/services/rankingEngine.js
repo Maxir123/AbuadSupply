@@ -78,6 +78,7 @@ class RankingEngine {
    * @param {string}  [options.sortBy="ranked"]     – "ranked"|"price_asc"|"price_desc"|"newest"|"rating"|"best_selling"
    * @param {boolean} [options.excludeSponsored=false]
    * @param {string}  [options.brand]               – partial brand name filter
+   * @param {string}  [options.section]             – "deals"|"new"|"promoted"|"subscription"
    */
   async getHomepageProducts(options = {}) {
     const {
@@ -91,6 +92,7 @@ class RankingEngine {
       sortBy = "ranked",
       excludeSponsored = false,
       brand,
+      section,
     } = options;
 
     // ── Build the base MongoDB query ────────────────────────────────────────
@@ -137,6 +139,27 @@ class RankingEngine {
     // Brand partial match
     if (brand && brand.trim()) {
       query.brand = new RegExp(escapeRegex(brand.trim()), "i");
+    }
+
+    // ── Section-specific filters ────────────────────────────────────────────
+    if (section === "deals") {
+      query.discountPercent = { $gt: 0 };
+    } else if (section === "new") {
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      query.createdAt = { $gte: thirtyDaysAgo };
+    } else if (section === "promoted") {
+      const now = new Date();
+      query.$or = [
+        { isSponsored: true },
+        { promotedUntil: { $gt: now } },
+        { "activeBoost.status": "active", "activeBoost.expiresAt": { $gt: now } }
+      ];
+    } else if (section === "subscription") {
+      // Find vendors with non-free subscription tiers
+      const premiumVendors = await Vendor.find({
+        subscriptionPlan: { $in: ["bronze", "silver", "gold", "platinum", "diamond"] }
+      }).select("_id").lean();
+      query.vendorId = { $in: premiumVendors.map(v => v._id) };
     }
 
     // ── Non-ranking sorts: handle at DB level for efficiency ────────────────

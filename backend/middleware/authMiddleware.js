@@ -66,6 +66,18 @@ const isAuthenticated = [
         }
       }
 
+      // Ensure every user always has a referral code (lazy-generate on first request)
+      if (!user.referralCode) {
+        const crypto = require('crypto');
+        let code, exists;
+        do {
+          code = crypto.randomBytes(4).toString('hex').toUpperCase();
+          exists = await User.findOne({ referralCode: code });
+        } while (exists);
+        user.referralCode = code;
+        await User.findByIdAndUpdate(user._id, { referralCode: code });
+      }
+
       req.user = user;
       next();
     } catch (error) {
@@ -101,34 +113,48 @@ const isVendor = [
 const isAdmin = [
   ClerkExpressWithAuth(),
   expressAsyncHandler(async (req, res, next) => {
+    const log = (msg) => console.log(new Date().toISOString() + ' ' + msg);
+
+    log(`isAdmin check started. req.auth.userId: ${req.auth?.userId}`);
+
     if (!req.auth || !req.auth.userId) {
+      log('No req.auth.userId');
       return next(new ErrorHandler("Admin session required", 401));
     }
 
     try {
       let admin = await Admin.findOne({ clerkUserId: req.auth.userId });
+      log(`Found admin by clerkUserId: ${!!admin}`);
 
       if (!admin) {
+        log('Attempting to fetch clerkUser...');
         // Try to find admin by email (first-time Clerk login for existing admin accounts)
         const { clerkClient } = require('@clerk/clerk-sdk-node');
         let clerkUser;
         try {
           clerkUser = await clerkClient.users.getUser(req.auth.userId);
+          log(`Fetched clerkUser successfully.`);
         } catch (e) {
+          log(`Failed to fetch clerkUser: ${e.message}`);
           return next(new ErrorHandler("Admin not found", 404));
         }
 
         const email = clerkUser.emailAddresses?.[0]?.emailAddress;
+        log(`clerkUser email: ${email}`);
+        
         if (email) {
           admin = await Admin.findOne({ email });
+          log(`Found admin by email: ${!!admin}`);
           if (admin) {
             // Bind clerkUserId to the existing admin account
             admin.clerkUserId = req.auth.userId;
             await admin.save();
+            log(`Bound clerkUserId to admin.`);
           }
         }
 
         if (!admin) {
+          log(`Admin is still null. Returning 403.`);
           return res.status(403).json({
             error: "Access denied. You do not have admin privileges.",
             code: "NOT_ADMIN",
@@ -136,9 +162,11 @@ const isAdmin = [
         }
       }
 
+      log(`Setting req.admin and proceeding.`);
       req.admin = admin;
       next();
     } catch (error) {
+      log(`Caught error in isAdmin: ${error.message}`);
       console.error("isAdmin error:", error.message);
       return next(new ErrorHandler("Invalid admin session", 401));
     }

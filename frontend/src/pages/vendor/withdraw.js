@@ -5,7 +5,7 @@ import VendorWithdraw from "@/components/vendor/VendorWithdraw";
 const VendorWithdrawPage = () => {
   return (
     <div>
-      <DashboardHeader />
+      <DashboardHeader active={7} />
 
       <div className="flex min-h-screen">
         {/* Sidebar */}

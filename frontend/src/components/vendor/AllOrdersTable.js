@@ -1,42 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
+import { Trash2, Eye, Search, PackageOpen, AlertCircle } from "lucide-react";
+import { DataTable } from "@/components/ui/data-table";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
-  AiOutlineDelete,
-  AiOutlineEye,
-  AiOutlineSearch,
-} from "react-icons/ai";
-import {
-  Button,
-  Select,
-  Modal,
-  Box,
-  Typography,
-  Divider,
-  Grid,
   Dialog,
-  DialogTitle,
   DialogContent,
-  DialogActions,
-  IconButton,
-  Tooltip,
-  FormControl,
-  InputAdornment,
-  TextField,
-  Chip,
-  Paper,
-  useMediaQuery,
-  useTheme,
-  Card,
-  CardContent,
-  MenuItem,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 import {
   updateOrderStatus,
   fetchVendorOrders,
-  fetchSingleOrder,
   deleteOrder,
 } from "../../redux/slices/orderSlice";
 import Loader from "./layout/Loader";
@@ -56,7 +38,6 @@ const getDisplayAddress = (shippingAddress) => {
     const hostel = shippingAddress.hostelName || "Campus Hostel";
     const room = shippingAddress.roomNumber ? `Room ${shippingAddress.roomNumber}` : "";
     const phone = shippingAddress.phoneNumber ? `Phone: ${shippingAddress.phoneNumber}` : "";
-
     return [hostel, room, phone].filter(Boolean).join(" • ");
   }
 
@@ -64,100 +45,12 @@ const getDisplayAddress = (shippingAddress) => {
   const city = shippingAddress.city || "";
   const postalCode = shippingAddress.postalCode || "";
   const country = shippingAddress.country || "";
-
   return [address, city, postalCode, country].filter(Boolean).join(", ");
 };
 
-const MobileOrderCard = ({ order, onStatusChange, onDelete, onView }) => {
-  const statusOptions = [
-    { value: "pending_acceptance", label: "Pending Acceptance" },
-    { value: "accepted", label: "Accepted" },
-    { value: "processing", label: "Processing" },
-    { value: "out_for_delivery", label: "Out for Delivery" },
-    { value: "delivered", label: "Delivered" },
-    { value: "completed", label: "Completed" },
-    { value: "rejected_by_vendor", label: "Rejected" },
-    { value: "cancelled", label: "Cancelled" },
-    { value: "returned", label: "Returned" },
-    { value: "refunded", label: "Refunded" },
-  ];
-
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-          {order.image ? (
-            <img src={order.image} alt="Item" style={{ width: 50, height: 50, objectFit: "cover", borderRadius: 8, marginRight: 16 }} />
-          ) : (
-            <Box sx={{ width: 50, height: 50, bgcolor: "grey.200", borderRadius: 2, marginRight: 2 }} />
-          )}
-          <Box>
-            <Typography variant="subtitle1" fontWeight="bold">
-              Order #{order.id.slice(-8)}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Customer: {order.customerName}
-            </Typography>
-          </Box>
-        </Box>
-
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          {order.address}
-        </Typography>
-
-        <Typography
-          variant="body2"
-          fontWeight="600"
-          color="primary.main"
-          gutterBottom
-        >
-          Total: {formatNaira(order.totalAmount)}
-        </Typography>
-
-        <FormControl fullWidth size="small" sx={{ mt: 1 }}>
-          <Select
-            value={order.status}
-            onChange={(e) => onStatusChange(order.id, e.target.value)}
-            sx={{ fontSize: "0.875rem" }}
-          >
-            {statusOptions.map((opt) => (
-              <MenuItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
-          <Tooltip title="View Details">
-            <IconButton size="small" color="primary" onClick={() => onView(order.id)}>
-              <AiOutlineEye size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete Order">
-            <IconButton size="small" color="error" onClick={() => onDelete(order.id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
-
 const AllOrdersTable = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
   const dispatch = useDispatch();
-  const { orders, isLoading, singleOrder } = useSelector((state) => state.orders);
+  const { orders, isLoading } = useSelector((state) => state.orders);
   const { vendorInfo } = useSelector((state) => state.vendors);
 
   const [filteredOrders, setFilteredOrders] = useState([]);
@@ -178,13 +71,11 @@ const AllOrdersTable = () => {
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-
       filtered = filtered.filter((order) => {
         const customerName = order?.shippingAddress?.fullName?.toLowerCase() || "";
         const orderId = order?._id?.toLowerCase() || "";
         const status = order?.status?.toLowerCase() || "";
         const address = getDisplayAddress(order?.shippingAddress).toLowerCase();
-
         return (
           customerName.includes(q) ||
           orderId.includes(q) ||
@@ -225,12 +116,10 @@ const AllOrdersTable = () => {
 
   const handleDeleteOrder = async () => {
     if (!selectedOrderId) return;
-
     try {
       const result = await dispatch(
         deleteOrder({ orderId: selectedOrderId, vendorId: vendorInfo?._id })
       );
-
       if (result.type === "orders/deleteOrder/fulfilled") {
         toast.success("Order deleted!");
         dispatch(fetchVendorOrders(vendorInfo._id));
@@ -240,7 +129,6 @@ const AllOrdersTable = () => {
     } catch (error) {
       toast.error("An error occurred while deleting the order.");
     }
-
     setOpenDeleteDialog(false);
   };
 
@@ -250,451 +138,266 @@ const AllOrdersTable = () => {
     setOpenModal(true);
   };
 
+  const getStatusBadge = (status) => {
+    switch(status) {
+      case "delivered": return <Badge className="bg-green-100 text-green-800 hover:bg-green-100 border-none">Delivered</Badge>;
+      case "cancelled": return <Badge variant="destructive" className="border-none">Cancelled</Badge>;
+      case "returned": return <Badge variant="outline" className="text-orange-600 border-orange-200 bg-orange-50">Returned</Badge>;
+      case "processing": return <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50">Processing</Badge>;
+      case "out_for_delivery": return <Badge variant="outline" className="text-indigo-600 border-indigo-200 bg-indigo-50">Out for Delivery</Badge>;
+      default: return <Badge variant="outline" className="text-yellow-600 border-yellow-200 bg-yellow-50">{status?.replace('_', ' ')}</Badge>;
+    }
+  };
+
   const columns = [
     { 
-      field: "image", 
-      headerName: "Item Image", 
-      minWidth: 100, 
-      flex: 0.8,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", alignItems: "center" }}>
-          {params.value ? (
-            <img src={params.value} alt="Item" style={{ width: 45, height: 45, objectFit: "cover", borderRadius: 8 }} />
+      accessorKey: "image", 
+      header: "Item", 
+      cell: ({ row }) => (
+        <div className="flex items-center justify-center w-10">
+          {row.original.image ? (
+            <img src={row.original.image} alt="Item" className="w-9 h-9 object-cover rounded-md shadow-sm border border-gray-100" />
           ) : (
-            <Box sx={{ width: 45, height: 45, bgcolor: "grey.200", borderRadius: 2 }} />
+            <div className="w-9 h-9 bg-gray-100 border border-gray-200 rounded-md" />
           )}
-        </Box>
+        </div>
       ),
     },
-    { field: "customerName", headerName: "Customer Name", minWidth: 180, flex: 1.2 },
+    { accessorKey: "customerName", header: "Customer Name" },
     {
-      field: "totalAmount",
-      headerName: "Total Amount",
-      minWidth: 140,
-      flex: 1,
-      renderCell: (params) => (
-        <Typography fontWeight="600" color="primary.main">
-          {formatNaira(params.row.totalAmount)}
-        </Typography>
+      accessorKey: "totalAmount",
+      header: "Total Amount",
+      cell: ({ row }) => (
+        <span className="font-semibold text-gray-900">
+          {formatNaira(row.original.totalAmount)}
+        </span>
       ),
     },
-    
     {
-      field: "status",
-      headerName: "Status",
-      minWidth: 180,
-      flex: 1,
-      renderCell: ({ row }) => (
-        <FormControl size="small" fullWidth>
-          <Select
-            value={row.status}
-            onChange={(e) => handleStatusChange(row.id, e.target.value)}
-            variant="outlined"
-            sx={{ fontSize: "0.875rem" }}
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => (
+        <select
+          value={row.original.status}
+          onChange={(e) => handleStatusChange(row.original._id, e.target.value)}
+          className="border border-gray-200 rounded-md px-2 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+        >
+          <option value="pending_acceptance">Pending Acceptance</option>
+          <option value="accepted">Accepted</option>
+          <option value="processing">Processing</option>
+          <option value="out_for_delivery">Out for Delivery</option>
+          <option value="delivered">Delivered</option>
+          <option value="completed">Completed</option>
+          <option value="rejected_by_vendor">Rejected</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="returned">Returned</option>
+          <option value="refunded">Refunded</option>
+        </select>
+      ),
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex gap-2 justify-end items-center pr-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            onClick={() => handlePreviewClick(row.original._id)}
           >
-            <MenuItem value="pending_acceptance">Pending Acceptance</MenuItem>
-            <MenuItem value="accepted">Accepted</MenuItem>
-            <MenuItem value="processing">Processing</MenuItem>
-            <MenuItem value="out_for_delivery">Out for Delivery</MenuItem>
-            <MenuItem value="delivered">Delivered</MenuItem>
-            <MenuItem value="completed">Completed</MenuItem>
-            <MenuItem value="rejected_by_vendor">Rejected</MenuItem>
-            <MenuItem value="cancelled">Cancelled</MenuItem>
-            <MenuItem value="returned">Returned</MenuItem>
-            <MenuItem value="refunded">Refunded</MenuItem>
-          </Select>
-        </FormControl>
-      ),
-    },
-    {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 120,
-      flex: 0.8,
-      sortable: false,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="View Details">
-            <IconButton
-              color="primary"
-              onClick={() => handlePreviewClick(params.row.id)}
-              size="small"
-            >
-              <AiOutlineEye size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete Order">
-            <IconButton
-              color="error"
-              onClick={() => handleDeleteConfirmation(params.row.id)}
-              size="small"
-            >
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+            <Eye size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+            onClick={() => handleDeleteConfirmation(row.original._id)}
+          >
+            <Trash2 size={16} />
+          </Button>
+        </div>
       ),
     },
   ];
 
-    const rows = filteredOrders.map((order) => ({
-      id: order._id,
-      image: order.items && order.items.length > 0 ? order.items[0].image : "",
-      customerName: order.shippingAddress?.fullName || "N/A",
-      totalAmount: order.subtotal || 0,
-      subtotal: order.subtotal || 0,
-      address: getDisplayAddress(order.shippingAddress),
-      status: order.status,
-    }));
+  const rows = filteredOrders.map((order) => ({
+    _id: order._id,
+    image: order.items && order.items.length > 0 ? order.items[0].image : "",
+    customerName: order.shippingAddress?.fullName || "N/A",
+    totalAmount: order.subtotal || 0,
+    subtotal: order.subtotal || 0,
+    address: getDisplayAddress(order.shippingAddress),
+    status: order.status,
+  }));
 
   if (isLoading) return <Loader />;
 
   return (
-    <>
-      <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 2, sm: 3 },
-            mb: 2,
-            borderRadius: 3,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 2,
-            bgcolor: "white",
-            border: "1px solid",
-            borderColor: "grey.100",
-            flexDirection: isMobile ? "column" : "row",
-            textAlign: isMobile ? "center" : "left",
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box
-              sx={{
-                width: 40,
-                height: 40,
-                borderRadius: 2,
-                bgcolor: "primary.light",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <i className="fas fa-box-open text-xl text-primary" />
-            </Box>
-            <Typography variant="h5" fontWeight="bold" color="text.primary">
-              Orders
-            </Typography>
-            <Chip
-              label={orders?.length || 0}
-              size="small"
-              color="primary"
-              sx={{ ml: 1 }}
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50/30 min-h-screen space-y-6">
+      
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-6 flex justify-between items-center flex-col sm:flex-row gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center border border-blue-100">
+              <PackageOpen className="text-blue-600" size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-gray-900">Orders</h1>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+                  {orders?.length || 0}
+                </Badge>
+              </div>
+              <p className="text-sm text-gray-500 mt-1">Manage and track all customer orders</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-4">
+          <div className="relative max-w-md w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Input
+              className="pl-9 bg-gray-50/50 border-gray-200"
+              placeholder="Search by order ID, customer name, status..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
-          </Box>
-          <Typography variant="body2" color="text.secondary">
-            Manage all customer orders
-          </Typography>
-        </Paper>
+          </div>
+        </CardContent>
+      </Card>
 
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 1.5, sm: 2 },
-            mb: 2,
-            borderRadius: 3,
-            bgcolor: "white",
-            border: "1px solid",
-            borderColor: "grey.100",
-          }}
-        >
-          <TextField
-            fullWidth
-            variant="outlined"
-            placeholder="Search by order ID, customer name, status, or address..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <AiOutlineSearch size={20} color="#9ca3af" />
-                </InputAdornment>
-              ),
-              sx: { borderRadius: 2 },
-            }}
-          />
-        </Paper>
+      <Card className="shadow-sm border-gray-200 overflow-hidden">
+        <DataTable columns={columns} data={rows} searchKey="_id" />
+      </Card>
 
-        {isMobile ? (
-          <Box sx={{ display: "flex", flexDirection: "column" }}>
-            {filteredOrders.length === 0 ? (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ textAlign: "center", py: 4 }}
-              >
-                No orders found.
-              </Typography>
-            ) : (
-              filteredOrders.map((order) => (
-                <MobileOrderCard
-                  key={order._id}
-                  order={{
-                    id: order._id,
-                    image: order.items && order.items.length > 0 ? order.items[0].image : "",
-                    customerName: order.shippingAddress?.fullName || "N/A",
-                    totalAmount: order.subtotal || 0,
-                    status: order.status,
-                    address: getDisplayAddress(order.shippingAddress),
-                  }}
-                  onStatusChange={handleStatusChange}
-                  onDelete={handleDeleteConfirmation}
-                  onView={handlePreviewClick}
-                />
-              ))
-            )}
-          </Box>
-        ) : (
-          <Paper
-            elevation={0}
-            sx={{
-              borderRadius: 3,
-              overflow: "auto",
-              border: "1px solid",
-              borderColor: "grey.100",
-              bgcolor: "white",
-              width: "100%",
-            }}
-          >
-            <Box sx={{ minWidth: "100%" }}>
-              <DataGrid
-                rows={rows}
-                columns={columns}
-                pageSize={10}
-                rowsPerPageOptions={[10, 25, 50]}
-                autoHeight
-                disableSelectionOnClick
-                sx={{
-                  border: "none",
-                  "& .MuiDataGrid-columnHeaders": {
-                    backgroundColor: "#fafafa",
-                    borderBottom: "1px solid #e5e7eb",
-                    fontSize: "0.875rem",
-                    fontWeight: 600,
-                  },
-                  "& .MuiDataGrid-cell": {
-                    borderBottom: "1px solid #f3f4f6",
-                    py: 1.5,
-                  },
-                  "& .MuiDataGrid-row:hover": {
-                    backgroundColor: "#f9fafb",
-                  },
-                }}
-              />
-            </Box>
-          </Paper>
-        )}
-      </Box>
+      {/* View Order Modal */}
+      <Dialog open={openModal} onOpenChange={setOpenModal}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold text-center">Order Details</DialogTitle>
+          </DialogHeader>
+          
+          {selectedOrderData && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+              <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                <CardContent className="p-5">
+                  <h3 className="font-bold text-gray-900 mb-3">General Information</h3>
+                  <div className="space-y-2 text-sm">
+                    <p><span className="text-gray-500">Order ID:</span> <span className="font-medium text-gray-900 break-all">{selectedOrderData._id}</span></p>
+                    <div className="flex items-center gap-2 pt-1">
+                      <span className="text-gray-500">Status:</span>
+                      {getStatusBadge(selectedOrderData.status)}
+                    </div>
+                    <p className="pt-1"><span className="text-gray-500">Total Amount:</span> <span className="font-semibold text-gray-900">{formatNaira(selectedOrderData.subtotal || 0)}</span></p>
+                    <p><span className="text-gray-500">Created:</span> {selectedOrderData.createdAt ? new Date(selectedOrderData.createdAt).toLocaleString() : "N/A"}</p>
+                  </div>
+                </CardContent>
+              </Card>
 
-      <Modal open={openModal} onClose={() => setOpenModal(false)} aria-labelledby="order-modal-title">
-        <Box
-          sx={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            width: { xs: "95%", sm: "80%", md: "70%" },
-            maxHeight: "90vh",
-            overflowY: "auto",
-            bgcolor: "background.paper",
-            boxShadow: 24,
-            borderRadius: 3,
-            p: { xs: 2, sm: 3, md: 4 },
-          }}
-        >
-          <Typography
-            id="order-modal-title"
-            variant="h5"
-            component="h2"
-            fontWeight="bold"
-            textAlign="center"
-            mb={2}
-          >
-            Order Details
-          </Typography>
-          <Divider sx={{ mb: 3 }} />
+              <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                <CardContent className="p-5">
+                  <h3 className="font-bold text-gray-900 mb-3">Shipping Details</h3>
+                  <div className="space-y-2 text-sm">
+                    <p><span className="text-gray-500">Name:</span> <span className="font-medium text-gray-900">{selectedOrderData.shippingAddress?.fullName || "N/A"}</span></p>
+                    <p>
+                      <span className="text-gray-500">Delivery:</span>{" "}
+                      <Badge variant="outline" className="bg-white">{selectedOrderData.shippingAddress?.deliveryType === "campus" ? "On Campus" : "Off Campus"}</Badge>
+                    </p>
+                    
+                    {selectedOrderData.shippingAddress?.deliveryType === "campus" ? (
+                      <div className="pt-2 space-y-2 border-t border-gray-200 mt-2">
+                        <p><span className="text-gray-500">Hostel:</span> {selectedOrderData.shippingAddress?.hostelName || "N/A"}</p>
+                        <p><span className="text-gray-500">Room:</span> {selectedOrderData.shippingAddress?.roomNumber || "N/A"}</p>
+                        <p><span className="text-gray-500">Phone:</span> {selectedOrderData.shippingAddress?.phoneNumber || "N/A"}</p>
+                      </div>
+                    ) : (
+                      <div className="pt-2 space-y-2 border-t border-gray-200 mt-2">
+                        <p><span className="text-gray-500">Address:</span> {selectedOrderData.shippingAddress?.address || "N/A"}</p>
+                        <p><span className="text-gray-500">City:</span> {selectedOrderData.shippingAddress?.city || "N/A"}</p>
+                        <p><span className="text-gray-500">Postal Code:</span> {selectedOrderData.shippingAddress?.postalCode || "N/A"}</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
 
-          <Grid container spacing={2}>
-            <Grid item xs={12} md={6}>
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: "100%" }}>
-                <Typography variant="h6" fontWeight="bold" gutterBottom>
-                  General Information
-                </Typography>
-                <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
-                  <strong>Order ID:</strong> {selectedOrderData?._id}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Status:</strong>{" "}
-                  <Chip
-                    label={selectedOrderData?.status}
-                    size="small"
-                    color={
-                      selectedOrderData?.status === "delivered"
-                        ? "success"
-                        : selectedOrderData?.status === "cancelled"
-                        ? "error"
-                        : "warning"
-                    }
-                  />
-                </Typography>
-                  <Typography variant="body2" sx={{ mt: 1 }}>
-                    <strong>Total Amount:</strong> {formatNaira(selectedOrderData?.subtotal || 0)}
-                  </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Created At:</strong>{" "}
-                  {selectedOrderData?.createdAt
-                    ? new Date(selectedOrderData?.createdAt).toLocaleString()
-                    : "N/A"}
-                </Typography>
-              </Paper>
-            </Grid>
+              <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
+                <CardContent className="p-5">
+                  <h3 className="font-bold text-gray-900 mb-4">Order Items</h3>
+                  <div className="space-y-0 divide-y divide-gray-200">
+                    {selectedOrderData.items?.map((item, index) => (
+                      <div key={index} className="flex justify-between items-center py-3">
+                        <div className="flex items-center gap-3">
+                          {item.image ? (
+                            <img src={item.image} alt={item.name} className="w-10 h-10 rounded border border-gray-200 object-cover" />
+                          ) : (
+                            <div className="w-10 h-10 rounded border border-gray-200 bg-white" />
+                          )}
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                            <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
+                          </div>
+                        </div>
+                        <p className="font-semibold text-gray-900">{formatNaira(item.price)}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
 
-            <Grid item xs={12} md={6}>
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: "100%" }}>
-                <Typography variant="h6" fontWeight="bold" gutterBottom>
-                  Shipping Address
-                </Typography>
-                <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
-                  <strong>Name:</strong> {selectedOrderData?.shippingAddress?.fullName || "N/A"}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Delivery Type:</strong>{" "}
-                  {selectedOrderData?.shippingAddress?.deliveryType === "campus"
-                    ? "On Campus"
-                    : "Off Campus"}
-                </Typography>
-
-                {selectedOrderData?.shippingAddress?.deliveryType === "campus" ? (
-                  <>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>Hostel:</strong>{" "}
-                      {selectedOrderData?.shippingAddress?.hostelName || "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>Room Number:</strong>{" "}
-                      {selectedOrderData?.shippingAddress?.roomNumber || "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>Phone Number:</strong>{" "}
-                      {selectedOrderData?.shippingAddress?.phoneNumber || "N/A"}
-                    </Typography>
-                  </>
-                ) : (
-                  <>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>Address:</strong>{" "}
-                      {selectedOrderData?.shippingAddress?.address || "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>City:</strong>{" "}
-                      {selectedOrderData?.shippingAddress?.city || "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>Postal Code:</strong>{" "}
-                      {selectedOrderData?.shippingAddress?.postalCode || "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      <strong>Country:</strong>{" "}
-                      {selectedOrderData?.shippingAddress?.country || "N/A"}
-                    </Typography>
-                  </>
-                )}
-              </Paper>
-            </Grid>
-
-            <Grid item xs={12}>
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                <Typography variant="h6" fontWeight="bold" gutterBottom>
-                  Order Items
-                </Typography>
-                {selectedOrderData?.items?.map((item, index) => (
-                  <Box
-                    key={index}
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      py: 1,
-                      borderBottom:
-                        index !== selectedOrderData?.items.length - 1 ? "1px solid #eee" : "none",
-                      flexWrap: "wrap",
-                      gap: 1,
-                    }}
-                  >
-                    <Typography>
-                      {item.name} <span style={{ color: "#666" }}>(x{item.quantity})</span>
-                    </Typography>
-                    <Typography fontWeight="500">
-                      {formatNaira(item.price)}
-                    </Typography>
-                  </Box>
-                ))}
-              </Paper>
-            </Grid>
-
-            <Grid item xs={12}>
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                <Typography variant="h6" fontWeight="bold" gutterBottom>
-                  Payment Information
-                </Typography>
-                <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
-                  <strong>Transaction ID:</strong>{" "}
-                  {selectedOrderData?.paymentInfo?.transactionId || "N/A"}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Status:</strong> {selectedOrderData?.paymentInfo?.status || "N/A"}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  <strong>Method:</strong> {selectedOrderData?.paymentInfo?.method || "N/A"}
-                </Typography>
-              </Paper>
-            </Grid>
-          </Grid>
-
-          <Divider sx={{ my: 3 }} />
-          <Box display="flex" justifyContent="flex-end">
-            <Button variant="contained" onClick={() => setOpenModal(false)}>
-              Close
-            </Button>
-          </Box>
-        </Box>
-      </Modal>
-
-      <Dialog
-        open={openDeleteDialog}
-        onClose={() => setOpenDeleteDialog(false)}
-        PaperProps={{ sx: { borderRadius: 3, m: 2 } }}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle sx={{ fontWeight: "bold" }}>Confirm Deletion</DialogTitle>
-        <DialogContent>
-          <Typography>
-            Are you sure you want to delete this order? This action cannot be undone.
-          </Typography>
+              <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
+                <CardContent className="p-5 flex flex-col sm:flex-row justify-between gap-4">
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Transaction ID</p>
+                    <p className="text-sm font-mono text-gray-900 bg-white px-2 py-1 rounded border inline-block">{selectedOrderData.paymentInfo?.transactionId || "N/A"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Payment Method</p>
+                    <Badge variant="outline" className="bg-white">{selectedOrderData.paymentInfo?.method || "N/A"}</Badge>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Payment Status</p>
+                    <Badge className={selectedOrderData.paymentInfo?.status?.toLowerCase() === 'completed' || selectedOrderData.paymentInfo?.status?.toLowerCase() === 'success' ? 'bg-green-100 text-green-800 border-none' : 'bg-yellow-100 text-yellow-800 border-none'}>
+                      {selectedOrderData.paymentInfo?.status || "N/A"}
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+          
+          <DialogFooter className="mt-6">
+            <Button onClick={() => setOpenModal(false)} variant="default">Close</Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions sx={{ p: 2, flexDirection: isMobile ? "column" : "row", gap: 1 }}>
-          <Button onClick={() => setOpenDeleteDialog(false)} color="inherit" fullWidth={isMobile}>
-            Cancel
-          </Button>
-          <Button onClick={handleDeleteOrder} color="error" variant="contained" fullWidth={isMobile}>
-            Delete
-          </Button>
-        </DialogActions>
       </Dialog>
-    </>
+
+      {/* Delete Confirmation Modal */}
+      <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="text-red-600 flex items-center gap-2">
+              <AlertCircle size={20} />
+              Confirm Deletion
+            </DialogTitle>
+            <DialogDescription className="pt-2">
+              Are you sure you want to delete this order? This action cannot be undone and will completely remove the order record.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 flex gap-2">
+            <Button variant="outline" onClick={() => setOpenDeleteDialog(false)} className="w-full sm:w-auto">
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteOrder} className="w-full sm:w-auto">
+              Delete Order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };
 

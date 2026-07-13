@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { Star, Trash2, CheckCircle, RefreshCcw } from 'lucide-react';
 import { DataTable } from '@/components/ui/data-table';
@@ -15,7 +15,7 @@ const AllReviewsTable = () => {
   const fetchReviews = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${API_URL}/api/admin/reviews`, { withCredentials: true });
+      const res = await axiosInstance.get(`/api/admin/reviews`);
       setReviews(res.data.reviews || []);
     } catch (error) {
       toast.error('Failed to load reviews');
@@ -31,9 +31,9 @@ const AllReviewsTable = () => {
   const handleToggleApproval = async (id, currentStatus) => {
     try {
       setActionLoading(id);
-      await axios.put(`${API_URL}/api/admin/reviews/${id}/approval`, {
+      await axiosInstance.put(`/api/admin/reviews/${id}/approval`, {
         isApproved: !currentStatus
-      }, { withCredentials: true });
+      });
       toast.success(`Review ${!currentStatus ? 'approved' : 'hidden'} successfully`);
       fetchReviews();
     } catch (error) {
@@ -48,7 +48,7 @@ const AllReviewsTable = () => {
     
     try {
       setActionLoading(id);
-      await axios.delete(`${API_URL}/api/admin/reviews/${id}`, { withCredentials: true });
+      await axiosInstance.delete(`/api/admin/reviews/${id}`);
       toast.success('Review deleted successfully');
       fetchReviews();
     } catch (error) {

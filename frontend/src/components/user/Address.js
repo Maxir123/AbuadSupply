@@ -1,48 +1,32 @@
-// Third-party library imports
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import CircularProgress from "@mui/material/CircularProgress";
-import { AiOutlineDelete, AiOutlinePlus } from "react-icons/ai";
-import { RxCrosshair1 } from "react-icons/rx";
+import { Trash2, Plus, MapPin, Loader2 } from "lucide-react";
 import { Country, State, City } from "country-state-city";
 import { toast } from "react-toastify";
 
 // Local imports (Redux slices)
 import { addUserAddress, deleteUserAddress } from "@/redux/slices/userSlice";
 
-// MUI components
+// Shadcn UI components
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
-  Table,
-  Box,
-  TableContainer,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  Paper,
-  Typography,
-  Button,
   Dialog,
-  DialogTitle,
   DialogContent,
-  TextField,
-  MenuItem,
-  IconButton,
-  DialogActions,
-  useMediaQuery,
-  useTheme,
-  Chip,
-  Grid,
-  Card,
-  CardContent,
-  CardActions,
-  Divider,
-  Snackbar,
-  Alert,
-  Backdrop,
-  Fade,
-  Modal,
-} from "@mui/material";
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const Address = () => {
   const [open, setOpen] = useState(false);
@@ -54,11 +38,9 @@ const Address = () => {
   const [addressType, setAddressType] = useState("");
   const [isClient, setIsClient] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(null); // id of address being deleted
+  const [deleteLoading, setDeleteLoading] = useState(null); 
   const { userInfo } = useSelector((state) => state.user);
   const dispatch = useDispatch();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     setIsClient(true);
@@ -112,346 +94,191 @@ const Address = () => {
 
   if (!isClient) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
-        <CircularProgress color="primary" />
-      </Box>
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader2 className="animate-spin h-8 w-8 text-blue-600" />
+      </div>
     );
   }
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: "#f9fafb", minHeight: "100vh" }}>
-      {/* Header */}
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          justifyContent: "space-between",
-          alignItems: { xs: "flex-start", sm: "center" },
-          mb: 4,
-          gap: 2,
-        }}
-      >
-        <Typography variant="h5" component="h1" fontWeight={600} color="text.primary">
-          My Addresses
-        </Typography>
-        <Button
-          variant="contained"
-          startIcon={<AiOutlinePlus />}
-          onClick={() => setOpen(true)}
-          sx={{
-            bgcolor: "#2563eb",
-            "&:hover": { bgcolor: "#1d4ed8" },
-            textTransform: "none",
-            borderRadius: 2,
-            px: 3,
-            py: 1,
-          }}
-        >
-          Add New Address
-        </Button>
-      </Box>
-
-      {/* Add Address Modal */}
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        fullWidth
-        maxWidth="sm"
-        PaperProps={{
-          sx: { borderRadius: 3, overflow: "hidden" },
-        }}
-      >
-        <DialogTitle
-          sx={{
-            bgcolor: "#f8fafc",
-            borderBottom: "1px solid #e2e8f0",
-            py: 2,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <Typography variant="h6" fontWeight={600}>
-            Add New Address
-          </Typography>
-          <IconButton onClick={() => setOpen(false)} size="small">
-            <RxCrosshair1 />
-          </IconButton>
-        </DialogTitle>
-
-        <DialogContent dividers sx={{ p: 3 }}>
-          <form onSubmit={handleSubmit} id="address-form">
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <TextField
-                  select
-                  label="Country"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  fullWidth
-                  required
-                  size="small"
-                  SelectProps={{ displayEmpty: true }}
-                >
-                  <MenuItem value="" disabled>
-                    Select Country
-                  </MenuItem>
-                  {Country.getAllCountries().map((item) => (
-                    <MenuItem key={item.isoCode} value={item.isoCode}>
-                      {item.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-
-              <Grid item xs={12}>
-                <TextField
-                  select
-                  label="State / Region"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  fullWidth
-                  disabled={!country}
-                  required
-                  size="small"
-                  SelectProps={{ displayEmpty: true }}
-                >
-                  <MenuItem value="" disabled>
-                    {country ? "Select State" : "Select Country first"}
-                  </MenuItem>
-                  {State.getStatesOfCountry(country).map((item) => (
-                    <MenuItem key={item.isoCode} value={item.isoCode}>
-                      {item.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-
-              <Grid item xs={12}>
-                <TextField
-                  select
-                  label="City"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  fullWidth
-                  disabled={!state}
-                  required
-                  size="small"
-                  SelectProps={{ displayEmpty: true }}
-                >
-                  <MenuItem value="" disabled>
-                    {state ? "Select City" : "Select State first"}
-                  </MenuItem>
-                  {City.getCitiesOfState(country, state).map((item) => (
-                    <MenuItem key={item.name} value={item.name}>
-                      {item.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-
-              <Grid item xs={12}>
-                <TextField
-                  label="Street Address"
-                  value={street}
-                  onChange={(e) => setStreet(e.target.value)}
-                  fullWidth
-                  required
-                  size="small"
-                  placeholder="House number, street name"
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  label="Zip Code"
-                  type="number"
-                  value={zipCode}
-                  onChange={(e) => setZipCode(e.target.value)}
-                  fullWidth
-                  required
-                  size="small"
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  select
-                  label="Address Type"
-                  value={addressType}
-                  onChange={(e) => setAddressType(e.target.value)}
-                  fullWidth
-                  required
-                  size="small"
-                  SelectProps={{ displayEmpty: true }}
-                >
-                  <MenuItem value="" disabled>
-                    Select Type
-                  </MenuItem>
-                  {addressTypeData.map((item) => (
-                    <MenuItem key={item.name} value={item.name}>
-                      {item.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-            </Grid>
-          </form>
-        </DialogContent>
-
-        <DialogActions sx={{ p: 2, bgcolor: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-          <Button onClick={() => setOpen(false)} color="inherit" disabled={submitting}>
-            Cancel
+    <div className="w-full max-w-4xl mx-auto md:mt-6 mb-10 px-2 sm:px-4">
+      <Card className="shadow-sm border-gray-200">
+        <CardHeader className="bg-gray-50/50 border-b border-gray-100 rounded-t-xl px-6 py-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <CardTitle className="text-2xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
+              <MapPin className="h-6 w-6 text-blue-600" />
+              My Addresses
+            </CardTitle>
+            <CardDescription className="text-gray-500 mt-1">
+              Manage your delivery addresses
+            </CardDescription>
+          </div>
+          <Button onClick={() => setOpen(true)} className="flex items-center gap-2">
+            <Plus size={16} /> Add New Address
           </Button>
-          <Button
-            type="submit"
-            form="address-form"
-            variant="contained"
-            disabled={submitting}
-            sx={{
-              bgcolor: "#2563eb",
-              "&:hover": { bgcolor: "#1d4ed8" },
-              textTransform: "none",
-            }}
-          >
-            {submitting ? "Adding..." : "Add Address"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </CardHeader>
 
-      {/* Address List - Responsive Table / Cards */}
-      {userInfo?.addresses?.length > 0 ? (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            border: "1px solid #e5e7eb",
-            overflow: "hidden",
-          }}
-        >
-          {isMobile ? (
-            // Mobile view: Card list
-            <Box sx={{ p: 2 }}>
+        <CardContent className="p-6">
+          {userInfo?.addresses?.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {userInfo.addresses.map((item) => (
-                <Card
-                  key={item._id}
-                  sx={{
-                    mb: 2,
-                    borderRadius: 2,
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                    border: "1px solid #f0f0f0",
-                    position: "relative",
-                  }}
-                >
-                  <CardContent>
-                    <Box display="flex" justifyContent="space-between" alignItems="flex-start">
-                      <Box>
-                        <Typography variant="subtitle1" fontWeight={600}>
-                          {item.addressType}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                          {item.street}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          {item.city}, {item.country}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Zip Code: {item.zipCode}
-                        </Typography>
-                      </Box>
-                      <IconButton
+                <Card key={item._id} className="relative overflow-hidden group hover:shadow-md transition-shadow">
+                  <CardContent className="p-5">
+                    <div className="flex justify-between items-start mb-3">
+                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-semibold uppercase tracking-wider text-[10px]">
+                        {item.addressType}
+                      </Badge>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => handleDelete(item._id)}
-                        size="small"
                         disabled={deleteLoading === item._id}
-                        sx={{ color: "#ef4444" }}
+                        className="text-gray-400 hover:text-red-500 hover:bg-red-50 h-8 w-8"
+                        title="Delete address"
                       >
                         {deleteLoading === item._id ? (
-                          <CircularProgress size={20} />
+                          <Loader2 className="animate-spin h-4 w-4 text-red-500" />
                         ) : (
-                          <AiOutlineDelete />
+                          <Trash2 size={16} />
                         )}
-                      </IconButton>
-                    </Box>
+                      </Button>
+                    </div>
+                    <div className="space-y-1 text-gray-600">
+                      <p className="font-medium text-gray-900 text-lg mb-1 leading-snug">
+                        {item.street}
+                      </p>
+                      <p className="text-sm">
+                        {item.city}, {item.country}
+                      </p>
+                      <p className="text-sm text-gray-500 mt-2">Zip Code: {item.zipCode}</p>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
-            </Box>
+            </div>
           ) : (
-            // Desktop view: Table
-            <TableContainer>
-              <Table sx={{ minWidth: 650 }}>
-                <TableHead>
-                  <TableRow sx={{ bgcolor: "#f9fafb" }}>
-                    <TableCell sx={{ fontWeight: 600 }}>Address Type</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Street</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>City / Country</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Zip Code</TableCell>
-                    <TableCell sx={{ fontWeight: 600, width: 80 }}>Action</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {userInfo.addresses.map((item) => (
-                    <TableRow key={item._id} hover>
-                      <TableCell>
-                        <Chip
-                          label={item.addressType}
-                          size="small"
-                          sx={{
-                            bgcolor: "#e0e7ff",
-                            color: "#1e3a8a",
-                            fontWeight: 500,
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell>{item.street}</TableCell>
-                      <TableCell>
-                        {item.city}, {item.country}
-                      </TableCell>
-                      <TableCell>{item.zipCode}</TableCell>
-                      <TableCell>
-                        <IconButton
-                          onClick={() => handleDelete(item._id)}
-                          size="small"
-                          disabled={deleteLoading === item._id}
-                          sx={{ color: "#ef4444" }}
-                        >
-                          {deleteLoading === item._id ? (
-                            <CircularProgress size={20} />
-                          ) : (
-                            <AiOutlineDelete />
-                          )}
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+            <div className="text-center py-16 px-4 bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full shadow-sm mb-4">
+                <MapPin size={28} className="text-gray-400" />
+              </div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No saved addresses</h3>
+              <p className="text-gray-500 max-w-sm mx-auto">
+                You don&apos;t have any addresses saved yet. Add one to make checkout faster.
+              </p>
+            </div>
           )}
-        </Paper>
-      ) : (
-        <Paper
-          sx={{
-            py: 6,
-            textAlign: "center",
-            borderRadius: 3,
-            border: "1px solid #e5e7eb",
-            bgcolor: "#ffffff",
-          }}
-        >
-          <Typography variant="body1" color="text.secondary">
-            You do not have any saved addresses.
-          </Typography>
-          <Button
-            variant="outlined"
-            onClick={() => setOpen(true)}
-            sx={{ mt: 2, textTransform: "none", borderRadius: 2 }}
-          >
-            Add Your First Address
-          </Button>
-        </Paper>
-      )}
-    </Box>
+        </CardContent>
+      </Card>
+
+      {/* Add Address Modal */}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Add New Address</DialogTitle>
+            <DialogDescription>
+              Enter your new delivery address details below.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Country</Label>
+              <Select value={country} onValueChange={setCountry} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Country" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Country.getAllCountries().map((item) => (
+                    <SelectItem key={item.isoCode} value={item.isoCode}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>State / Region</Label>
+              <Select value={state} onValueChange={setState} disabled={!country} required>
+                <SelectTrigger>
+                  <SelectValue placeholder={country ? "Select State" : "Select Country first"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {State.getStatesOfCountry(country).map((item) => (
+                    <SelectItem key={item.isoCode} value={item.isoCode}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>City</Label>
+              <Select value={city} onValueChange={setCity} disabled={!state} required>
+                <SelectTrigger>
+                  <SelectValue placeholder={state ? "Select City" : "Select State first"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {City.getCitiesOfState(country, state).map((item) => (
+                    <SelectItem key={item.name} value={item.name}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Street Address</Label>
+              <Input
+                type="text"
+                value={street}
+                onChange={(e) => setStreet(e.target.value)}
+                required
+                placeholder="House number, street name"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Zip Code</Label>
+                <Input
+                  type="number"
+                  value={zipCode}
+                  onChange={(e) => setZipCode(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Address Type</Label>
+                <Select value={addressType} onValueChange={setAddressType} required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {addressTypeData.map((item) => (
+                      <SelectItem key={item.name} value={item.name}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {submitting ? "Adding..." : "Add Address"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };
 

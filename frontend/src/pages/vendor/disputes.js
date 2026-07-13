@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { MdGavel } from 'react-icons/md';
 import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
@@ -31,7 +31,7 @@ const DisputesContent = () => {
   const fetchDisputes = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${API_URL}/api/disputes/vendor`, { withCredentials: true });
+      const res = await axiosInstance.get(`/api/disputes/vendor`);
       setDisputes(res.data.disputes || []);
     } catch (error) {
       toast.error('Failed to load disputes');
@@ -46,9 +46,9 @@ const DisputesContent = () => {
 
   const handleRespond = async (id) => {
     try {
-      await axios.put(`${API_URL}/api/disputes/${id}/vendor-respond`, {
+      await axiosInstance.put(`/api/disputes/${id}/vendor-respond`, {
         vendorResponse: responseText
-      }, { withCredentials: true });
+      });
       
       toast.success('Response submitted successfully');
       setRespondingId(null);
@@ -177,11 +177,9 @@ const VendorDisputes = () => {
       <Head>
         <title>Disputes | Vendor Dashboard</title>
       </Head>
-      <DashboardHeader />
+      <DashboardHeader active={13} />
       <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <div className="hidden 800px:block">
-          <DashboardSideBar active={13} /> 
-        </div>
+        <DashboardSideBar active={13} />
         <div className="flex-1 overflow-y-auto">
           <DisputesContent />
         </div>

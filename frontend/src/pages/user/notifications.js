@@ -5,7 +5,7 @@ import withUserAuth from '@/lib/withUserAuth';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchCategories } from '@/redux/slices/categorySlice';
 import Head from 'next/head';
-import axios from 'axios';
+import axios from '@/utils/axiosInstance';
 import { FiBell, FiCheck, FiShoppingBag, FiCreditCard, FiRotateCcw, FiAlertTriangle, FiGift, FiAward, FiInfo } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 

@@ -5,7 +5,7 @@ import withUserAuth from '@/lib/withUserAuth';
 import { useDispatch } from 'react-redux';
 import { fetchCategories } from '@/redux/slices/categorySlice';
 import Head from 'next/head';
-import axios from 'axios';
+import axios from '@/utils/axiosInstance';
 import { MdGavel } from 'react-icons/md';
 import Link from 'next/link';
 

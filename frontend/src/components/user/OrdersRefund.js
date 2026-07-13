@@ -4,29 +4,22 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 
 // Icons
-import { AiOutlineArrowRight } from 'react-icons/ai';
-import { MdReceiptLong, MdOutlineMoneyOffCsred } from 'react-icons/md';
-
-// MUI Components
-import {
-  Box,
-  Typography,
-  Chip,
-  CircularProgress,
-  Alert,
-  Card,
-  CardContent,
-  CardActions,
-  Divider,
-  Button,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { Loader2, ArrowRight, Receipt, Undo2 } from "lucide-react";
 
 // Local imports
 import { getUserAllOrders } from '@/redux/slices/orderSlice';
-import Loader from '../vendor/layout/Loader';
-import ProductTable from '../common/ProductTable'; // Ensure this exists in your directory
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 // Format Nigerian Naira
 const formatNaira = (amount) => {
@@ -39,17 +32,15 @@ const formatNaira = (amount) => {
 
 // Status mapping configuration
 const statusConfig = {
-  refund_approved: { label: 'Refund Approved', color: 'success' },
-  'Processing refund': { label: 'Processing Refund', color: 'warning' },
-  refund_rejected: { label: 'Refund Rejected', color: 'error' },
-  refunded: { label: 'Refunded', color: 'default' },
+  refund_approved: { label: 'Refund Approved', variant: 'default', className: 'bg-green-50 text-green-700 hover:bg-green-100' },
+  'Processing refund': { label: 'Processing Refund', variant: 'secondary', className: 'bg-amber-50 text-amber-700 hover:bg-amber-100' },
+  refund_rejected: { label: 'Refund Rejected', variant: 'destructive', className: 'bg-rose-50 text-rose-700 hover:bg-rose-100' },
+  refunded: { label: 'Refunded', variant: 'secondary', className: 'bg-slate-100 text-slate-700 hover:bg-slate-200' },
 };
 
 const OrdersRefund = () => {
   const router = useRouter();
   const dispatch = useDispatch();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const { userInfo } = useSelector((state) => state.user);
   const { orders, isLoading, error } = useSelector((state) => state.orders);
@@ -70,23 +61,21 @@ const OrdersRefund = () => {
     }
   }, [dispatch, userInfo?._id]);
 
-  if (!isClient || !userInfo) {
-    return <Loader />;
-  }
-
-  if (isLoading) {
+  if (!isClient || !userInfo || isLoading) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
-        <CircularProgress color="primary" size={40} thickness={4} />
-      </Box>
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+      </div>
     );
   }
 
   if (error) {
     return (
-      <Box className="max-w-4xl mx-auto px-4 py-8">
-        <Alert severity="error" sx={{ borderRadius: 2 }}>{error}</Alert>
-      </Box>
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl flex items-center">
+          {error}
+        </div>
+      </div>
     );
   }
 
@@ -95,82 +84,6 @@ const OrdersRefund = () => {
   const eligibleRefunds = orders?.filter((order) =>
     refundStatuses.includes(order.status)
   ) || [];
-
-  // Desktop DataGrid Columns
-  const columns = [
-    {
-      field: 'id',
-      headerName: 'Order ID',
-      minWidth: 150,
-      flex: 0.7,
-      renderCell: (params) => (
-        <span className="font-mono text-sm font-medium text-gray-600">
-          #{String(params.value).slice(-8).toUpperCase()}
-        </span>
-      ),
-    },
-    {
-      field: 'status',
-      headerName: 'Refund Status',
-      minWidth: 160,
-      flex: 0.8,
-      renderCell: (params) => {
-        const config = statusConfig[params.row.status] || { label: params.row.status, color: 'default' };
-        return (
-          <Chip 
-            label={config.label} 
-            size="small" 
-            color={config.color} 
-            sx={{ fontWeight: 600, letterSpacing: 0.5 }}
-          />
-        );
-      },
-    },
-    {
-      field: 'itemsQty',
-      headerName: 'Items Qty',
-      type: 'number',
-      minWidth: 120,
-      flex: 0.6,
-      align: 'center',
-      headerAlign: 'center',
-    },
-    {
-      field: 'total',
-      headerName: 'Total Amount',
-      type: 'number',
-      minWidth: 140,
-      flex: 0.8,
-      renderCell: (params) => (
-        <span className="font-semibold text-gray-900">{formatNaira(params.value)}</span>
-      ),
-    },
-    {
-      field: 'action',
-      flex: 0.5,
-      minWidth: 100,
-      headerName: '',
-      sortable: false,
-      align: 'right',
-      renderCell: (params) => (
-        <Link href={`/user/orders/track/${params.id}`} passHref>
-          <Button
-            variant="outlined"
-            size="small"
-            sx={{
-              minWidth: 'auto',
-              borderRadius: 2,
-              padding: '6px 12px',
-              textTransform: 'none',
-              fontWeight: 600,
-            }}
-          >
-            Track
-          </Button>
-        </Link>
-      ),
-    },
-  ];
 
   const rows = eligibleRefunds.map((order) => ({
     id: order._id,
@@ -182,126 +95,132 @@ const OrdersRefund = () => {
   const hasRefunds = rows.length > 0;
 
   return (
-    <div className="w-full bg-slate-50 min-h-screen py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-12 h-12 bg-blue-100/50 text-blue-600 rounded-xl shadow-sm border border-blue-100">
-              <MdReceiptLong size={24} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Refunds & Returns</h1>
-              <p className="text-sm text-slate-500 mt-1">Track the status of your returned orders and refunds.</p>
-            </div>
+    <div className="w-full max-w-6xl mx-auto md:mt-6 mb-10 px-2 sm:px-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center w-12 h-12 bg-blue-100/50 text-blue-600 rounded-xl shadow-sm border border-blue-100">
+            <Receipt className="w-6 h-6" />
           </div>
-          {hasRefunds && (
-            <Chip 
-              label={`${eligibleRefunds.length} Refund${eligibleRefunds.length !== 1 ? 's' : ''}`} 
-              color="primary" 
-              variant="outlined" 
-              sx={{ fontWeight: 600, borderRadius: 2 }}
-            />
-          )}
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Refunds & Returns</h1>
+            <p className="text-sm text-gray-500 mt-1">Track the status of your returned orders and refunds.</p>
+          </div>
         </div>
+        {hasRefunds && (
+          <Badge variant="outline" className="text-blue-700 bg-blue-50 border-blue-200 py-1">
+            {eligibleRefunds.length} Refund{eligibleRefunds.length !== 1 ? 's' : ''}
+          </Badge>
+        )}
+      </div>
 
-        {/* Content Container */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <Card className="shadow-sm border-gray-200 overflow-hidden">
+        <CardContent className="p-0">
           {hasRefunds ? (
             <>
               {/* Desktop Table */}
-              {!isMobile && (
-                <div className="w-full">
-                  <ProductTable
-                    rows={rows}
-                    columns={columns}
-                    getRowId={(row) => row.id}
-                  />
-                </div>
-              )}
+              <div className="hidden sm:block">
+                <Table>
+                  <TableHeader className="bg-gray-50/50">
+                    <TableRow>
+                      <TableHead className="py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Order ID</TableHead>
+                      <TableHead className="py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Refund Status</TableHead>
+                      <TableHead className="py-4 text-xs font-semibold uppercase tracking-wider text-gray-500 text-center">Items Qty</TableHead>
+                      <TableHead className="py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Total Amount</TableHead>
+                      <TableHead className="py-4 text-xs font-semibold uppercase tracking-wider text-gray-500 text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((row) => {
+                      const config = statusConfig[row.status] || { label: row.status, variant: 'secondary', className: 'bg-gray-100' };
+                      return (
+                        <TableRow key={row.id}>
+                          <TableCell className="font-mono text-sm font-medium text-gray-600 py-4">
+                            #{String(row.id).slice(-8).toUpperCase()}
+                          </TableCell>
+                          <TableCell className="py-4">
+                            <Badge variant="outline" className={`${config.className} font-semibold border-0`}>
+                              {config.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-center text-sm text-gray-700 py-4">
+                            {row.itemsQty}
+                          </TableCell>
+                          <TableCell className="text-sm font-semibold text-gray-900 py-4">
+                            {formatNaira(row.total)}
+                          </TableCell>
+                          <TableCell className="text-right py-4">
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/user/orders/track/${row.id}`}>
+                                Track
+                              </Link>
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
 
               {/* Mobile Cards */}
-              {isMobile && (
-                <div className="p-4 space-y-4 bg-slate-50/50">
-                  {rows.map((order) => {
-                    const config = statusConfig[order.status] || { label: order.status, color: 'default' };
-                    return (
-                      <Card
-                        key={order.id}
-                        elevation={0}
-                        sx={{
-                          borderRadius: 3,
-                          border: '1px solid',
-                          borderColor: 'divider',
-                          transition: 'all 0.2s ease-in-out',
-                          '&:hover': {
-                            borderColor: 'primary.main',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                          }
-                        }}
-                      >
-                        <CardContent sx={{ pb: 2 }}>
-                          <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                            <Typography variant="subtitle2" color="text.secondary" sx={{ fontFamily: 'monospace', letterSpacing: 0.5 }}>
-                              ORDER #{order.id.slice(-8).toUpperCase()}
-                            </Typography>
-                            <Chip label={config.label} size="small" color={config.color} sx={{ fontWeight: 600, fontSize: '0.7rem' }} />
-                          </Box>
-                          
-                          <Box display="flex" justifyContent="space-between" alignItems="flex-end">
-                            <Box>
-                              <Typography variant="caption" color="text.secondary" display="block">
-                                Items: {order.itemsQty}
-                              </Typography>
-                              <Typography variant="subtitle1" fontWeight="700" color="text.primary">
-                                {formatNaira(order.total)}
-                              </Typography>
-                            </Box>
-                          </Box>
-                        </CardContent>
+              <div className="sm:hidden p-4 space-y-4 bg-gray-50/50">
+                {rows.map((order) => {
+                  const config = statusConfig[order.status] || { label: order.status, variant: 'secondary', className: 'bg-gray-100' };
+                  return (
+                    <Card key={order.id} className="overflow-hidden shadow-sm">
+                      <CardContent className="p-4">
+                        <div className="flex justify-between items-center mb-4">
+                          <span className="text-xs font-mono font-medium text-gray-500 tracking-wider">
+                            ORDER #{order.id.slice(-8).toUpperCase()}
+                          </span>
+                          <Badge variant="outline" className={`${config.className} font-semibold border-0 text-[10px]`}>
+                            {config.label}
+                          </Badge>
+                        </div>
                         
-                        <Divider sx={{ borderStyle: 'dashed' }} />
+                        <div className="flex justify-between items-end mb-4">
+                          <div>
+                            <span className="block text-xs text-gray-500 mb-0.5">
+                              Items: {order.itemsQty}
+                            </span>
+                            <span className="block text-base font-bold text-gray-900">
+                              {formatNaira(order.total)}
+                            </span>
+                          </div>
+                        </div>
                         
-                        <CardActions sx={{ px: 2, py: 1.5, bgcolor: '#fafafa' }}>
-                          <Link href={`/user/orders/track/${order.id}`} passHref style={{ width: '100%' }}>
-                            <Button
-                              variant="text"
-                              fullWidth
-                              endIcon={<AiOutlineArrowRight />}
-                              sx={{ textTransform: 'none', fontWeight: 600, color: 'text.primary' }}
-                            >
-                              View Details
-                            </Button>
+                        <Button variant="secondary" className="w-full justify-center" asChild>
+                          <Link href={`/user/orders/track/${order.id}`}>
+                            View Details <ArrowRight className="w-4 h-4 ml-2" />
                           </Link>
-                        </CardActions>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
             </>
           ) : (
             /* Empty State */
             <div className="flex flex-col items-center justify-center text-center py-16 px-4">
-              <div className="flex items-center justify-center w-20 h-20 bg-slate-50 text-slate-300 rounded-full mb-5 border border-slate-100">
-                <MdOutlineMoneyOffCsred size={40} />
+              <div className="flex items-center justify-center w-20 h-20 bg-gray-50 text-gray-300 rounded-full mb-5">
+                <Undo2 className="w-10 h-10" />
               </div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-2">
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">
                 No active refunds
               </h3>
-              <p className="text-slate-500 max-w-sm mx-auto mb-6 leading-relaxed">
+              <p className="text-gray-500 max-w-sm mx-auto mb-6">
                 You don&apos;t have any refund requests at the moment. When an order is processed for a refund, you can track it here.
               </p>
-              <Link href="/user/orders" passHref>
-                <Button variant="contained" disableElevation sx={{ borderRadius: 2, textTransform: 'none', px: 4 }}>
+              <Button asChild>
+                <Link href="/user/orders">
                   View All Orders
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

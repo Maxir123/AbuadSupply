@@ -69,6 +69,23 @@ const userSchema = new mongoose.Schema(
       paystackAuthorization: { type: Object, default: null },
       stripePaymentMethodId: { type: String, default: "" },
     },
+    // Referral system
+    referralCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    referredBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    pointsBalance: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     resetPasswordToken: String,
     resetPasswordExpire: Date,
     

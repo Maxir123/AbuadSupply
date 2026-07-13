@@ -61,6 +61,7 @@ const getRankedProducts = expressAsyncHandler(async (req, res) => {
       sort = 'ranked', // "ranked"|"price_asc"|"price_desc"|"newest"|"rating"|"best_selling"
       excludeSponsored,
       brand,
+      section,         // "deals"|"new"|"promoted"|"subscription"
     } = req.query;
 
     const result = await rankingEngine.getHomepageProducts({
@@ -74,6 +75,7 @@ const getRankedProducts = expressAsyncHandler(async (req, res) => {
       sortBy: sort,
       excludeSponsored: excludeSponsored === 'true',
       brand: brand || undefined,
+      section: section || undefined,
     });
 
     return res.status(200).json({

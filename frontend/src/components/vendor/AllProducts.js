@@ -4,33 +4,26 @@ import { toast } from "react-toastify";
 import Image from "next/image";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  AiOutlineDelete,
-  AiOutlineEye,
-  AiOutlineEdit,
-  AiOutlineSearch,
-} from "react-icons/ai";
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+  Trash2,
+  Eye,
+  Edit,
+  TrendingUp,
+  Percent,
+  Loader2,
+  PackageOpen
+} from "lucide-react";
+
+import { DataTable } from "@/components/ui/data-table";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
-  Button,
-  Card,
-  CardContent,
-  CircularProgress,
   Dialog,
-  DialogActions,
   DialogContent,
+  DialogHeader,
   DialogTitle,
-  Divider,
-  Tooltip,
-  Typography,
-  Box,
-  Paper,
-  Grid,
-  IconButton,
-  Chip,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 // Local Imports
 import {
@@ -57,70 +50,11 @@ const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
-
-// Mobile Product Card Component
-const MobileProductCard = ({ product, onEdit, onDelete, onView, onBoost }) => {
-  const price = product.discountPrice || product.compareAtPrice || product.originalPrice || product.price;
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {product.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Brand: {product.brand || "No brand"}
-        </Typography>
-        <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
-          {formatNaira(price)}
-        </Typography>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1 }}>
-          <Chip
-            label={`Stock: ${product.stock}`}
-            size="small"
-            color={product.stock > 10 ? "success" : product.stock > 0 ? "warning" : "error"}
-            variant="outlined"
-          />
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <Tooltip title="Edit">
-              <IconButton size="small" color="primary" onClick={() => onEdit(product)}>
-                <AiOutlineEdit size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Boost">
-              <IconButton size="small" color="success" onClick={() => onBoost(product)}>
-                <TrendingUpIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete">
-              <IconButton size="small" color="error" onClick={() => onDelete(product.id)}>
-                <AiOutlineDelete size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="View">
-              <IconButton size="small" color="info" onClick={() => onView(product.id)}>
-                <AiOutlineEye size={18} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        </Box>
-      </CardContent>
-    </Card>
-  );
+    minimumFractionDigits: 0,
+  }).format(amount || 0);
 };
 
 const AllProducts = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
   const { vendorInfo } = useSelector((state) => state.vendors);
   const { vendorProducts, product, isLoading } = useSelector(
@@ -236,7 +170,6 @@ const AllProducts = () => {
       if (result.type === "products/vendorUpdateProduct/fulfilled") {
         toast.success("Product updated successfully!");
         dispatch(vendorGetAllProducts(vendorInfo._id));
-        window.location.reload();
         setOpenEditModal(false);
       } else {
         toast.error("Failed to update the product.");
@@ -277,9 +210,9 @@ const AllProducts = () => {
 
   const handleViewProduct = async (productId) => {
     setIsViewLoading(true);
+    setOpenViewModal(true);
     await dispatch(fetchVendorSingleProduct(productId));
     setIsViewLoading(false);
-    setOpenViewModal(true);
   };
 
   // Data fetching
@@ -340,136 +273,84 @@ const AllProducts = () => {
   // Table columns (desktop)
   const columns = [
     {
-      field: "image",
-      headerName: "Image",
-      minWidth: 80,
-      flex: 0.5,
-      renderCell: (params) => {
-        const imageUrl = params.row.images?.[0]?.url || "/images/fallbackImage.jpg";
+      accessorKey: "image",
+      header: "Image",
+      cell: ({ row }) => {
+        const imageUrl = row.original.images?.[0]?.url || "/images/fallbackImage.jpg";
         return (
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
-            <Image src={imageUrl} alt={params.row.name} width={40} height={40} style={{ borderRadius: 4, objectFit: "cover" }} />
-          </Box>
+          <div className="flex items-center justify-center w-10">
+            <Image src={imageUrl} alt={row.original.name} width={40} height={40} className="rounded object-cover border border-gray-100" />
+          </div>
         );
       },
     },
     {
-      field: "name",
-      headerName: "Name",
-      minWidth: 200,
-      flex: 1.4,
-      renderCell: ({ row: { name } }) => (
-        <Tooltip title={name}>
-          <span>{name.length > 20 ? `${name.slice(0, 20)}...` : name}</span>
-        </Tooltip>
+      accessorKey: "name",
+      header: "Name",
+      cell: ({ row }) => (
+        <span title={row.original.name} className="font-medium">
+          {row.original.name.length > 25 ? `${row.original.name.slice(0, 25)}...` : row.original.name}
+        </span>
       ),
     },
     {
-      field: "brand",
-      headerName: "Brand",
-      minWidth: 120,
-      flex: 0.8,
+      accessorKey: "brand",
+      header: "Brand",
+      cell: ({ row }) => (
+        <Badge variant="outline" className="bg-gray-50">{row.original.brand || "N/A"}</Badge>
+      )
     },
     {
-      field: "price",
-      headerName: "Price",
-      minWidth: 120,
-      flex: 0.8,
-      renderCell: ({ row: { price, compareAtPrice } }) => {
-        return formatNaira(price);
+      accessorKey: "price",
+      header: "Price",
+      cell: ({ row }) => {
+        return <span className="font-semibold text-gray-900">{formatNaira(row.original.price)}</span>;
       },
     },
     {
-      field: "stock",
-      headerName: "Stock",
-      type: "number",
-      minWidth: 80,
-      flex: 0.5,
-      renderCell: ({ row: { stock } }) => (
-        <Chip
-          label={stock}
-          size="small"
-          color={stock > 10 ? "success" : stock > 0 ? "warning" : "error"}
-          variant="outlined"
-        />
-      ),
+      accessorKey: "stock",
+      header: "Stock",
+      cell: ({ row }) => {
+        const stock = row.original.stock;
+        const colorClass = stock > 10 ? "bg-green-100 text-green-800 border-none" : stock > 0 ? "bg-yellow-100 text-yellow-800 border-none" : "bg-red-100 text-red-800 border-none";
+        return (
+          <Badge className={colorClass}>
+            {stock} left
+          </Badge>
+        );
+      },
     },
     {
-      field: "category",
-      headerName: "Category",
-      minWidth: 150,
-      flex: 1,
-      renderCell: ({ row: { mainCategory } }) => (
-        <Tooltip title={mainCategory}>
-          <span>{mainCategory.length > 15 ? `${mainCategory.slice(0, 15)}...` : mainCategory}</span>
-        </Tooltip>
-      ),
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.original.status;
+        const colorClass = status === "approved" ? "bg-emerald-100 text-emerald-800 border-none" : status === "rejected" || status === "flagged" ? "bg-red-100 text-red-800 border-none" : "bg-yellow-100 text-yellow-800 border-none";
+        return (
+          <Badge className={colorClass}>
+            {status?.toUpperCase() || "PENDING"}
+          </Badge>
+        );
+      },
     },
     {
-      field: "status",
-      headerName: "Status",
-      minWidth: 100,
-      flex: 0.8,
-      renderCell: ({ row: { status } }) => (
-        <Chip
-          label={status?.toUpperCase() || "PENDING"}
-          size="small"
-          color={
-            status === "approved" ? "success" :
-            status === "rejected" || status === "flagged" ? "error" : "warning"
-          }
-          variant="outlined"
-        />
-      ),
-    },
-    {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 120,
-      flex: 0.8,
-      sortable: false,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton
-              color="primary"
-              size="small"
-              onClick={() => handleProductEdit(params.row)}
-            >
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton
-              color="error"
-              size="small"
-              onClick={() => openDeleteModalHandler(params.row.id)}
-            >
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="View">
-            <IconButton
-              color="info"
-              size="small"
-              onClick={() => handleViewProduct(params.row.id)}
-            >
-              <AiOutlineEye size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Boost">
-            <IconButton
-              color="success"
-              size="small"
-              onClick={() => {
-                setProductToBoost(params.row);
-                setBoostModalOpen(true);
-              }}
-            >
-              <TrendingUpIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        </Box>
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex gap-1 justify-end">
+          <Button variant="ghost" size="icon" title="Edit" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-8 w-8" onClick={() => handleProductEdit(row.original)}>
+            <Edit size={16} />
+          </Button>
+          <Button variant="ghost" size="icon" title="View" className="text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50 h-8 w-8" onClick={() => handleViewProduct(row.original.id)}>
+            <Eye size={16} />
+          </Button>
+          <Button variant="ghost" size="icon" title="Boost" className="text-green-600 hover:text-green-700 hover:bg-green-50 h-8 w-8" onClick={() => { setProductToBoost(row.original); setBoostModalOpen(true); }}>
+            <TrendingUp size={16} />
+          </Button>
+          <Button variant="ghost" size="icon" title="Delete" className="text-red-500 hover:text-red-600 hover:bg-red-50 h-8 w-8" onClick={() => openDeleteModalHandler(row.original.id)}>
+            <Trash2 size={16} />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -493,164 +374,61 @@ const AllProducts = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50/30 min-h-screen space-y-6">
       {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2, sm: 3 },
-          mb: 3,
-          borderRadius: 3,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 2,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-          flexDirection: isMobile ? "column" : "row",
-          textAlign: isMobile ? "center" : "left",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: "primary.light",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <i className="fas fa-percent text-xl text-primary" />
-          </Box>
-          <Typography variant="h5" fontWeight="bold" color="text.primary">
-            Products
-          </Typography>
-          <Chip
-            label={vendorProducts?.length || 0}
-            size="small"
-            color="primary"
-            sx={{ ml: 1 }}
-          />
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          Manage your product catalog
-        </Typography>
-      </Paper>
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-6 flex justify-between items-center flex-col sm:flex-row gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center border border-blue-100">
+              <PackageOpen className="text-blue-600" size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-gray-900">Products</h1>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+                  {vendorProducts?.length || 0}
+                </Badge>
+              </div>
+              <p className="text-sm text-gray-500 mt-1">Manage your store&apos;s catalog</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-      {/* Filters */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 1.5, sm: 2 },
-          mb: 2,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <FilterProducts
-          mainCategory={mainCategory}
-          subCategory={subCategory}
-          subSubCategory={subSubCategory}
-          selectedBrand={selectedBrand}
-          categories={categories}
-          subcategories={subcategories}
-          subSubcategories={subSubcategories}
-          brands={brands}
-          handleFilterReset={handleFilterReset}
-          handleCategoryChange={handleCategoryChange}
-          handleSubCategoryChange={handleSubCategoryChange}
-          handleSubSubCategoryChange={handleSubSubCategoryChange}
-          handleBrandChange={handleBrandChange}
-        />
-      </Paper>
-
-      {/* Search */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 1.5, sm: 2 },
-          mb: 2,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <SearchProducts searchQuery={searchQuery} handleSearchChange={handleSearchChange} />
-      </Paper>
-
-      {/* Content: DataGrid (desktop) or cards (mobile) */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          {filteredProducts.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No products found.
-            </Typography>
-          ) : (
-            filteredProducts.map((product) => (
-              <MobileProductCard
-                key={product._id}
-                product={{
-                  id: product._id,
-                  name: product.name,
-                  brand: product.brand || "No brand",
-                  originalPrice: product.originalPrice,
-                  discountPrice: product.discountPrice,
-                  stock: product.stock,
-                }}
-                onEdit={handleProductEdit}
-                onDelete={openDeleteModalHandler}
-                onView={handleViewProduct}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "auto",
-            border: "1px solid",
-            borderColor: "grey.100",
-            bgcolor: "white",
-          }}
-        >
-          <Box sx={{ minWidth: "100%" }}>
-            <DataGrid
-              rows={rows}
-              columns={columns}
-              pageSize={10}
-              rowsPerPageOptions={[10, 25, 50]}
-              autoHeight
-              disableSelectionOnClick
-              sx={{
-                border: "none",
-                "& .MuiDataGrid-columnHeaders": {
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                },
-                "& .MuiDataGrid-cell": {
-                  borderBottom: "1px solid #f3f4f6",
-                  py: 1.5,
-                },
-                "& .MuiDataGrid-row:hover": {
-                  backgroundColor: "#f9fafb",
-                },
-              }}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {/* Filters */}
+        <Card className="shadow-sm border-gray-200 md:col-span-3 h-fit">
+          <CardContent className="p-4">
+            <FilterProducts
+              mainCategory={mainCategory}
+              subCategory={subCategory}
+              subSubCategory={subSubCategory}
+              selectedBrand={selectedBrand}
+              categories={categories}
+              subcategories={subcategories}
+              subSubcategories={subSubcategories}
+              brands={brands}
+              handleFilterReset={handleFilterReset}
+              handleCategoryChange={handleCategoryChange}
+              handleSubCategoryChange={handleSubCategoryChange}
+              handleSubSubCategoryChange={handleSubSubCategoryChange}
+              handleBrandChange={handleBrandChange}
             />
-          </Box>
-        </Paper>
-      )}
+          </CardContent>
+        </Card>
+
+        {/* Search */}
+        <Card className="shadow-sm border-gray-200 h-fit">
+          <CardContent className="p-4">
+            <SearchProducts searchQuery={searchQuery} handleSearchChange={handleSearchChange} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Content: DataTable */}
+      <Card className="shadow-sm border-gray-200 overflow-hidden">
+        <DataTable columns={columns} data={rows} searchKey="name" />
+      </Card>
 
       {/* Edit Product Modal (external component) */}
       <EditProductModal
@@ -687,164 +465,110 @@ const AllProducts = () => {
       )}
 
       {/* View Product Modal */}
-      <Dialog
-        open={openViewModal}
-        onClose={() => setOpenViewModal(false)}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
-      >
-        <DialogTitle sx={{ fontWeight: "bold", pb: 1 }}>Product Details</DialogTitle>
-        <DialogContent dividers>
-          {isViewLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
-              <CircularProgress />
-            </Box>
-          ) : product ? (
-            <Grid container spacing={2}>
-              {/* Basic Info */}
-              <Grid item xs={12}>
-                <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent>
-                    <Typography variant="h6" fontWeight="bold" gutterBottom>
-                      {product.name}
-                    </Typography>
-                    <Divider sx={{ my: 1 }} />
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      <strong>Brand:</strong> {product.brand || "No brand"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      <strong>Category:</strong> {product.mainCategory}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      <strong>Subcategory:</strong> {product.subCategory}
-                    </Typography>
-                    <Typography variant="body2">
-                      <strong>Sub-Subcategory:</strong> {product.subSubCategory}
-                    </Typography>
+      <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold">Product Details</DialogTitle>
+          </DialogHeader>
+          
+          <div className="py-2">
+            {isViewLoading ? (
+              <div className="flex justify-center p-12">
+                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+              </div>
+            ) : product ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Images */}
+                <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-5">
+                    <h3 className="font-bold text-gray-900 mb-3">Images</h3>
+                    <div className="grid grid-cols-2 gap-3 mt-2">
+                      {Array.isArray(product.images) && product.images.length > 0 ? (
+                        product.images.map((img, idx) => (
+                          img?.url && (
+                            <Image
+                              key={img._id || idx}
+                              src={img.url}
+                              alt={`Product ${idx + 1}`}
+                              width={150}
+                              height={150}
+                              className="object-cover rounded-lg w-full aspect-square border border-gray-200 bg-white"
+                            />
+                          )
+                        ))
+                      ) : (
+                        <div className="col-span-2 py-8 text-center text-gray-500">No images available</div>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
-              </Grid>
 
-              {/* Pricing & Stock */}
-              <Grid item xs={12}>
-                <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent>
-                    <Typography variant="h6" fontWeight="bold" gutterBottom>
-                      Pricing & Stock
-                    </Typography>
-                    <Divider sx={{ my: 1 }} />
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      <strong>Selling Price:</strong> {formatNaira(product.price)}
-                    </Typography>
-                    {product.compareAtPrice > product.price && (
-                      <Typography variant="body2" sx={{ mb: 1 }}>
-                        <strong>Original Price:</strong> {formatNaira(product.compareAtPrice)}
-                      </Typography>
-                    )}
-                    <Typography variant="body2">
-                      <strong>Stock:</strong> {product.stock}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
+                <div className="space-y-6">
+                  {/* Basic Info */}
+                  <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                    <CardContent className="p-5">
+                      <h3 className="font-bold text-gray-900 mb-1 text-lg">{product.name}</h3>
+                      <div className="flex items-center gap-2 mb-4">
+                        <Badge variant="outline" className="bg-white">{product.brand || "No brand"}</Badge>
+                        <Badge className={product.status === 'approved' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-none' : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-none'}>
+                          {product.status?.toUpperCase()}
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-2 text-sm mt-4">
+                        <p><span className="text-gray-500">Category:</span> {product.mainCategory}</p>
+                        <p><span className="text-gray-500">Subcategory:</span> {product.subCategory}</p>
+                        {product.subSubCategory && <p><span className="text-gray-500">Sub-Subcategory:</span> {product.subSubCategory}</p>}
+                      </div>
+                    </CardContent>
+                  </Card>
 
-              {/* Vendor Info */}
-              <Grid item xs={12}>
-                <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent>
-                    <Typography variant="h6" fontWeight="bold" gutterBottom>
-                      Vendor Information
-                    </Typography>
-                    <Divider sx={{ my: 1 }} />
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      <strong>Name:</strong> {product.vendor?.name || "N/A"}
-                    </Typography>
-                    <Typography variant="body2">
-                      <strong>Address:</strong> {product.vendor?.address || "N/A"}
-                    </Typography>
-                    {product.vendor?.avatar?.url && (
-                      <Box sx={{ mt: 2 }}>
-                        <Image
-                          src={product.vendor.avatar.url}
-                          alt="Vendor Avatar"
-                          width={50}
-                          height={50}
-                          className="rounded-full"
-                        />
-                      </Box>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
-
-              {/* Product Images */}
-              <Grid item xs={12}>
-                <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent>
-                    <Typography variant="h6" fontWeight="bold" gutterBottom>
-                      Product Images
-                    </Typography>
-                    <Divider sx={{ my: 1 }} />
-                    <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-                      {Array.isArray(product.images) &&
-                        product.images.map(
-                          (img, idx) =>
-                            img?.url && (
-                              <Image
-                                key={img._id || idx}
-                                src={img.url}
-                                alt={`Product ${idx + 1}`}
-                                width={100}
-                                height={100}
-                                style={{ objectFit: "cover", borderRadius: 8 }}
-                              />
-                            )
+                  {/* Pricing & Stock */}
+                  <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                    <CardContent className="p-5">
+                      <h3 className="font-bold text-gray-900 mb-3">Pricing & Inventory</h3>
+                      <div className="space-y-2 text-sm">
+                        <p className="flex justify-between border-b pb-2"><span className="text-gray-500">Selling Price:</span> <span className="font-bold text-gray-900">{formatNaira(product.price)}</span></p>
+                        {product.compareAtPrice > product.price && (
+                          <p className="flex justify-between border-b py-2"><span className="text-gray-500">Original Price:</span> <span className="line-through text-gray-400">{formatNaira(product.compareAtPrice)}</span></p>
                         )}
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
+                        <p className="flex justify-between pt-2"><span className="text-gray-500">Stock Remaining:</span> <span className="font-semibold">{product.stock} units</span></p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
 
-              {/* Reviews */}
-              <Grid item xs={12}>
-                <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent>
-                    <Typography variant="h6" fontWeight="bold" gutterBottom>
-                      Reviews
-                    </Typography>
-                    <Divider sx={{ my: 1 }} />
+                {/* Reviews */}
+                <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
+                  <CardContent className="p-5">
+                    <h3 className="font-bold text-gray-900 mb-3">Customer Reviews</h3>
                     {product.reviews?.length > 0 ? (
-                      product.reviews.map((review) => (
-                        <Box key={review._id} sx={{ mb: 2 }}>
-                          <Typography variant="body2" fontWeight="bold">
-                            {review.user?.name} ({review.rating} stars)
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {review.comment}
-                          </Typography>
-                        </Box>
-                      ))
+                      <div className="space-y-4 divide-y divide-gray-100">
+                        {product.reviews.map((review) => (
+                          <div key={review._id} className="pt-3 first:pt-0">
+                            <div className="flex justify-between items-start mb-1">
+                              <p className="text-sm font-semibold">{review.user?.name}</p>
+                              <Badge variant="secondary" className="bg-white">{review.rating} ⭐</Badge>
+                            </div>
+                            <p className="text-sm text-gray-600">{review.comment}</p>
+                          </div>
+                        ))}
+                      </div>
                     ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        No reviews yet.
-                      </Typography>
+                      <p className="text-sm text-gray-500 text-center py-4">No reviews yet.</p>
                     )}
                   </CardContent>
                 </Card>
-              </Grid>
-            </Grid>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              Product details are not available.
-            </Typography>
-          )}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500 text-center py-10">Product details are not available.</p>
+            )}
+          </div>
+          
+          <DialogFooter>
+            <Button onClick={() => setOpenViewModal(false)}>Close</Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setOpenViewModal(false)} variant="contained">
-            Close
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Modal */}
@@ -855,7 +579,7 @@ const AllProducts = () => {
         title="Confirm Deletion"
         message="Are you sure you want to delete this product? This action cannot be undone."
       />
-    </Box>
+    </div>
   );
 };
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { format } from 'date-fns';
 import { toast } from 'react-toastify';
+import { useRouter } from 'next/router';
 
 // shadcn/ui components
 import { Badge } from '@/components/ui/badge';
@@ -80,6 +81,7 @@ const statusLabel = (status) => {
 
 // ─── Main Component ──────────────────────────────────────
 const AllVendorApplicationsTable = () => {
+  const router = useRouter();
   const dispatch = useDispatch();
   const { isLoading, error, vendorApplications, adminInfo } = useSelector((state) => state.admin);
 
@@ -150,11 +152,7 @@ const AllVendorApplicationsTable = () => {
           return;
         }
         case 'view': {
-          result = await dispatch(fetchVendorById(id));
-          if (result.type.endsWith('/fulfilled')) {
-            setSelectedVendor(result.payload);
-            setViewOpen(true);
-          }
+          router.push(`/admin/vendors/applications/${id}`);
           break;
         }
         case 'edit': {
@@ -249,7 +247,8 @@ const AllVendorApplicationsTable = () => {
         accessorKey: 'name',
         header: 'Name',
         cell: ({ row }) => {
-          const name = row.original.name || 'Unnamed';
+          const app = row.original;
+          const name = app.fullName || app.businessName || app.user?.name || app.name || 'Unnamed';
           return (
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
@@ -270,6 +269,10 @@ const AllVendorApplicationsTable = () => {
       {
         accessorKey: 'email',
         header: 'Email',
+        cell: ({ row }) => {
+          const app = row.original;
+          return app.email || app.user?.email || 'N/A';
+        }
       },
       {
         accessorKey: 'phoneNumber',

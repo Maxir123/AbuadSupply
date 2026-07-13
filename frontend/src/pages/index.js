@@ -3,9 +3,8 @@ import React from 'react';
 import axios from 'axios';
 import dynamic from 'next/dynamic';
 import FeatureBar from '@/components/routes/FeatureBar';
-import CategoryShowcase from '@/components/routes/CategoryShowcase';
-import BestSellers from '@/components/routes/BestSellers';
-import TopVendors from '@/components/routes/Sellers';
+import CategoryShowcaseGrid from '@/components/home/CategoryShowcaseGrid';
+import RankedCarousel from '@/components/home/RankedCarousel';
 
 // ✅ FIXED dynamic imports (force default export)
 const DashboardSections = dynamic(() =>
@@ -90,46 +89,31 @@ const HomePage = ({
       <HeroPage />
       <FeatureBar />
 
-      <SponsoredDeals products={products} />
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-8">
+        
+        {/* Category Showcase Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <CategoryShowcaseGrid title="Elevate your Electronics" category="Electronics" />
+          <CategoryShowcaseGrid title="Step into Fashion" category="Fashion" />
+          <CategoryShowcaseGrid title="Home Essentials" category="Home" />
+        </div>
 
-      {/* 🔥 CATEGORY BLOCK GRID */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 px-4 my-10">
+        {/* Hot Deals */}
+        <RankedCarousel section="deals" title="Hot Deals" icon="🔥" />
 
-        {/* Permanent Smart Block: Hot Discounts */}
-        <CategoryBlock
-          title="🔥 Hot Discounts"
-          linkUrl="/search?discount=true"
-          products={products}
-          filterFn={(p) =>
-            p.originalPrice && p.discountPrice && p.discountPrice < p.originalPrice
-          }
-        />
+        {/* Promoted Products */}
+        <RankedCarousel section="promoted" title="Sponsored Products" icon="⭐" />
 
-        {/* Dynamic Curated Category Blocks */}
-        {topCategories.map((cat) => (
-          <CategoryBlock
-            key={cat._id}
-            title={`✨ ${cat.name}`}
-            linkUrl={`/search?category=${cat._id}`}
-            products={products}
-            filterFn={(p) =>
-              p.category?.toLowerCase() === cat.name?.toLowerCase()
-            }
-          />
-        ))}
+        {/* Featured Vendors / Subscription Tier */}
+        <RankedCarousel section="subscription" title="Featured Sellers" icon="💎" />
+
+        {/* New Arrivals */}
+        <RankedCarousel section="new" title="New Arrivals" icon="🆕" />
 
       </div>
 
       <SurpriseDealsBanner />
 
-      <CategoryShowcase categories={categories} />
-
-      <DashboardSections
-        categories={categories}
-        dealProduct={dealProduct}
-        bestSellersProducts={bestSellersProducts}
-        newestProduct={newestProduct}
-      />
       <SignUpForm />
       <Footer />
     </div>

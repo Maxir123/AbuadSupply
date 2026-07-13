@@ -6,12 +6,10 @@ import withVendorAuth from "@/lib/withVendorAuth";
 const VendorSettingsPage = () => {
   return (
     <div className="flex flex-col h-screen">
-      <DashboardHeader />
+      <DashboardHeader active={12} />
 
       <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <div className="hidden 800px:block">
-          <DashboardSideBar active={12} />
-        </div>
+        <DashboardSideBar active={12} />
 
         <div className="flex-1 overflow-y-auto">
           <VendorSettings />

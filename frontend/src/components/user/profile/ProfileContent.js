@@ -1,25 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { AiOutlineCamera } from "react-icons/ai";
-import { FaUser, FaEnvelope, FaPhone, FaLock, FaUnlock } from "react-icons/fa";
+import { Camera, User, Mail, Phone, Lock, Unlock } from "lucide-react";
 import { toast } from "react-toastify";
-import {
-  Box,
-  Button,
-  Grid,
-  TextField,
-  Avatar,
-  IconButton,
-  Typography,
-  Paper,
-  Divider,
-  InputAdornment,
-} from "@mui/material";
+
 import {
   updateUserAvatar,
   updateUserInformation,
   changePassword,
 } from "@/redux/slices/userSlice";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
 
 const ProfileContent = () => {
   const dispatch = useDispatch();
@@ -131,403 +126,152 @@ const ProfileContent = () => {
   if (!mounted) return null;
 
   return (
-    <Box
-      sx={{
-        width: "100%",
-        maxWidth: "960px",
-        mx: "auto",
-        mt: { xs: 3, md: 5 },
-        mb: { xs: 4, md: 6 },
-        px: { xs: 2, sm: 3 },
-      }}
-    >
-      <Paper
-        elevation={3}
-        sx={{
-          borderRadius: 4,
-          overflow: "hidden",
-          backgroundColor: "#ffffff",
-          transition: "box-shadow 0.3s ease",
-          "&:hover": {
-            boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
-          },
-        }}
-      >
-        {/* Header */}
-        <Box
-          sx={{
-            p: { xs: 2.5, sm: 4 },
-            background: "linear-gradient(135deg, #f5f7fa 0%, #e9edf5 100%)",
-            borderBottom: "1px solid",
-            borderColor: "divider",
-          }}
-        >
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{
-              fontWeight: 700,
-              fontSize: { xs: "1.4rem", sm: "1.8rem" },
-              color: "#1a202c",
-              letterSpacing: "-0.5px",
-            }}
-          >
-            Profile Settings
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "#4a5568",
-              mt: 0.5,
-              fontWeight: 400,
-            }}
-          >
+    <div className="w-full max-w-4xl mx-auto md:mt-6 mb-10 px-2 sm:px-4">
+      <Card className="shadow-sm border-gray-200">
+        <CardHeader className="bg-gray-50/50 border-b border-gray-100 rounded-t-xl px-6 py-8">
+          <CardTitle className="text-2xl font-bold tracking-tight text-gray-900">Profile Settings</CardTitle>
+          <CardDescription className="text-gray-500 mt-1 text-base">
             Manage your personal information and security preferences
-          </Typography>
-        </Box>
+          </CardDescription>
+        </CardHeader>
 
-        {/* Content */}
-        <Box sx={{ p: { xs: 2.5, sm: 4 } }}>
-          {/* Avatar Section */}
-          <Box sx={{ display: "flex", justifyContent: "center", mb: 4 }}>
-            <Box sx={{ position: "relative" }}>
-              <Box
-                sx={{
-                  position: "absolute",
-                  top: -10,
-                  left: -10,
-                  right: -10,
-                  bottom: -10,
-                  borderRadius: "50%",
-                  background:
-                    "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-                  opacity: 0.15,
-                  zIndex: 0,
-                }}
-              />
-              <Avatar
-                src={userInfo?.avatar?.url || ""}
-                alt={name || "Profile"}
-                sx={{
-                  width: { xs: 120, sm: 140, md: 160 },
-                  height: { xs: 120, sm: 140, md: 160 },
-                  border: "4px solid #ffffff",
-                  boxShadow: "0 8px 25px rgba(0,0,0,0.15)",
-                  zIndex: 1,
-                  position: "relative",
-                  transition: "transform 0.3s ease",
-                  "&:hover": {
-                    transform: "scale(1.02)",
-                  },
-                }}
-              />
-              <label htmlFor="user-image">
-                <input
-                  type="file"
-                  id="user-image"
-                  hidden
-                  accept="image/*"
-                  onChange={handleImage}
-                />
-                <IconButton
-                  component="span"
-                  sx={{
-                    position: "absolute",
-                    bottom: 8,
-                    right: 8,
-                    backgroundColor: "#ffffff",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
-                    border: "2px solid #ffffff",
-                    zIndex: 2,
-                    transition: "all 0.25s ease",
-                    "&:hover": {
-                      backgroundColor: "#f0f0f0",
-                      transform: "scale(1.1)",
-                    },
-                    width: 40,
-                    height: 40,
-                  }}
-                >
-                  <AiOutlineCamera style={{ color: "#2d3748", fontSize: "1.2rem" }} />
-                </IconButton>
+        <CardContent className="p-6 sm:p-8">
+          <div className="flex justify-center mb-10">
+            <div className="relative group">
+              <Avatar className="h-32 w-32 sm:h-36 sm:w-36 border-4 border-white shadow-lg transition-transform duration-300 group-hover:scale-105">
+                <AvatarImage src={userInfo?.avatar?.url || ""} alt={name || "Profile"} />
+                <AvatarFallback className="bg-primary/10 text-primary text-3xl font-bold">
+                  {userInfo?.name?.charAt(0)?.toUpperCase() || "U"}
+                </AvatarFallback>
+              </Avatar>
+              <label htmlFor="user-image" className="absolute bottom-1 right-1 cursor-pointer">
+                <input type="file" id="user-image" hidden accept="image/*" onChange={handleImage} />
+                <div className="h-10 w-10 bg-white rounded-full flex items-center justify-center shadow-md border border-gray-100 transition-all hover:bg-gray-50 hover:scale-110">
+                  <Camera className="h-5 w-5 text-gray-700" />
+                </div>
               </label>
-            </Box>
-          </Box>
+            </div>
+          </div>
 
-          <Divider sx={{ mb: 4 }} />
+          <Separator className="mb-8" />
 
-          {/* Profile Form */}
-          <form onSubmit={handleProfileSubmit}>
-            <Grid container spacing={3}>
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  label="Full Name"
-                  fullWidth
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  variant="outlined"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <FaUser style={{ color: "#718096", fontSize: "0.9rem" }} />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
-                      backgroundColor: "#fafafa",
-                      "&:hover fieldset": {
-                        borderColor: "#667eea",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "#667eea",
-                        borderWidth: 2,
-                      },
-                    },
-                  }}
-                />
-              </Grid>
+          <form onSubmit={handleProfileSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="name">Full Name</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input 
+                    id="name"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                  />
+                </div>
+              </div>
 
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  label="Phone Number"
-                  fullWidth
-                  required
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  variant="outlined"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <FaPhone style={{ color: "#718096", fontSize: "0.9rem" }} />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
-                      backgroundColor: "#fafafa",
-                      "&:hover fieldset": {
-                        borderColor: "#667eea",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "#667eea",
-                        borderWidth: 2,
-                      },
-                    },
-                  }}
-                />
-              </Grid>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input 
+                    id="phone"
+                    required
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                  />
+                </div>
+              </div>
 
-              <Grid item xs={12}>
-                <TextField
-                  label="Email Address"
-                  fullWidth
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  variant="outlined"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <FaEnvelope style={{ color: "#718096", fontSize: "0.9rem" }} />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
-                      backgroundColor: "#fafafa",
-                      "&:hover fieldset": {
-                        borderColor: "#667eea",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "#667eea",
-                        borderWidth: 2,
-                      },
-                    },
-                  }}
-                />
-              </Grid>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="email">Email Address</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input 
+                    id="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                  />
+                </div>
+              </div>
+            </div>
 
-              <Grid item xs={12}>
-                <Button
-                  type="submit"
-                  fullWidth
-                  variant="contained"
-                  sx={{
-                    py: 1.5,
-                    borderRadius: 3,
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: "1rem",
-                    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-                    boxShadow: "0 4px 14px rgba(102, 126, 234, 0.4)",
-                    "&:hover": {
-                      background: "linear-gradient(135deg, #5a6fd6 0%, #6a41a0 100%)",
-                      boxShadow: "0 6px 20px rgba(102, 126, 234, 0.6)",
-                      transform: "translateY(-2px)",
-                    },
-                    transition: "all 0.3s ease",
-                  }}
-                >
-                  Update Profile
-                </Button>
-              </Grid>
-            </Grid>
+            <Button type="submit" className="w-full md:w-auto h-11 px-8">
+              Update Profile
+            </Button>
           </form>
 
-          <Divider sx={{ my: 4 }} />
+          <Separator className="my-10" />
 
-          {/* Password Form */}
-          <Typography
-            variant="h6"
-            sx={{
-              mb: 3,
-              fontWeight: 600,
-              color: "#1a202c",
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-            }}
-          >
-            <FaLock style={{ fontSize: "1.1rem", color: "#667eea" }} />
-            Change Password
-          </Typography>
+          <div className="flex items-center gap-2 mb-6 text-gray-900">
+            <Lock className="h-5 w-5 text-primary" />
+            <h3 className="text-xl font-semibold tracking-tight">Change Password</h3>
+          </div>
 
-          <form onSubmit={handlePasswordSubmit}>
-            <Grid container spacing={3}>
-              <Grid item xs={12}>
-                <TextField
-                  label="Current Password"
-                  fullWidth
-                  required
+          <form onSubmit={handlePasswordSubmit} className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="current-password">Current Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input 
+                  id="current-password"
                   type="password"
+                  required
+                  placeholder="Enter current password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  variant="outlined"
-                  placeholder="Enter current password"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <FaLock style={{ color: "#718096", fontSize: "0.9rem" }} />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
-                      backgroundColor: "#fafafa",
-                      "&:hover fieldset": {
-                        borderColor: "#667eea",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "#667eea",
-                        borderWidth: 2,
-                      },
-                    },
-                  }}
+                  className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
                 />
-              </Grid>
+              </div>
+            </div>
 
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  label="New Password"
-                  fullWidth
-                  required
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  variant="outlined"
-                  placeholder="Enter new password"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <FaUnlock style={{ color: "#718096", fontSize: "0.9rem" }} />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
-                      backgroundColor: "#fafafa",
-                      "&:hover fieldset": {
-                        borderColor: "#667eea",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "#667eea",
-                        borderWidth: 2,
-                      },
-                    },
-                  }}
-                />
-              </Grid>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="new-password">New Password</Label>
+                <div className="relative">
+                  <Unlock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input 
+                    id="new-password"
+                    type="password"
+                    required
+                    placeholder="Enter new password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                  />
+                </div>
+              </div>
 
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  label="Confirm Password"
-                  fullWidth
-                  required
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  variant="outlined"
-                  placeholder="Confirm new password"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <FaUnlock style={{ color: "#718096", fontSize: "0.9rem" }} />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
-                      backgroundColor: "#fafafa",
-                      "&:hover fieldset": {
-                        borderColor: "#667eea",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "#667eea",
-                        borderWidth: 2,
-                      },
-                    },
-                  }}
-                />
-              </Grid>
+              <div className="space-y-2">
+                <Label htmlFor="confirm-password">Confirm Password</Label>
+                <div className="relative">
+                  <Unlock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input 
+                    id="confirm-password"
+                    type="password"
+                    required
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                  />
+                </div>
+              </div>
+            </div>
 
-              <Grid item xs={12}>
-                <Button
-                  type="submit"
-                  fullWidth
-                  variant="contained"
-                  sx={{
-                    py: 1.5,
-                    borderRadius: 3,
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: "1rem",
-                    background: "linear-gradient(135deg, #2d3748 0%, #1a202c 100%)",
-                    boxShadow: "0 4px 14px rgba(26, 32, 44, 0.3)",
-                    "&:hover": {
-                      background: "linear-gradient(135deg, #1a202c 0%, #0d1117 100%)",
-                      boxShadow: "0 6px 20px rgba(26, 32, 44, 0.5)",
-                      transform: "translateY(-2px)",
-                    },
-                    transition: "all 0.3s ease",
-                  }}
-                >
-                  Update Password
-                </Button>
-              </Grid>
-            </Grid>
+            <Button type="submit" variant="secondary" className="w-full md:w-auto h-11 px-8 bg-gray-900 text-white hover:bg-gray-800">
+              Update Password
+            </Button>
           </form>
-        </Box>
-      </Paper>
-    </Box>
+
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 

@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
-import { MdUpload, MdCheckCircle, MdStore } from "react-icons/md";
-import { FaGraduationCap } from "react-icons/fa";
+import { Upload, Store, GraduationCap, Loader2 } from "lucide-react";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify";
-import axios from "axios";
+import axiosInstance from "@/utils/axiosInstance";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { useAuth } from "@clerk/nextjs";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const DEPARTMENTS = [
   "Accounting", "Architecture", "Banking and Finance", "Biochemistry",
@@ -55,7 +59,7 @@ const VendorRegister = () => {
 
   useEffect(() => {
     // Fetch public settings for fees
-    axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/settings/public`)
+    axiosInstance.get(`/api/settings/public`)
       .then((res) => {
         if (res.data?.settings?.vendorRegistration) {
           setStudentFee(res.data.settings.vendorRegistration.studentFee || 5000);
@@ -134,19 +138,22 @@ const VendorRegister = () => {
       const token = await getToken();
 
       // 1. Submit Application
-      const applyRes = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/apply`,
+      const applyRes = await axiosInstance.post(
+        `/api/vendors/apply`,
         formData,
-        { headers: { Authorization: `Bearer ${token}` } }
+        {
+          headers: {
+            "Content-Type": "multipart/form-data"
+          }
+        }
       );
 
       if (applyRes.data.success && applyRes.data.vendorId) {
         setStep(2);
         // 2. Initiate Payment
-        const payRes = await axios.post(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/apply/pay/${applyRes.data.vendorId}`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } }
+        const payRes = await axiosInstance.post(
+          `/api/vendors/apply/pay/${applyRes.data.vendorId}`,
+          {}
         );
         window.location.href = payRes.data.paymentUrl;
       } else {
@@ -171,36 +178,40 @@ const VendorRegister = () => {
         {step === 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 px-4">
             {/* Student Vendor Option */}
-            <div 
+            <Card 
               onClick={() => selectVendorType("student")}
-              className="bg-white rounded-2xl p-6 shadow-sm border-2 border-transparent hover:border-blue-500 cursor-pointer transition-all hover:shadow-md flex flex-col items-center text-center group"
+              className="cursor-pointer transition-all hover:shadow-md hover:border-blue-500 border-2 border-transparent group"
             >
-              <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-100 transition-colors">
-                <FaGraduationCap className="text-blue-600 text-3xl" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Student Vendor</h3>
-              <p className="text-gray-500 text-sm mb-4">For active ABUAD students wanting to sell on campus.</p>
-              <div className="mt-auto">
-                <span className="text-2xl font-bold text-gray-900">{formatNaira(studentFee)}</span>
-                <span className="text-xs text-gray-500 block">one-time registration</span>
-              </div>
-            </div>
+              <CardContent className="p-6 flex flex-col items-center text-center h-full">
+                <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-100 transition-colors">
+                  <GraduationCap className="text-blue-600 w-8 h-8" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Student Vendor</h3>
+                <p className="text-gray-500 text-sm mb-4">For active ABUAD students wanting to sell on campus.</p>
+                <div className="mt-auto">
+                  <span className="text-2xl font-bold text-gray-900">{formatNaira(studentFee)}</span>
+                  <span className="text-xs text-gray-500 block">one-time registration</span>
+                </div>
+              </CardContent>
+            </Card>
 
             {/* External Vendor Option */}
-            <div 
+            <Card 
               onClick={() => selectVendorType("external")}
-              className="bg-white rounded-2xl p-6 shadow-sm border-2 border-transparent hover:border-indigo-500 cursor-pointer transition-all hover:shadow-md flex flex-col items-center text-center group"
+              className="cursor-pointer transition-all hover:shadow-md hover:border-indigo-500 border-2 border-transparent group"
             >
-              <div className="w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-indigo-100 transition-colors">
-                <MdStore className="text-indigo-600 text-3xl" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">External Vendor</h3>
-              <p className="text-gray-500 text-sm mb-4">For external businesses and non-students selling to the campus community.</p>
-              <div className="mt-auto">
-                <span className="text-2xl font-bold text-gray-900">{formatNaira(externalFee)}</span>
-                <span className="text-xs text-gray-500 block">one-time registration</span>
-              </div>
-            </div>
+              <CardContent className="p-6 flex flex-col items-center text-center h-full">
+                <div className="w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-indigo-100 transition-colors">
+                  <Store className="text-indigo-600 w-8 h-8" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">External Vendor</h3>
+                <p className="text-gray-500 text-sm mb-4">For external businesses and non-students selling to the campus community.</p>
+                <div className="mt-auto">
+                  <span className="text-2xl font-bold text-gray-900">{formatNaira(externalFee)}</span>
+                  <span className="text-xs text-gray-500 block">one-time registration</span>
+                </div>
+              </CardContent>
+            </Card>
             <div className="md:col-span-2 text-center mt-4">
               <p className="text-sm text-gray-600">Already have a store? <Link href="/vendor/login" className="text-blue-600 font-medium hover:underline">Sign in</Link></p>
             </div>
@@ -209,167 +220,172 @@ const VendorRegister = () => {
 
         {/* Step 1: Application Form */}
         {step === 1 && (
-          <div className="bg-white py-8 px-6 shadow sm:rounded-xl sm:px-10">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-gray-900">
+          <Card className="mx-4 sm:mx-0">
+            <CardHeader className="flex flex-row items-center justify-between pb-4">
+              <CardTitle className="text-xl">
                 {vendorType === "student" ? "Student Vendor Application" : "External Vendor Application"}
-              </h3>
-              <button onClick={() => setStep(0)} className="text-sm text-blue-600 hover:underline">Change Type</button>
-            </div>
-
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              {/* Common Fields */}
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
-                  <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+              </CardTitle>
+              <button type="button" onClick={() => setStep(0)} className="text-sm text-blue-600 hover:underline">
+                Change Type
+              </button>
+            </CardHeader>
+            <CardContent>
+              <form className="space-y-6" onSubmit={handleSubmit}>
+                {/* Common Fields */}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="sm:col-span-2 space-y-2">
+                    <Label htmlFor="fullName">Full Name *</Label>
+                    <Input id="fullName" type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email Address *</Label>
+                    <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phoneNumber">Phone Number *</Label>
+                    <Input id="phoneNumber" type="tel" required value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
-                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+
+                <hr className="border-gray-200" />
+
+                {/* Student Fields */}
+                {vendorType === "student" && (
+                  <>
+                    <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-sm text-blue-700">
+                      🎓 We need these details to verify your ABUAD student status.
+                    </div>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="matricNumber">Matric Number *</Label>
+                        <Input id="matricNumber" type="text" required value={matricNumber} onChange={(e) => setMatricNumber(e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="level">Level *</Label>
+                        <Select required value={level} onValueChange={setLevel}>
+                          <SelectTrigger id="level">
+                            <SelectValue placeholder="Select Level" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {["100","200","300","400","500","600","PG"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="sm:col-span-2 space-y-2">
+                        <Label htmlFor="department">Department *</Label>
+                        <Select required value={department} onValueChange={setDepartment}>
+                          <SelectTrigger id="department">
+                            <SelectValue placeholder="Select your department" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {DEPARTMENTS.map((dept) => <SelectItem key={dept} value={dept}>{dept}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="sm:col-span-2 space-y-2">
+                        <Label>Student ID Card (Front) *</Label>
+                        {!idCardPreview ? (
+                          <Label htmlFor="idCardFile" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition">
+                            <Upload className="text-gray-400 mb-2 w-7 h-7" />
+                            <span className="text-sm text-gray-500 font-normal">Upload ID card (Image or PDF)</span>
+                            <input id="idCardFile" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => handleFileChange(e, setIdCardFile, setIdCardPreview)} />
+                          </Label>
+                        ) : (
+                          <div className="relative rounded-lg overflow-hidden border border-gray-200">
+                            {idCardPreview === "PDF_DOCUMENT" ? (
+                              <div className="w-full h-32 bg-gray-100 flex items-center justify-center text-gray-500 font-medium">PDF Document Selected</div>
+                            ) : (
+                              <img src={idCardPreview} alt="Preview" className="w-full h-32 object-cover" />
+                            )}
+                            <Button type="button" variant="destructive" size="sm" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-2 right-2 h-7 px-2 text-xs">Remove</Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* External Fields */}
+                {vendorType === "external" && (
+                  <>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="businessName">Business Name *</Label>
+                        <Input id="businessName" type="text" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="businessType">Business Type *</Label>
+                        <Input id="businessType" type="text" required placeholder="e.g. Fashion, Electronics" value={businessType} onChange={(e) => setBusinessType(e.target.value)} />
+                      </div>
+                      <div className="sm:col-span-2 space-y-2">
+                        <Label>Government ID (NIN, Driver&apos;s License, etc.) *</Label>
+                        {!govIdPreview ? (
+                          <Label htmlFor="govIdFile" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-indigo-400 hover:bg-indigo-50 transition">
+                            <Upload className="text-gray-400 mb-2 w-7 h-7" />
+                            <span className="text-sm text-gray-500 font-normal">Upload Government ID (Image or PDF)</span>
+                            <input id="govIdFile" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => handleFileChange(e, setGovIdFile, setGovIdPreview)} />
+                          </Label>
+                        ) : (
+                          <div className="relative rounded-lg overflow-hidden border border-gray-200">
+                            {govIdPreview === "PDF_DOCUMENT" ? (
+                              <div className="w-full h-32 bg-gray-100 flex items-center justify-center text-gray-500 font-medium">PDF Document Selected</div>
+                            ) : (
+                              <img src={govIdPreview} alt="Preview" className="w-full h-32 object-cover" />
+                            )}
+                            <Button type="button" variant="destructive" size="sm" onClick={() => { setGovIdFile(null); setGovIdPreview(null); }} className="absolute top-2 right-2 h-7 px-2 text-xs">Remove</Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <h4 className="font-semibold text-gray-800 text-md pt-2 border-t mt-4">Guarantor Details</h4>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div className="sm:col-span-2 space-y-2">
+                        <Label htmlFor="guarantorName">Guarantor Full Name *</Label>
+                        <Input id="guarantorName" type="text" required value={guarantorName} onChange={(e) => setGuarantorName(e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="guarantorPhone">Guarantor Phone *</Label>
+                        <Input id="guarantorPhone" type="tel" required value={guarantorPhone} onChange={(e) => setGuarantorPhone(e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="guarantorRelationship">Relationship *</Label>
+                        <Input id="guarantorRelationship" type="text" required placeholder="e.g. Parent, Sibling" value={guarantorRelationship} onChange={(e) => setGuarantorRelationship(e.target.value)} />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="pt-4">
+                  <Button 
+                    type="submit" 
+                    disabled={loading} 
+                    className={`w-full py-6 text-md ${vendorType === "student" ? "bg-blue-600 hover:bg-blue-700" : "bg-indigo-600 hover:bg-indigo-700"}`}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                        Processing...
+                      </>
+                    ) : `Pay ${formatNaira(vendorType === "student" ? studentFee : externalFee)} & Submit Application`}
+                  </Button>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
-                  <input type="tel" required value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                </div>
-              </div>
-
-              <hr className="border-gray-200" />
-
-              {/* Student Fields */}
-              {vendorType === "student" && (
-                <>
-                  <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-sm text-blue-700">
-                    🎓 We need these details to verify your ABUAD student status.
-                  </div>
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Matric Number *</label>
-                      <input type="text" required value={matricNumber} onChange={(e) => setMatricNumber(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Level *</label>
-                      <select required value={level} onChange={(e) => setLevel(e.target.value)} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
-                        <option value="">Select Level</option>
-                        {["100","200","300","400","500","600","PG"].map(l => <option key={l} value={l}>{l}</option>)}
-                      </select>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Department *</label>
-                      <select required value={department} onChange={(e) => setDepartment(e.target.value)} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-white focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
-                        <option value="">Select your department</option>
-                        {DEPARTMENTS.map((dept) => <option key={dept} value={dept}>{dept}</option>)}
-                      </select>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Student ID Card (Front) *</label>
-                      {!idCardPreview ? (
-                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition">
-                          <MdUpload size={28} className="text-gray-400 mb-2" />
-                          <span className="text-sm text-gray-500">Upload ID card (Image or PDF)</span>
-                          <input type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => handleFileChange(e, setIdCardFile, setIdCardPreview)} />
-                        </label>
-                      ) : (
-                        <div className="relative rounded-lg overflow-hidden border border-gray-200">
-                          {idCardPreview === "PDF_DOCUMENT" ? (
-                            <div className="w-full h-32 bg-gray-100 flex items-center justify-center text-gray-500 font-medium">PDF Document Selected</div>
-                          ) : (
-                            <img src={idCardPreview} alt="Preview" className="w-full h-32 object-cover" />
-                          )}
-                          <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-md">Remove</button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* External Fields */}
-              {vendorType === "external" && (
-                <>
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Business Name *</label>
-                      <input type="text" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Business Type *</label>
-                      <input type="text" required placeholder="e.g. Fashion, Electronics" value={businessType} onChange={(e) => setBusinessType(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Government ID (NIN, Driver&apos;s License, etc.) *</label>
-                      {!govIdPreview ? (
-                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-indigo-400 hover:bg-indigo-50 transition">
-                          <MdUpload size={28} className="text-gray-400 mb-2" />
-                          <span className="text-sm text-gray-500">Upload Government ID (Image or PDF)</span>
-                          <input type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => handleFileChange(e, setGovIdFile, setGovIdPreview)} />
-                        </label>
-                      ) : (
-                        <div className="relative rounded-lg overflow-hidden border border-gray-200">
-                          {govIdPreview === "PDF_DOCUMENT" ? (
-                            <div className="w-full h-32 bg-gray-100 flex items-center justify-center text-gray-500 font-medium">PDF Document Selected</div>
-                          ) : (
-                            <img src={govIdPreview} alt="Preview" className="w-full h-32 object-cover" />
-                          )}
-                          <button type="button" onClick={() => { setGovIdFile(null); setGovIdPreview(null); }} className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-md">Remove</button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  
-                  <h4 className="font-semibold text-gray-800 text-md pt-2 border-t mt-4">Guarantor Details</h4>
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Guarantor Full Name *</label>
-                      <input type="text" required value={guarantorName} onChange={(e) => setGuarantorName(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Guarantor Phone *</label>
-                      <input type="tel" required value={guarantorPhone} onChange={(e) => setGuarantorPhone(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Relationship *</label>
-                      <input type="text" required placeholder="e.g. Parent, Sibling" value={guarantorRelationship} onChange={(e) => setGuarantorRelationship(e.target.value)} className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <div className="pt-4">
-                <button 
-                  type="submit" 
-                  disabled={loading} 
-                  className={`w-full flex justify-center items-center py-3 px-4 rounded-md shadow-sm text-sm font-medium text-white transition disabled:opacity-60 
-                    ${vendorType === "student" ? "bg-blue-600 hover:bg-blue-700" : "bg-indigo-600 hover:bg-indigo-700"}
-                  `}
-                >
-                  {loading ? (
-                    <>
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      Processing...
-                    </>
-                  ) : `Pay ${formatNaira(vendorType === "student" ? studentFee : externalFee)} & Submit Application`}
-                </button>
-              </div>
-            </form>
-          </div>
+              </form>
+            </CardContent>
+          </Card>
         )}
 
         {/* Step 2: Payment Processing (Redirecting) */}
         {step === 2 && (
-          <div className="bg-white py-12 px-6 shadow sm:rounded-xl sm:px-10 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="animate-spin h-8 w-8 text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            </div>
-            <h3 className="text-xl font-bold text-gray-900">Redirecting to Paystack...</h3>
-            <p className="text-gray-500 text-sm mt-2">Please do not close this window.</p>
-          </div>
+          <Card className="mx-4 sm:mx-0 text-center py-12">
+            <CardContent className="pt-6">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Loader2 className="h-8 w-8 text-green-600 animate-spin" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900">Redirecting to Paystack...</h3>
+              <p className="text-gray-500 text-sm mt-2">Please do not close this window.</p>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

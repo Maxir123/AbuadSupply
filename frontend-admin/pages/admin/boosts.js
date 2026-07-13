@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { TrendingUp } from 'lucide-react';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
 
@@ -23,8 +23,7 @@ const BoostsPage = () => {
 
   const fetchBoosts = async () => {
     try {
-      const config = { headers: { Authorization: `Bearer ${adminToken}` } };
-      const { data } = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/boosts`, config);
+      const { data } = await axiosInstance.get(`/api/boosts`);
       setBoosts(data.boosts);
     } catch (error) {
       toast.error('Failed to fetch boosts');
@@ -39,8 +38,7 @@ const BoostsPage = () => {
     if (!window.confirm("Are you sure you want to cancel this active boost? The vendor will immediately lose ranking benefits.")) return;
     
     try {
-      const config = { headers: { Authorization: `Bearer ${adminToken}` } };
-      await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/boosts/${boostId}/cancel`, {}, config);
+      await axiosInstance.post(`/api/boosts/${boostId}/cancel`, {});
       toast.success("Boost cancelled successfully!");
       fetchBoosts();
     } catch (error) {

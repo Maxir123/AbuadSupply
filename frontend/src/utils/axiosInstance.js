@@ -32,14 +32,21 @@ axiosInstance.interceptors.response.use(
     // Check if it's a 403 due to subscription requirements
     const errorMsg = err?.response?.data?.error || "";
     const isSubscriptionError = status === 403 && errorMsg.toLowerCase().includes("subscription");
+    const isVendorNotFound = status === 401 && errorMsg === "Vendor not found or session expired.";
 
     if ((status === 401 || status === 403) && !isSubscriptionError && isVendorApi(url) && typeof window !== "undefined") {
       try { localStorage.removeItem("vendorInfo"); } catch {}
       try { sessionStorage.removeItem("vendorInfo"); } catch {}
       const { pathname, search, hash } = window.location;
-      if (!pathname.startsWith("/vendor/login")) {
-        const next = encodeURIComponent(pathname + search + hash);
-        window.location.replace(`/vendor/login?reason=expired&next=${next}`);
+      
+      // Prevent loop: If we're already on login/register, don't redirect again
+      if (!pathname.startsWith("/vendor/login") && !pathname.startsWith("/vendor/register")) {
+        if (isVendorNotFound) {
+          window.location.replace(`/vendor/register?reason=not-vendor`);
+        } else {
+          const next = encodeURIComponent(pathname + search + hash);
+          window.location.replace(`/vendor/login?reason=expired&next=${next}`);
+        }
       }
     }
     return Promise.reject(err);

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { Edit, Briefcase } from 'lucide-react';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
 
@@ -34,7 +34,7 @@ const JobsPage = () => {
 
   const fetchJobs = async () => {
     try {
-      const { data } = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs?admin=true`);
+      const { data } = await axiosInstance.get(`/api/jobs?admin=true`);
       setJobs(data.jobs);
     } catch (error) {
       toast.error('Failed to fetch jobs');
@@ -70,12 +70,11 @@ const JobsPage = () => {
   const handleSaveJob = async (e) => {
     e.preventDefault();
     try {
-      const config = { headers: { Authorization: `Bearer ${adminToken}` } };
       if (editingJob) {
-        await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/${editingJob._id}`, formData, config);
+        await axiosInstance.put(`/api/jobs/${editingJob._id}`, formData);
         toast.success("Job updated!");
       } else {
-        await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs`, formData, config);
+        await axiosInstance.post(`/api/jobs`, formData);
         toast.success("Job created!");
       }
       setIsJobModalOpen(false);
@@ -87,8 +86,7 @@ const JobsPage = () => {
 
   const fetchApplications = async (jobId) => {
     try {
-      const config = { headers: { Authorization: `Bearer ${adminToken}` } };
-      const { data } = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/admin/applications?jobId=${jobId}`, config);
+      const { data } = await axiosInstance.get(`/api/jobs/admin/applications?jobId=${jobId}`);
       setApplications(data.applications);
       setIsAppsModalOpen(true);
     } catch (error) {
@@ -98,8 +96,7 @@ const JobsPage = () => {
 
   const handleStatusChange = async (appId, newStatus) => {
     try {
-      const config = { headers: { Authorization: `Bearer ${adminToken}` } };
-      await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/api/jobs/admin/applications/${appId}`, { status: newStatus }, config);
+      await axiosInstance.put(`/api/jobs/admin/applications/${appId}`, { status: newStatus });
       toast.success("Status updated and applicant notified.");
       setApplications(apps => apps.map(app => app._id === appId ? { ...app, status: newStatus } : app));
     } catch (error) {

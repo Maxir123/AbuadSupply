@@ -18,12 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
-const axiosInstance = axios.create({
-  baseURL: API,
-  withCredentials: true,
-});
+import axiosInstance from "@/utils/axiosInstance";
 
 const formatNaira = (amount) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0 }).format(amount || 0);

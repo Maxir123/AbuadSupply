@@ -1,14 +1,17 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 import { useSelector, useDispatch } from "react-redux";
-import {
-  Box, Paper, Typography, Button, Grid, Card, CardContent, Chip,
-  LinearProgress, Divider, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Dialog, DialogTitle, DialogContent, DialogActions,
-  CircularProgress, Alert, AlertTitle, ToggleButtonGroup, ToggleButton,
-} from "@mui/material";
-import { FaCrown, FaCheck, FaTimes, FaArrowUp, FaArrowDown, FaHistory, FaCreditCard } from "react-icons/fa";
-import { MdVerified, MdPayment } from "react-icons/md";
+import { 
+  Crown, Check, X, ArrowUp, ArrowDown, History, CreditCard, BadgeCheck, Loader2 
+} from "lucide-react";
+
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
 import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
 import DashboardSideBar from "@/components/vendor/layout/DashboardSideBar";
 import axiosInstance from "@/utils/axiosInstance";
@@ -32,11 +35,11 @@ const formatDate = (date) =>
     : "—";
 
 const PLAN_COLORS = {
-  free: { bg: "#f1f5f9", text: "#475569", border: "#cbd5e1", accent: "#94a3b8" },
-  starter: { bg: "#fefce8", text: "#854d0e", border: "#fde047", accent: "#eab308" },
-  growth: { bg: "#f0f9ff", text: "#075985", border: "#7dd3fc", accent: "#0ea5e9" },
-  business: { bg: "#f5f3ff", text: "#4c1d95", border: "#c4b5fd", accent: "#8b5cf6" },
-  premium: { bg: "#fff7ed", text: "#7c2d12", border: "#fdba74", accent: "#f97316" },
+  free: { bg: "bg-slate-50", text: "text-slate-600", border: "border-slate-200", accent: "text-slate-400", hex: "#94a3b8" },
+  starter: { bg: "bg-yellow-50", text: "text-yellow-800", border: "border-yellow-300", accent: "text-yellow-500", hex: "#eab308" },
+  growth: { bg: "bg-sky-50", text: "text-sky-800", border: "border-sky-300", accent: "text-sky-500", hex: "#0ea5e9" },
+  business: { bg: "bg-violet-50", text: "text-violet-800", border: "border-violet-300", accent: "text-violet-500", hex: "#8b5cf6" },
+  premium: { bg: "bg-orange-50", text: "text-orange-800", border: "border-orange-300", accent: "text-orange-500", hex: "#f97316" },
 };
 
 const SubscriptionPage = () => {
@@ -157,9 +160,9 @@ const SubscriptionPage = () => {
 
   if (loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <CircularProgress />
-      </Box>
+      <div className="flex justify-center items-center h-screen bg-gray-50">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+      </div>
     );
   }
 
@@ -168,97 +171,124 @@ const SubscriptionPage = () => {
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
-      <DashboardHeader />
+      <DashboardHeader active={13} />
       <div className="flex flex-1 overflow-hidden">
-        <div className="hidden 800px:block">
-          <DashboardSideBar active={13} />
-        </div>
+        <DashboardSideBar active={13} />
 
         <div className="flex-1 overflow-y-auto p-4 md:p-6">
-          <Typography variant="h5" fontWeight="bold" mb={3}>
+          <h1 className="text-2xl font-bold mb-6 text-gray-900">
             Subscription Management
-          </Typography>
+          </h1>
 
           {/* Current Plan Card */}
-          <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: 3, border: `1px solid ${colors.border}`, bgcolor: colors.bg }}>
-            <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} md={8}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
-                  <FaCrown color={colors.accent} size={24} />
-                  <Typography variant="h5" fontWeight="bold" color={colors.text}>
+          <div className={`p-6 mb-6 rounded-xl border ${colors.border} ${colors.bg}`}>
+            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <Crown className={`w-6 h-6 ${colors.accent}`} style={{ color: colors.hex }} />
+                  <h2 className={`text-xl font-bold ${colors.text}`}>
                     {currentPlan?.name || "FREE"} Plan
-                  </Typography>
-                  <Chip
-                    label={mySub?.status === "active" ? "Active" : mySub?.status === "grace_period" ? "Grace Period" : mySub?.status || "Inactive"}
-                    size="small"
-                    color={mySub?.status === "active" ? "success" : mySub?.status === "grace_period" ? "warning" : "default"}
-                  />
-                </Box>
-                {mySub?.billingCycle && <Typography variant="body2" color="text.secondary">
-                  Billing: <strong>{mySub.billingCycle === "yearly" ? "Yearly" : "Monthly"}</strong>
-                </Typography>}
-                {mySub?.expiresAt && <Typography variant="body2" color="text.secondary">
-                  Expires: <strong>{formatDate(mySub.expiresAt)}</strong>
-                </Typography>}
-                {mySub?.downgradeScheduled?.toPlan && <Typography variant="body2" color="warning.main" mt={0.5}>
-                  ⏳ Downgrade to <strong>{mySub.downgradeScheduled.toPlan.toUpperCase()}</strong> scheduled at period end
-                </Typography>}
-              </Grid>
-              <Grid item xs={12} md={4} sx={{ textAlign: { md: "right" } }}>
+                  </h2>
+                  <Badge 
+                    variant={mySub?.status === "active" ? "default" : mySub?.status === "grace_period" ? "destructive" : "secondary"}
+                    className={mySub?.status === "active" ? "bg-green-100 text-green-800 hover:bg-green-100" : mySub?.status === "grace_period" ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" : ""}
+                  >
+                    {mySub?.status === "active" ? "Active" : mySub?.status === "grace_period" ? "Grace Period" : mySub?.status || "Inactive"}
+                  </Badge>
+                </div>
+                {mySub?.billingCycle && (
+                  <p className="text-sm text-gray-600">
+                    Billing: <span className="font-semibold">{mySub.billingCycle === "yearly" ? "Yearly" : "Monthly"}</span>
+                  </p>
+                )}
+                {mySub?.expiresAt && (
+                  <p className="text-sm text-gray-600">
+                    Expires: <span className="font-semibold">{formatDate(mySub.expiresAt)}</span>
+                  </p>
+                )}
+                {mySub?.downgradeScheduled?.toPlan && (
+                  <p className="text-sm text-amber-600 mt-1 flex items-center gap-1">
+                    ⏳ Downgrade to <span className="font-bold">{mySub.downgradeScheduled.toPlan.toUpperCase()}</span> scheduled at period end
+                  </p>
+                )}
+              </div>
+              
+              <div className="text-left md:text-right">
                 {currentSlug !== "free" && (
                   <>
                     {daysRemaining !== null && (
-                      <Box sx={{ mb: 1 }}>
-                        <Typography variant="h4" fontWeight="bold" color={daysRemaining <= 7 ? "error.main" : "text.primary"}>
+                      <div className="mb-2">
+                        <p className={`text-3xl font-bold ${daysRemaining <= 7 ? "text-red-500" : "text-gray-900"}`}>
                           {daysRemaining}d
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">remaining</Typography>
-                      </Box>
+                        </p>
+                        <p className="text-xs text-gray-500 uppercase tracking-wider">remaining</p>
+                      </div>
                     )}
                     {mySub?.autoRenew ? (
-                      <Button variant="outlined" size="small" color="warning" onClick={handleCancel} disabled={actionLoading} sx={{ textTransform: "none", borderRadius: 2 }}>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={handleCancel} 
+                        disabled={actionLoading}
+                        className="text-amber-600 border-amber-200 hover:bg-amber-50"
+                      >
                         Cancel Auto-Renew
                       </Button>
                     ) : currentSlug !== "free" && (
-                      <Chip label="Auto-renew off" color="warning" size="small" />
+                      <Badge variant="outline" className="text-amber-600 border-amber-200">Auto-renew off</Badge>
                     )}
                   </>
                 )}
-              </Grid>
-            </Grid>
+              </div>
+            </div>
+
             {daysRemaining !== null && daysRemaining <= 30 && currentSlug !== "free" && (
-              <Box sx={{ mt: 2 }}>
-                <LinearProgress
-                  variant="determinate"
-                  value={(daysRemaining / 30) * 100}
-                  sx={{ height: 6, borderRadius: 3, bgcolor: "#e2e8f0", "& .MuiLinearProgress-bar": { bgcolor: daysRemaining <= 7 ? "#ef4444" : "#f59e0b" } }}
-                />
-              </Box>
+              <div className="mt-4">
+                <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                  <div 
+                    className={`h-full rounded-full transition-all duration-500 ${daysRemaining <= 7 ? "bg-red-500" : "bg-amber-500"}`}
+                    style={{ width: `${Math.min(100, Math.max(0, (daysRemaining / 30) * 100))}%` }}
+                  ></div>
+                </div>
+              </div>
             )}
+            
             {mySub?.status === "grace_period" && (
-              <Alert severity="warning" sx={{ mt: 2, borderRadius: 2 }}>
-                <AlertTitle>Payment Failed — Grace Period</AlertTitle>
-                Your subscription is in grace period until {formatDate(mySub.gracePeriodEndsAt)}. Renew now to avoid downgrade.
+              <Alert className="mt-4 border-yellow-200 bg-yellow-50 text-yellow-800">
+                <AlertTitle className="font-semibold text-yellow-800">Payment Failed — Grace Period</AlertTitle>
+                <AlertDescription>
+                  Your subscription is in grace period until {formatDate(mySub.gracePeriodEndsAt)}. Renew now to avoid downgrade.
+                </AlertDescription>
               </Alert>
             )}
-          </Paper>
+          </div>
 
           {/* Plans Grid */}
-          <Box sx={{ mb: 3 }}>
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-              <Typography variant="h6" fontWeight="bold">Choose Your Plan</Typography>
-              <ToggleButtonGroup
-                exclusive
-                value={billingCycle}
-                onChange={(e, val) => val && setBillingCycle(val)}
-                size="small"
-              >
-                <ToggleButton value="monthly">Monthly</ToggleButton>
-                <ToggleButton value="yearly">Yearly <Chip label="2mo free" size="small" color="success" sx={{ ml: 0.5 }} /></ToggleButton>
-              </ToggleButtonGroup>
-            </Box>
+          <div className="mb-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+              <h2 className="text-xl font-bold text-gray-900">Choose Your Plan</h2>
+              <div className="flex inline-flex bg-slate-100 p-1 rounded-lg">
+                <button
+                  onClick={() => setBillingCycle("monthly")}
+                  className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    billingCycle === "monthly" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  onClick={() => setBillingCycle("yearly")}
+                  className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center gap-2 ${
+                    billingCycle === "yearly" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
+                  }`}
+                >
+                  Yearly
+                  <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100 px-1.5 py-0">2mo free</Badge>
+                </button>
+              </div>
+            </div>
 
-            <Grid container spacing={2}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {plans.map((plan) => {
                 const planColor = PLAN_COLORS[plan.slug] || PLAN_COLORS.free;
                 const isCurrent = plan.slug === currentSlug;
@@ -267,187 +297,206 @@ const SubscriptionPage = () => {
                   ["free", "starter", "growth", "business", "premium"].indexOf(currentSlug);
 
                 return (
-                  <Grid item xs={12} sm={6} md={4} lg={2.4} key={plan._id}>
-                    <Card
-                      elevation={0}
-                      sx={{
-                        height: "100%",
-                        display: "flex",
-                        flexDirection: "column",
-                        borderRadius: 3,
-                        border: isCurrent ? `2px solid ${planColor.accent}` : `1px solid #e2e8f0`,
-                        bgcolor: isCurrent ? planColor.bg : "white",
-                        position: "relative",
-                        transition: "all 0.2s",
-                        "&:hover": { boxShadow: 3, borderColor: planColor.accent },
-                      }}
-                    >
-                      {plan.slug === "premium" && (
-                        <Box sx={{ position: "absolute", top: -10, left: "50%", transform: "translateX(-50%)", bgcolor: "#f97316", color: "white", px: 1.5, py: 0.3, borderRadius: 99, fontSize: "0.65rem", fontWeight: 700, whiteSpace: "nowrap" }}>
-                          MOST POPULAR
-                        </Box>
-                      )}
-                      <CardContent sx={{ flex: 1, display: "flex", flexDirection: "column", p: 2.5 }}>
-                        <Typography variant="h6" fontWeight="bold" mb={0.5}>{plan.name}</Typography>
-                        <Typography variant="h4" fontWeight="bold" color={planColor.accent}>
+                  <Card
+                    key={plan._id}
+                    className={`relative flex flex-col h-full transition-all duration-200 border-2 ${
+                      isCurrent ? `border-[${planColor.hex}] ${planColor.bg}` : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
+                    }`}
+                    style={{ borderColor: isCurrent ? planColor.hex : undefined }}
+                  >
+                    {plan.slug === "premium" && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-orange-500 text-white px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wider whitespace-nowrap z-10">
+                        MOST POPULAR
+                      </div>
+                    )}
+                    <CardContent className="flex-1 flex flex-col p-5">
+                      <h3 className="text-lg font-bold text-gray-900 mb-1">{plan.name}</h3>
+                      <div className="mb-1">
+                        <span className={`text-2xl font-bold ${planColor.accent}`} style={{ color: planColor.hex }}>
                           {price === 0 ? "Free" : formatNaira(price)}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" mb={2}>
-                          /{billingCycle === "yearly" ? "year (save 2 months)" : "month"}
-                        </Typography>
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-500 mb-4">
+                        /{billingCycle === "yearly" ? "year (save 2 months)" : "month"}
+                      </p>
 
-                        <Divider sx={{ mb: 1.5 }} />
+                      <div className="h-px bg-gray-100 w-full mb-4"></div>
 
-                        <Box sx={{ flex: 1 }}>
-                          {plan.features?.map((feat, idx) => (
-                            <Box key={idx} sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 0.8 }}>
-                              <FaCheck size={10} color={planColor.accent} style={{ marginTop: 3 }} />
-                              <Typography variant="caption" color="text.secondary">{feat}</Typography>
-                            </Box>
-                          ))}
-                        </Box>
+                      <div className="flex-1 space-y-2 mb-6">
+                        {plan.features?.map((feat, idx) => (
+                          <div key={idx} className="flex items-start gap-2">
+                            <Check className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${planColor.accent}`} style={{ color: planColor.hex }} />
+                            <span className="text-xs text-gray-600 leading-tight">{feat}</span>
+                          </div>
+                        ))}
+                      </div>
 
-                        {!isCurrent ? (
-                          <Button
-                            fullWidth
-                            variant={isDowngrade ? "outlined" : "contained"}
-                            disabled={paying && selectedPlan === plan.slug}
-                            onClick={() => {
-                              if (isDowngrade) {
-                                setOpenDialog(true);
-                                setSelectedPlan(plan.slug);
-                              } else {
-                                handleSubscribe(plan.slug);
-                              }
-                            }}
-                            sx={{ mt: 2, textTransform: "none", borderRadius: 2 }}
-                          >
-                            {paying && selectedPlan === plan.slug ? <CircularProgress size={20} /> : isDowngrade ? "Downgrade" : "Subscribe"}
-                          </Button>
-                        ) : (
-                          <Chip label="Current Plan" color="primary" sx={{ mt: 2, width: "100%" }} />
-                        )}
-                      </CardContent>
-                    </Card>
-                  </Grid>
+                      {!isCurrent ? (
+                        <Button
+                          variant={isDowngrade ? "outline" : "default"}
+                          className={`w-full ${!isDowngrade ? "bg-blue-600 hover:bg-blue-700 text-white" : ""}`}
+                          disabled={paying && selectedPlan === plan.slug}
+                          onClick={() => {
+                            if (isDowngrade) {
+                              setOpenDialog(true);
+                              setSelectedPlan(plan.slug);
+                            } else {
+                              handleSubscribe(plan.slug);
+                            }
+                          }}
+                        >
+                          {paying && selectedPlan === plan.slug ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : isDowngrade ? (
+                            "Downgrade"
+                          ) : (
+                            "Subscribe"
+                          )}
+                        </Button>
+                      ) : (
+                        <div className="w-full py-2 text-center text-sm font-medium text-blue-700 bg-blue-50 rounded-md">
+                          Current Plan
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                 );
               })}
-            </Grid>
-          </Box>
+            </div>
+          </div>
 
           {/* Payment History */}
           {payments.length > 0 && (
-            <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: 3, border: "1px solid #e2e8f0" }}>
-              <Typography variant="h6" fontWeight="bold" mb={2} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <MdPayment /> Payment History
-              </Typography>
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
+            <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+              <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-gray-500" /> Payment History
+              </h2>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell>Date</TableCell>
-                      <TableCell>Plan</TableCell>
-                      <TableCell>Amount</TableCell>
-                      <TableCell>Cycle</TableCell>
-                      <TableCell>Status</TableCell>
-                      <TableCell>Invoice</TableCell>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Plan</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Cycle</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Invoice</TableHead>
                     </TableRow>
-                  </TableHead>
+                  </TableHeader>
                   <TableBody>
                     {payments.slice(0, 10).map((p) => (
                       <TableRow key={p._id}>
-                        <TableCell>{formatDate(p.paidAt || p.createdAt)}</TableCell>
-                        <TableCell sx={{ textTransform: "uppercase", fontWeight: 600 }}>{p.planSlug}</TableCell>
-                        <TableCell>{formatNaira(p.amount)}</TableCell>
-                        <TableCell>{p.billingCycle}</TableCell>
+                        <TableCell className="text-sm">{formatDate(p.paidAt || p.createdAt)}</TableCell>
+                        <TableCell className="text-sm font-semibold uppercase">{p.planSlug}</TableCell>
+                        <TableCell className="text-sm">{formatNaira(p.amount)}</TableCell>
+                        <TableCell className="text-sm capitalize">{p.billingCycle}</TableCell>
                         <TableCell>
-                          <Chip label={p.paymentStatus} size="small" color={p.paymentStatus === "completed" ? "success" : "error"} />
+                          <Badge 
+                            variant={p.paymentStatus === "completed" ? "default" : "destructive"}
+                            className={p.paymentStatus === "completed" ? "bg-green-100 text-green-800 hover:bg-green-100" : ""}
+                          >
+                            {p.paymentStatus}
+                          </Badge>
                         </TableCell>
-                        <TableCell>
-                          <Typography variant="caption" sx={{ fontFamily: "monospace" }}>{p.invoiceNumber || "—"}</Typography>
+                        <TableCell className="font-mono text-xs text-gray-500">
+                          {p.invoiceNumber || "—"}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              </TableContainer>
-            </Paper>
+              </div>
+            </div>
           )}
 
           {/* History Log */}
           {history.length > 0 && (
-            <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: "1px solid #e2e8f0" }}>
-              <Typography variant="h6" fontWeight="bold" mb={2} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <FaHistory /> Subscription History
-              </Typography>
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <History className="w-5 h-5 text-gray-500" /> Subscription History
+              </h2>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell>Date</TableCell>
-                      <TableCell>Action</TableCell>
-                      <TableCell>From</TableCell>
-                      <TableCell>To</TableCell>
-                      <TableCell>Amount</TableCell>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Action</TableHead>
+                      <TableHead>From</TableHead>
+                      <TableHead>To</TableHead>
+                      <TableHead>Amount</TableHead>
                     </TableRow>
-                  </TableHead>
+                  </TableHeader>
                   <TableBody>
-                    {history.slice(0, 20).map((h) => (
-                      <TableRow key={h._id}>
-                        <TableCell>{formatDate(h.createdAt)}</TableCell>
-                        <TableCell>
-                          <Chip
-                            label={h.action.replace(/_/g, " ")}
-                            size="small"
-                            variant="outlined"
-                            color={
-                              h.action.includes("upgrade") || h.action.includes("activated") || h.action.includes("renewed") || h.action.includes("created") ? "success" :
-                              h.action.includes("downgrade") || h.action.includes("expired") || h.action.includes("failed") ? "warning" :
-                              h.action.includes("cancelled") || h.action.includes("suspended") ? "error" : "default"
-                            }
-                          />
-                        </TableCell>
-                        <TableCell sx={{ textTransform: "uppercase" }}>{h.fromPlan?.slug || "—"}</TableCell>
-                        <TableCell sx={{ textTransform: "uppercase" }}>{h.toPlan?.slug || "—"}</TableCell>
-                        <TableCell>{h.amount ? formatNaira(h.amount) : "—"}</TableCell>
-                      </TableRow>
-                    ))}
+                    {history.slice(0, 20).map((h) => {
+                      const isSuccess = h.action.includes("upgrade") || h.action.includes("activated") || h.action.includes("renewed") || h.action.includes("created");
+                      const isWarning = h.action.includes("downgrade") || h.action.includes("expired") || h.action.includes("failed");
+                      const isError = h.action.includes("cancelled") || h.action.includes("suspended");
+                      
+                      return (
+                        <TableRow key={h._id}>
+                          <TableCell className="text-sm">{formatDate(h.createdAt)}</TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant="outline"
+                              className={`capitalize ${
+                                isSuccess ? "border-green-200 text-green-700 bg-green-50" :
+                                isWarning ? "border-yellow-200 text-yellow-700 bg-yellow-50" :
+                                isError ? "border-red-200 text-red-700 bg-red-50" : "bg-slate-50 text-slate-700"
+                              }`}
+                            >
+                              {h.action.replace(/_/g, " ")}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-sm uppercase font-medium">{h.fromPlan?.slug || "—"}</TableCell>
+                          <TableCell className="text-sm uppercase font-medium">{h.toPlan?.slug || "—"}</TableCell>
+                          <TableCell className="text-sm">{h.amount ? formatNaira(h.amount) : "—"}</TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
-              </TableContainer>
-            </Paper>
+              </div>
+            </div>
           )}
         </div>
       </div>
 
       {/* Downgrade Confirmation Dialog */}
-      <Dialog open={openDialog} onClose={() => setOpenDialog(false)}>
-        <DialogTitle>Confirm Downgrade</DialogTitle>
+      <Dialog open={openDialog} onOpenChange={setOpenDialog}>
         <DialogContent>
-          Are you sure you want to schedule a downgrade to <strong>{selectedPlan?.toUpperCase()}</strong>?
-          <ul style={{ marginTop: 8, paddingLeft: 20 }}>
-            <li>You will keep your current plan until the end of the billing period</li>
-            <li>The downgrade will take effect on {formatDate(mySub?.expiresAt)}</li>
-            <li>Some features may become unavailable after downgrade</li>
-            {mySub?.productLimits?.maxProducts > 0 && (
-              <li>Your product limit will be reduced</li>
-            )}
-          </ul>
+          <DialogHeader>
+            <DialogTitle>Confirm Downgrade</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-gray-700 mb-4">
+              Are you sure you want to schedule a downgrade to <strong className="uppercase">{selectedPlan}</strong>?
+            </p>
+            <ul className="list-disc pl-5 space-y-2 text-sm text-gray-600">
+              <li>You will keep your current plan until the end of the billing period</li>
+              <li>The downgrade will take effect on {formatDate(mySub?.expiresAt)}</li>
+              <li>Some features may become unavailable after downgrade</li>
+              {mySub?.productLimits?.maxProducts > 0 && (
+                <li>Your product limit will be reduced</li>
+              )}
+            </ul>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={actionLoading}
+              onClick={async () => {
+                await handleScheduleDowngrade(selectedPlan);
+                setOpenDialog(false);
+              }}
+              className="bg-amber-600 hover:bg-amber-700"
+            >
+              {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Downgrade"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenDialog(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            color="warning"
-            disabled={actionLoading}
-            onClick={async () => {
-              await handleScheduleDowngrade(selectedPlan);
-              setOpenDialog(false);
-            }}
-          >
-            {actionLoading ? <CircularProgress size={20} /> : "Confirm Downgrade"}
-          </Button>
-        </DialogActions>
       </Dialog>
     </div>
   );

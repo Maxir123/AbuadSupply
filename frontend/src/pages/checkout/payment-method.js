@@ -5,7 +5,7 @@ import { styled } from "@mui/system";
 import { useDispatch } from "react-redux";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import axios from "axios";
+import axios from "@/utils/axiosInstance";
 import { setPaymentMethod } from "@/redux/slices/checkoutSlice";
 
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];

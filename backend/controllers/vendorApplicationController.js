@@ -10,6 +10,7 @@ const path = require("path");
 const fs = require("fs");
 const sharp = require("sharp");
 const axios = require("axios");
+const { rewardVendorConversion } = require("./referralController");
 
 // ============= SUBMIT VENDOR APPLICATION =============
 const submitApplication = expressAsyncHandler(async (req, res) => {
@@ -428,6 +429,10 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
 
   // Update user role
   await User.findByIdAndUpdate(application.user._id, { role: "vendor" });
+
+  // ── Referral reward: if this user was referred, credit the referrer ──
+  await rewardVendorConversion(application.user._id);
+
 
   await AuditLog.create({
     action: "vendor_application_approved",

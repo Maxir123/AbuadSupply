@@ -14,6 +14,7 @@ import { fetchSiteSettings } from "@/redux/slices/siteSettingsSlice";
 import { fetchCurrentUser, clearUser } from "@/redux/slices/userSlice";
 import MaintenancePage from "@/maintenance";
 import Loader from "@/components/vendor/layout/Loader";
+import ErrorBoundary from "@/components/common/ErrorBoundary";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
@@ -84,6 +85,10 @@ function MyApp({ Component, pageProps }) {
       <ClerkProvider 
         {...pageProps}
         appearance={{
+          layout: {
+            logoImageUrl: '/logo.png',
+            applicationName: 'AbuadSupply'
+          },
           variables: {
             colorPrimary: "#f97316", // Orange for primary actions
             colorText: "#1f2937",    // Dark gray text
@@ -91,16 +96,17 @@ function MyApp({ Component, pageProps }) {
             colorSuccess: "#22c55e", // Green for success/links
           },
           elements: {
-            card: "bg-white shadow-xl rounded-xl",
             formButtonPrimary: "bg-orange-500 hover:bg-orange-600 text-white font-bold",
             footerActionLink: "text-green-600 hover:text-green-700 font-semibold",
           }
         }}
       >
         <SessionProvider session={pageProps.session}>
-          <AuthSync />
-          <InnerApp Component={Component} pageProps={pageProps} />
-          <ToastContainer />
+          <ErrorBoundary>
+            <AuthSync />
+            <InnerApp Component={Component} pageProps={pageProps} />
+            <ToastContainer />
+          </ErrorBoundary>
         </SessionProvider>
       </ClerkProvider>
     </div>

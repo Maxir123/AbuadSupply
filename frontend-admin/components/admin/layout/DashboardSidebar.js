@@ -26,7 +26,9 @@ import {
   ChevronDown,
   ChevronRight,
   PackageSearch,
-  Box
+  Box,
+  Briefcase,
+  Truck
 } from "lucide-react";
 
 const NavGroup = ({ title, children }) => (
@@ -96,6 +98,7 @@ const DashboardSideBar = ({ active }) => {
         { id: 2, href: "/customers", icon: Users, label: "Customers" },
         { id: 3, href: "/vendors", icon: Store, label: "Vendors" },
         { id: 15, href: "/subscriptions", icon: Crown, label: "Subscriptions" },
+        { id: 20, href: "/jobs", icon: Briefcase, label: "Job Board" },
       ]
     },
     {
@@ -115,6 +118,7 @@ const DashboardSideBar = ({ active }) => {
         { id: 17, href: "/returns", icon: RefreshCcw, label: "Returns" },
         { id: 18, href: "/disputes", icon: Scale, label: "Disputes" },
         { id: 19, href: "/reviews", icon: Star, label: "Reviews" },
+        { id: 21, href: "/delivery-personnel", icon: Truck, label: "Delivery Staff" },
       ]
     },
     {

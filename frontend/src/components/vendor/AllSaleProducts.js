@@ -1,36 +1,27 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  AiOutlineDelete,
-  AiOutlineEye,
-  AiOutlineEdit,
-  AiOutlineSearch,
-} from "react-icons/ai";
-import {
-  Button,
-  Tooltip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Typography,
-  Box,
-  Paper,
-  Grid,
-  IconButton,
-  Chip,
-  useMediaQuery,
-  useTheme,
-  TextField,
-  InputAdornment,
-  Card,
-  CardContent,
-  Divider,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
+  Trash2,
+  Eye,
+  Edit,
+  Search,
+  Percent,
+  Loader2
+} from "lucide-react";
 import { toast } from "react-toastify";
 import Image from "next/image";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 import { vendorDeleteSale, vendorGetAllSales, fetchSingleSaleByVendor, vendorUpdateSale } from "@/redux/slices/saleSlice";
 import { fetchCategories, fetchSubcategories, fetchSubSubcategories } from "@/redux/slices/categorySlice";
@@ -40,6 +31,7 @@ import Loader from "./layout/Loader";
 import EditProductModal from "../common/ProductEditModal";
 import FilterProducts from "../common/FilterProducts";
 import ConfirmationModal from "../common/ConfirmationModal";
+import { DataTable } from "@/components/ui/data-table";
 
 // Nigerian Naira formatter
 const formatNaira = (amount) => {
@@ -50,60 +42,7 @@ const formatNaira = (amount) => {
   }).format(amount);
 };
 
-// Mobile Sale Card Component
-const MobileSaleCard = ({ sale, onEdit, onDelete, onView }) => {
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {sale.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Brand: {sale.brand}
-        </Typography>
-        <Typography variant="body2" fontWeight="500" color="primary.main" gutterBottom>
-          {formatNaira(sale.discountPrice)}
-        </Typography>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1 }}>
-          <Chip
-            label={`Stock: ${sale.stock}`}
-            size="small"
-            color={sale.stock > 10 ? "success" : sale.stock > 0 ? "warning" : "error"}
-            variant="outlined"
-          />
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <Tooltip title="Edit">
-              <IconButton size="small" color="primary" onClick={() => onEdit(sale)}>
-                <AiOutlineEdit size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete">
-              <IconButton size="small" color="error" onClick={() => onDelete(sale.id)}>
-                <AiOutlineDelete size={18} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="View">
-              <IconButton size="small" color="info" onClick={() => onView(sale.id)}>
-                <AiOutlineEye size={18} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
-
 const AllSaleProducts = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
 
   const { vendorInfo } = useSelector((state) => state.vendors);
@@ -243,99 +182,90 @@ const AllSaleProducts = () => {
     setOpenViewModal(true);
   };
 
-  const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const capitalize = (s) => s?.charAt(0).toUpperCase() + s?.slice(1) || "";
 
-  // DataGrid columns (desktop)
+  // DataTable columns
   const columns = [
     {
-      field: "id",
-      headerName: "ID",
-      minWidth: 120,
-      flex: 1,
-      renderCell: ({ row: { id } }) => `...${id.slice(-6)}`,
+      accessorKey: "id",
+      header: "ID",
+      cell: ({ row }) => `...${row.original.id.slice(-6)}`,
     },
     {
-      field: "name",
-      headerName: "Name",
-      minWidth: 200,
-      flex: 1.4,
-      renderCell: ({ row: { name } }) => (
-        <Tooltip title={name}>
-          <span>{name.length > 25 ? `${name.slice(0, 25)}...` : name}</span>
-        </Tooltip>
-      ),
+      accessorKey: "name",
+      header: "Name",
+      cell: ({ row }) => {
+        const name = row.original.name || "";
+        return (
+          <div title={name}>
+            <span>{name.length > 25 ? `${name.slice(0, 25)}...` : name}</span>
+          </div>
+        );
+      },
     },
     {
-      field: "brand",
-      headerName: "Brand",
-      minWidth: 120,
-      flex: 0.8,
+      accessorKey: "brand",
+      header: "Brand",
     },
     {
-      field: "discountPrice",
-      headerName: "Sale Price",
-      minWidth: 120,
-      flex: 0.8,
-      renderCell: ({ row: { discountPrice } }) => formatNaira(discountPrice),
+      accessorKey: "discountPrice",
+      header: "Sale Price",
+      cell: ({ row }) => formatNaira(row.original.discountPrice),
     },
     {
-      field: "stock",
-      headerName: "Stock",
-      type: "number",
-      minWidth: 80,
-      flex: 0.5,
-      renderCell: ({ row: { stock } }) => (
-        <Chip
-          label={stock}
-          size="small"
-          color={stock > 10 ? "success" : stock > 0 ? "warning" : "error"}
-          variant="outlined"
-        />
-      ),
+      accessorKey: "stock",
+      header: "Stock",
+      cell: ({ row }) => {
+        const stock = row.original.stock;
+        let colorClass = "bg-red-100 text-red-800 hover:bg-red-100 border-none";
+        if (stock > 10) colorClass = "bg-green-100 text-green-800 hover:bg-green-100 border-none";
+        else if (stock > 0) colorClass = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-none";
+
+        return (
+          <Badge className={colorClass}>
+            {stock}
+          </Badge>
+        );
+      },
     },
     {
-      field: "category",
-      headerName: "Category",
-      minWidth: 150,
-      flex: 1,
-      renderCell: ({ row: { mainCategory } }) => capitalize(mainCategory),
+      accessorKey: "mainCategory",
+      header: "Category",
+      cell: ({ row }) => capitalize(row.original.mainCategory),
     },
     {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 120,
-      flex: 0.8,
-      sortable: false,
-      renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton
-              color="primary"
-              size="small"
-              onClick={() => handleSaleEdit(params.row)}
-            >
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton
-              color="error"
-              size="small"
-              onClick={() => openDeleteModalHandler(params.row.id)}
-            >
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="View">
-            <IconButton
-              color="info"
-              size="small"
-              onClick={() => handleViewSale(params.row.id)}
-            >
-              <AiOutlineEye size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            title="Edit"
+            onClick={() => handleSaleEdit(row.original)}
+          >
+            <Edit size={18} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+            title="Delete"
+            onClick={() => openDeleteModalHandler(row.original.id)}
+          >
+            <Trash2 size={18} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50"
+            title="View"
+            onClick={() => handleViewSale(row.original.id)}
+          >
+            <Eye size={18} />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -348,177 +278,67 @@ const AllSaleProducts = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-2 sm:p-4 md:p-6 bg-gray-50/30 min-h-screen space-y-4">
       {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2, sm: 3 },
-          mb: 3,
-          borderRadius: 3,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 2,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-          flexDirection: isMobile ? "column" : "row",
-          textAlign: isMobile ? "center" : "left",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: "secondary.light",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <i className="fas fa-percent text-xl text-secondary" />
-          </Box>
-          <Typography variant="h5" fontWeight="bold" color="text.primary">
-            Sale Products
-          </Typography>
-          <Chip
-            label={sales?.length || 0}
-            size="small"
-            color="secondary"
-            sx={{ ml: 1 }}
-          />
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          Manage your discounted products
-        </Typography>
-      </Paper>
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-6 flex justify-between items-center flex-wrap gap-4 md:flex-row flex-col text-center md:text-left">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center border border-purple-100">
+              <Percent className="text-purple-600" size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-gray-900">Sale Products</h1>
+                <Badge variant="secondary" className="bg-purple-100 text-purple-800 hover:bg-purple-100">
+                  {sales?.length || 0}
+                </Badge>
+              </div>
+              <p className="text-sm text-gray-500 mt-1">Manage your discounted products</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Filters */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 1.5, sm: 2 },
-          mb: 2,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <FilterProducts
-          mainCategory={mainCategory}
-          subCategory={subCategory}
-          subSubCategory={subSubCategory}
-          selectedBrand={selectedBrand}
-          categories={categories}
-          subcategories={subcategories}
-          subSubcategories={subSubcategories}
-          brands={brands}
-          handleFilterReset={handleFilterReset}
-          handleCategoryChange={(e) => setMainCategory(e.target.value)}
-          handleSubCategoryChange={(e) => setSubCategory(e.target.value)}
-          handleSubSubCategoryChange={(e) => setSubSubCategory(e.target.value)}
-          handleBrandChange={(e) => setSelectedBrand(e.target.value)}
-        />
-      </Paper>
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-4">
+          <FilterProducts
+            mainCategory={mainCategory}
+            subCategory={subCategory}
+            subSubCategory={subSubCategory}
+            selectedBrand={selectedBrand}
+            categories={categories}
+            subcategories={subcategories}
+            subSubcategories={subSubcategories}
+            brands={brands}
+            handleFilterReset={handleFilterReset}
+            handleCategoryChange={(e) => setMainCategory(e.target.value)}
+            handleSubCategoryChange={(e) => setSubCategory(e.target.value)}
+            handleSubSubCategoryChange={(e) => setSubSubCategory(e.target.value)}
+            handleBrandChange={(e) => setSelectedBrand(e.target.value)}
+          />
+        </CardContent>
+      </Card>
 
       {/* Search */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 1.5, sm: 2 },
-          mb: 2,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <TextField
-          fullWidth
-          variant="outlined"
-          placeholder="Search by name or ID..."
-          value={searchQuery}
-          onChange={handleSearchChange}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <AiOutlineSearch size={20} color="#9ca3af" />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 2 },
-          }}
-        />
-      </Paper>
-
-      {/* Content: DataGrid (desktop) or cards (mobile) */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          {filteredSales.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No sale products found.
-            </Typography>
-          ) : (
-            filteredSales.map((sale) => (
-              <MobileSaleCard
-                key={sale._id}
-                sale={{
-                  id: sale._id,
-                  name: sale.name,
-                  brand: sale.brand,
-                  discountPrice: sale.discountPrice,
-                  stock: sale.stock,
-                }}
-                onEdit={handleSaleEdit}
-                onDelete={openDeleteModalHandler}
-                onView={handleViewSale}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "auto",
-            border: "1px solid",
-            borderColor: "grey.100",
-            bgcolor: "white",
-          }}
-        >
-          <Box sx={{ minWidth: "100%" }}>
-            <DataGrid
-              rows={rows}
-              columns={columns}
-              pageSize={10}
-              rowsPerPageOptions={[10, 25, 50]}
-              autoHeight
-              disableSelectionOnClick
-              sx={{
-                border: "none",
-                "& .MuiDataGrid-columnHeaders": {
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                },
-                "& .MuiDataGrid-cell": {
-                  borderBottom: "1px solid #f3f4f6",
-                  py: 1.5,
-                },
-                "& .MuiDataGrid-row:hover": {
-                  backgroundColor: "#f9fafb",
-                },
-              }}
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-4">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Input
+              className="pl-9 bg-gray-50/50 border-gray-200"
+              placeholder="Search by name or ID..."
+              value={searchQuery}
+              onChange={handleSearchChange}
             />
-          </Box>
-        </Paper>
-      )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Content: DataTable */}
+      <Card className="shadow-sm border-gray-200 overflow-hidden">
+        <DataTable columns={columns} data={rows} searchKey="name" />
+      </Card>
 
       {/* Edit Product Modal */}
       <EditProductModal
@@ -542,130 +362,113 @@ const AllSaleProducts = () => {
       />
 
       {/* View Sale Modal */}
-      <Dialog
-        open={openViewModal}
-        onClose={() => setOpenViewModal(false)}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
-      >
-        <DialogTitle sx={{ fontWeight: "bold", pb: 1 }}>Sale Details</DialogTitle>
-        <DialogContent dividers>
-          {isViewLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
-              <CircularProgress />
-            </Box>
-          ) : singleSale ? (
-            <Grid container spacing={2}>
-              {/* Basic Info */}
-              <Grid item xs={12}>
-                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                  <Typography variant="h6" fontWeight="bold" gutterBottom>
-                    {singleSale.name}
-                  </Typography>
-                  <Divider sx={{ mb: 1 }} />
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Brand:</strong> {singleSale.brand}
-                  </Typography>
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Main Category:</strong> {singleSale.mainCategory}
-                  </Typography>
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Sub Category:</strong> {singleSale.subCategory}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Sub Sub Category:</strong> {singleSale.subSubCategory}
-                  </Typography>
-                  {singleSale.description && (
-                    <Typography variant="body2" mt={1}>
-                      <strong>Description:</strong> {singleSale.description}
-                    </Typography>
-                  )}
-                </Paper>
-              </Grid>
-
-              {/* Pricing & Stock */}
-              <Grid item xs={12}>
-                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                  <Typography variant="h6" fontWeight="bold" gutterBottom>
-                    Pricing & Stock
-                  </Typography>
-                  <Divider sx={{ mb: 1 }} />
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Original Price:</strong> {formatNaira(singleSale.originalPrice)}
-                  </Typography>
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Sale Price:</strong> {formatNaira(singleSale.discountPrice)}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Stock:</strong> {singleSale.stock}
-                  </Typography>
-                </Paper>
-              </Grid>
-
-              {/* Vendor Info */}
-              <Grid item xs={12}>
-                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                  <Typography variant="h6" fontWeight="bold" gutterBottom>
-                    Vendor Information
-                  </Typography>
-                  <Divider sx={{ mb: 1 }} />
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Name:</strong> {singleSale.vendor?.name || "N/A"}
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Address:</strong> {singleSale.vendor?.address || "N/A"}
-                  </Typography>
-                  {singleSale.vendor?.avatar?.url && (
-                    <Box sx={{ mt: 2 }}>
-                      <Image
-                        src={singleSale.vendor.avatar.url}
-                        alt="Vendor Avatar"
-                        width={50}
-                        height={50}
-                        className="rounded-full"
-                      />
-                    </Box>
-                  )}
-                </Paper>
-              </Grid>
-
-              {/* Product Images */}
-              <Grid item xs={12}>
-                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                  <Typography variant="h6" fontWeight="bold" gutterBottom>
-                    Sale Images
-                  </Typography>
-                  <Divider sx={{ mb: 1 }} />
-                  <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-                    {Array.isArray(singleSale.images) &&
-                      singleSale.images.map((img, idx) =>
-                        img?.url ? (
-                          <Image
-                            key={img._id || idx}
-                            src={img.url}
-                            alt={`Sale ${idx + 1}`}
-                            width={100}
-                            height={100}
-                            style={{ objectFit: "cover", borderRadius: 8 }}
-                          />
-                        ) : null
+      <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">Sale Details</DialogTitle>
+          </DialogHeader>
+          
+          <div className="py-4">
+            {isViewLoading ? (
+              <div className="flex justify-center p-8">
+                <Loader2 className="animate-spin h-8 w-8 text-blue-600" />
+              </div>
+            ) : singleSale ? (
+              <div className="grid grid-cols-1 gap-6">
+                {/* Basic Info */}
+                <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-5">
+                    <h3 className="font-bold text-gray-900 mb-3">{singleSale.name}</h3>
+                    <div className="space-y-2 text-sm">
+                      <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand}</span></p>
+                      <p><span className="text-gray-500">Main Category:</span> {singleSale.mainCategory}</p>
+                      <p><span className="text-gray-500">Sub Category:</span> {singleSale.subCategory}</p>
+                      <p><span className="text-gray-500">Sub Sub Category:</span> {singleSale.subSubCategory}</p>
+                      {singleSale.description && (
+                        <p className="mt-2 text-gray-700"><strong>Description:</strong> {singleSale.description}</p>
                       )}
-                  </Box>
-                </Paper>
-              </Grid>
-            </Grid>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              Sale details are not available.
-            </Typography>
-          )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Pricing & Stock */}
+                <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-5">
+                    <h3 className="font-bold text-gray-900 mb-3">Pricing & Stock</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <p className="text-gray-500 mb-1">Original Price</p>
+                        <p className="font-medium">{formatNaira(singleSale.originalPrice)}</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500 mb-1">Sale Price</p>
+                        <p className="font-bold text-green-600">{formatNaira(singleSale.discountPrice)}</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500 mb-1">Stock</p>
+                        <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100 border-none">{singleSale.stock}</Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Vendor Info */}
+                <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-5">
+                    <h3 className="font-bold text-gray-900 mb-3">Vendor Information</h3>
+                    <div className="flex items-center gap-4 text-sm">
+                      {singleSale.vendor?.avatar?.url ? (
+                        <Image
+                          src={singleSale.vendor.avatar.url}
+                          alt="Vendor Avatar"
+                          width={50}
+                          height={50}
+                          className="rounded-full object-cover border border-gray-200"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 bg-gray-200 rounded-full" />
+                      )}
+                      <div>
+                        <p className="font-medium text-gray-900">{singleSale.vendor?.name || "N/A"}</p>
+                        <p className="text-gray-500">{singleSale.vendor?.address || "N/A"}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Product Images */}
+                <Card className="shadow-none border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-5">
+                    <h3 className="font-bold text-gray-900 mb-3">Sale Images</h3>
+                    <div className="flex gap-4 flex-wrap">
+                      {Array.isArray(singleSale.images) &&
+                        singleSale.images.map((img, idx) =>
+                          img?.url ? (
+                            <Image
+                              key={img._id || idx}
+                              src={img.url}
+                              alt={`Sale ${idx + 1}`}
+                              width={100}
+                              height={100}
+                              className="object-cover rounded-lg border border-gray-200 shadow-sm"
+                            />
+                          ) : null
+                        )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500 text-center py-8">Sale details are not available.</p>
+            )}
+          </div>
+          
+          <DialogFooter>
+            <Button onClick={() => setOpenViewModal(false)} variant="default">
+              Close
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setOpenViewModal(false)} variant="contained">
-            Close
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Modal */}
@@ -676,7 +479,7 @@ const AllSaleProducts = () => {
         title="Delete Sale"
         message="Are you sure you want to delete this sale product? This action cannot be undone."
       />
-    </Box>
+    </div>
   );
 };
 

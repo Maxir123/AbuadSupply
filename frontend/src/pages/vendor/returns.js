@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { HiOutlineReceiptRefund } from 'react-icons/hi';
 import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
@@ -30,7 +30,7 @@ const ReturnsContent = () => {
   const fetchReturns = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${API_URL}/api/returns/my`, { withCredentials: true });
+      const res = await axiosInstance.get(`/api/returns/my`);
       setReturns(res.data.returns || []);
     } catch (error) {
       toast.error('Failed to load returns');
@@ -45,10 +45,10 @@ const ReturnsContent = () => {
 
   const handleRespond = async (id, decision, response = '') => {
     try {
-      await axios.put(`${API_URL}/api/returns/${id}/vendor-respond`, {
+      await axiosInstance.put(`/api/returns/${id}/vendor-respond`, {
         decision,
         vendorResponse: response
-      }, { withCredentials: true });
+      });
       
       toast.success(`Return ${decision}d successfully`);
       setRejectingId(null);
@@ -182,11 +182,9 @@ const VendorReturns = () => {
       <Head>
         <title>Returns | Vendor Dashboard</title>
       </Head>
-      <DashboardHeader />
+      <DashboardHeader active={12} />
       <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <div className="hidden 800px:block">
-          <DashboardSideBar active={12} /> 
-        </div>
+        <DashboardSideBar active={12} />
         <div className="flex-1 overflow-y-auto">
           <ReturnsContent />
         </div>

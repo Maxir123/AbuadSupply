@@ -155,7 +155,7 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
       <nav className="hidden md:block bg-white/95 backdrop-blur-sm transition-all duration-300 shadow-sm border-b border-gray-100">
         <div className="flex items-center justify-between px-6 h-12 max-w-7xl mx-auto">
           <ul className="flex items-center gap-1">
-            <li>
+            <li className="relative group/allbtn">
               <button
                 onClick={handleAllClick}
                 className="px-3 py-1.5 flex items-center gap-1 text-gray-700 hover:text-emerald-600 font-medium transition-all duration-200 rounded-lg hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 group"
@@ -164,6 +164,42 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
                 <IoIosMenu size={18} className="group-hover:rotate-90 transition-transform duration-300" />
                 <span>All</span>
               </button>
+              
+              <div className="absolute top-full left-0 pt-2 w-64 opacity-0 invisible group-hover/allbtn:opacity-100 group-hover/allbtn:visible transition-all duration-300 z-50 transform origin-top translate-y-2 group-hover/allbtn:translate-y-0">
+                <div className="bg-white shadow-xl rounded-xl border border-gray-100 py-2">
+                  {categories && categories.length > 0 ? (
+                    categories.map((cat) => (
+                      <div key={cat._id || cat.name} className="group/sub relative px-4 py-2 hover:bg-emerald-50 cursor-pointer transition-colors">
+                        <Link href={`/category/${cat.name.replace(/\s+/g, '-')}`} className="flex items-center justify-between text-sm font-medium text-gray-700 group-hover/sub:text-emerald-600">
+                          {cat.name}
+                          {cat.subCategories && cat.subCategories.length > 0 && (
+                            <span className="text-gray-400 group-hover/sub:text-emerald-500 font-bold">&rsaquo;</span>
+                          )}
+                        </Link>
+                        {cat.subCategories && cat.subCategories.length > 0 && (
+                          <div className="absolute top-0 left-[99%] ml-0.5 pt-0 w-56 opacity-0 invisible group-hover/sub:opacity-100 group-hover/sub:visible transition-all duration-200 z-50">
+                            <div className="bg-white shadow-xl rounded-xl border border-gray-100 py-2">
+                              {cat.subCategories.map((sub) => (
+                                <Link 
+                                  key={sub._id || sub.name}
+                                  href={`/category/${cat.name.replace(/\s+/g, '-')}/${sub.name.replace(/\s+/g, '-')}`}
+                                  className="block px-4 py-2 text-sm text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition-colors"
+                                >
+                                  {sub.name}
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="px-4 py-3 text-sm text-gray-500">
+                      Loading categories...
+                    </div>
+                  )}
+                </div>
+              </div>
             </li>
 
             {navItems.map((item) => (

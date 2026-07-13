@@ -3,26 +3,31 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
-import { CircularProgress } from '@mui/material';
 
-import { BsFillBagFill } from 'react-icons/bs';
-import { IoIosArrowRoundBack } from 'react-icons/io';
 import {
-  FiTruck,
-  FiMapPin,
-  FiCreditCard,
-  FiExternalLink,
-  FiShoppingCart,
-  FiClock,
-  FiCheckCircle,
-} from 'react-icons/fi';
-import { MdOutlineStorefront } from 'react-icons/md';
+  ShoppingBag,
+  ArrowLeft,
+  Truck,
+  MapPin,
+  CreditCard,
+  ExternalLink,
+  ShoppingCart,
+  Clock,
+  CheckCircle,
+  Store,
+  Loader2
+} from 'lucide-react';
 
 import {
   fetchMyOrder,
   refundOrderRequest,
   getUserAllOrders,
 } from '@/redux/slices/orderSlice';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 
 const REFUND_WINDOW_DAYS = 5;
 
@@ -36,31 +41,38 @@ const formatNaira = (amount) =>
 const statusConfig = {
   processing: {
     label: 'Processing',
-    className: 'bg-amber-50 text-amber-700 ring-1 ring-amber-100',
+    variant: 'secondary',
+    className: 'bg-amber-50 text-amber-700 hover:bg-amber-100',
   },
   shipped: {
     label: 'Shipped',
-    className: 'bg-sky-50 text-sky-700 ring-1 ring-sky-100',
+    variant: 'secondary',
+    className: 'bg-sky-50 text-sky-700 hover:bg-sky-100',
   },
   delivered: {
     label: 'Delivered',
-    className: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100',
+    variant: 'default',
+    className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
   },
   cancelled: {
     label: 'Cancelled',
-    className: 'bg-rose-50 text-rose-700 ring-1 ring-rose-100',
+    variant: 'destructive',
+    className: 'bg-rose-50 text-rose-700 hover:bg-rose-100',
   },
   'processing refund': {
     label: 'Processing refund',
-    className: 'bg-orange-50 text-orange-700 ring-1 ring-orange-100',
+    variant: 'secondary',
+    className: 'bg-orange-50 text-orange-700 hover:bg-orange-100',
   },
   refund_approved: {
     label: 'Refund approved',
-    className: 'bg-green-50 text-green-700 ring-1 ring-green-100',
+    variant: 'default',
+    className: 'bg-green-50 text-green-700 hover:bg-green-100',
   },
   refund_rejected: {
     label: 'Refund rejected',
-    className: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
+    variant: 'secondary',
+    className: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
   },
 };
 
@@ -88,7 +100,7 @@ const getDeliveredAt = (order) =>
   );
 
 const MetaRow = ({ label, value }) => (
-  <div className="flex items-start justify-between gap-4 py-3 border-b border-slate-100 last:border-b-0">
+  <div className="flex items-start justify-between gap-4 py-3">
     <span className="text-sm text-slate-500">{label}</span>
     <span className="text-sm font-medium text-slate-900 text-right break-words">
       {value}
@@ -125,7 +137,8 @@ const OrderDetails = () => {
   const status =
     statusConfig[orderStatus] || {
       label: singleOrder?.status || 'Pending',
-      className: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
+      variant: 'secondary',
+      className: 'bg-slate-100 text-slate-700',
     };
 
   const trackingId =
@@ -256,7 +269,7 @@ const OrderDetails = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen grid place-items-center bg-gradient-to-b from-slate-50 to-white">
-        <CircularProgress size={40} className="text-slate-900" />
+        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
       </div>
     );
   }
@@ -264,48 +277,37 @@ const OrderDetails = () => {
   if (!singleOrder) {
     return (
       <div className="min-h-screen grid place-items-center bg-gradient-to-b from-slate-50 to-white px-4">
-        <div className="max-w-md w-full rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <h2 className="text-xl font-bold text-slate-900">Order not found</h2>
-          <p className="text-sm text-slate-500 mt-2">
+        <Card className="max-w-md w-full shadow-sm text-center py-8">
+          <CardTitle className="text-xl font-bold text-slate-900">Order not found</CardTitle>
+          <p className="text-sm text-slate-500 mt-2 mb-6">
             The order you are looking for could not be loaded.
           </p>
-          <Link
-            href="/user/orders"
-            className="inline-flex mt-5 items-center justify-center rounded-full px-5 py-2.5 text-sm font-medium text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
-          >
-            Back to orders
-          </Link>
-        </div>
+          <Button variant="outline" asChild>
+            <Link href="/user/orders">Back to orders</Link>
+          </Button>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white pb-16">
+    <div className="min-h-screen bg-slate-50 pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
         <div className="flex items-start gap-3 sm:gap-4 mb-6">
-          <Link
-            href="/user/orders"
-            className="shrink-0 w-10 h-10 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition shadow-sm"
-            aria-label="Go back"
-          >
-            <IoIosArrowRoundBack size={22} />
-          </Link>
+          <Button variant="outline" size="icon" className="shrink-0 rounded-full bg-white shadow-sm" onClick={() => router.push('/user/orders')}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 truncate">
                 Order #{String(singleOrder?._id || '').slice(-8).toUpperCase()}
               </h1>
-
-              <span
-                className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}
-              >
-                {orderStatus === 'delivered' ? <FiCheckCircle size={12} /> : null}
+              <Badge variant="outline" className={`font-semibold ${status.className} border-0`}>
+                {orderStatus === 'delivered' ? <CheckCircle className="w-3.5 h-3.5 mr-1" /> : null}
                 {status.label}
-              </span>
+              </Badge>
             </div>
-
             <p className="mt-1 text-sm text-slate-500">
               Everything about this order, from items to delivery and payment, in one calm view.
             </p>
@@ -314,220 +316,161 @@ const OrderDetails = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
-            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
-              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+            <Card className="shadow-sm border-gray-200">
+              <CardHeader className="bg-gray-50/50 border-b border-gray-100 px-5 sm:px-6 py-4 flex flex-row items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <BsFillBagFill className="text-slate-400" />
-                  <h2 className="text-sm sm:text-base font-semibold text-slate-900">
-                    Items ordered
-                  </h2>
+                  <ShoppingBag className="w-5 h-5 text-gray-500" />
+                  <CardTitle className="text-base font-semibold text-gray-900">Items ordered</CardTitle>
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-gray-500">
                   {singleOrder?.items?.length || 0} item(s)
                 </span>
-              </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="px-5 sm:px-6">
+                  {singleOrder?.items?.map((item, index) => {
+                    const productSubtotal = Number(item.price || 0) * Number(item.quantity || 0);
+                    const imageUrl = item.image || 'https://placehold.co/300x300?text=Product';
 
-              <div className="px-5 sm:px-6">
-                {singleOrder?.items?.map((item, index) => {
-                  const productSubtotal =
-                    Number(item.price || 0) * Number(item.quantity || 0);
-                  const imageUrl =
-                    item.image || 'https://placehold.co/300x300?text=Product';
-
-                  return (
-                    <div
-                      key={item._id}
-                      className={`py-5 flex flex-col sm:flex-row gap-4 sm:gap-5 ${
-                        index !== singleOrder.items.length - 1
-                          ? 'border-b border-slate-100'
-                          : ''
-                      }`}
-                    >
-                      <div className="w-full sm:w-24 h-40 sm:h-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                        <img
-                          src={imageUrl}
-                          alt={item.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
-                        <div>
-                          <h3 className="text-sm sm:text-base font-medium text-slate-900 line-clamp-2">
-                            {item.name}
-                          </h3>
-                          <p className="mt-1 text-xs sm:text-sm text-slate-500">
-                            Unit price: {formatNaira(item.price)}
-                          </p>
-                        </div>
-
-                        <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                          <div className="flex items-center gap-3 flex-wrap">
-                            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700">
-                              Qty: {item.quantity}
-                            </span>
-                            <span className="text-sm sm:text-base font-semibold text-slate-900">
-                              {formatNaira(productSubtotal)}
-                            </span>
+                    return (
+                      <div key={item._id}>
+                        <div className="py-5 flex flex-col sm:flex-row gap-4 sm:gap-5">
+                          <div className="w-full sm:w-24 h-40 sm:h-24 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                            <img src={imageUrl} alt={item.name} className="w-full h-full object-cover" />
                           </div>
 
-                          <button
-                            onClick={() => handleBuyAgain(item)}
-                            className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition w-full sm:w-auto"
-                          >
-                            <FiShoppingCart size={16} />
-                            Buy again
-                          </button>
+                          <div className="flex-1 min-w-0 flex flex-col justify-between">
+                            <div>
+                              <h3 className="text-sm sm:text-base font-medium text-gray-900 line-clamp-2">
+                                {item.name}
+                              </h3>
+                              <p className="mt-1 text-xs sm:text-sm text-gray-500">
+                                Unit price: {formatNaira(item.price)}
+                              </p>
+                            </div>
+
+                            <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                              <div className="flex items-center gap-3 flex-wrap">
+                                <Badge variant="secondary" className="font-medium">
+                                  Qty: {item.quantity}
+                                </Badge>
+                                <span className="text-sm sm:text-base font-semibold text-gray-900">
+                                  {formatNaira(productSubtotal)}
+                                </span>
+                              </div>
+
+                              <Button variant="outline" size="sm" onClick={() => handleBuyAgain(item)} className="rounded-full flex gap-2 w-full sm:w-auto">
+                                <ShoppingCart className="w-4 h-4" /> Buy again
+                              </Button>
+                            </div>
+                          </div>
                         </div>
+                        {index !== singleOrder.items.length - 1 && <Separator />}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
-              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-                <FiMapPin className="text-slate-400" />
-                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
-                  Delivery information
-                </h2>
-              </div>
-
-              <div className="px-5 sm:px-6 py-5">
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <p className="text-xs uppercase tracking-wider font-semibold text-slate-400">
-                      Shipping to
-                    </p>
-                    <p className="mt-1 font-medium text-slate-900">{shippingName}</p>
-                  </div>
-
-                  <p className="text-slate-700 leading-6">{shippingLine}</p>
-
-                  {shippingCityLine ? (
-                    <p className="text-slate-700">{shippingCityLine}</p>
-                  ) : null}
-
-                  <div className="pt-4 mt-4 border-t border-slate-100">
-                    <p className="text-slate-500">Contact</p>
-                    <p className="mt-1 text-slate-900 font-medium">{shippingPhone}</p>
-                  </div>
+                    );
+                  })}
                 </div>
-              </div>
-            </section>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm border-gray-200">
+              <CardHeader className="bg-gray-50/50 border-b border-gray-100 px-5 sm:px-6 py-4 flex flex-row items-center gap-2">
+                <MapPin className="w-5 h-5 text-gray-500" />
+                <CardTitle className="text-base font-semibold text-gray-900">Delivery information</CardTitle>
+              </CardHeader>
+              <CardContent className="px-5 sm:px-6 py-5 space-y-3 text-sm text-gray-700">
+                <div>
+                  <p className="text-xs uppercase tracking-wider font-semibold text-gray-400">Shipping to</p>
+                  <p className="mt-1 font-medium text-gray-900">{shippingName}</p>
+                </div>
+                <p className="leading-6">{shippingLine}</p>
+                {shippingCityLine && <p>{shippingCityLine}</p>}
+                <Separator className="my-4" />
+                <div>
+                  <p className="text-gray-500">Contact</p>
+                  <p className="mt-1 text-gray-900 font-medium">{shippingPhone}</p>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
-            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
-              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-                <FiTruck className="text-slate-400" />
-                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
-                  Tracking
-                </h2>
-              </div>
-
-              <div className="px-5 sm:px-6 py-5 space-y-4">
+            <Card className="shadow-sm border-gray-200">
+              <CardHeader className="bg-gray-50/50 border-b border-gray-100 px-5 sm:px-6 py-4 flex flex-row items-center gap-2">
+                <Truck className="w-5 h-5 text-gray-500" />
+                <CardTitle className="text-base font-semibold text-gray-900">Tracking</CardTitle>
+              </CardHeader>
+              <CardContent className="px-5 sm:px-6 py-5 space-y-4">
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">
-                    Tracking number
-                  </p>
-                  <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center font-mono text-sm font-semibold text-slate-900 break-all">
+                  <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2">Tracking number</p>
+                  <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-center font-mono text-sm font-semibold text-gray-900 break-all">
                     {trackingId}
                   </p>
                 </div>
-
-                <Link
-                  href={`/user/orders/track/${singleOrder?._id}`}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white hover:bg-slate-800 transition"
-                >
-                  Track package <FiExternalLink size={14} />
-                </Link>
-
-                <div className="pt-2 border-t border-slate-100 flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                    <MdOutlineStorefront size={18} />
+                <Button className="w-full rounded-full" asChild>
+                  <Link href={`/user/orders/track/${singleOrder?._id}`}>
+                    Track package <ExternalLink className="w-4 h-4 ml-2" />
+                  </Link>
+                </Button>
+                <Separator />
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <Store className="w-5 h-5" />
                   </div>
-
                   <div className="min-w-0">
-                    <p className="text-xs text-slate-500 font-medium">Merchant</p>
-                    <Link
-                      href={`/store/${vendorId}`}
-                      className="text-sm font-semibold text-indigo-600 hover:underline truncate block"
-                    >
+                    <p className="text-xs text-gray-500 font-medium">Merchant</p>
+                    <Link href={`/store/${vendorId}`} className="text-sm font-semibold text-blue-600 hover:underline truncate block">
                       {singleOrder?.vendorId?.name || 'Official Store'}
                     </Link>
                   </div>
                 </div>
-              </div>
-            </section>
+              </CardContent>
+            </Card>
 
-            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
-              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-                <FiCreditCard className="text-slate-400" />
-                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
-                  Payment summary
-                </h2>
-              </div>
-
-              <div className="px-5 sm:px-6 py-5">
-                <MetaRow
-                  label="Cart items total"
-                  value={formatNaira(calculatedItemsTotal)}
-                />
-                <MetaRow
-                  label="Delivery logistics"
-                  value={formatNaira(deliveryFee)}
-                />
-
-                <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between gap-4">
-                  <span className="text-sm font-semibold text-slate-900">Total</span>
-                  <span className="text-lg font-black text-slate-900">
-                    {formatNaira(totalAmount)}
-                  </span>
+            <Card className="shadow-sm border-gray-200">
+              <CardHeader className="bg-gray-50/50 border-b border-gray-100 px-5 sm:px-6 py-4 flex flex-row items-center gap-2">
+                <CreditCard className="w-5 h-5 text-gray-500" />
+                <CardTitle className="text-base font-semibold text-gray-900">Payment summary</CardTitle>
+              </CardHeader>
+              <CardContent className="px-5 sm:px-6 py-2">
+                <MetaRow label="Cart items total" value={formatNaira(calculatedItemsTotal)} />
+                <Separator />
+                <MetaRow label="Delivery logistics" value={formatNaira(deliveryFee)} />
+                <Separator />
+                <div className="py-4 flex items-center justify-between gap-4">
+                  <span className="text-sm font-semibold text-gray-900">Total</span>
+                  <span className="text-lg font-black text-gray-900">{formatNaira(totalAmount)}</span>
                 </div>
-              </div>
-            </section>
+              </CardContent>
+            </Card>
 
-            <section className="rounded-3xl border border-slate-200/70 bg-white/90 overflow-hidden">
-              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-                <FiClock className="text-slate-400" />
-                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
-                  Refund policy
-                </h2>
-              </div>
-
-              <div className="px-5 sm:px-6 py-5 space-y-4">
-                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600 leading-6">
+            <Card className="shadow-sm border-gray-200">
+              <CardHeader className="bg-gray-50/50 border-b border-gray-100 px-5 sm:px-6 py-4 flex flex-row items-center gap-2">
+                <Clock className="w-5 h-5 text-gray-500" />
+                <CardTitle className="text-base font-semibold text-gray-900">Refund policy</CardTitle>
+              </CardHeader>
+              <CardContent className="px-5 sm:px-6 py-5 space-y-4">
+                <div className="rounded-xl bg-gray-50 border border-gray-200 p-4 text-sm text-gray-600 leading-6">
                   {refundMessage}
                   {deliveredAt ? (
-                    <div className="mt-2 text-xs text-slate-500">
+                    <div className="mt-2 text-xs text-gray-500">
                       Delivered on {deliveredAt.toLocaleDateString()}
-                      {refundDeadline
-                        ? ` · Refund ends ${refundDeadline.toLocaleDateString()}`
-                        : ''}
+                      {refundDeadline ? ` · Refund ends ${refundDeadline.toLocaleDateString()}` : ''}
                     </div>
                   ) : null}
                 </div>
-
                 {canRequestRefund ? (
-                  <button
-                    onClick={refundHandler}
-                    disabled={isRefunding}
-                    className="w-full rounded-full border border-rose-200 bg-white px-4 py-3 text-sm font-medium text-rose-600 hover:bg-rose-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button variant="outline" className="w-full rounded-full text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700" onClick={refundHandler} disabled={isRefunding}>
+                    {isRefunding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {isRefunding ? 'Sending request…' : 'Request order refund'}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    disabled
-                    className="w-full rounded-full border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-400 cursor-not-allowed"
-                  >
+                  <Button variant="secondary" className="w-full rounded-full cursor-not-allowed text-gray-400" disabled>
                     Refund unavailable
-                  </button>
+                  </Button>
                 )}
-              </div>
-            </section>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>

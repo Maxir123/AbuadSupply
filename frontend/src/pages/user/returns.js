@@ -5,7 +5,7 @@ import withUserAuth from '@/lib/withUserAuth';
 import { useDispatch } from 'react-redux';
 import { fetchCategories } from '@/redux/slices/categorySlice';
 import Head from 'next/head';
-import axios from 'axios';
+import axios from '@/utils/axiosInstance';
 import { FiRefreshCcw, FiSearch, FiAlertCircle } from 'react-icons/fi';
 import Link from 'next/link';
 

@@ -38,11 +38,11 @@ const router = express.Router();
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
-  const allowed = ["image/jpeg", "image/png", "image/jpg", "image/webp"];
+  const allowed = ["image/jpeg", "image/png", "image/jpg", "image/webp", "application/pdf"];
   if (allowed.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error("Only JPG, PNG, or WEBP images are allowed"));
+    cb(new Error("Only JPG, PNG, WEBP, or PDF files are allowed"));
   }
 };
 

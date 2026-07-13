@@ -1,33 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-  MenuItem,
-  Button,
-  Switch,
-  Tooltip,
-  IconButton,
-  InputAdornment,
-  Chip,
-  Divider,
-  Box,
-  Paper,
-  Typography,
-  useMediaQuery,
-  useTheme,
-  Card,
-  CardContent,
-} from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
-import {
-  AiOutlineDelete,
-  AiOutlineEdit,
-  AiOutlineSearch,
-  AiOutlinePlus,
-} from "react-icons/ai";
+import { Trash2, Edit, Search, Plus } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import DatePicker from "react-datepicker";
@@ -45,77 +17,22 @@ import {
   fetchSubcategories,
   fetchSubSubcategories,
 } from "@/redux/slices/categorySlice";
-
-// Nigerian Naira formatter (optional, though coupons are percentages)
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
-
-// Mobile Coupon Card
-const MobileCouponCard = ({ coupon, onStatusToggle, onEdit, onDelete }) => {
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "N/A";
-    return new Date(dateStr).toLocaleDateString();
-  };
-
-  return (
-    <Card
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-        "&:hover": { boxShadow: "0 2px 6px rgba(0,0,0,0.1)" },
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {coupon.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Value: {coupon.valueDisplay}
-        </Typography>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1 }}>
-          <Chip
-            label={coupon.type}
-            size="small"
-            color={coupon.type === "Purchase" ? "success" : "primary"}
-            variant="outlined"
-          />
-          <Switch
-            checked={coupon.status === "active"}
-            onChange={() => onStatusToggle(coupon.id, coupon.status)}
-            color="primary"
-            size="small"
-          />
-        </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Valid: {formatDate(coupon.validity.start)} – {formatDate(coupon.validity.end)}
-        </Typography>
-        <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
-          <Tooltip title="Edit">
-            <IconButton size="small" color="primary" onClick={() => onEdit(coupon)}>
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" color="error" onClick={() => onDelete(coupon.id)}>
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
+import { DataTable } from "@/components/ui/data-table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Ticket } from "lucide-react";
 
 const AllCoupons = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
   const dispatch = useDispatch();
   const { vendorInfo } = useSelector((state) => state.vendors);
   const { coupons, loading } = useSelector((state) => state.coupons);
@@ -297,83 +214,87 @@ const AllCoupons = () => {
     setSelectedProducts(selected);
   };
 
-  // DataGrid columns (desktop)
   const columns = [
-    { field: "name", headerName: "Name", minWidth: 150, flex: 1 },
-    { field: "valueDisplay", headerName: "Value", minWidth: 80, flex: 0.7 },
     {
-      field: "type",
-      headerName: "Type",
-      minWidth: 100,
-      flex: 0.8,
-      renderCell: (params) => (
-        <Chip
-          label={params.row.type}
-          size="small"
-          color={params.row.type === "Purchase" ? "success" : "primary"}
-          variant="outlined"
-        />
-      ),
+      accessorKey: "name",
+      header: "Name",
     },
     {
-      field: "validity",
-      headerName: "Validity",
-      minWidth: 200,
-      flex: 1.2,
-      renderCell: ({ row }) => {
-        const start = row.validity.start
-          ? new Date(row.validity.start).toLocaleDateString()
+      accessorKey: "valueDisplay",
+      header: "Value",
+    },
+    {
+      accessorKey: "type",
+      header: "Type",
+      cell: ({ row }) => {
+        const type = row.getValue("type");
+        return (
+          <Badge className={type === "Purchase" ? "bg-green-100 text-green-800 hover:bg-green-100 border-none" : "bg-blue-100 text-blue-800 hover:bg-blue-100 border-none"}>
+            {type}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "validity",
+      header: "Validity",
+      cell: ({ row }) => {
+        const validity = row.getValue("validity");
+        const start = validity.start
+          ? new Date(validity.start).toLocaleDateString()
           : "N/A";
-        const end = row.validity.end
-          ? new Date(row.validity.end).toLocaleDateString()
+        const end = validity.end
+          ? new Date(validity.end).toLocaleDateString()
           : "N/A";
         return `${start} – ${end}`;
       },
     },
     {
-      field: "status",
-      headerName: "Status",
-      minWidth: 80,
-      flex: 0.5,
-      renderCell: ({ row }) => (
-        <Switch
-          checked={row.status === "active"}
-          onChange={() => handleStatusToggle(row.id, row.status)}
-          color="primary"
-        />
-      ),
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.getValue("status");
+        const isActive = status === "active";
+        return (
+          <Switch
+            checked={isActive}
+            onCheckedChange={() => handleStatusToggle(row.original.id, status)}
+          />
+        );
+      },
     },
     {
-      field: "actions",
-      headerName: "Actions",
-      minWidth: 100,
-      flex: 0.6,
-      sortable: false,
-      renderCell: ({ row }) => (
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="Edit">
-            <IconButton color="primary" onClick={() => handleEdit(row)} size="small">
-              <AiOutlineEdit size={18} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton
-              color="error"
-              onClick={() => {
-                setDeleteTargetId(row.id);
-                setDeleteDialog(true);
-              }}
-              size="small"
-            >
-              <AiOutlineDelete size={18} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            title="Edit"
+            onClick={() => handleEdit(row.original)}
+          >
+            <Edit size={18} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+            title="Delete"
+            onClick={() => {
+              setDeleteTargetId(row.original.id);
+              setDeleteDialog(true);
+            }}
+          >
+            <Trash2 size={18} />
+          </Button>
+        </div>
       ),
     },
   ];
 
-  const rows = filteredCoupons.map((coupon, index) => ({
+  const data = filteredCoupons.map((coupon, index) => ({
     id: coupon._id ?? index,
     name: coupon.name ?? "N/A",
     valueDisplay: coupon.value ? `${coupon.value}%` : "0%",
@@ -393,414 +314,223 @@ const AllCoupons = () => {
   if (loading) return <Loader />;
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
-      {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2, sm: 3 },
-          mb: 2,
-          borderRadius: 3,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 2,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-          flexDirection: isMobile ? "column" : "row",
-          textAlign: isMobile ? "center" : "left",
-        }}
-      >
-        <div>
-          <Typography variant="h5" fontWeight="bold" color="text.primary">
-            My Coupons
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Manage your promotional coupons
-          </Typography>
-        </div>
-        <Button
-          variant="contained"
-          startIcon={<AiOutlinePlus />}
-          onClick={() => setOpenDialog(true)}
-          sx={{
-            borderRadius: 2,
-            textTransform: "none",
-            px: 3,
-            py: 1,
-            boxShadow: "none",
-            "&:hover": { boxShadow: "none" },
-            width: isMobile ? "100%" : "auto",
-          }}
-        >
-          Create Coupon
-        </Button>
-      </Paper>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50/30 min-h-screen space-y-4">
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-6 flex justify-between items-center flex-wrap gap-4 flex-col sm:flex-row text-center sm:text-left">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center border border-orange-100">
+              <Ticket className="text-orange-600" size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-gray-900">My Coupons</h1>
+                <Badge variant="secondary" className="bg-orange-100 text-orange-800 hover:bg-orange-100">
+                  {coupons?.length || 0}
+                </Badge>
+              </div>
+              <p className="text-sm text-gray-500 mt-1">Manage your promotional coupons</p>
+            </div>
+          </div>
+          <Button
+            onClick={() => setOpenDialog(true)}
+            className="w-full sm:w-auto"
+          >
+            <Plus size={20} className="mr-2" />
+            Create Coupon
+          </Button>
+        </CardContent>
+      </Card>
 
-      {/* Search */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 1.5, sm: 2 },
-          mb: 2,
-          borderRadius: 3,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-        }}
-      >
-        <TextField
-          fullWidth
-          variant="outlined"
-          placeholder="Search by name or ID..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <AiOutlineSearch size={20} color="#9ca3af" />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 2 },
-          }}
-        />
-      </Paper>
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-4">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Input
+              className="pl-9 bg-gray-50/50 border-gray-200"
+              placeholder="Search by name or ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-      {/* Content: DataGrid (desktop) or cards (mobile) */}
-      {isMobile ? (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          {filteredCoupons.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
-              No coupons found.
-            </Typography>
-          ) : (
-            filteredCoupons.map((coupon) => (
-              <MobileCouponCard
-                key={coupon._id}
-                coupon={{
-                  id: coupon._id,
-                  name: coupon.name,
-                  valueDisplay: coupon.value ? `${coupon.value}%` : "0%",
-                  type: coupon.type === "Purchase" ? "Purchase" : "Delivery",
-                  validity: {
-                    start: coupon.validityStart,
-                    end: coupon.validityEnd,
-                  },
-                  status: coupon.status,
-                }}
-                onStatusToggle={handleStatusToggle}
-                onEdit={handleEdit}
-                onDelete={() => {
-                  setDeleteTargetId(coupon._id);
-                  setDeleteDialog(true);
-                }}
-              />
-            ))
-          )}
-        </Box>
-      ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "auto",
-            border: "1px solid",
-            borderColor: "grey.100",
-            bgcolor: "white",
-          }}
-        >
-          <DataGrid
-            rows={rows}
-            columns={columns}
-            pageSize={10}
-            rowsPerPageOptions={[10, 25, 50]}
-            autoHeight
-            disableSelectionOnClick
-            sx={{
-              border: "none",
-              "& .MuiDataGrid-columnHeaders": {
-                backgroundColor: "#fafafa",
-                borderBottom: "1px solid #e5e7eb",
-                fontSize: "0.875rem",
-                fontWeight: 600,
-              },
-              "& .MuiDataGrid-cell": {
-                borderBottom: "1px solid #f3f4f6",
-                py: 1.5,
-              },
-              "& .MuiDataGrid-row:hover": {
-                backgroundColor: "#f9fafb",
-              },
-            }}
-          />
-        </Paper>
-      )}
+      <Card className="shadow-sm border-gray-200 overflow-hidden">
+        <DataTable columns={columns} data={data} searchKey="name" />
+      </Card>
 
       {/* Create/Edit Dialog */}
-      <Dialog
-        open={openDialog}
-        onClose={() => setOpenDialog(false)}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{
-          sx: { borderRadius: 3, m: isMobile ? 2 : 1 },
-        }}
-      >
-        <DialogTitle sx={{ pb: 1, fontWeight: "bold" }}>
-          {editMode ? "Update Coupon" : "Create New Coupon"}
-        </DialogTitle>
-        <DialogContent dividers>
-          <Box component="form" onSubmit={handleSubmit} noValidate>
-            <TextField
-              label="Coupon Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              fullWidth
-              margin="normal"
-              required
-              variant="outlined"
-              sx={{ mb: 2 }}
-            />
-            <TextField
-              label="Discount (%)"
-              type="number"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              fullWidth
-              margin="normal"
-              required
-              variant="outlined"
-              sx={{ mb: 2 }}
-            />
-            <Box
-              sx={{
-                display: "flex",
-                gap: 2,
-                flexWrap: "wrap",
-                mb: 2,
-                flexDirection: isMobile ? "column" : "row",
-              }}
-            >
-              <TextField
-                select
-                label="Type"
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                fullWidth
-                variant="outlined"
-                sx={{ flex: 1 }}
-              >
-                <MenuItem value="Purchase">Purchase</MenuItem>
-                <MenuItem value="Delivery">Delivery</MenuItem>
-              </TextField>
-              <TextField
-                select
-                label="Status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                fullWidth
-                variant="outlined"
-                sx={{ flex: 1 }}
-              >
-                <MenuItem value="active">Active</MenuItem>
-                <MenuItem value="inactive">Inactive</MenuItem>
-              </TextField>
-            </Box>
+      <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">{editMode ? "Update Coupon" : "Create New Coupon"}</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <form id="couponForm" onSubmit={handleSubmit} noValidate>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Coupon Name</label>
+                <Input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Discount (%)</label>
+                <Input
+                  type="number"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  required
+                />
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                  <select
+                    value={type}
+                    onChange={(e) => setType(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="Purchase">Purchase</option>
+                    <option value="Delivery">Delivery</option>
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
 
-            <Typography variant="subtitle2" gutterBottom sx={{ mt: 2 }}>
-              Validity Period
-            </Typography>
-            <Box
-              sx={{
-                display: "flex",
-                gap: 2,
-                flexWrap: "wrap",
-                mb: 3,
-                flexDirection: isMobile ? "column" : "row",
-              }}
-            >
-              <DatePicker
-                selected={validityStart}
-                onChange={setValidityStart}
-                customInput={
-                  <TextField fullWidth label="Start Date" variant="outlined" />
-                }
-              />
-              <DatePicker
-                selected={validityEnd}
-                onChange={setValidityEnd}
-                customInput={
-                  <TextField fullWidth label="End Date" variant="outlined" />
-                }
-              />
-            </Box>
+              <h3 className="text-sm font-medium text-gray-700 mb-2 mt-6">Validity Period</h3>
+              <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-500 mb-1">Start Date</label>
+                  <DatePicker
+                    selected={validityStart}
+                    onChange={setValidityStart}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-500 mb-1">End Date</label>
+                  <DatePicker
+                    selected={validityEnd}
+                    onChange={setValidityEnd}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
 
-            <Divider sx={{ my: 2 }} />
+              <hr className="my-6 border-gray-200" />
 
-            <Typography variant="subtitle2" gutterBottom>
-              Product Eligibility (Optional)
-            </Typography>
-            <Box
-              sx={{
-                display: "flex",
-                gap: 2,
-                flexWrap: "wrap",
-                mb: 2,
-                flexDirection: isMobile ? "column" : "row",
-              }}
-            >
-              <TextField
-                select
-                label="Main Category"
-                value={mainCategory}
-                onChange={(e) => setMainCategory(e.target.value)}
-                fullWidth
-                variant="outlined"
-                sx={{ flex: 1 }}
-              >
-                <MenuItem value="">Select</MenuItem>
-                {categories.map((c) => (
-                  <MenuItem key={c._id} value={c.slug}>
-                    {c.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                select
-                label="Sub Category"
-                value={subCategory}
-                onChange={(e) => setSubCategory(e.target.value)}
-                disabled={!mainCategory}
-                fullWidth
-                variant="outlined"
-                sx={{ flex: 1 }}
-              >
-                <MenuItem value="">Select</MenuItem>
-                {subcategories.map((c) => (
-                  <MenuItem key={c._id} value={c.slug}>
-                    {c.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Box>
-            <Box sx={{ mb: 2 }}>
-              <TextField
-                select
-                label="Sub-Sub Category"
-                value={subSubCategory}
-                onChange={(e) => setSubSubCategory(e.target.value)}
-                disabled={!subCategory}
-                fullWidth
-                variant="outlined"
-              >
-                <MenuItem value="">Select</MenuItem>
-                {subSubcategories.map((c) => (
-                  <MenuItem key={c._id} value={c.slug}>
-                    {c.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Box>
+              <h3 className="text-sm font-medium text-gray-700 mb-2">Product Eligibility (Optional)</h3>
+              <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-500 mb-1">Main Category</label>
+                  <select
+                    value={mainCategory}
+                    onChange={(e) => setMainCategory(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select</option>
+                    {categories.map((c) => (
+                      <option key={c._id} value={c.slug}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-500 mb-1">Sub Category</label>
+                  <select
+                    value={subCategory}
+                    onChange={(e) => setSubCategory(e.target.value)}
+                    disabled={!mainCategory}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                  >
+                    <option value="">Select</option>
+                    {subcategories.map((c) => (
+                      <option key={c._id} value={c.slug}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-            <TextField
-              select
-              label="Specific Products"
-              value={selectedProducts}
-              onChange={handleProductSelection}
-              fullWidth
-              variant="outlined"
-              SelectProps={{
-                multiple: true,
-                renderValue: (selected) => {
-                  const selectedNames = selected.map(
-                    (id) => vendorProducts.find((p) => p._id === id)?.name || id
-                  );
-                  return selectedNames.join(", ");
-                },
-                MenuProps: {
-                  PaperProps: {
-                    style: {
-                      maxHeight: 300,
-                    },
-                  },
-                },
-              }}
-              sx={{ mb: 2 }}
-              disabled={!subSubCategory && filteredProducts.length === 0}
-            >
-              {filteredProducts.map((product) => (
-                <MenuItem key={product._id} value={product._id}>
-                  {product.name}
-                </MenuItem>
-              ))}
-            </TextField>
-            {!subSubCategory && filteredProducts.length === 0 && (
-              <Typography variant="caption" color="text.secondary">
-                Select a sub‑sub category to see products.
-              </Typography>
-            )}
-          </Box>
+              <div className="mb-4">
+                <label className="block text-xs text-gray-500 mb-1">Sub-Sub Category</label>
+                <select
+                  value={subSubCategory}
+                  onChange={(e) => setSubSubCategory(e.target.value)}
+                  disabled={!subCategory}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                >
+                  <option value="">Select</option>
+                  {subSubcategories.map((c) => (
+                    <option key={c._id} value={c.slug}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-xs text-gray-500 mb-1">Specific Products</label>
+                <select
+                  multiple
+                  value={selectedProducts}
+                  onChange={handleProductSelection}
+                  disabled={!subSubCategory && filteredProducts.length === 0}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px] disabled:bg-gray-100"
+                >
+                  {filteredProducts.map((product) => (
+                    <option key={product._id} value={product._id}>
+                      {product.name}
+                    </option>
+                  ))}
+                </select>
+                {!subSubCategory && filteredProducts.length === 0 && (
+                  <p className="text-xs text-gray-500 mt-1">Select a sub-sub category to see products.</p>
+                )}
+              </div>
+            </form>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenDialog(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="couponForm">
+              {editMode ? "Update" : "Create"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions
-          sx={{
-            p: 2,
-            flexDirection: isMobile ? "column" : "row",
-            gap: 1,
-          }}
-        >
-          <Button onClick={() => setOpenDialog(false)} color="inherit" fullWidth={isMobile}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            variant="contained"
-            sx={{ borderRadius: 2, textTransform: "none" }}
-            fullWidth={isMobile}
-          >
-            {editMode ? "Update" : "Create"}
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={deleteDialog}
-        onClose={() => setDeleteDialog(false)}
-        PaperProps={{ sx: { borderRadius: 3, m: 2 } }}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle sx={{ fontWeight: "bold" }}>Confirm Deletion</DialogTitle>
-        <DialogContent>
-          <Typography>
-            Are you sure you want to delete this coupon? This action cannot be
-            undone.
-          </Typography>
+      <Dialog open={deleteDialog} onOpenChange={setDeleteDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-gray-700">Are you sure you want to delete this coupon? This action cannot be undone.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialog(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions
-          sx={{
-            p: 2,
-            flexDirection: isMobile ? "column" : "row",
-            gap: 1,
-          }}
-        >
-          <Button onClick={() => setDeleteDialog(false)} color="inherit" fullWidth={isMobile}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleDelete}
-            color="error"
-            variant="contained"
-            sx={{ borderRadius: 2, textTransform: "none" }}
-            fullWidth={isMobile}
-          >
-            Delete
-          </Button>
-        </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

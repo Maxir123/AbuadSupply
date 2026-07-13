@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { Gavel, RefreshCcw, CheckCircle } from 'lucide-react';
 import { DataTable } from '@/components/ui/data-table';
@@ -44,7 +44,7 @@ const AllDisputesTable = () => {
   const fetchDisputes = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${API_URL}/api/admin/disputes`, { withCredentials: true });
+      const res = await axiosInstance.get(`/api/admin/disputes`);
       setDisputes(res.data.disputes || []);
     } catch (error) {
       toast.error('Failed to load disputes');
@@ -61,11 +61,11 @@ const AllDisputesTable = () => {
     e.preventDefault();
     try {
       setSubmitting(true);
-      await axios.put(`${API_URL}/api/admin/disputes/${selectedDispute._id}/decide`, {
+      await axiosInstance.put(`/api/admin/disputes/${selectedDispute._id}/decide`, {
         decision: actionDecision,
         reasoning: actionReason,
         refundAmount: refundAmount ? Number(refundAmount) : 0
-      }, { withCredentials: true });
+      });
       
       toast.success('Dispute resolved successfully');
       setSelectedDispute(null);

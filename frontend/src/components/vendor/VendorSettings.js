@@ -2,33 +2,24 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
-import { AiOutlineCamera } from 'react-icons/ai';
-import {
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  Button,
-  Grid,
-  Avatar,
-  IconButton,
-  Divider,
-  CircularProgress,
-  Alert,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
-import { Save, Edit } from '@mui/icons-material';
-import StoreIcon from '@mui/icons-material/Store';
+import { Camera, Store, Save, Loader2, AlertCircle } from 'lucide-react';
+
 // Local imports (Redux slice and component)
 import { updateVendorAvatar, updateVendorInformation } from '@/redux/slices/vendorSlice';
 import Loader from './layout/Loader';
 import ClientOnly from '../common/ClientOnly';
-import Image from 'next/image';
+
+// Shadcn UI components
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const VendorSettings = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { vendorInfo, isLoading } = useSelector((state) => state.vendors);
   const [avatar, setAvatar] = useState('');
   const [name, setName] = useState('');
@@ -115,186 +106,158 @@ const VendorSettings = () => {
 
   return (
     <ClientOnly>
-      <Box
-        sx={{
-          minHeight: '100vh',
-          bgcolor: '#f5f5f5',
-          p: { xs: 2, sm: 3, md: 4 },
-        }}
-      >
-        <Paper
-          elevation={0}
-          sx={{
-            maxWidth: 1000,
-            mx: 'auto',
-            borderRadius: 3,
-            overflow: 'hidden',
-            border: '1px solid',
-            borderColor: 'grey.100',
-          }}
-        >
-          {/* Header */}
-          <Box sx={{ p: 3, bgcolor: 'primary.main', color: 'white' }}>
-            <Typography variant="h5" fontWeight="bold">
-              Vendor Settings
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.8 }}>
+      <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
+        <Card className="max-w-4xl mx-auto shadow-sm">
+          <CardHeader className="bg-primary text-primary-foreground rounded-t-lg">
+            <CardTitle className="text-2xl font-bold">Vendor Settings</CardTitle>
+            <CardDescription className="text-primary-foreground/80">
               Manage your store profile and bank details
-            </Typography>
-          </Box>
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6 md:p-8">
+            <Tabs defaultValue="store" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 max-w-[400px] mb-8">
+                <TabsTrigger value="store">Store Information</TabsTrigger>
+                <TabsTrigger value="bank">Bank Information</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="store">
+                {/* Avatar Section */}
+                <div className="flex justify-center mb-8">
+                  <div className="relative">
+                    <Avatar className="w-32 h-32 border-4 border-primary">
+                      <AvatarImage src={avatarSrc} alt="Store Avatar" className="object-cover" />
+                      <AvatarFallback className="bg-gray-100">
+                        <Store className="w-12 h-12 text-gray-400" />
+                      </AvatarFallback>
+                    </Avatar>
+                    <label className="absolute bottom-0 right-0 bg-white p-2 rounded-full shadow-md cursor-pointer hover:bg-gray-50 transition-colors">
+                      <input type="file" hidden accept="image/*" onChange={handleImage} disabled={avatarUploading} />
+                      {avatarUploading ? (
+                        <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
+                      ) : (
+                        <Camera className="w-5 h-5 text-green-500" />
+                      )}
+                    </label>
+                  </div>
+                </div>
 
-          <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-            {/* Avatar Section */}
-            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
-              <Box sx={{ position: 'relative' }}>
-              <Avatar src={avatarSrc} sx={{ width: 120, height: 120, border: '3px solid', borderColor: 'primary.main' }}>
-                {!avatarSrc && <StoreIcon />}
-              </Avatar>
-                <IconButton
-                  component="label"
-                  sx={{
-                    position: 'absolute',
-                    bottom: 0,
-                    right: 0,
-                    bgcolor: 'white',
-                    boxShadow: 1,
-                    '&:hover': { bgcolor: 'grey.50' },
-                  }}
-                  disabled={avatarUploading}
-                >
-                  <input type="file" hidden accept="image/*" onChange={handleImage} />
-                  {avatarUploading ? (
-                    <CircularProgress size={20} />
-                  ) : (
-                    <AiOutlineCamera size={20} color="#3ad132" />
-                  )}
-                </IconButton>
-              </Box>
-            </Box>
+                <form onSubmit={updateVendorHandler} className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">Store Name <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="address">Address <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="address"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="description">Description <span className="text-red-500">*</span></Label>
+                      <Textarea
+                        id="description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        rows={4}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="phoneNumber">Phone Number <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="phoneNumber"
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="zipCode">Zip Code <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="zipCode"
+                        value={zipCode}
+                        onChange={(e) => setZipCode(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="email">Email Address <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="pt-2">
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full sm:w-auto"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-4 h-4 mr-2" />
+                          Update Store Information
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </TabsContent>
 
-            <form onSubmit={updateVendorHandler}>
-              <Grid container spacing={3}>
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Store Name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    required
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    label="Description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    multiline
-                    rows={4}
-                    required
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Phone Number"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    required
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Zip Code"
-                    value={zipCode}
-                    onChange={(e) => setZipCode(e.target.value)}
-                    required
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    label="Email Address"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    fullWidth={isMobile}
-                    disabled={isSubmitting}
-                    startIcon={isSubmitting ? <CircularProgress size={20} /> : <Save />}
-                    sx={{ py: 1.5, borderRadius: 2, textTransform: 'none', fontSize: '1rem' }}
-                  >
-                    {isSubmitting ? 'Saving...' : 'Update Store Information'}
-                  </Button>
-                </Grid>
-              </Grid>
-            </form>
+              <TabsContent value="bank">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
+                  <div className="space-y-1">
+                    <p className="text-sm text-gray-500">Account Holder</p>
+                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.accountHolderName || 'N/A'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm text-gray-500">Bank Name</p>
+                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.bankName || 'N/A'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm text-gray-500">Account Number</p>
+                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.bankAccountNumber || 'N/A'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm text-gray-500">IBAN</p>
+                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.iban || 'N/A'}</p>
+                  </div>
+                </div>
 
-            <Divider sx={{ my: 4 }} />
-
-            {/* Bank Information Section */}
-            <Typography variant="h6" fontWeight="bold" gutterBottom>
-              Bank Information
-            </Typography>
-            <Grid container spacing={2} sx={{ mt: 1 }}>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body2" color="text.secondary">
-                  Account Holder
-                </Typography>
-                <Typography variant="body1" fontWeight="medium">
-                  {vendorInfo?.vendorBankInfo?.accountHolderName || 'N/A'}
-                </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body2" color="text.secondary">
-                  Bank Name
-                </Typography>
-                <Typography variant="body1" fontWeight="medium">
-                  {vendorInfo?.vendorBankInfo?.bankName || 'N/A'}
-                </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body2" color="text.secondary">
-                  Account Number
-                </Typography>
-                <Typography variant="body1" fontWeight="medium">
-                  {vendorInfo?.vendorBankInfo?.bankAccountNumber || 'N/A'}
-                </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body2" color="text.secondary">
-                  IBAN
-                </Typography>
-                <Typography variant="body1" fontWeight="medium">
-                  {vendorInfo?.vendorBankInfo?.iban || 'N/A'}
-                </Typography>
-              </Grid>
-            </Grid>
-            {!vendorInfo?.vendorBankInfo && (
-              <Alert severity="info" sx={{ mt: 2 }}>
-                No bank information added yet. Please go to the{' '}
-                <strong>Bank Information</strong> page to add your bank details.
-              </Alert>
-            )}
-          </Box>
-        </Paper>
-      </Box>
+                {!vendorInfo?.vendorBankInfo && (
+                  <Alert className="mt-6 bg-blue-50 text-blue-800 border-blue-200">
+                    <AlertCircle className="h-4 w-4 text-blue-800" />
+                    <AlertTitle>Information</AlertTitle>
+                    <AlertDescription>
+                      No bank information added yet. Please go to the{' '}
+                      <strong>Bank Information</strong> page to add your bank details.
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+      </div>
     </ClientOnly>
   );
 };

@@ -3,39 +3,27 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
 
 // Icons
-import { MdRateReview, MdCheckCircle } from 'react-icons/md';
-import { FiUpload, FiTrash2, FiArrowRight } from 'react-icons/fi';
-import { AiOutlineClose } from 'react-icons/ai';
-
-// MUI
-import {
-  Box,
-  Typography,
-  CircularProgress,
-  Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Rating,
-  TextField,
-  Button,
-  IconButton,
-  Chip,
-  useTheme,
-  useMediaQuery,
-  Tabs,
-  Tab,
-} from '@mui/material';
+import { Star, Upload, Trash2, ArrowRight, X, MessageSquare, CheckCircle, Loader2 } from 'lucide-react';
 
 import { getUserAllOrders } from '@/redux/slices/orderSlice';
-import Loader from '@/components/vendor/layout/Loader';
+
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 const ReviewsPage = () => {
   const router = useRouter();
   const dispatch = useDispatch();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const { userInfo } = useSelector((state) => state.user);
   const { orders, isLoading, error } = useSelector((state) => state.orders);
@@ -50,8 +38,6 @@ const ReviewsPage = () => {
   const [reviewImages, setReviewImages] = useState([]);
   const [reviewImagePreviews, setReviewImagePreviews] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const [tab, setTab] = useState(0);
 
   useEffect(() => {
     setIsClient(true);
@@ -212,305 +198,290 @@ const ReviewsPage = () => {
     }
   };
 
-  if (!isClient || !userInfo) return <Loader />;
+  if (!isClient || !userInfo) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-10 h-10 text-blue-600 animate-spin" /></div>;
 
   if (isLoading) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
-        <CircularProgress />
-      </Box>
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+      </div>
     );
   }
 
   return (
-    <div className="w-full bg-white min-h-screen">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-5">
-          <div>
-            <h1 className="text-2xl font-light text-gray-900 tracking-tight flex items-center gap-2">
-              <span className="bg-blue-100 text-blue-600 p-1 rounded-md">
-                <MdRateReview className="w-5 h-5" />
-              </span>
-              Review Queue
-            </h1>
-            <p className="text-sm text-gray-400 mt-0.5">
-              {pendingRows.length} pending, {reviewedRows.length} reviewed
-            </p>
-          </div>
+    <div className="w-full max-w-5xl mx-auto md:mt-6 mb-10 px-2 sm:px-4 space-y-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-3">
+            <span className="bg-blue-100 text-blue-600 p-2.5 rounded-xl">
+              <MessageSquare className="w-6 h-6" />
+            </span>
+            Review Queue
+          </h1>
+          <p className="text-sm text-gray-500 mt-2">
+            {pendingRows.length} pending, {reviewedRows.length} reviewed
+          </p>
         </div>
+      </div>
 
-        {error && (
-          <Alert severity="error" sx={{ borderRadius: 2, mb: 3 }}>
-            {error}
-          </Alert>
-        )}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-6">
+          {error}
+        </div>
+      )}
 
-        <Tabs
-          value={tab}
-          onChange={(e, newValue) => setTab(newValue)}
-          sx={{ mb: 3 }}
-        >
-          <Tab label={`Pending (${pendingRows.length})`} />
-          <Tab label={`Reviewed (${reviewedRows.length})`} />
-        </Tabs>
+      <Tabs defaultValue="pending" className="w-full">
+        <TabsList className="mb-6 h-12 w-full justify-start bg-transparent border-b border-gray-200 rounded-none p-0">
+          <TabsTrigger 
+            value="pending" 
+            className="data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none border-b-2 border-transparent rounded-none h-full px-6 transition-colors font-medium text-gray-500"
+          >
+            Pending ({pendingRows.length})
+          </TabsTrigger>
+          <TabsTrigger 
+            value="reviewed" 
+            className="data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none border-b-2 border-transparent rounded-none h-full px-6 transition-colors font-medium text-gray-500"
+          >
+            Reviewed ({reviewedRows.length})
+          </TabsTrigger>
+        </TabsList>
 
-        {tab === 0 && (
-          <>
-            {pendingRows.length > 0 ? (
-              <ul className="divide-y divide-gray-100">
-                {pendingRows.map(({ order, item }, idx) => (
-                  <li
-                    key={`${order._id || idx}-${item._id || item.productId || idx}`}
-                    className="py-4 flex items-center gap-4 hover:bg-blue-50/50 transition-colors rounded-lg px-3 -mx-3 border-l-2 border-transparent hover:border-blue-200"
-                  >
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                      <img
-                        src={item.image || 'https://placehold.co/100x100?text=Product'}
-                        alt={item.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <Typography
-                        variant="body1"
-                        className="truncate font-medium text-gray-800 text-sm sm:text-base"
-                      >
-                        {item.name}
-                      </Typography>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-400 mt-0.5">
-                        <span>Order #{formatOrderNo(order)}</span>
-                        <span className="hidden sm:inline">·</span>
-                        <span>Delivered {formatDeliveredDate(order)}</span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleOpenReview(order, item)}
-                      className="flex items-center gap-1 text-sm font-medium text-blue-500 hover:text-blue-600 transition-colors group"
+        <Card className="shadow-sm border-gray-200 overflow-hidden">
+          <TabsContent value="pending" className="m-0">
+            <CardContent className="p-0">
+              {pendingRows.length > 0 ? (
+                <ul className="divide-y divide-gray-100">
+                  {pendingRows.map(({ order, item }, idx) => (
+                    <li
+                      key={`${order._id || idx}-${item._id || item.productId || idx}`}
+                      className="py-4 flex items-center gap-4 hover:bg-gray-50 transition-colors px-4 sm:px-6"
                     >
-                      <span className="group-hover:underline">Review</span>
-                      <FiArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="text-center py-16 bg-blue-50/40 rounded-2xl border border-blue-100/60">
-                <div className="w-12 h-12 rounded-full bg-blue-100 mx-auto flex items-center justify-center text-blue-400 mb-4">
-                  <MdRateReview size={28} />
-                </div>
-                <h3 className="text-lg font-medium text-gray-700">All caught up</h3>
-                <p className="text-sm text-gray-400 mt-1">
-                  You have no pending product reviews.
-                </p>
-              </div>
-            )}
-          </>
-        )}
-
-        {tab === 1 && (
-          <>
-            {reviewedRows.length > 0 ? (
-              <ul className="divide-y divide-gray-100">
-                {reviewedRows.map(({ order, item }, idx) => (
-                  <li
-                    key={`reviewed-${order._id || idx}-${item._id || item.productId || idx}`}
-                    className="py-4 flex items-center gap-4 rounded-lg px-3 -mx-3"
-                  >
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                      <img
-                        src={item.image || 'https://placehold.co/100x100?text=Product'}
-                        alt={item.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <Typography
-                        variant="body1"
-                        className="truncate font-medium text-gray-800 text-sm sm:text-base"
-                      >
-                        {item.name}
-                      </Typography>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-400 mt-0.5">
-                        <span>Order #{formatOrderNo(order)}</span>
-                        <span className="hidden sm:inline">·</span>
-                        <span>Delivered {formatDeliveredDate(order)}</span>
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100 border border-gray-200">
+                        <img
+                          src={item.image || 'https://placehold.co/100x100?text=Product'}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                    </div>
 
-                    <Chip
-                      icon={<MdCheckCircle />}
-                      label="Already reviewed"
-                      color="success"
-                      variant="outlined"
-                      sx={{ fontWeight: 600 }}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="text-center py-16 bg-green-50/40 rounded-2xl border border-green-100/60">
-                <div className="w-12 h-12 rounded-full bg-green-100 mx-auto flex items-center justify-center text-green-500 mb-4">
-                  <MdCheckCircle size={28} />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="truncate font-semibold text-gray-900 text-sm sm:text-base mb-1">
+                          {item.name}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-gray-500">
+                          <span className="font-medium bg-gray-100 px-2 py-0.5 rounded-md text-gray-600">Order #{formatOrderNo(order)}</span>
+                          <span className="hidden sm:inline text-gray-300">•</span>
+                          <span>Delivered {formatDeliveredDate(order)}</span>
+                        </div>
+                      </div>
+
+                      <Button
+                        onClick={() => handleOpenReview(order, item)}
+                        variant="secondary"
+                        className="bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-medium"
+                      >
+                        <span className="hidden sm:inline mr-2">Review</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center py-16 px-4 bg-gray-50/50">
+                  <div className="w-16 h-16 rounded-full bg-blue-50 mx-auto flex items-center justify-center text-blue-500 mb-4 ring-8 ring-blue-50/50">
+                    <MessageSquare size={32} />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900">All caught up</h3>
+                  <p className="text-gray-500 mt-2 max-w-sm mx-auto">
+                    You have no pending product reviews. Check back after your next delivery!
+                  </p>
                 </div>
-                <h3 className="text-lg font-medium text-gray-700">No reviewed items yet</h3>
-                <p className="text-sm text-gray-400 mt-1">
-                  Reviewed products will appear here.
-                </p>
-              </div>
-            )}
-          </>
-        )}
+              )}
+            </CardContent>
+          </TabsContent>
 
-        <Dialog
-          open={openModal}
-          onClose={handleCloseModal}
-          fullWidth
-          maxWidth="sm"
-          fullScreen={isMobile}
-          PaperProps={{
-            sx: {
-              borderRadius: isMobile ? 0 : 3,
-              boxShadow: '0 8px 40px rgba(0,0,0,0.06)',
-            },
-          }}
-        >
-          <form onSubmit={handleSubmitReview}>
-            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, px: 3, pt: 3 }}>
-              <div>
-                <Typography variant="h6" fontWeight={600} letterSpacing={-0.3}>
-                  Write a review
-                </Typography>
-                <Typography variant="caption" color="text.secondary" className="block truncate max-w-[220px]">
+          <TabsContent value="reviewed" className="m-0">
+            <CardContent className="p-0">
+              {reviewedRows.length > 0 ? (
+                <ul className="divide-y divide-gray-100">
+                  {reviewedRows.map(({ order, item }, idx) => (
+                    <li
+                      key={`reviewed-${order._id || idx}-${item._id || item.productId || idx}`}
+                      className="py-4 flex items-center gap-4 px-4 sm:px-6 hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100 border border-gray-200">
+                        <img
+                          src={item.image || 'https://placehold.co/100x100?text=Product'}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <h3 className="truncate font-semibold text-gray-900 text-sm sm:text-base mb-1">
+                          {item.name}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-gray-500">
+                          <span className="font-medium bg-gray-100 px-2 py-0.5 rounded-md text-gray-600">Order #{formatOrderNo(order)}</span>
+                          <span className="hidden sm:inline text-gray-300">•</span>
+                          <span>Delivered {formatDeliveredDate(order)}</span>
+                        </div>
+                      </div>
+
+                      <Badge variant="outline" className="text-emerald-600 bg-emerald-50 border-emerald-200 py-1 font-semibold">
+                        <CheckCircle className="w-4 h-4 mr-1.5" />
+                        <span className="hidden sm:inline">Reviewed</span>
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center py-16 px-4 bg-gray-50/50">
+                  <div className="w-16 h-16 rounded-full bg-emerald-50 mx-auto flex items-center justify-center text-emerald-500 mb-4 ring-8 ring-emerald-50/50">
+                    <CheckCircle size={32} />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900">No reviewed items</h3>
+                  <p className="text-gray-500 mt-2">
+                    Products you review will appear here.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </TabsContent>
+        </Card>
+      </Tabs>
+
+      <Dialog open={openModal} onOpenChange={setOpenModal}>
+        <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden bg-white">
+          <form onSubmit={handleSubmitReview} className="flex flex-col">
+            <DialogHeader className="p-6 pb-4 border-b border-gray-100">
+              <DialogTitle className="text-xl">Write a review</DialogTitle>
+              <DialogDescription className="truncate mt-1 text-sm text-gray-500">
+                {selectedItem?.name}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="p-6 overflow-y-auto max-h-[60vh] space-y-6">
+              <div className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 bg-gray-50/50">
+                <img
+                  src={selectedItem?.image || 'https://placehold.co/60x60?text=Product'}
+                  alt={selectedItem?.name || 'Product'}
+                  className="w-14 h-14 object-cover rounded-lg border border-gray-200 shadow-sm"
+                />
+                <div className="font-medium text-gray-800 line-clamp-2 text-sm">
                   {selectedItem?.name}
-                </Typography>
+                </div>
               </div>
-              <IconButton onClick={handleCloseModal} size="small">
-                <AiOutlineClose size={18} />
-              </IconButton>
-            </DialogTitle>
 
-            <DialogContent dividers sx={{ px: 3, py: 2 }}>
-              <div className="space-y-5">
-                <div className="flex items-center gap-3 pb-2 border-b border-gray-50">
-                  <img
-                    src={selectedItem?.image || 'https://placehold.co/60x60?text=Product'}
-                    alt={selectedItem?.name || 'Product'}
-                    className="w-12 h-12 object-cover rounded-lg border border-gray-100"
-                  />
-                  <Typography variant="body2" fontWeight={500} className="truncate">
-                    {selectedItem?.name}
-                  </Typography>
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-3">
+                  Rate this product <span className="text-red-500">*</span>
+                </label>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setProductRating(star)}
+                      className="focus:outline-none transition-transform hover:scale-110"
+                    >
+                      <Star
+                        className={`w-10 h-10 ${
+                          star <= productRating
+                            ? 'fill-yellow-400 text-yellow-400'
+                            : 'text-gray-300'
+                        }`}
+                      />
+                    </button>
+                  ))}
                 </div>
+              </div>
 
-                <div>
-                  <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
-                    Star rating *
-                  </Typography>
-                  <Rating
-                    value={productRating}
-                    onChange={(event, newValue) => setProductRating(newValue)}
-                    precision={1}
-                    size="large"
-                    sx={{ fontSize: '2rem', color: '#3b82f6' }}
-                  />
-                </div>
-
-                <TextField
-                  label="Your review"
-                  multiline
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  Your review
+                </label>
+                <Textarea
                   rows={4}
-                  fullWidth
                   placeholder="What did you think about this product?"
                   value={productComment}
                   onChange={(e) => setProductComment(e.target.value)}
-                  variant="outlined"
-                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                  className="bg-gray-50/50 focus-visible:bg-white resize-none text-gray-700 placeholder-gray-400"
                 />
-
-                <div className="space-y-2">
-                  <Button
-                    variant="outlined"
-                    component="label"
-                    startIcon={<FiUpload size={16} />}
-                    sx={{
-                      textTransform: 'none',
-                      borderRadius: 2,
-                      justifyContent: 'flex-start',
-                      borderColor: '#e5e7eb',
-                      color: '#6b7280',
-                      '&:hover': { borderColor: '#3b82f6', color: '#3b82f6' },
-                    }}
-                  >
-                    Add photos
-                    <input hidden type="file" accept="image/*" multiple onChange={handleImageChange} />
-                  </Button>
-
-                  <Typography variant="caption" color="text.secondary">
-                    Upload up to 5 images to support your review.
-                  </Typography>
-
-                  {reviewImagePreviews.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2 pt-2">
-                      {reviewImagePreviews.map((src, index) => (
-                        <div
-                          key={`${src}-${index}`}
-                          className="relative aspect-square rounded-lg overflow-hidden border border-gray-100 bg-gray-50"
-                        >
-                          <img
-                            src={src}
-                            alt={`Preview ${index + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                          <IconButton
-                            size="small"
-                            onClick={() => handleRemoveImage(index)}
-                            sx={{
-                              position: 'absolute',
-                              top: 4,
-                              right: 4,
-                              bgcolor: 'rgba(255,255,255,0.85)',
-                              width: 24,
-                              height: 24,
-                              '&:hover': { bgcolor: 'white' },
-                            }}
-                          >
-                            <FiTrash2 size={12} />
-                          </IconButton>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
               </div>
-            </DialogContent>
 
-            <DialogActions sx={{ px: 3, py: 2.5, gap: 1 }}>
-              <Button onClick={handleCloseModal} color="inherit" sx={{ textTransform: 'none', fontWeight: 400 }}>
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-semibold text-gray-900">
+                    Add photos
+                  </label>
+                  <span className="text-xs text-gray-500">Up to 5 images</span>
+                </div>
+                
+                <label className="flex items-center justify-center w-full p-4 border-2 border-dashed border-gray-300 rounded-xl hover:bg-gray-50 hover:border-blue-500 cursor-pointer transition-colors group">
+                  <div className="flex items-center gap-2 text-gray-600 group-hover:text-blue-600">
+                    <Upload size={18} />
+                    <span className="font-medium text-sm">Upload images</span>
+                  </div>
+                  <input
+                    hidden
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageChange}
+                  />
+                </label>
+
+                {reviewImagePreviews.length > 0 && (
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-3 mt-4">
+                    {reviewImagePreviews.map((src, index) => (
+                      <div
+                        key={`${src}-${index}`}
+                        className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 bg-gray-100 group"
+                      >
+                        <img
+                          src={src}
+                          alt={`Preview ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(index)}
+                          className="absolute top-1 right-1 bg-white/90 hover:bg-red-50 text-gray-700 hover:text-red-600 w-6 h-6 rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter className="p-6 border-t border-gray-100 bg-gray-50/50 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCloseModal}
+                disabled={isSubmitting}
+                className="bg-white"
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                variant="contained"
-                disableElevation
                 disabled={isSubmitting}
-                sx={{
-                  textTransform: 'none',
-                  borderRadius: 2,
-                  px: 4,
-                  fontWeight: 600,
-                  backgroundColor: '#3b82f6',
-                  '&:hover': { backgroundColor: '#2563eb' },
-                }}
+                className="bg-blue-600 text-white hover:bg-blue-700 flex items-center"
               >
-                {isSubmitting ? 'Submitting…' : 'Submit review'}
+                {isSubmitting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {isSubmitting ? 'Submitting...' : 'Submit review'}
               </Button>
-            </DialogActions>
+            </DialogFooter>
           </form>
-        </Dialog>
-      </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

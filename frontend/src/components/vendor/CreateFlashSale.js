@@ -6,41 +6,29 @@ import { useRouter } from "next/router";
 import { toast } from "react-toastify";
 import Image from "next/image";
 
-// MUI Imports
+// Shadcn UI Imports
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
 import {
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  Button,
-  Grid,
-  Chip,
-  IconButton,
-  Tooltip,
-  useMediaQuery,
-  useTheme,
-  CircularProgress,
-  Alert,
-  FormControlLabel,
-  Switch,
-  MenuItem,
-  Select,
-  InputLabel,
-  FormControl,
-  Divider,
-  InputAdornment,
-} from "@mui/material";
-import {
-  AiOutlinePlus,
-  AiOutlineDelete,
-  AiOutlineUpload,
-  AiOutlineTag,
-  AiOutlineShoppingCart,
-  AiOutlineDollar,
-  AiOutlineCalendar,
-  AiOutlinePicture,
-  AiOutlineStar,
-} from "react-icons/ai";
+  Plus,
+  Trash2,
+  Upload,
+  Tag,
+  ShoppingCart,
+  DollarSign,
+  Calendar,
+  Image as ImageIcon,
+  Star,
+  Loader2
+} from "lucide-react";
 
 // Local imports
 import { createSale } from "@/redux/slices/saleSlice";
@@ -72,17 +60,15 @@ const formatNaira = (amount) => {
 
 // Helper: Section header with icon
 const SectionHeader = ({ icon: Icon, title }) => (
-  <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-    <Icon size={20} color="#1976d2" />
-    <Typography variant="h6" fontWeight="bold">
+  <div className="flex items-center gap-2 mb-2 mt-4">
+    <Icon size={20} className="text-blue-600" />
+    <h3 className="text-lg font-bold">
       {title}
-    </Typography>
-  </Box>
+    </h3>
+  </div>
 );
 
 const CreateFlashSale = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useDispatch();
   const router = useRouter();
   const { vendorInfo } = useSelector((state) => state.vendors);
@@ -139,8 +125,7 @@ const CreateFlashSale = () => {
     }
   }, [productData.subCategory, subcategories]);
 
-  const handleCategoryChange = (e) => {
-    const { value } = e.target;
+  const handleCategoryChange = (value) => {
     setProductData({
       ...productData,
       mainCategory: value,
@@ -186,8 +171,8 @@ const CreateFlashSale = () => {
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleIsFeaturedChange = (e) => {
-    setProductData({ ...productData, isFeatured: e.target.checked });
+  const handleIsFeaturedChange = (checked) => {
+    setProductData({ ...productData, isFeatured: checked });
   };
 
   const validateForm = () => {
@@ -248,418 +233,399 @@ const CreateFlashSale = () => {
   };
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, bgcolor: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       {/* Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2, sm: 3 },
-          mb: 3,
-          borderRadius: 3,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 2,
-          bgcolor: "white",
-          border: "1px solid",
-          borderColor: "grey.100",
-          flexDirection: isMobile ? "column" : "row",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2,
-              bgcolor: "primary.light",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <AiOutlinePlus size={22} color="#1976d2" />
-          </Box>
-          <Typography variant="h5" fontWeight="bold" color="text.primary">
-            Create Flash Sale
-          </Typography>
-          <Chip label="New" size="small" color="primary" />
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          Fill in the details to launch your sale product
-        </Typography>
-      </Paper>
+      <Card className="mb-6 border-gray-100 shadow-sm rounded-xl">
+        <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+              <Plus size={22} className="text-blue-600" />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+              Create Flash Sale
+            </h1>
+            <Badge variant="default" className="bg-blue-600 hover:bg-blue-700">New</Badge>
+          </div>
+          <p className="text-sm text-gray-500">
+            Fill in the details to launch your sale product
+          </p>
+        </CardContent>
+      </Card>
 
-      <form onSubmit={handleSubmit}>
-        <Grid container spacing={3}>
-          {/* Product Information Section */}
-          <Grid item xs={12}>
-            <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-              <SectionHeader icon={AiOutlineTag} title="Product Information" />
-              <Divider sx={{ mb: 3 }} />
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Product Information Section */}
+        <Card className="border-gray-100 shadow-sm rounded-xl">
+          <CardContent className="p-6">
+            <SectionHeader icon={Tag} title="Product Information" />
+            <Separator className="mb-6" />
 
-              <TextField
-                fullWidth
-                label="Product Name"
-                name="name"
-                value={productData.name}
-                onChange={handleInputChange}
-                error={!!errors.name}
-                helperText={errors.name}
-                required
-                sx={{ mb: 3 }}
-              />
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Product Name <span className="text-red-500">*</span></Label>
+                <Input
+                  id="name"
+                  name="name"
+                  value={productData.name}
+                  onChange={handleInputChange}
+                  placeholder="Enter product name"
+                  className={errors.name ? "border-red-500" : ""}
+                />
+                {errors.name && (
+                  <p className="text-xs text-red-500">{errors.name}</p>
+                )}
+              </div>
 
-              <Typography variant="subtitle2" gutterBottom>
-                Description
-              </Typography>
-              <RichTextEditor
-                as="text"
-                value={productData.description}
-                onChange={handleDescriptionChange}
-                className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </Paper>
-          </Grid>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <RichTextEditor
+                  as="text"
+                  value={productData.description}
+                  onChange={handleDescriptionChange}
+                  className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Category & Brand Section */}
-          <Grid item xs={12}>
-            <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-              <SectionHeader icon={AiOutlineShoppingCart} title="Category & Brand" />
-              <Divider sx={{ mb: 3 }} />
+        {/* Category & Brand Section */}
+        <Card className="border-gray-100 shadow-sm rounded-xl">
+          <CardContent className="p-6">
+            <SectionHeader icon={ShoppingCart} title="Category & Brand" />
+            <Separator className="mb-6" />
 
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={6} md={3}>
-                  <FormControl fullWidth error={!!errors.mainCategory}>
-                    <InputLabel>Main Category</InputLabel>
-                    <Select
-                      value={productData.mainCategory}
-                      onChange={handleCategoryChange}
-                      label="Main Category"
-                      required
-                    >
-                      <MenuItem value="">Choose a category</MenuItem>
-                      {categories.map((category) => (
-                        <MenuItem key={category.slug} value={category.slug}>
-                          {category.name}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                    {errors.mainCategory && (
-                      <Typography variant="caption" color="error">
-                        {errors.mainCategory}
-                      </Typography>
-                    )}
-                  </FormControl>
-                </Grid>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="space-y-2">
+                <Label>Main Category <span className="text-red-500">*</span></Label>
+                <Select value={productData.mainCategory} onValueChange={handleCategoryChange}>
+                  <SelectTrigger className={errors.mainCategory ? "border-red-500" : ""}>
+                    <SelectValue placeholder="Choose a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => (
+                      <SelectItem key={category.slug} value={category.slug}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.mainCategory && (
+                  <p className="text-xs text-red-500">{errors.mainCategory}</p>
+                )}
+              </div>
 
-                <Grid item xs={12} sm={6} md={3}>
-                  <FormControl fullWidth error={!!errors.subCategory}>
-                    <InputLabel>Subcategory</InputLabel>
-                    <Select
-                      value={productData.subCategory}
-                      onChange={(e) =>
-                        setProductData({ ...productData, subCategory: e.target.value })
-                      }
-                      label="Subcategory"
-                      required
-                      disabled={!productData.mainCategory}
-                    >
-                      <MenuItem value="">Choose a subcategory</MenuItem>
-                      {subcategories.map((sub) => (
-                        <MenuItem key={sub.slug} value={sub.slug}>
-                          {sub.name}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                    {errors.subCategory && (
-                      <Typography variant="caption" color="error">
-                        {errors.subCategory}
-                      </Typography>
-                    )}
-                  </FormControl>
-                </Grid>
+              <div className="space-y-2">
+                <Label>Subcategory <span className="text-red-500">*</span></Label>
+                <Select 
+                  value={productData.subCategory} 
+                  onValueChange={(value) => setProductData({ ...productData, subCategory: value })}
+                  disabled={!productData.mainCategory}
+                >
+                  <SelectTrigger className={errors.subCategory ? "border-red-500" : ""}>
+                    <SelectValue placeholder="Choose a subcategory" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subcategories.map((sub) => (
+                      <SelectItem key={sub.slug} value={sub.slug}>
+                        {sub.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.subCategory && (
+                  <p className="text-xs text-red-500">{errors.subCategory}</p>
+                )}
+              </div>
 
-                <Grid item xs={12} sm={6} md={3}>
-                  <FormControl fullWidth>
-                    <InputLabel>Sub-Subcategory</InputLabel>
-                    <Select
-                      value={productData.subSubCategory}
-                      onChange={(e) =>
-                        setProductData({ ...productData, subSubCategory: e.target.value })
-                      }
-                      label="Sub-Subcategory"
-                      disabled={!productData.subCategory}
-                    >
-                      <MenuItem value="">Choose a sub-subcategory</MenuItem>
-                      {subSubcategories.map((subSub) => (
-                        <MenuItem key={subSub.slug} value={subSub.slug}>
-                          {subSub.name}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
+              <div className="space-y-2">
+                <Label>Sub-Subcategory</Label>
+                <Select 
+                  value={productData.subSubCategory} 
+                  onValueChange={(value) => setProductData({ ...productData, subSubCategory: value })}
+                  disabled={!productData.subCategory}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a sub-subcategory" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subSubcategories.map((subSub) => (
+                      <SelectItem key={subSub.slug} value={subSub.slug}>
+                        {subSub.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                <Grid item xs={12} sm={6} md={3}>
-                  <FormControl fullWidth error={!!errors.brand}>
-                    <InputLabel>Brand</InputLabel>
-                    <Select
-                      value={productData.brand}
-                      onChange={(e) =>
-                        setProductData({ ...productData, brand: e.target.value })
-                      }
-                      label="Brand"
-                      required
-                    >
-                      <MenuItem value="">Choose a brand</MenuItem>
-                      {brands?.map((brand) => (
-                        <MenuItem key={brand.name} value={brand.name}>
-                          {brand.name}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                    {errors.brand && (
-                      <Typography variant="caption" color="error">
-                        {errors.brand}
-                      </Typography>
-                    )}
-                  </FormControl>
-                </Grid>
-              </Grid>
-            </Paper>
-          </Grid>
+              <div className="space-y-2">
+                <Label>Brand <span className="text-red-500">*</span></Label>
+                <Select 
+                  value={productData.brand} 
+                  onValueChange={(value) => setProductData({ ...productData, brand: value })}
+                >
+                  <SelectTrigger className={errors.brand ? "border-red-500" : ""}>
+                    <SelectValue placeholder="Choose a brand" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {brands?.map((brand) => (
+                      <SelectItem key={brand.name} value={brand.name}>
+                        {brand.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.brand && (
+                  <p className="text-xs text-red-500">{errors.brand}</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Price & Stock Section */}
-          <Grid item xs={12}>
-            <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-              <SectionHeader icon={AiOutlineDollar} title="Pricing & Stock" />
-              <Divider sx={{ mb: 3 }} />
+        {/* Price & Stock Section */}
+        <Card className="border-gray-100 shadow-sm rounded-xl">
+          <CardContent className="p-6">
+            <SectionHeader icon={DollarSign} title="Pricing & Stock" />
+            <Separator className="mb-6" />
 
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label="Original Price (₦)"
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="originalPrice">Original Price (₦) <span className="text-red-500">*</span></Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">₦</span>
+                  <Input
+                    id="originalPrice"
                     name="originalPrice"
                     type="number"
                     value={productData.originalPrice}
                     onChange={handleInputChange}
-                    error={!!errors.originalPrice}
-                    helperText={errors.originalPrice}
-                    required
-                    InputProps={{ startAdornment: <InputAdornment position="start">₦</InputAdornment> }}
+                    className={`pl-8 ${errors.originalPrice ? "border-red-500" : ""}`}
+                    placeholder="0.00"
                   />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label="Discount Price (₦)"
+                </div>
+                {errors.originalPrice && (
+                  <p className="text-xs text-red-500">{errors.originalPrice}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="discountPrice">Discount Price (₦)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">₦</span>
+                  <Input
+                    id="discountPrice"
                     name="discountPrice"
                     type="number"
                     value={productData.discountPrice}
                     onChange={handleInputChange}
-                    error={!!errors.discountPrice}
-                    helperText={errors.discountPrice}
-                    InputProps={{ startAdornment: <InputAdornment position="start">₦</InputAdornment> }}
+                    className={`pl-8 ${errors.discountPrice ? "border-red-500" : ""}`}
+                    placeholder="0.00"
                   />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label="Stock Quantity"
-                    name="stock"
-                    type="number"
-                    value={productData.stock}
-                    onChange={handleInputChange}
-                    error={!!errors.stock}
-                    helperText={errors.stock}
-                    required
-                  />
-                </Grid>
-              </Grid>
-            </Paper>
-          </Grid>
-
-          {/* Sale Dates Section */}
-          <Grid item xs={12}>
-            <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-              <SectionHeader icon={AiOutlineCalendar} title="Sale Period" />
-              <Divider sx={{ mb: 3 }} />
-
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Start Date"
-                    type="date"
-                    name="startDate"
-                    value={productData.startDate}
-                    onChange={handleInputChange}
-                    error={!!errors.startDate}
-                    helperText={errors.startDate}
-                    required
-                    InputLabelProps={{ shrink: true }}
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="End Date"
-                    type="date"
-                    name="endDate"
-                    value={productData.endDate}
-                    onChange={handleInputChange}
-                    error={!!errors.endDate}
-                    helperText={errors.endDate}
-                    required
-                    InputLabelProps={{ shrink: true }}
-                  />
-                </Grid>
-                {errors.dates && (
-                  <Grid item xs={12}>
-                    <Alert severity="error" sx={{ mt: 1 }}>{errors.dates}</Alert>
-                  </Grid>
+                </div>
+                {errors.discountPrice && (
+                  <p className="text-xs text-red-500">{errors.discountPrice}</p>
                 )}
-              </Grid>
-            </Paper>
-          </Grid>
+              </div>
 
-          {/* Attributes Section */}
-          {categoryAttributes[productData.mainCategory]?.length > 0 && (
-            <Grid item xs={12}>
-              <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-                <SectionHeader icon={AiOutlineTag} title="Product Attributes" />
-                <Divider sx={{ mb: 3 }} />
-                <Grid container spacing={2}>
-                  {categoryAttributes[productData.mainCategory].map((attr) => (
-                    <Grid item xs={12} sm={6} md={4} key={attr}>
-                      <TextField
-                        fullWidth
-                        label={attr.charAt(0).toUpperCase() + attr.slice(1)}
-                        name={attr}
-                        value={productData.attributes[attr] || ""}
-                        onChange={handleAttributeChange}
-                      />
-                    </Grid>
-                  ))}
-                </Grid>
-              </Paper>
-            </Grid>
-          )}
-
-          {/* Images Section */}
-          <Grid item xs={12}>
-            <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-              <SectionHeader icon={AiOutlinePicture} title="Product Images" />
-              <Divider sx={{ mb: 3 }} />
-
-              <Box
-                sx={{
-                  border: "1px dashed",
-                  borderColor: errors.images ? "error.main" : "grey.400",
-                  borderRadius: 2,
-                  p: 2,
-                  mb: 2,
-                  textAlign: "center",
-                }}
-              >
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  style={{ display: "none" }}
-                  id="image-upload"
+              <div className="space-y-2">
+                <Label htmlFor="stock">Stock Quantity <span className="text-red-500">*</span></Label>
+                <Input
+                  id="stock"
+                  name="stock"
+                  type="number"
+                  value={productData.stock}
+                  onChange={handleInputChange}
+                  className={errors.stock ? "border-red-500" : ""}
+                  placeholder="0"
                 />
-                <label htmlFor="image-upload">
-                  <Button variant="outlined" component="span" startIcon={<AiOutlineUpload />}>
-                    Upload Images
-                  </Button>
-                </label>
-                {errors.images && (
-                  <Typography variant="caption" color="error" display="block" sx={{ mt: 1 }}>
-                    {errors.images}
-                  </Typography>
+                {errors.stock && (
+                  <p className="text-xs text-red-500">{errors.stock}</p>
                 )}
-                <Typography variant="caption" color="text.secondary" display="block">
-                  You can select multiple images (JPEG, PNG, WEBP)
-                </Typography>
-              </Box>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-              {images.length > 0 && (
-                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))", gap: 2 }}>
-                  {images.map((img, idx) => (
-                    <Box key={idx} sx={{ position: "relative", aspectRatio: "1/1" }}>
-                      <Image
-                        src={img}
-                        alt={`Preview ${idx}`}
-                        fill
-                        style={{ objectFit: "cover", borderRadius: 8 }}
-                        unoptimized
-                      />
-                      <IconButton
-                        size="small"
-                        sx={{ position: "absolute", top: -8, right: -8, bgcolor: "white", boxShadow: 1 }}
-                        onClick={() => removeImage(idx)}
-                      >
-                        <AiOutlineDelete size={16} />
-                      </IconButton>
-                    </Box>
-                  ))}
-                </Box>
+        {/* Sale Dates Section */}
+        <Card className="border-gray-100 shadow-sm rounded-xl">
+          <CardContent className="p-6">
+            <SectionHeader icon={Calendar} title="Sale Period" />
+            <Separator className="mb-6" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="startDate">Start Date <span className="text-red-500">*</span></Label>
+                <Input
+                  id="startDate"
+                  type="date"
+                  name="startDate"
+                  value={productData.startDate}
+                  onChange={handleInputChange}
+                  className={errors.startDate ? "border-red-500" : ""}
+                />
+                {errors.startDate && (
+                  <p className="text-xs text-red-500">{errors.startDate}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="endDate">End Date <span className="text-red-500">*</span></Label>
+                <Input
+                  id="endDate"
+                  type="date"
+                  name="endDate"
+                  value={productData.endDate}
+                  onChange={handleInputChange}
+                  className={errors.endDate ? "border-red-500" : ""}
+                />
+                {errors.endDate && (
+                  <p className="text-xs text-red-500">{errors.endDate}</p>
+                )}
+              </div>
+
+              {errors.dates && (
+                <div className="col-span-1 sm:col-span-2">
+                  <Alert variant="destructive">
+                    <AlertDescription>{errors.dates}</AlertDescription>
+                  </Alert>
+                </div>
               )}
-            </Paper>
-          </Grid>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Featured Product Switch */}
-          <Grid item xs={12}>
-            <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "grey.100" }}>
-              <SectionHeader icon={AiOutlineStar} title="Featured" />
-              <Divider sx={{ mb: 3 }} />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={productData.isFeatured}
-                    onChange={handleIsFeaturedChange}
-                    color="primary"
-                  />
-                }
-                label="Feature this product"
+        {/* Attributes Section */}
+        {categoryAttributes[productData.mainCategory]?.length > 0 && (
+          <Card className="border-gray-100 shadow-sm rounded-xl">
+            <CardContent className="p-6">
+              <SectionHeader icon={Tag} title="Product Attributes" />
+              <Separator className="mb-6" />
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {categoryAttributes[productData.mainCategory].map((attr) => (
+                  <div key={attr} className="space-y-2">
+                    <Label htmlFor={attr}>
+                      {attr.charAt(0).toUpperCase() + attr.slice(1)}
+                    </Label>
+                    <Input
+                      id={attr}
+                      name={attr}
+                      value={productData.attributes[attr] || ""}
+                      onChange={handleAttributeChange}
+                      placeholder={`Enter ${attr}`}
+                    />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Images Section */}
+        <Card className="border-gray-100 shadow-sm rounded-xl">
+          <CardContent className="p-6">
+            <SectionHeader icon={ImageIcon} title="Product Images" />
+            <Separator className="mb-6" />
+
+            <div
+              className={`border-2 border-dashed rounded-xl p-6 mb-4 text-center ${
+                errors.images ? "border-red-500" : "border-gray-300"
+              }`}
+            >
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                onChange={handleImageChange}
+                className="hidden"
+                id="image-upload"
               />
-              <Typography variant="caption" color="text.secondary" display="block">
-                Featured products appear prominently in your store
-              </Typography>
-            </Paper>
-          </Grid>
+              <label htmlFor="image-upload">
+                <Button variant="outline" className="cursor-pointer" asChild>
+                  <span>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload Images
+                  </span>
+                </Button>
+              </label>
+              {errors.images && (
+                <p className="text-xs text-red-500 mt-2">{errors.images}</p>
+              )}
+              <p className="text-xs text-gray-500 mt-2">
+                You can select multiple images (JPEG, PNG, WEBP)
+              </p>
+            </div>
 
-          {/* Submit Button */}
-          <Grid item xs={12}>
-            <Box sx={{ display: "flex", justifyContent: "center" }}>
-              <Button
-                type="submit"
-                variant="contained"
-                size="large"
-                disabled={loading}
-                startIcon={loading ? <CircularProgress size={20} /> : <AiOutlinePlus />}
-                sx={{
-                  py: 1.5,
-                  px: 4,
-                  borderRadius: 2,
-                  textTransform: "none",
-                  fontSize: "1rem",
-                  fontWeight: 600,
-                  width: { xs: "100%", sm: "auto" },
-                }}
-              >
-                {loading ? "Creating..." : "Create Sale Product"}
-              </Button>
-            </Box>
-          </Grid>
-        </Grid>
+            {images.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                {images.map((img, idx) => (
+                  <div key={idx} className="relative aspect-square">
+                    <Image
+                      src={img}
+                      alt={`Preview ${idx}`}
+                      fill
+                      className="object-cover rounded-lg"
+                      unoptimized
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(idx)}
+                      className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-md hover:bg-gray-100"
+                    >
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Featured Product Switch */}
+        <Card className="border-gray-100 shadow-sm rounded-xl">
+          <CardContent className="p-6">
+            <SectionHeader icon={Star} title="Featured" />
+            <Separator className="mb-6" />
+            
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="isFeatured"
+                checked={productData.isFeatured}
+                onCheckedChange={handleIsFeaturedChange}
+              />
+              <Label htmlFor="isFeatured" className="font-medium cursor-pointer">
+                Feature this product
+              </Label>
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Featured products appear prominently in your store
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Submit Button */}
+        <div className="flex justify-center pb-8">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={loading}
+            className="w-full sm:w-auto px-8 rounded-lg text-base font-semibold"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <Plus className="mr-2 h-5 w-5" />
+                Create Sale Product
+              </>
+            )}
+          </Button>
+        </div>
       </form>
-    </Box>
+    </div>
   );
 };
 

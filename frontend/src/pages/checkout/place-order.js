@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import axios from "axios";
+import axios from "@/utils/axiosInstance";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
@@ -173,7 +173,7 @@ const PlaceOrder = ({ categories }) => {
         onSuccess: async (transaction) => {
           try {
             toast.info("Verifying payment...");
-            const { default: axiosInstance } = await import("@/lib/axiosInstance");
+            const axiosInstance = (await import("../../utils/axiosInstance")).default;
             await axiosInstance.post('/api/paystack/verify-order-payment', {
               reference: transaction.reference,
               orderId: createdOrder._id

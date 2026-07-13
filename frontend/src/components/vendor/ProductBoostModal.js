@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  Button, Typography, Box, Grid, Card, CardContent,
-  CardActionArea, CircularProgress, Chip, Divider
-} from '@mui/material';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Loader2 } from 'lucide-react';
 
 const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
   const { vendorToken, vendor } = useSelector((state) => state.vendor);
@@ -19,7 +25,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
     const fetchTiers = async () => {
       try {
         setFetchingTiers(true);
-        const { data } = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/settings/public`);
+        const { data } = await axiosInstance.get(`/api/settings/public`);
         if (data.settings?.boostTiers) {
           setBoostTiers(data.settings.boostTiers);
         }
@@ -35,11 +41,9 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
   const handlePaystackPayment = async () => {
     try {
       setLoading(true);
-      const config = { headers: { Authorization: `Bearer ${vendorToken}` } };
-      const { data } = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/boosts/initiate`,
-        { productId: product._id, tier: selectedTier },
-        config
+      const { data } = await axiosInstance.post(
+        `/api/boosts/initiate`,
+        { productId: product._id, tier: selectedTier }
       );
       if (data.authorizationUrl) {
         window.location.href = data.authorizationUrl; // Redirect to Paystack
@@ -53,11 +57,9 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
   const handleCreditPayment = async () => {
     try {
       setLoading(true);
-      const config = { headers: { Authorization: `Bearer ${vendorToken}` } };
-      await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/boosts/credit`,
-        { productId: product._id },
-        config
+      await axiosInstance.post(
+        `/api/boosts/credit`,
+        { productId: product._id }
       );
       toast.success('Boost activated successfully using Promo Credit!');
       onBoostSuccess();
@@ -70,87 +72,88 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
   };
 
   return (
-    <Dialog open={open} onClose={!loading ? onClose : null} maxWidth="md" fullWidth>
-      <DialogTitle>Boost Product: {product?.name}</DialogTitle>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen && !loading) onClose(); }}>
+      <DialogContent className="sm:max-w-[900px]">
+        <DialogHeader>
+          <DialogTitle>Boost Product: {product?.name}</DialogTitle>
+        </DialogHeader>
+        
         {fetchingTiers ? (
-          <Box display="flex" justifyContent="center" p={4}><CircularProgress /></Box>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
         ) : !boostTiers ? (
-          <Typography color="error">Boost tiers configuration not found.</Typography>
+          <p className="text-red-500">Boost tiers configuration not found.</p>
         ) : (
-          <Box>
-            <Typography variant="body1" mb={3}>
+          <div>
+            <p className="mb-6 text-gray-700 text-base">
               Choose a boost tier to increase your product&apos;s ranking and get more sales.
-            </Typography>
-            <Grid container spacing={2}>
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {Object.entries(boostTiers).map(([key, tier]) => (
-                <Grid item xs={12} sm={4} key={key}>
-                  <Card 
-                    sx={{ 
-                      border: selectedTier === key ? '2px solid #1976d2' : '1px solid #e0e0e0',
-                      bgcolor: selectedTier === key ? '#f5f9ff' : '#fff'
-                    }}
-                  >
-                    <CardActionArea onClick={() => setSelectedTier(key)} sx={{ height: '100%' }}>
-                      <CardContent>
-                        <Typography variant="h6" align="center" textTransform="capitalize" gutterBottom>
-                          {key}
-                        </Typography>
-                        <Box display="flex" justifyContent="center" mb={2}>
-                          <Chip label={tier.label} color="primary" size="small" />
-                        </Box>
-                        <Typography variant="h5" align="center" fontWeight="bold" color="primary" gutterBottom>
-                          ₦{tier.price.toLocaleString()}
-                        </Typography>
-                        <Typography variant="body2" align="center" color="text.secondary">
-                          Duration: {tier.durationDays} Days
-                        </Typography>
-                      </CardContent>
-                    </CardActionArea>
-                  </Card>
-                </Grid>
+                <Card 
+                  key={key}
+                  className={`cursor-pointer transition-all h-full ${selectedTier === key ? 'border-2 border-blue-600 bg-blue-50/50' : 'border border-gray-200 bg-white hover:border-gray-300'}`}
+                  onClick={() => setSelectedTier(key)}
+                >
+                  <CardContent className="p-6 flex flex-col items-center text-center h-full">
+                    <h3 className="text-xl font-semibold capitalize mb-3">{key}</h3>
+                    <div className="mb-4">
+                      <Badge className="bg-blue-600 hover:bg-blue-700 text-white">
+                        {tier.label}
+                      </Badge>
+                    </div>
+                    <p className="text-2xl font-bold text-blue-600 mb-2">
+                      ₦{tier.price.toLocaleString()}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Duration: {tier.durationDays} Days
+                    </p>
+                  </CardContent>
+                </Card>
               ))}
-            </Grid>
+            </div>
 
-            <Divider sx={{ my: 4 }} />
+            <hr className="my-8 border-gray-200" />
             
-            <Typography variant="h6" gutterBottom>Payment Method</Typography>
-            <Box display="flex" gap={2} alignItems="center">
+            <h4 className="text-lg font-semibold mb-4">Payment Method</h4>
+            <div className="flex flex-col sm:flex-row gap-4 items-center">
               <Button 
-                variant="contained" 
-                color="success" 
-                size="large"
+                size="lg"
+                className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white"
                 onClick={handlePaystackPayment}
                 disabled={loading}
               >
-                {loading ? <CircularProgress size={24} /> : `Pay ₦${boostTiers[selectedTier].price.toLocaleString()} with Paystack`}
+                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : `Pay ₦${boostTiers[selectedTier].price.toLocaleString()} with Paystack`}
               </Button>
 
-              <Typography variant="body2" color="text.secondary">OR</Typography>
+              <span className="text-sm text-gray-500 font-medium">OR</span>
 
-              <Box>
+              <div className="w-full sm:w-auto">
                 <Button 
-                  variant="outlined" 
-                  color="primary" 
-                  size="large"
+                  variant="outline"
+                  size="lg"
+                  className="w-full"
                   onClick={handleCreditPayment}
                   disabled={loading || selectedTier !== 'basic' || (vendor?.promoCredits || 0) < 1}
                 >
                   Use Promo Credit ({(vendor?.promoCredits || 0)} available)
                 </Button>
                 {selectedTier !== 'basic' && (
-                  <Typography variant="caption" display="block" color="error" mt={1}>
+                  <span className="block text-xs text-red-500 mt-2 text-center sm:text-left">
                     Promo credits can only be used for the Basic tier.
-                  </Typography>
+                  </span>
                 )}
-              </Box>
-            </Box>
-          </Box>
+              </div>
+            </div>
+          </div>
         )}
+        <DialogFooter className="mt-2">
+          <Button variant="ghost" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={loading}>Cancel</Button>
-      </DialogActions>
     </Dialog>
   );
 };

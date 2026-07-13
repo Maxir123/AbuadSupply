@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
 import { FiBarChart2, FiDollarSign, FiShoppingBag, FiPackage } from 'react-icons/fi';
 import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
@@ -20,7 +20,7 @@ const AnalyticsContent = () => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`${API_URL}/api/vendors/dashboard/analytics`, { withCredentials: true });
+        const res = await axiosInstance.get(`/api/vendors/dashboard/analytics`);
         setData(res.data.data);
       } catch (error) {
         toast.error('Failed to load analytics');
@@ -123,7 +123,7 @@ const VendorAnalytics = () => {
       <Head>
         <title>Analytics | Vendor Dashboard</title>
       </Head>
-      <DashboardHeader />
+      <DashboardHeader active={11} />
       <div className="flex flex-1 overflow-hidden bg-gray-100">
         <div className="hidden 800px:block">
           {/* We'll set active to a high number or add a new one in DashboardSideBar later */}

@@ -33,7 +33,11 @@ const withVendorAuth = (Wrapped) => {
           // No valid cookie or session expired
           if (alive) {
             setChecking(false);
-            router.replace("/vendor/login?reason=expired");
+            if (error.response?.data?.error === "Vendor not found or session expired.") {
+              router.replace("/vendor/register?reason=not-vendor");
+            } else {
+              router.replace("/vendor/login?reason=expired");
+            }
           }
         }
       };

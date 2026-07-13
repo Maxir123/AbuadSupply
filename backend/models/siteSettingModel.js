@@ -135,6 +135,8 @@ const siteSettingSchema = new mongoose.Schema(
       customerWalletEnabled: { type: Boolean, default: true },
       loyaltyProgramEnabled: { type: Boolean, default: true },
       referralsEnabled: { type: Boolean, default: true },
+      // Points credited to a referrer when their referee becomes a vendor
+      vendorConversionPoints: { type: Number, default: 100 },
       returnsEnabled: { type: Boolean, default: true },
       disputesEnabled: { type: Boolean, default: true },
       reviewsEnabled: { type: Boolean, default: true },

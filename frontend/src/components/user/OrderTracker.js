@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { format } from 'date-fns';
-import { MdTrackChanges, MdLocalShipping, MdCheckCircle, MdHourglassEmpty } from 'react-icons/md';
+import { Route, Check, ArrowLeft, X, Loader2 } from 'lucide-react';
 
 import { getUserAllOrders } from '@/redux/slices/orderSlice';
 
@@ -58,6 +58,7 @@ const getPaymentDisplay = (order) => {
   }
   return 'N/A';
 };
+
 const getAddressDisplay = (addressObj) => {
   if (!addressObj) return 'Address not provided';
   if (typeof addressObj === 'string') return addressObj;
@@ -96,7 +97,7 @@ const getOrderItemName = (order) => {
 // ----------------------------------------------------------------------
 const LoadingSpinner = () => (
   <div className="flex items-center justify-center min-h-[400px]" aria-live="polite" aria-busy="true">
-    <div className="w-10 h-10 border-4 border-gray-200 border-t-indigo-600 rounded-full animate-spin" role="status" aria-label="Loading orders" />
+    <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
   </div>
 );
 
@@ -113,14 +114,10 @@ const ErrorSnackbar = ({ open, message, onClose }) => {
   return (
     <div role="alert" className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4">
       <div className="bg-white border-l-4 border-red-500 text-red-700 p-4 rounded-2xl shadow-lg flex items-start gap-3">
-        <svg className="h-5 w-5 text-red-500 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-        </svg>
+        <X className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
         <p className="text-sm font-medium">{message}</p>
         <button onClick={onClose} className="ml-auto text-gray-400 hover:text-gray-600 transition-colors">
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -161,7 +158,7 @@ const TrackingProgress = ({ status }) => {
                 }`}
               >
                 {isActive && (
-                  <MdCheckCircle className={isDelivered && index === 2 ? 'text-white' : 'text-white'} size={12} />
+                  <Check className={`w-3 h-3 ${isDelivered && index === 2 ? 'text-white' : 'text-white'}`} />
                 )}
               </div>
               <span className={`text-[8px] mt-0.5 font-medium ${isActive ? 'text-indigo-600' : 'text-gray-400'}`}>
@@ -233,12 +230,10 @@ const OrderTracker = () => {
               className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
               aria-label="Go back"
             >
-              <svg className="w-6 h-6 text-slate-900" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
+              <ArrowLeft className="w-6 h-6 text-slate-900" />
             </button>
             <div className="flex items-center gap-2">
-              <MdTrackChanges className="text-indigo-600" size={28} />
+              <Route className="text-indigo-600 w-7 h-7" />
               <h1 className="text-2xl md:text-3xl font-semibold text-slate-900">Track My Orders</h1>
             </div>
           </div>
@@ -341,7 +336,7 @@ const OrderTracker = () => {
                     <div className="shrink-0 flex flex-col items-end gap-2">
                       <Link href={`/user/orders/track/${orderId}`} passHref legacyBehavior>
                         <a className="text-indigo-600 hover:text-indigo-800 text-sm font-medium flex items-center gap-1 transition-colors">
-                          Track <MdTrackChanges size={16} />
+                          Track <Route className="w-4 h-4" />
                         </a>
                       </Link>
                       <span className="text-[10px] text-slate-400 hidden md:block">

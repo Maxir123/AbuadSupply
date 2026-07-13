@@ -1,4 +1,13 @@
 const colors = require('colors');
+
+// Catch Uncaught Exceptions immediately
+process.on('uncaughtException', (err) => {
+  console.error('❌ UNCAUGHT EXCEPTION! Shutting down gracefully...'.red);
+  console.error(err.name, err.message, err.stack);
+  // Ideally gracefully shut down, but for dev we can just log
+  // process.exit(1); 
+});
+
 const path = require('path');
 const express = require('express');
 const cors = require("cors");
@@ -12,6 +21,7 @@ require('dotenv').config();
 const http = require('http');
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
+const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const connectDB = require('./config/db');
 
 // Import models for socket auth
@@ -52,6 +62,7 @@ connectDB().then(async () => {
   } catch (error) {
     console.error('❌ Failed to seed subscription plans:'.red, error.message);
   }
+
 });
 
 // ======================
@@ -165,6 +176,7 @@ const referralRoutes = require('./routes/referralRoutes');
 const userNotificationRoutes = require('./routes/userNotificationRoutes');
 const boostRoutes = require('./routes/boostRoutes');
 const jobRoutes = require('./routes/jobRoutes');
+const deliveryPersonRoutes = require('./routes/deliveryPersonRoutes');
 
 app.use("/api/vendors", vendorConversationRoutes);
 app.use("/api/vendors", vendorAnalyticsRoutes);
@@ -200,6 +212,7 @@ app.use('/api/customer-wallet', customerWalletRoutes);
 app.use('/api/loyalty', loyaltyRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/notifications', userNotificationRoutes);
+app.use('/api/delivery-personnel', deliveryPersonRoutes);
 
 // ======================
 // SOCKET.IO SETUP
@@ -319,23 +332,28 @@ startSubscriptionCron();
 // ======================
 // 404 HANDLER
 // ======================
-app.use((req, res) => {
-  res.status(404).json({ message: `Route ${req.originalUrl} not found` });
-});
+app.use(notFound);
 
 // ======================
 // GLOBAL ERROR HANDLER
 // ======================
-app.use((err, req, res, next) => {
-  console.error(err.stack ? err.stack : err);
-  res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
-});
+app.use(errorHandler);
 
 // ======================
 // START SERVER
 // ======================
 const PORT = process.env.PORT || 8000;
-server.listen(PORT, () => {
+const serverInstance = server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`.cyan.bold);
+});
 
+// Catch Unhandled Promise Rejections
+process.on('unhandledRejection', (err) => {
+  console.error('❌ UNHANDLED REJECTION! Shutting down gracefully...'.red);
+  console.error(err.name, err.message);
+  // In production, we should close the server and exit, but we keep it alive for dev if preferred,
+  // or use PM2 to restart it.
+  // serverInstance.close(() => {
+  //   process.exit(1);
+  // });
 });

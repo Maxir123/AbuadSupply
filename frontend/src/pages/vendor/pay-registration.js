@@ -1,20 +1,12 @@
-import React, { useEffect, useState, useCallback} from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/router";
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  CircularProgress,
-  Alert,
-  AlertTitle,
-  Container,
-  Divider,
-} from "@mui/material";
-import { FaArrowLeft, FaLock, FaCheckCircle } from "react-icons/fa";
-import { MdPayment } from "react-icons/md";
+import { ArrowLeft, Lock, CheckCircle, CreditCard, Loader2 } from "lucide-react";
 import Link from "next/link";
-import axios from "axios";
+import axiosInstance from "@/utils/axiosInstance";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 const formatNaira = (amount) =>
   new Intl.NumberFormat("en-NG", {
@@ -39,9 +31,8 @@ const PayRegistration = () => {
     setErrorMessage("");
 
     try {
-      await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/verify-payment?reference=${reference}`,
-        { withCredentials: true }
+      await axiosInstance.get(
+        `/api/vendors/verify-payment?reference=${reference}`
       );
 
       setPaymentSuccess(true);
@@ -74,10 +65,9 @@ const PayRegistration = () => {
     setErrorMessage("");
 
     try {
-      const { data } = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/vendors/${vendorId}/pay-registration`,
-        {},
-        { withCredentials: true }
+      const { data } = await axiosInstance.post(
+        `/api/vendors/${vendorId}/pay-registration`,
+        {}
       );
 
       if (data?.paymentUrl) {
@@ -97,102 +87,110 @@ const PayRegistration = () => {
   // Render a clean verifying screen if returning from Paystack
   if (verifying) {
     return (
-      <Box sx={{ bgcolor: "#f5f5f5", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <Paper elevation={0} sx={{ p: 5, borderRadius: 3, textAlign: "center", border: "1px solid #e2e8f0", maxWidth: 400 }}>
-          <CircularProgress size={48} sx={{ mb: 2 }} />
-          <Typography variant="h6" fontWeight={700} mb={1}>
-            Confirming Payment...
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Please don&apos;t close this window. We are securing your transaction details and updating your application.
-          </Typography>
-        </Paper>
-      </Box>
+      <div className="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+        <Card className="w-full max-w-md shadow-sm border-slate-200 text-center">
+          <CardContent className="p-8">
+            <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4 text-primary" />
+            <h2 className="text-xl font-bold mb-2 text-slate-900">Confirming Payment...</h2>
+            <p className="text-sm text-slate-500">
+              Please don&apos;t close this window. We are securing your transaction details and updating your application.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   // Render Success Screen
   if (paymentSuccess) {
     return (
-      <Box sx={{ bgcolor: "#f5f5f5", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", p: 2 }}>
-        <Paper elevation={0} sx={{ p: { xs: 3, md: 5 }, borderRadius: 3, textAlign: "center", border: "1px solid #e2e8f0", bgcolor: "white", maxWidth: 500 }}>
-          <Box sx={{ color: "success.main", fontSize: 64, mb: 2, display: "flex", justifyContent: "center" }}>
-            <FaCheckCircle />
-          </Box>
-          <Typography variant="h5" fontWeight={800} mb={1}>
-            Payment Successful!
-          </Typography>
-          <Typography variant="body1" color="text.secondary" mb={4}>
-            Your vendor registration fee has been received and your application is now <b>Pending Verification</b>.
-          </Typography>
-          <Typography variant="body2" color="text.secondary" mb={4}>
-            Our admin team will review your submitted documents. You will receive an email once your storefront is approved!
-          </Typography>
-          <Link href="/" passHref legacyBehavior>
-            <Button variant="contained" size="large" fullWidth sx={{ borderRadius: 2.5, py: 1.5, fontWeight: 700, textTransform: "none" }}>
-              Return to Homepage
-            </Button>
-          </Link>
-        </Paper>
-      </Box>
+      <div className="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+        <Card className="w-full max-w-lg shadow-sm border-slate-200 text-center bg-white">
+          <CardContent className="p-6 md:p-10">
+            <div className="flex justify-center text-green-500 mb-4">
+              <CheckCircle className="w-16 h-16" />
+            </div>
+            <h2 className="text-2xl font-extrabold mb-2 text-slate-900">Payment Successful!</h2>
+            <p className="text-base text-slate-600 mb-6">
+              Your vendor registration fee has been received and your application is now <strong className="font-bold">Pending Verification</strong>.
+            </p>
+            <p className="text-sm text-slate-500 mb-8">
+              Our admin team will review your submitted documents. You will receive an email once your storefront is approved!
+            </p>
+            <Link href="/" passHref legacyBehavior>
+              <Button size="lg" className="w-full rounded-lg py-6 font-bold text-base">
+                Return to Homepage
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <Box sx={{ bgcolor: "#f5f5f5", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", p: 2 }}>
-      <Container maxWidth="sm">
-        <Box sx={{ mb: 3 }}>
+    <div className="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-xl">
+        <div className="mb-4">
           <Link href="/vendor/dashboard" passHref legacyBehavior>
-            <Button component="a" startIcon={<FaArrowLeft />} sx={{ textTransform: "none", color: "text.secondary", fontWeight: 600 }}>
+            <Button variant="ghost" className="text-slate-600 font-semibold hover:bg-slate-200 -ml-4">
+              <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Dashboard
             </Button>
           </Link>
-        </Box>
+        </div>
 
-        <Paper elevation={0} sx={{ p: { xs: 3, md: 5 }, borderRadius: 3, textAlign: "center", border: "1px solid #e2e8f0", bgcolor: "white" }}>
-          <Box sx={{ fontSize: 56, mb: 1 }}>💳</Box>
-          <Typography variant="h5" fontWeight={800} mb={1}>
-            Registration Fee Checkout
-          </Typography>
-          <Typography variant="body2" color="text.secondary" mb={4}>
-            Secure one-time processing fee to complete your vendor application.
-          </Typography>
+        <Card className="shadow-sm border-slate-200 bg-white text-center">
+          <CardContent className="p-6 md:p-10">
+            <div className="text-6xl mb-4">💳</div>
+            <h2 className="text-2xl font-extrabold mb-2 text-slate-900">Registration Fee Checkout</h2>
+            <p className="text-sm text-slate-500 mb-8">
+              Secure one-time processing fee to complete your vendor application.
+            </p>
 
-          {errorMessage && (
-            <Alert severity="error" sx={{ mb: 3, textAlign: "left", borderRadius: 2 }}>
-              <AlertTitle>Transaction Alert</AlertTitle>
-              {errorMessage}
-            </Alert>
-          )}
+            {errorMessage && (
+              <Alert variant="destructive" className="mb-6 text-left rounded-lg">
+                <AlertTitle className="font-bold">Transaction Alert</AlertTitle>
+                <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
+            )}
 
-          <Box sx={{ bgcolor: "#f8fafc", borderRadius: 3, border: "1px solid #e2e8f0", p: 3, mb: 4, textAlign: "left" }}>
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
-              <Typography variant="body1" fontWeight={700}>Vendor Access Fee</Typography>
-              <Typography variant="h6" fontWeight={800} color="primary.main">{formatNaira(25000)}</Typography>
-            </Box>
-            <Divider sx={{ my: 1.5 }} />
-            <Box sx={{ display: "flex", gap: 1, alignItems: "center", color: "text.secondary" }}>
-              <FaLock size={12} />
-              <Typography variant="caption">
-                Transactions are safely processed via Paystack. Your banking credentials are never saved.
-              </Typography>
-            </Box>
-          </Box>
+            <div className="bg-slate-50 rounded-xl border border-slate-200 p-6 mb-8 text-left">
+              <div className="flex justify-between items-center mb-4">
+                <span className="text-base font-bold text-slate-900">Vendor Access Fee</span>
+                <span className="text-xl font-extrabold text-primary">{formatNaira(25000)}</span>
+              </div>
+              <hr className="my-4 border-slate-200" />
+              <div className="flex items-start gap-2 text-slate-500">
+                <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span className="text-xs">
+                  Transactions are safely processed via Paystack. Your banking credentials are never saved.
+                </span>
+              </div>
+            </div>
 
-          <Button
-            variant="contained"
-            size="large"
-            fullWidth
-            disabled={loading || !vendorId}
-            onClick={handlePayment}
-            startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <MdPayment />}
-            sx={{ borderRadius: 2.5, textTransform: "none", py: 1.5, fontWeight: 700, fontSize: "1rem", boxShadow: "none", "&:hover": { boxShadow: "none" } }}
-          >
-            {loading ? "Connecting to Paystack..." : `Pay ${formatNaira(25000)} Now`}
-          </Button>
-        </Paper>
-      </Container>
-    </Box>
+            <Button
+              size="lg"
+              className="w-full rounded-lg py-6 font-bold text-base"
+              disabled={loading || !vendorId}
+              onClick={handlePayment}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Connecting to Paystack...
+                </>
+              ) : (
+                <>
+                  <CreditCard className="mr-2 h-5 w-5" />
+                  Pay {formatNaira(25000)} Now
+                </>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 };
 

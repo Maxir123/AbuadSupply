@@ -174,7 +174,7 @@ const getRevenueAnalytics = expressAsyncHandler(async (req, res) => {
   ]);
 
   const monthlyRevenue = await SubscriptionPayment.aggregate([
-    { $match: { paymentStatus: "completed" } },
+    { $match: { paymentStatus: "completed", paidAt: { $type: "date" } } },
     {
       $group: {
         _id: { year: { $year: "$paidAt" }, month: { $month: "$paidAt" } },

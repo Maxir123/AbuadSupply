@@ -4,7 +4,7 @@ import { fetchSingleOrder, fetchVendorRefundedOrders } from "@/redux/slices/orde
 import Loader from "./layout/Loader";
 import { DataTable } from "@/components/ui/data-table";
 import { Eye, Search, Undo2, Loader2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
-// Nigerian Naira formatter
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -61,6 +60,7 @@ const AllRefundsPage = () => {
     setOpenModal(true);
   };
 
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     { accessorKey: "id", header: "Order ID" },
     { accessorKey: "customerName", header: "Customer" },
@@ -83,7 +83,7 @@ const AllRefundsPage = () => {
           ?.replace(/_/g, " ")
           ?.replace(/\b\w/g, (l) => l.toUpperCase());
         return (
-          <Badge className={colorClass}>
+          <Badge className={`${colorClass} text-[8px] px-1.5 py-0`}>
             {label}
           </Badge>
         );
@@ -96,11 +96,11 @@ const AllRefundsPage = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-8 w-8"
+          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-6 w-6"
           onClick={() => handleViewClick(row.original.id)}
           title="View Refund"
         >
-          <Eye className="w-5 h-5" />
+          <Eye className="w-4 h-4" />
         </Button>
       ),
     },
@@ -117,35 +117,35 @@ const AllRefundsPage = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50/30 min-h-screen space-y-6">
-      {/* Header Section */}
+    <div className="p-1.5 sm:p-2 bg-gray-50/30 min-h-screen space-y-1.5">
+      {/* ── Header – ultra compact ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-6 flex justify-between items-center flex-col sm:flex-row gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center border border-red-100">
-              <Undo2 className="text-red-600" size={24} />
+        <CardContent className="p-2 flex justify-between items-center flex-wrap gap-1">
+          <div className="flex items-center gap-1.5">
+            <div className="w-7 h-7 rounded-lg bg-red-50 flex items-center justify-center border border-red-100">
+              <Undo2 className="text-red-600" size={14} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight text-gray-900">Refunded Orders</h1>
-                <Badge variant="secondary" className="bg-red-100 text-red-800 hover:bg-red-100">
+              <div className="flex items-center gap-1">
+                <h1 className="text-xs font-bold tracking-tight text-gray-900">Refunds</h1>
+                <Badge variant="secondary" className="bg-red-100 text-red-800 text-[9px] px-1.5 py-0">
                   {orders?.length || 0}
                 </Badge>
               </div>
-              <p className="text-sm text-gray-500 mt-1">View and manage refund requests</p>
+              <p className="text-[8px] text-gray-500">Manage refund requests</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Search Section */}
+      {/* ── Search – compact ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-4">
-          <div className="relative max-w-md w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <CardContent className="p-1.5">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
             <Input
-              className="pl-9 bg-gray-50/50 border-gray-200"
-              placeholder="Search by order ID or customer name..."
+              className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
+              placeholder="Search by ID or customer..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -153,73 +153,114 @@ const AllRefundsPage = () => {
         </CardContent>
       </Card>
 
-      {/* Content: DataTable */}
-      <Card className="shadow-sm border-gray-200 overflow-hidden">
-        <DataTable columns={columns} data={rows} searchKey="_id" />
-      </Card>
+      {/* ── Mobile Card View (visible on small screens) ── */}
+      <div className="block sm:hidden space-y-1.5">
+        {rows.length === 0 ? (
+          <div className="text-center py-6 text-gray-500 text-[9px]">No refund orders found.</div>
+        ) : (
+          rows.map((order) => (
+            <Card key={order._id} className="border-gray-200 shadow-sm">
+              <CardContent className="p-2 space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <div className="text-xs font-mono font-medium text-gray-900 truncate max-w-[140px]">
+                      {order.id}
+                    </div>
+                    <div className="text-[8px] text-gray-500 truncate max-w-[140px]">
+                      {order.customerName}
+                    </div>
+                  </div>
+                  <Badge className={`text-[8px] px-1.5 py-0 ${
+                    order.status === "refund_approved" ? "bg-green-100 text-green-800" :
+                    order.status === "refund_rejected" ? "bg-red-100 text-red-800" :
+                    "bg-yellow-100 text-yellow-800"
+                  }`}>
+                    {order.status?.replace(/_/g, " ")?.replace(/\b\w/g, (l) => l.toUpperCase())}
+                  </Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[9px] font-semibold text-gray-900">
+                    {formatNaira(order.total)}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                    onClick={() => handleViewClick(order._id)}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
 
-      {/* Refund Details Modal */}
+      {/* ── Desktop Table (hidden on small screens) ── */}
+      <div className="hidden sm:block">
+        <Card className="shadow-sm border-gray-200 overflow-hidden">
+          <DataTable columns={columns} data={rows} searchKey="_id" />
+        </Card>
+      </div>
+
+      {/* ── Refund Details Modal – compact ── */}
       <Dialog open={openModal} onOpenChange={setOpenModal}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-3">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Refund Order Details</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Refund Details</DialogTitle>
           </DialogHeader>
           
-          <div className="py-4">
+          <div className="py-2">
             {isModalLoading ? (
-              <div className="flex justify-center p-8">
-                <Loader2 className="animate-spin h-8 w-8 text-blue-600" />
-              </div>
+              <div className="flex justify-center p-6"><Loader2 className="w-5 h-5 animate-spin text-blue-600" /></div>
             ) : (
-              <div className="grid grid-cols-1 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {/* Order Summary */}
-                <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Order Summary</h3>
-                    <div className="space-y-2 text-sm">
-                      <p><span className="text-gray-500">Order ID:</span> <span className="font-medium">{singleOrder?._id}</span></p>
-                      <div className="flex items-center gap-2 pt-1">
+                <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Summary</h3>
+                    <div className="space-y-0.5 text-[8px]">
+                      <p><span className="text-gray-500">ID:</span> <span className="font-medium break-all">{singleOrder?._id}</span></p>
+                      <div className="flex items-center gap-1 pt-0.5">
                         <span className="text-gray-500">Status:</span>
                         <Badge className={
                           singleOrder?.status === "refund_approved"
-                            ? "bg-green-100 text-green-800 hover:bg-green-100 border-none"
+                            ? "bg-green-100 text-green-800 text-[7px] px-1.5 py-0 border-none"
                             : singleOrder?.status === "refund_rejected"
-                            ? "bg-red-100 text-red-800 hover:bg-red-100 border-none"
-                            : "bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-none"
+                            ? "bg-red-100 text-red-800 text-[7px] px-1.5 py-0 border-none"
+                            : "bg-yellow-100 text-yellow-800 text-[7px] px-1.5 py-0 border-none"
                         }>
-                          {singleOrder?.status?.replace(/_/g, " ")?.replace(/\b\w/g, (char) => char.toUpperCase())}
+                          {singleOrder?.status?.replace(/_/g, " ")?.replace(/\b\w/g, (l) => l.toUpperCase())}
                         </Badge>
                       </div>
-                      <p className="pt-1"><span className="text-gray-500">Total Price:</span> <span className="font-semibold">{singleOrder?.totalPrice ? formatNaira(singleOrder.totalPrice) : "N/A"}</span></p>
-                      <p><span className="text-gray-500">Created At:</span> {singleOrder?.createdAt ? new Date(singleOrder.createdAt).toLocaleString() : "N/A"}</p>
+                      <p><span className="text-gray-500">Total:</span> <span className="font-semibold">{singleOrder?.totalPrice ? formatNaira(singleOrder.totalPrice) : "N/A"}</span></p>
+                      <p><span className="text-gray-500">Created:</span> {singleOrder?.createdAt ? new Date(singleOrder.createdAt).toLocaleDateString() : "N/A"}</p>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Shipping Address */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Shipping Address</h3>
-                    <div className="space-y-1 text-sm text-gray-700">
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Shipping</h3>
+                    <div className="space-y-0.5 text-[8px]">
                       <p className="font-medium text-gray-900">{singleOrder?.shippingAddress?.fullName}</p>
                       <p>{singleOrder?.shippingAddress?.address}</p>
                       <p>{singleOrder?.shippingAddress?.city}, {singleOrder?.shippingAddress?.postalCode}</p>
-                      <p>{singleOrder?.shippingAddress?.country}</p>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Order Items */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Order Items</h3>
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Items</h3>
                     <div className="space-y-0 divide-y divide-gray-200">
-                      {singleOrder?.items?.map((item, index) => (
-                        <div key={index} className="flex justify-between items-center py-3">
-                          <p className="text-sm font-medium text-gray-900">
-                            {item.name} <span className="text-gray-500 ml-1 font-normal">(x{item.quantity})</span>
-                          </p>
-                          <p className="text-sm font-semibold text-gray-900">{item.price ? formatNaira(item.price) : "N/A"}</p>
+                      {singleOrder?.items?.map((item, idx) => (
+                        <div key={idx} className="flex justify-between items-center py-1">
+                          <p className="text-[8px] text-gray-700">{item.name} <span className="text-gray-400">x{item.quantity}</span></p>
+                          <p className="text-[8px] font-semibold text-gray-900">{item.price ? formatNaira(item.price) : "N/A"}</p>
                         </div>
                       ))}
                     </div>
@@ -227,19 +268,19 @@ const AllRefundsPage = () => {
                 </Card>
 
                 {/* Payment Info */}
-                <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5 flex flex-col sm:flex-row justify-between gap-4">
+                <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
+                  <CardContent className="p-2 flex flex-wrap justify-between gap-1">
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Transaction ID</p>
-                      <p className="text-sm font-mono text-gray-900 bg-white px-2 py-1 rounded border inline-block">{singleOrder?.paymentInfo?.transactionId || "N/A"}</p>
+                      <p className="text-[7px] text-gray-500 uppercase">Transaction</p>
+                      <p className="text-[8px] font-mono bg-white px-1.5 py-0.5 rounded border inline-block">{singleOrder?.paymentInfo?.transactionId || "N/A"}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Method</p>
-                      <Badge variant="outline" className="bg-white">{singleOrder?.paymentInfo?.method || "N/A"}</Badge>
+                      <p className="text-[7px] text-gray-500 uppercase">Method</p>
+                      <Badge variant="outline" className="text-[7px] px-1 py-0 bg-white">{singleOrder?.paymentInfo?.method || "N/A"}</Badge>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Status</p>
-                      <Badge className={singleOrder?.paymentInfo?.status?.toLowerCase() === 'completed' || singleOrder?.paymentInfo?.status?.toLowerCase() === 'success' ? 'bg-green-100 text-green-800 border-none' : 'bg-yellow-100 text-yellow-800 border-none'}>
+                      <p className="text-[7px] text-gray-500 uppercase">Status</p>
+                      <Badge className={singleOrder?.paymentInfo?.status?.toLowerCase() === 'completed' || singleOrder?.paymentInfo?.status?.toLowerCase() === 'success' ? 'bg-green-100 text-green-800 text-[7px] px-1 py-0 border-none' : 'bg-yellow-100 text-yellow-800 text-[7px] px-1 py-0 border-none'}>
                         {singleOrder?.paymentInfo?.status || "N/A"}
                       </Badge>
                     </div>
@@ -250,9 +291,7 @@ const AllRefundsPage = () => {
           </div>
           
           <DialogFooter>
-            <Button onClick={() => setOpenModal(false)} variant="default">
-              Close
-            </Button>
+            <Button size="sm" className="h-6 text-[9px]" onClick={() => setOpenModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

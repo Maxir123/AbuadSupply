@@ -1,12 +1,8 @@
 import React, { useEffect, useState } from "react";
-import {
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  Button, CircularProgress, Typography, Card, CardContent, Divider, Tooltip
-} from "@mui/material";
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress, Typography, Card, CardContent, Divider, Tooltip } from "@mui/material";
 import { AiOutlineEdit, AiOutlineDelete, AiOutlineEye } from "react-icons/ai";
 import { useDispatch } from "react-redux";
 import { toast } from "react-toastify";
-
 import ProductTable from "./ProductTable";
 import EditProductModal from "./ProductEditModal";
 import FilterProducts from "./FilterProducts";
@@ -15,293 +11,142 @@ import ConfirmationModal from "./ConfirmationModal";
 import CreateItemModal from "./CreateItemModal";
 
 const SaleProductManager = ({
-  isAdmin = false,
-  vendorInfo,
-  loading,
-  sales,
-  singleSale,
-  vendors,
-  brands,
-  categories,
-  subcategories,
-  subSubcategories,
-  fetchSalesThunk,
-  fetchSingleThunk,
-  updateSaleThunk,
-  deleteSaleThunk,
-  createSaleThunk,
-  fetchBrandsThunk,
-  fetchCategoriesThunk,
-  fetchSubcategoriesThunk,
-  fetchSubSubcategoriesThunk,
+  isAdmin = false, vendorInfo, loading, sales, singleSale, vendors, brands,
+  categories, subcategories, subSubcategories, fetchSalesThunk, fetchSingleThunk,
+  updateSaleThunk, deleteSaleThunk, createSaleThunk, fetchBrandsThunk,
+  fetchCategoriesThunk, fetchSubcategoriesThunk, fetchSubSubcategoriesThunk,
   fetchVendorsThunk
 }) => {
-  const dispatch = useDispatch();
-  const vendorId = vendorInfo?._id || null;
+  const d = useDispatch();
+  const vid = vendorInfo?._id || null;
 
-  const [filteredSales, setFilteredSales] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [mainCategory, setMainCategory] = useState("");
-  const [subCategory, setSubCategory] = useState("");
-  const [subSubCategory, setSubSubCategory] = useState("");
-  const [selectedBrand, setSelectedBrand] = useState("");
+  const [f, setF] = useState({ main: "", sub: "", subsub: "", brand: "", search: "" });
+  const [filtered, setFiltered] = useState([]);
+  const [modals, setModals] = useState({ edit: false, view: false, del: false, create: false });
+  const [selected, setSelected] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
+  const [updated, setUpdated] = useState({});
+  const [newSale, setNewSale] = useState({ name: "", description: "", brand: "", mainCategory: "", subCategory: "", subSubCategory: "", originalPrice: "", discountPrice: "", stock: "", images: [], attributes: {}, vendorId: "" });
 
-  const [openEditModal, setOpenEditModal] = useState(false);
-  const [openViewModal, setOpenViewModal] = useState(false);
-  const [openDeleteModal, setOpenDeleteModal] = useState(false);
-  const [openCreateModal, setOpenCreateModal] = useState(false);
-
-  const [selectedSale, setSelectedSale] = useState(null);
-  const [saleToDelete, setSaleToDelete] = useState(null);
-
-  const [updatedSale, setUpdatedSale] = useState({
-    name: "", description: "", brand: "", mainCategory: "", subCategory: "",
-    subSubCategory: "", originalPrice: "", discountPrice: "", stock: ""
-  });
-
-  const [newSale, setNewSale] = useState({
-    name: "", description: "", brand: "", mainCategory: "", subCategory: "", subSubCategory: "",
-    originalPrice: "", discountPrice: "", stock: "", images: [], attributes: {}, vendorId: ""
-  });
-
-  // helper to refetch sales appropriately
-  const refetchSales = () => {
-    if (isAdmin) dispatch(fetchSalesThunk());
-    else if (vendorId) dispatch(fetchSalesThunk(vendorId));
-  };
-
-  // INITIAL DATA LOAD
-  useEffect(() => {
-    if (isAdmin) {
-      dispatch(fetchSalesThunk());
-      dispatch(fetchVendorsThunk());
-    } else if (vendorId) {
-      dispatch(fetchSalesThunk(vendorId));
-    }
-    dispatch(fetchCategoriesThunk());
-    dispatch(fetchBrandsThunk());
-  }, [
-    dispatch,
-    isAdmin,
-    vendorId,
-    fetchSalesThunk,
-    fetchVendorsThunk,
-    fetchCategoriesThunk,
-    fetchBrandsThunk,
-  ]);
-
-  // DEPENDENT DROPDOWNS
-  useEffect(() => {
-    if (mainCategory) dispatch(fetchSubcategoriesThunk(mainCategory));
-  }, [dispatch, mainCategory, fetchSubcategoriesThunk]);
+  const refetch = () => d[isAdmin ? fetchSalesThunk() : fetchSalesThunk(vid)];
 
   useEffect(() => {
-    if (subCategory) dispatch(fetchSubSubcategoriesThunk(subCategory));
-  }, [dispatch, subCategory, fetchSubSubcategoriesThunk]);
-
-  // FILTERING
+    if (isAdmin) { d(fetchSalesThunk()); d(fetchVendorsThunk()); } else if (vid) d(fetchSalesThunk(vid));
+    d(fetchCategoriesThunk()); d(fetchBrandsThunk());
+  }, []);
+  useEffect(() => { if (f.main) d(fetchSubcategoriesThunk(f.main)); }, [f.main]);
+  useEffect(() => { if (f.sub) d(fetchSubSubcategoriesThunk(f.sub)); }, [f.sub]);
   useEffect(() => {
-    let filtered = [...sales];
-    if (mainCategory) filtered = filtered.filter(s => s.mainCategory === mainCategory);
-    if (subCategory) filtered = filtered.filter(s => s.subCategory === subCategory);
-    if (subSubCategory) filtered = filtered.filter(s => s.subSubCategory === subSubCategory);
-    if (selectedBrand) filtered = filtered.filter(s => s.brand === selectedBrand);
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      filtered = filtered.filter(s =>
-        s.name.toLowerCase().includes(q) || s._id.toLowerCase().includes(q)
-      );
-    }
-    setFilteredSales(filtered);
-  }, [mainCategory, subCategory, subSubCategory, selectedBrand, sales, searchQuery]);
+    let res = [...sales];
+    if (f.main) res = res.filter(s => s.mainCategory === f.main);
+    if (f.sub) res = res.filter(s => s.subCategory === f.sub);
+    if (f.subsub) res = res.filter(s => s.subSubCategory === f.subsub);
+    if (f.brand) res = res.filter(s => s.brand === f.brand);
+    if (f.search) { const q = f.search.toLowerCase(); res = res.filter(s => s.name.toLowerCase().includes(q) || s._id.includes(q)); }
+    setFiltered(res);
+  }, [f, sales]);
 
-  const handleUpdateSale = async () => {
-    const result = await dispatch(updateSaleThunk({ saleId: updatedSale.id, saleData: updatedSale }));
-    if (result.type.includes("fulfilled")) {
-      toast.success("Sale updated!");
-      refetchSales();
-      setOpenEditModal(false);
-    } else toast.error("Failed to update.");
+  const handleAction = async (action, payload, successMsg) => {
+    const res = await d(action(payload));
+    if (res.type.includes("fulfilled")) { toast.success(successMsg); refetch(); return true; }
+    toast.error("Failed"); return false;
   };
 
-  const handleDeleteSale = async () => {
-    const result = await dispatch(deleteSaleThunk(saleToDelete));
-    if (result.type.includes("fulfilled")) {
-      toast.success("Sale deleted!");
-      refetchSales();
-    } else toast.error("Delete failed.");
-    setOpenDeleteModal(false);
-  };
-
-  const handleCreateSale = async () => {
-    const formData = new FormData();
-    Object.entries(newSale).forEach(([key, value]) => {
-      if (key === "images") value.forEach(file => formData.append("images", file));
-      else if (key === "attributes") formData.append("attributes", JSON.stringify(value));
-      else formData.append(key, value);
-    });
-    const result = await dispatch(createSaleThunk(formData));
-    if (result.type.includes("fulfilled")) {
-      toast.success("Created!");
-      refetchSales();
-      setOpenCreateModal(false);
-    } else toast.error("Create failed.");
-  };
-
-  const handleViewSale = async (id) => {
-    await dispatch(fetchSingleThunk(id));
-    setOpenViewModal(true);
-  };
-
-  const handleEditSale = (sale) => {
-    setSelectedSale(sale);
-    setUpdatedSale({ ...sale, id: sale._id });
-    setOpenEditModal(true);
-  };
-
-  const rows = filteredSales.map(s => ({ ...s, id: s._id }));
-  const capitalize = s => s.charAt(0).toUpperCase() + s.slice(1);
-
-  const columns = [
-    {
-      field: "id", headerName: "ID", minWidth: 150, flex: 1,
-      renderCell: ({ row: { id } }) => `...${id.slice(-4)}`
-    },
+  const cols = [
+    { field: "id", headerName: "ID", minWidth: 150, flex: 1, renderCell: ({ row: { id } }) => `...${id.slice(-4)}` },
     { field: "name", headerName: "Name", minWidth: 180, flex: 1.4 },
     { field: "brand", headerName: "Brand", minWidth: 130, flex: 0.6 },
-    {
-      field: "discountPrice", headerName: "Sale Price", minWidth: 100, flex: 0.6,
-      renderCell: ({ row: { discountPrice } }) => `US$ ${discountPrice}`
-    },
+    { field: "discountPrice", headerName: "Sale Price", minWidth: 100, flex: 0.6, renderCell: ({ row: { discountPrice } }) => `US$ ${discountPrice}` },
     { field: "stock", headerName: "Stock", type: "number", minWidth: 80, flex: 0.5 },
-    {
-      field: "category", headerName: "Category", minWidth: 150, flex: 1,
-      renderCell: ({ row: { mainCategory } }) => capitalize(mainCategory)
-    },
-    {
-      field: "actions", headerName: "Actions", minWidth: 200, flex: 1,
-      renderCell: (params) => (
-        <div className="flex gap-2 items-center">
-          <Tooltip title="Edit"><Button color="primary" onClick={() => handleEditSale(params.row)}><AiOutlineEdit /></Button></Tooltip>
-          <Tooltip title="Delete"><Button color="error" onClick={() => { setSaleToDelete(params.row.id); setOpenDeleteModal(true); }}><AiOutlineDelete /></Button></Tooltip>
-          <Tooltip title="View"><Button color="info" onClick={() => handleViewSale(params.row.id)}><AiOutlineEye /></Button></Tooltip>
-        </div>
-      )
-    },
+    { field: "category", headerName: "Category", minWidth: 150, flex: 1, renderCell: ({ row: { mainCategory } }) => mainCategory?.charAt(0).toUpperCase() + mainCategory?.slice(1) },
+    { field: "actions", headerName: "Actions", minWidth: 200, flex: 1, renderCell: (p) => (
+      <div className="flex gap-2">
+        <Tooltip title="Edit"><Button color="primary" onClick={() => { setSelected(p.row); setUpdated({ ...p.row, id: p.row._id }); setModals({ ...modals, edit: true }); }}><AiOutlineEdit /></Button></Tooltip>
+        <Tooltip title="Delete"><Button color="error" onClick={() => { setDeleteId(p.row.id); setModals({ ...modals, del: true }); }}><AiOutlineDelete /></Button></Tooltip>
+        <Tooltip title="View"><Button color="info" onClick={async () => { await d(fetchSingleThunk(p.row.id)); setModals({ ...modals, view: true }); }}><AiOutlineEye /></Button></Tooltip>
+      </div>
+    ) }
   ];
 
+  const rows = filtered.map(s => ({ ...s, id: s._id }));
+
   return (
-    <div className="w-full p-4 md:p-8 rounded-md">
-      {loading ? (
-        <CircularProgress />
-      ) : (
+    <div className="w-full p-2 md:p-4">
+      {loading ? <CircularProgress /> : (
         <>
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-semibold">Sale Products</h1>
-            {isAdmin && (
-              <Button variant="contained" color="primary" onClick={() => setOpenCreateModal(true)}>
-                Create Sale Product
-              </Button>
-            )}
+          <div className="flex justify-between items-center mb-3">
+            <h1 className="text-lg font-semibold">Sale Products</h1>
+            {isAdmin && <Button variant="contained" color="primary" size="small" onClick={() => setModals({ ...modals, create: true })}>Create</Button>}
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow mb-6">
+          <div className="bg-white p-2 rounded shadow mb-2">
             <FilterProducts
-              mainCategory={mainCategory}
-              subCategory={subCategory}
-              subSubCategory={subSubCategory}
-              selectedBrand={selectedBrand}
-              categories={categories}
-              subcategories={subcategories}
-              subSubcategories={subSubcategories}
-              brands={brands}
-              handleFilterReset={() => {
-                setMainCategory(""); setSubCategory(""); setSubSubCategory("");
-                setSelectedBrand(""); setSearchQuery("");
-              }}
-              handleCategoryChange={(e) => setMainCategory(e.target.value)}
-              handleSubCategoryChange={(e) => setSubCategory(e.target.value)}
-              handleSubSubCategoryChange={(e) => setSubSubCategory(e.target.value)}
-              handleBrandChange={(e) => setSelectedBrand(e.target.value)}
+              mainCategory={f.main} subCategory={f.sub} subSubCategory={f.subsub} selectedBrand={f.brand}
+              categories={categories} subcategories={subcategories} subSubcategories={subSubcategories} brands={brands}
+              handleFilterReset={() => setF({ main: "", sub: "", subsub: "", brand: "", search: "" })}
+              handleCategoryChange={e => setF({ ...f, main: e.target.value })}
+              handleSubCategoryChange={e => setF({ ...f, sub: e.target.value })}
+              handleSubSubCategoryChange={e => setF({ ...f, subsub: e.target.value })}
+              handleBrandChange={e => setF({ ...f, brand: e.target.value })}
             />
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow mb-6">
-            <SearchProducts searchQuery={searchQuery} handleSearchChange={(e) => setSearchQuery(e.target.value)} />
+          <div className="bg-white p-2 rounded shadow mb-2">
+            <SearchProducts searchQuery={f.search} handleSearchChange={e => setF({ ...f, search: e.target.value })} />
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow mb-6">
-            <ProductTable rows={rows} columns={columns} />
+          <div className="bg-white p-2 rounded shadow">
+            <ProductTable rows={rows} columns={cols} />
           </div>
 
           <EditProductModal
-            open={openEditModal} onClose={() => setOpenEditModal(false)} data={updatedSale}
-            onInputChange={(e) => setUpdatedSale({ ...updatedSale, [e.target.name]: e.target.value })}
-            onSave={handleUpdateSale}
-            selectedBrand={selectedBrand}
-            mainCategory={mainCategory}
-            subCategory={subCategory}
-            subSubCategory={subSubCategory}
-            handleBrandChange={(e) => setSelectedBrand(e.target.value)}
-            handleCategoryChange={(e) => setMainCategory(e.target.value)}
-            handleSubCategoryChange={(e) => setSubCategory(e.target.value)}
-            handleSubSubCategoryChange={(e) => setSubSubCategory(e.target.value)}
-            brands={brands}
-            categories={categories}
-            subcategories={subcategories}
-            subSubcategories={subSubcategories}
+            open={modals.edit} onClose={() => setModals({ ...modals, edit: false })}
+            data={updated} onInputChange={e => setUpdated({ ...updated, [e.target.name]: e.target.value })}
+            onSave={() => handleAction(updateSaleThunk, { saleId: updated.id, saleData: updated }, "Sale updated!") && setModals({ ...modals, edit: false })}
+            selectedBrand={f.brand} mainCategory={f.main} subCategory={f.sub} subSubCategory={f.subsub}
+            handleBrandChange={e => setF({ ...f, brand: e.target.value })}
+            handleCategoryChange={e => setF({ ...f, main: e.target.value })}
+            handleSubCategoryChange={e => setF({ ...f, sub: e.target.value })}
+            handleSubSubCategoryChange={e => setF({ ...f, subsub: e.target.value })}
+            brands={brands} categories={categories} subcategories={subcategories} subSubcategories={subSubcategories}
           />
 
           <CreateItemModal
-            open={openCreateModal}
-            onClose={() => setOpenCreateModal(false)}
-            newItem={newSale}
-            onInputChange={(e) => setNewSale({ ...newSale, [e.target.name]: e.target.value })}
-            onAttributeChange={(e) => setNewSale(prev => ({
-              ...prev, attributes: { ...prev.attributes, [e.target.name]: e.target.value }
-            }))}
-            onSave={handleCreateSale}
-            selectedBrand={selectedBrand}
-            vendors={vendors}
-            categories={categories}
-            subcategories={subcategories}
-            subSubcategories={subSubcategories}
-            brands={brands}
-            handleCategoryChange={(e) => setMainCategory(e.target.value)}
-            handleSubCategoryChange={(e) => setSubCategory(e.target.value)}
-            handleSubSubCategoryChange={(e) => setSubSubCategory(e.target.value)}
-            handleBrandChange={(e) => setSelectedBrand(e.target.value)}
-            handleFileChange={(e) => setNewSale({ ...newSale, images: Array.from(e.target.files) })}
-            isSale={true}
+            open={modals.create} onClose={() => setModals({ ...modals, create: false })}
+            newItem={newSale} onInputChange={e => setNewSale({ ...newSale, [e.target.name]: e.target.value })}
+            onAttributeChange={e => setNewSale({ ...newSale, attributes: { ...newSale.attributes, [e.target.name]: e.target.value } })}
+            onSave={() => { const fd = new FormData(); Object.entries(newSale).forEach(([k, v]) => { if (k === "images") v.forEach(f => fd.append("images", f)); else if (k === "attributes") fd.append("attributes", JSON.stringify(v)); else fd.append(k, v); }); handleAction(createSaleThunk, fd, "Created!") && setModals({ ...modals, create: false }); }}
+            selectedBrand={f.brand} vendors={vendors} categories={categories} subcategories={subcategories}
+            subSubcategories={subSubcategories} brands={brands}
+            handleCategoryChange={e => setF({ ...f, main: e.target.value })}
+            handleSubCategoryChange={e => setF({ ...f, sub: e.target.value })}
+            handleSubSubCategoryChange={e => setF({ ...f, subsub: e.target.value })}
+            handleBrandChange={e => setF({ ...f, brand: e.target.value })}
+            handleFileChange={e => setNewSale({ ...newSale, images: Array.from(e.target.files) })}
+            isSale
           />
 
-          <Dialog open={openViewModal} onClose={() => setOpenViewModal(false)} maxWidth="sm" fullWidth>
+          <Dialog open={modals.view} onClose={() => setModals({ ...modals, view: false })} maxWidth="sm" fullWidth>
             <DialogTitle>Sale Details</DialogTitle>
             <DialogContent>
               {!singleSale ? <CircularProgress /> : (
-                <Card>
-                  <CardContent>
-                    <Typography variant="h6">{singleSale.name}</Typography>
-                    <Divider sx={{ my: 2 }} />
-                    <Typography variant="body2"><strong>Brand:</strong> {singleSale.brand}</Typography>
-                    <Typography variant="body2"><strong>Category:</strong> {singleSale.mainCategory}</Typography>
-                    <Typography variant="body2"><strong>Price:</strong> ${singleSale.discountPrice}</Typography>
-                    <Typography variant="body2"><strong>Stock:</strong> {singleSale.stock}</Typography>
-                  </CardContent>
-                </Card>
+                <Card><CardContent>
+                  <Typography variant="h6">{singleSale.name}</Typography>
+                  <Divider sx={{ my: 1 }} />
+                  <Typography variant="body2"><strong>Brand:</strong> {singleSale.brand}</Typography>
+                  <Typography variant="body2"><strong>Category:</strong> {singleSale.mainCategory}</Typography>
+                  <Typography variant="body2"><strong>Price:</strong> ${singleSale.discountPrice}</Typography>
+                  <Typography variant="body2"><strong>Stock:</strong> {singleSale.stock}</Typography>
+                </CardContent></Card>
               )}
             </DialogContent>
-            <DialogActions>
-              <Button onClick={() => setOpenViewModal(false)}>Close</Button>
-            </DialogActions>
+            <DialogActions><Button onClick={() => setModals({ ...modals, view: false })}>Close</Button></DialogActions>
           </Dialog>
 
           <ConfirmationModal
-            open={openDeleteModal}
-            onClose={() => setOpenDeleteModal(false)}
-            onConfirm={handleDeleteSale}
-            title="Delete Sale"
-            message="Are you sure you want to delete this sale product?"
+            open={modals.del} onClose={() => setModals({ ...modals, del: false })}
+            onConfirm={async () => { if (await handleAction(deleteSaleThunk, deleteId, "Deleted!")) setModals({ ...modals, del: false }); }}
+            title="Delete Sale" message="Are you sure?"
           />
         </>
       )}

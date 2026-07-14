@@ -9,9 +9,7 @@ import {
   changePassword,
 } from "@/redux/slices/userSlice";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
@@ -20,8 +18,6 @@ const ProfileContent = () => {
   const dispatch = useDispatch();
   const { userInfo } = useSelector((state) => state.user);
 
-  const [mounted, setMounted] = useState(false);
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -29,10 +25,6 @@ const ProfileContent = () => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (userInfo) {
@@ -44,12 +36,10 @@ const ProfileContent = () => {
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
-
     if (!userInfo?._id) {
       toast.error("User not found.");
       return;
     }
-
     try {
       const result = await dispatch(
         updateUserInformation({
@@ -59,7 +49,6 @@ const ProfileContent = () => {
           phoneNumber: String(phoneNumber),
         })
       );
-
       if (result.type === "user/updateUserInformation/fulfilled") {
         toast.success("Profile updated successfully!");
       } else {
@@ -72,17 +61,14 @@ const ProfileContent = () => {
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
-
     if (!currentPassword || !newPassword || !confirmPassword) {
       toast.error("Please fill all password fields");
       return;
     }
-
     if (newPassword !== confirmPassword) {
       toast.error("Passwords do not match");
       return;
     }
-
     try {
       const result = await dispatch(
         changePassword({
@@ -91,7 +77,6 @@ const ProfileContent = () => {
           confirmPassword,
         })
       );
-
       if (result.type === "user/changePassword/fulfilled") {
         toast.success("Password updated successfully!");
         setCurrentPassword("");
@@ -109,10 +94,8 @@ const ProfileContent = () => {
     const file = e.target.files?.[0];
     if (!file) return toast.error("No file selected.");
     if (!userInfo?._id) return toast.error("User not found.");
-
     try {
       const result = await dispatch(updateUserAvatar({ id: userInfo._id, avatar: file }));
-
       if (result.type === "user/updateUserAvatar/fulfilled") {
         toast.success("Avatar updated successfully!");
       } else {
@@ -123,154 +106,142 @@ const ProfileContent = () => {
     }
   };
 
-  if (!mounted) return null;
-
   return (
-    <div className="w-full max-w-4xl mx-auto md:mt-6 mb-10 px-2 sm:px-4">
-      <Card className="shadow-sm border-gray-200">
-        <CardHeader className="bg-gray-50/50 border-b border-gray-100 rounded-t-xl px-6 py-8">
-          <CardTitle className="text-2xl font-bold tracking-tight text-gray-900">Profile Settings</CardTitle>
-          <CardDescription className="text-gray-500 mt-1 text-base">
+    <div className="w-full max-w-3xl mx-auto px-3 py-4 md:py-8">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        {/* Header */}
+        <div className="px-4 py-3 md:px-6 md:py-4 bg-gray-50/80 border-b border-gray-100">
+          <h1 className="text-base md:text-lg font-semibold text-gray-900">Profile Settings</h1>
+          <p className="text-xs md:text-sm text-gray-500 mt-0.5">
             Manage your personal information and security preferences
-          </CardDescription>
-        </CardHeader>
+          </p>
+        </div>
 
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex justify-center mb-10">
+        {/* Body */}
+        <div className="p-4 md:p-6 space-y-4 md:space-y-6">
+          {/* Avatar */}
+          <div className="flex justify-center py-2 md:py-4">
             <div className="relative group">
-              <Avatar className="h-32 w-32 sm:h-36 sm:w-36 border-4 border-white shadow-lg transition-transform duration-300 group-hover:scale-105">
+              <Avatar className="w-16 h-16 md:w-24 md:h-24 border-2 border-white shadow-md transition-transform group-hover:scale-105">
                 <AvatarImage src={userInfo?.avatar?.url || ""} alt={name || "Profile"} />
-                <AvatarFallback className="bg-primary/10 text-primary text-3xl font-bold">
+                <AvatarFallback className="bg-blue-100 text-blue-700 text-xl md:text-3xl font-bold">
                   {userInfo?.name?.charAt(0)?.toUpperCase() || "U"}
                 </AvatarFallback>
               </Avatar>
-              <label htmlFor="user-image" className="absolute bottom-1 right-1 cursor-pointer">
-                <input type="file" id="user-image" hidden accept="image/*" onChange={handleImage} />
-                <div className="h-10 w-10 bg-white rounded-full flex items-center justify-center shadow-md border border-gray-100 transition-all hover:bg-gray-50 hover:scale-110">
-                  <Camera className="h-5 w-5 text-gray-700" />
+              <label htmlFor="user-image" className="absolute bottom-0 right-0 cursor-pointer">
+                <input
+                  type="file"
+                  id="user-image"
+                  hidden
+                  accept="image/*"
+                  onChange={handleImage}
+                />
+                <div className="h-7 w-7 md:h-9 md:w-9 bg-white rounded-full flex items-center justify-center shadow-md border border-gray-200 hover:bg-gray-50 transition-colors">
+                  <Camera className="h-3.5 w-3.5 md:h-4 md:w-4 text-gray-600" />
                 </div>
               </label>
             </div>
           </div>
 
-          <Separator className="mb-8" />
+          <Separator className="my-2 md:my-4" />
 
-          <form onSubmit={handleProfileSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <Input 
-                    id="name"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
-                  />
-                </div>
+          {/* Profile Form */}
+          <form onSubmit={handleProfileSubmit} className="space-y-3 md:space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="pl-9 h-9 md:h-10 text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Full Name"
+                  required
+                />
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <Input 
-                    id="phone"
-                    required
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
-                  />
-                </div>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  className="pl-9 h-9 md:h-10 text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Phone Number"
+                  required
+                />
               </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="email">Email Address</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <Input 
-                    id="email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
-                  />
-                </div>
+              <div className="relative sm:col-span-2">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-9 h-9 md:h-10 text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Email Address"
+                  required
+                />
               </div>
             </div>
-
-            <Button type="submit" className="w-full md:w-auto h-11 px-8">
+            <Button
+              type="submit"
+              className="w-full sm:w-auto px-6 h-9 md:h-10 text-sm bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-colors"
+            >
               Update Profile
             </Button>
           </form>
 
-          <Separator className="my-10" />
+          <Separator className="my-4 md:my-6" />
 
-          <div className="flex items-center gap-2 mb-6 text-gray-900">
-            <Lock className="h-5 w-5 text-primary" />
-            <h3 className="text-xl font-semibold tracking-tight">Change Password</h3>
-          </div>
-
-          <form onSubmit={handlePasswordSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="current-password">Current Password</Label>
+          {/* Password Form */}
+          <div className="space-y-3 md:space-y-4">
+            <h3 className="text-sm md:text-base font-semibold text-gray-900 flex items-center gap-2">
+              <Lock className="h-4 w-4 text-blue-600" /> Change Password
+            </h3>
+            <form onSubmit={handlePasswordSubmit} className="space-y-3 md:space-y-4">
               <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input 
-                  id="current-password"
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
                   type="password"
-                  required
-                  placeholder="Enter current password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                  className="pl-9 h-9 md:h-10 text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Current Password"
+                  required
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="new-password">New Password</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
                 <div className="relative">
-                  <Unlock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <Input 
-                    id="new-password"
+                  <Unlock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
                     type="password"
-                    required
-                    placeholder="Enter new password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                    className="pl-9 h-9 md:h-10 text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="New Password"
+                    required
                   />
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="confirm-password">Confirm Password</Label>
                 <div className="relative">
-                  <Unlock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <Input 
-                    id="confirm-password"
+                  <Unlock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
                     type="password"
-                    required
-                    placeholder="Confirm new password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="pl-10 bg-gray-50/50 focus-visible:bg-white h-11"
+                    className="pl-9 h-9 md:h-10 text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Confirm Password"
+                    required
                   />
                 </div>
               </div>
-            </div>
-
-            <Button type="submit" variant="secondary" className="w-full md:w-auto h-11 px-8 bg-gray-900 text-white hover:bg-gray-800">
-              Update Password
-            </Button>
-          </form>
-
-        </CardContent>
-      </Card>
+              <Button
+                type="submit"
+                variant="outline"
+                className="w-full sm:w-auto px-6 h-9 md:h-10 text-sm border-gray-300 hover:bg-gray-50 transition-colors"
+              >
+                Update Password
+              </Button>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

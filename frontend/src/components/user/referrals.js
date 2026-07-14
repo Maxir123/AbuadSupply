@@ -6,7 +6,7 @@ import { Users, Copy, Share2, ArrowUpRight, Star } from 'lucide-react';
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 const ReferralsDashboard = () => {
-  const [data, setData]     = useState(null);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -16,8 +16,7 @@ const ReferralsDashboard = () => {
         const res = await axios.get(`${API_URL}/api/referrals/my`, { withCredentials: true });
         setData(res.data);
       } catch (err) {
-        console.error(err);
-        toast.error(err.response?.data?.message || err.message || 'Failed to load referral data');
+        toast.error(err.response?.data?.message || err.message || 'Failed to load');
       } finally {
         setLoading(false);
       }
@@ -25,21 +24,21 @@ const ReferralsDashboard = () => {
     fetchReferralData();
   }, []);
 
-  const referralCode  = data?.referralCode || '';
-  const referrals     = data?.referrals || [];
-  const stats         = data?.stats || {};
-  const shareLink     = `${typeof window !== 'undefined' ? window.location.origin : ''}/user/register?ref=${referralCode}`;
+  const referralCode = data?.referralCode || '';
+  const referrals = data?.referrals || [];
+  const stats = data?.stats || {};
+  const shareLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/user/register?ref=${referralCode}`;
 
   const handleCopy = () => {
     if (!referralCode) return;
     navigator.clipboard.writeText(referralCode);
-    toast.success('Referral code copied!');
+    toast.success('Code copied!');
   };
 
   const handleCopyLink = () => {
     if (!referralCode) return;
     navigator.clipboard.writeText(shareLink);
-    toast.success('Referral link copied!');
+    toast.success('Link copied!');
   };
 
   const handleShare = () => {
@@ -47,7 +46,7 @@ const ReferralsDashboard = () => {
     if (navigator.share) {
       navigator.share({
         title: 'Join AbuadSupply',
-        text: 'Sign up using my referral code and we both get rewarded when you become a vendor!',
+        text: 'Sign up using my referral code and we both get rewarded!',
         url: shareLink,
       }).catch(console.error);
     } else {
@@ -57,157 +56,113 @@ const ReferralsDashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+      <div className="flex justify-center items-center h-40">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600" />
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-6">
-      {/* Title */}
-      <div className="space-y-1">
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-900 flex items-center gap-2">
-          <Users className="text-blue-500 w-6 h-6" /> Refer &amp; Earn
-        </h2>
-        <p className="text-sm text-zinc-500">
-          Invite friends to AbuadSupply. When they become a verified vendor, you earn points automatically.
-        </p>
+    <div className="w-full space-y-2 px-0.5 sm:px-2 py-1">
+      {/* ── Header ── */}
+      <div className="flex items-center gap-1">
+        <Users className="h-4 w-4 text-blue-600" />
+        <h2 className="text-xs font-bold text-gray-900">Refer & Earn</h2>
+        <span className="text-[8px] text-gray-400 ml-auto">{referrals.length} refs</span>
       </div>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {/* ── Stats row – ultra compact ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1">
         {[
-          { label: 'Total Referred', value: stats.total || 0, icon: '👥' },
-          { label: 'Became Vendor', value: stats.vendorConversions || 0, icon: '🏪' },
-          { label: 'Points Balance', value: stats.pointsBalance || 0, icon: '⭐', highlight: true },
-          { label: 'Total Earned', value: stats.totalPointsEarned || 0, icon: '🎁' },
+          { label: 'Referred', value: stats.total || 0 },
+          { label: 'Vendors', value: stats.vendorConversions || 0 },
+          { label: 'Points', value: stats.pointsBalance || 0, highlight: true },
+          { label: 'Earned', value: stats.totalPointsEarned || 0 },
         ].map((s) => (
           <div
             key={s.label}
-            className={`rounded-xl border p-4 ${s.highlight ? 'bg-gradient-to-br from-blue-600 to-indigo-600 border-transparent text-white' : 'bg-white border-zinc-200 text-zinc-900'}`}
+            className={`rounded-lg border p-1.5 text-center ${s.highlight ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-200 text-gray-900'}`}
           >
-            <div className="text-2xl mb-1">{s.icon}</div>
-            <p className={`text-3xl font-bold`}>{s.value}</p>
-            <p className={`text-xs font-medium mt-0.5 ${s.highlight ? 'text-blue-100' : 'text-zinc-500'}`}>{s.label}</p>
+            <p className={`text-sm font-bold ${s.highlight ? 'text-white' : 'text-gray-900'}`}>{s.value}</p>
+            <p className={`text-[7px] font-medium ${s.highlight ? 'text-blue-100' : 'text-gray-500'}`}>{s.label}</p>
           </div>
         ))}
       </div>
 
-      {/* Referral Code Card */}
-      <div className="rounded-xl border border-transparent bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-lg overflow-hidden relative">
-        <div className="absolute inset-0 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px] opacity-10" />
-        <div className="p-6 md:p-8 relative z-10">
-          <div className="max-w-2xl mx-auto text-center">
-            <h3 className="text-xl font-semibold tracking-tight mb-1">Your Referral Code</h3>
-            <p className="text-blue-100 text-sm mb-6">
-              Share this code. When the person you refer becomes a vendor, you automatically earn points.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <div className="bg-white/10 px-6 py-3 rounded-xl border border-white/20 backdrop-blur-md text-2xl font-mono tracking-widest font-bold shadow-inner">
-                {referralCode || 'LOADING...'}
+      {/* ── Referral Code Card – compressed ── */}
+      <div className="rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-md overflow-hidden relative">
+        <div className="absolute inset-0 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:12px_12px] opacity-10" />
+        <div className="relative z-10 p-3">
+          <div className="text-center">
+            <h3 className="text-[9px] font-semibold tracking-tight">Your Code</h3>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-1.5 mt-1">
+              <div className="bg-white/10 px-3 py-1 rounded-lg border border-white/20 backdrop-blur-sm text-base font-mono font-bold tracking-widest">
+                {referralCode || 'LOADING'}
               </div>
-              <div className="flex gap-2">
-                <button
-                  id="referral-copy-code"
-                  onClick={handleCopy}
-                  className="px-4 py-3 bg-white text-blue-700 rounded-xl hover:bg-zinc-50 transition-colors font-medium flex items-center gap-2 shadow-sm text-sm"
-                >
-                  <Copy className="w-4 h-4" /> Copy Code
+              <div className="flex gap-1">
+                <button onClick={handleCopy} className="px-2 py-0.5 bg-white text-blue-700 rounded-lg text-[8px] font-medium flex items-center gap-0.5 hover:bg-gray-50">
+                  <Copy className="w-3 h-3" /> Copy
                 </button>
-                <button
-                  id="referral-share"
-                  onClick={handleShare}
-                  className="px-4 py-3 bg-blue-500/30 border border-blue-400/30 text-white rounded-xl hover:bg-blue-500/40 transition-colors font-medium flex items-center gap-2 backdrop-blur-sm text-sm"
-                >
-                  <Share2 className="w-4 h-4" /> Share Link
+                <button onClick={handleShare} className="px-2 py-0.5 bg-blue-500/30 border border-blue-400/30 text-white rounded-lg text-[8px] font-medium flex items-center gap-0.5 hover:bg-blue-500/40">
+                  <Share2 className="w-3 h-3" /> Share
                 </button>
               </div>
             </div>
-
-            {/* Link preview */}
-            <div
-              className="mt-4 flex items-center justify-center gap-2 cursor-pointer text-blue-200 hover:text-white transition-colors text-xs font-mono"
-              onClick={handleCopyLink}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === 'Enter' && handleCopyLink()}
-            >
-              <Copy className="w-3 h-3" />
-              {shareLink}
+            <div className="mt-1 flex justify-center items-center gap-1 text-[7px] text-blue-200 cursor-pointer" onClick={handleCopyLink}>
+              <Copy className="w-2.5 h-2.5" /> {shareLink}
             </div>
           </div>
         </div>
       </div>
 
-      {/* How it works */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-6">
-        <h3 className="font-semibold text-zinc-900 mb-4">How it works</h3>
-        <ol className="space-y-3">
-          {[
-            { step: 1, text: 'Share your unique referral code or link with friends.' },
-            { step: 2, text: 'They sign up using your link (or enter your code during registration).' },
-            { step: 3, text: 'When they get approved as a vendor on AbuadSupply, you earn points automatically.' },
-            { step: 4, text: 'Points accumulate in your balance and can be redeemed for rewards.' },
-          ].map((item) => (
-            <li key={item.step} className="flex gap-3 text-sm text-zinc-600">
-              <span className="flex-shrink-0 w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-xs font-bold">
-                {item.step}
-              </span>
-              {item.text}
-            </li>
-          ))}
+      {/* ── How it works – tiny ── */}
+      <div className="rounded-xl border border-gray-200 bg-white p-2">
+        <h3 className="text-[9px] font-semibold text-gray-900 mb-1">How it works</h3>
+        <ol className="space-y-0.5 text-[7px] text-gray-600">
+          <li className="flex gap-1"><span className="font-bold text-blue-600">1.</span> Share your code</li>
+          <li className="flex gap-1"><span className="font-bold text-blue-600">2.</span> Friend signs up</li>
+          <li className="flex gap-1"><span className="font-bold text-blue-600">3.</span> They become vendor → you earn points</li>
         </ol>
       </div>
 
-      {/* Referrals List */}
-      <div className="rounded-xl border border-zinc-200 bg-white text-zinc-950 shadow-sm overflow-hidden">
-        <div className="border-b border-zinc-200 bg-zinc-50/50 px-6 py-4 flex items-center justify-between">
-          <h3 className="font-semibold text-zinc-900">Your Referrals</h3>
-          <span className="inline-flex items-center justify-center bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-0.5 rounded-full">
-            {referrals.length}
-          </span>
+      {/* ── Referrals List – super compressed ── */}
+      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+        <div className="flex items-center justify-between px-2 py-1 bg-gray-50/50 border-b border-gray-100">
+          <h3 className="text-[9px] font-semibold text-gray-900">Referrals</h3>
+          <span className="text-[7px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">{referrals.length}</span>
         </div>
-
         {referrals.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-white border-b border-zinc-200 text-zinc-500">
+            <table className="w-full text-left text-[8px]">
+              <thead className="bg-white border-b border-gray-100 text-gray-500">
                 <tr>
-                  <th className="px-6 py-3.5 font-medium">Friend</th>
-                  <th className="px-6 py-3.5 font-medium">Date Joined</th>
-                  <th className="px-6 py-3.5 font-medium">Status</th>
-                  <th className="px-6 py-3.5 font-medium">Reward</th>
+                  <th className="px-2 py-1 font-medium">Friend</th>
+                  <th className="px-2 py-1 font-medium">Date</th>
+                  <th className="px-2 py-1 font-medium">Status</th>
+                  <th className="px-2 py-1 font-medium">Reward</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100">
+              <tbody className="divide-y divide-gray-50">
                 {referrals.map((ref, i) => (
-                  <tr key={i} className="hover:bg-zinc-50/50 transition-colors">
-                    <td className="px-6 py-4 font-medium text-zinc-900">
-                      {ref.refereeId?.name || 'Unknown User'}
-                    </td>
-                    <td className="px-6 py-4 text-zinc-500">
-                      {new Date(ref.registeredAt || ref.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize
-                          ${ref.status === 'rewarded'    ? 'bg-green-100 text-green-800' :
-                            ref.status === 'registered'  ? 'bg-blue-100 text-blue-800' :
-                            'bg-amber-100 text-amber-800'}`}
+                  <tr key={i} className="hover:bg-gray-50/50">
+                    <td className="px-2 py-1 font-medium text-gray-900 truncate max-w-[60px]">{ref.refereeId?.name || 'Unknown'}</td>
+                    <td className="px-2 py-1 text-gray-500">{new Date(ref.registeredAt || ref.createdAt).toLocaleDateString()}</td>
+                    <td className="px-2 py-1">
+                      <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[7px] font-semibold capitalize
+                        ${ref.status === 'rewarded' ? 'bg-green-100 text-green-800' :
+                          ref.status === 'registered' ? 'bg-blue-100 text-blue-800' :
+                          'bg-amber-100 text-amber-800'}`}
                       >
                         {ref.status.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-2 py-1">
                       {ref.referrerReward?.issued ? (
-                        <span className="text-green-600 font-medium flex items-center gap-1">
-                          <ArrowUpRight className="w-4 h-4" />
-                          {ref.referrerReward?.amount} pts
+                        <span className="text-green-600 font-medium flex items-center gap-0.5 text-[8px]">
+                          <ArrowUpRight className="w-3 h-3" /> {ref.referrerReward?.amount} pts
                         </span>
                       ) : (
-                        <span className="text-zinc-400 text-sm">Pending vendor approval</span>
+                        <span className="text-gray-400 text-[7px]">Pending</span>
                       )}
                     </td>
                   </tr>
@@ -216,12 +171,10 @@ const ReferralsDashboard = () => {
             </table>
           </div>
         ) : (
-          <div className="p-12 text-center text-zinc-500 flex flex-col items-center">
-            <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-4 border border-zinc-100">
-              <Users className="w-8 h-8 text-zinc-300" />
-            </div>
-            <p className="font-medium text-zinc-900">You haven&apos;t referred anyone yet.</p>
-            <p className="text-sm mt-1">Share your code above to get started!</p>
+          <div className="p-6 text-center text-gray-400">
+            <Users className="h-6 w-6 text-gray-300 mx-auto mb-0.5" />
+            <p className="text-[8px] font-medium text-gray-600">No referrals yet</p>
+            <p className="text-[7px]">Share your code!</p>
           </div>
         )}
       </div>

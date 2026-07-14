@@ -33,7 +33,6 @@ const VendorSettings = () => {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const dispatch = useDispatch();
 
-  // Initialize local state from vendorInfo
   useEffect(() => {
     if (vendorInfo) {
       setAvatar(vendorInfo.avatar?.url || '');
@@ -84,7 +83,6 @@ const VendorSettings = () => {
       const result = await dispatch(updateVendorAvatar({ id: vendorInfo._id, avatar: file }));
       if (result.type === 'vendor/updateVendorAvatar/fulfilled') {
         toast.success('Avatar updated successfully!');
-        // Update local preview
         const reader = new FileReader();
         reader.onload = () => setAvatar(reader.result);
         reader.readAsDataURL(file);
@@ -106,150 +104,107 @@ const VendorSettings = () => {
 
   return (
     <ClientOnly>
-      <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
-        <Card className="max-w-4xl mx-auto shadow-sm">
-          <CardHeader className="bg-primary text-primary-foreground rounded-t-lg">
-            <CardTitle className="text-2xl font-bold">Vendor Settings</CardTitle>
-            <CardDescription className="text-primary-foreground/80">
+      <div className="min-h-screen bg-gray-50 p-0.5 sm:p-1">
+        <Card className="max-w-4xl mx-auto shadow-sm border-0 rounded-lg">
+          {/* ── Header – ultra compact ── */}
+          <CardHeader className="bg-primary text-primary-foreground rounded-t-lg p-2">
+            <CardTitle className="text-[10px] font-bold">Vendor Settings</CardTitle>
+            <CardDescription className="text-[8px] text-primary-foreground/80">
               Manage your store profile and bank details
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-4 sm:p-6 md:p-8">
+          <CardContent className="p-1.5">
             <Tabs defaultValue="store" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 max-w-[400px] mb-8">
-                <TabsTrigger value="store">Store Information</TabsTrigger>
-                <TabsTrigger value="bank">Bank Information</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 max-w-[300px] h-7 mb-2">
+                <TabsTrigger value="store" className="text-[8px]">Store</TabsTrigger>
+                <TabsTrigger value="bank" className="text-[8px]">Bank</TabsTrigger>
               </TabsList>
-              
-              <TabsContent value="store">
-                {/* Avatar Section */}
-                <div className="flex justify-center mb-8">
+
+              <TabsContent value="store" className="space-y-1.5">
+                {/* Avatar – smaller */}
+                <div className="flex justify-center mb-1.5">
                   <div className="relative">
-                    <Avatar className="w-32 h-32 border-4 border-primary">
+                    <Avatar className="w-16 h-16 border-2 border-primary">
                       <AvatarImage src={avatarSrc} alt="Store Avatar" className="object-cover" />
                       <AvatarFallback className="bg-gray-100">
-                        <Store className="w-12 h-12 text-gray-400" />
+                        <Store className="w-6 h-6 text-gray-400" />
                       </AvatarFallback>
                     </Avatar>
-                    <label className="absolute bottom-0 right-0 bg-white p-2 rounded-full shadow-md cursor-pointer hover:bg-gray-50 transition-colors">
+                    <label className="absolute bottom-0 right-0 bg-white p-1 rounded-full shadow cursor-pointer hover:bg-gray-50 transition-colors">
                       <input type="file" hidden accept="image/*" onChange={handleImage} disabled={avatarUploading} />
                       {avatarUploading ? (
-                        <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-gray-500" />
                       ) : (
-                        <Camera className="w-5 h-5 text-green-500" />
+                        <Camera className="w-3.5 h-3.5 text-green-500" />
                       )}
                     </label>
                   </div>
                 </div>
 
-                <form onSubmit={updateVendorHandler} className="space-y-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Store Name <span className="text-red-500">*</span></Label>
-                      <Input
-                        id="name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                      />
+                <form onSubmit={updateVendorHandler} className="space-y-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="name" className="text-[7px] font-medium">Store Name *</Label>
+                      <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="address">Address <span className="text-red-500">*</span></Label>
-                      <Input
-                        id="address"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        required
-                      />
+                    <div className="space-y-0.5">
+                      <Label htmlFor="address" className="text-[7px] font-medium">Address *</Label>
+                      <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
                     </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="description">Description <span className="text-red-500">*</span></Label>
-                      <Textarea
-                        id="description"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        rows={4}
-                        required
-                      />
+                    <div className="sm:col-span-2 space-y-0.5">
+                      <Label htmlFor="description" className="text-[7px] font-medium">Description *</Label>
+                      <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} required className="text-[8px] px-1.5 py-1 rounded resize-none" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="phoneNumber">Phone Number <span className="text-red-500">*</span></Label>
-                      <Input
-                        id="phoneNumber"
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        required
-                      />
+                    <div className="space-y-0.5">
+                      <Label htmlFor="phoneNumber" className="text-[7px] font-medium">Phone *</Label>
+                      <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="zipCode">Zip Code <span className="text-red-500">*</span></Label>
-                      <Input
-                        id="zipCode"
-                        value={zipCode}
-                        onChange={(e) => setZipCode(e.target.value)}
-                        required
-                      />
+                    <div className="space-y-0.5">
+                      <Label htmlFor="zipCode" className="text-[7px] font-medium">Zip Code *</Label>
+                      <Input id="zipCode" value={zipCode} onChange={(e) => setZipCode(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
                     </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="email">Email Address <span className="text-red-500">*</span></Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                      />
+                    <div className="sm:col-span-2 space-y-0.5">
+                      <Label htmlFor="email" className="text-[7px] font-medium">Email *</Label>
+                      <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
                     </div>
                   </div>
-                  <div className="pt-2">
-                    <Button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full sm:w-auto"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="w-4 h-4 mr-2" />
-                          Update Store Information
-                        </>
-                      )}
-                    </Button>
-                  </div>
+                  <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto h-6 text-[8px] px-2">
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-3 h-3 mr-0.5 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-3 h-3 mr-0.5" />
+                        Update Store
+                      </>
+                    )}
+                  </Button>
                 </form>
               </TabsContent>
 
-              <TabsContent value="bank">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-500">Account Holder</p>
-                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.accountHolderName || 'N/A'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-500">Bank Name</p>
-                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.bankName || 'N/A'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-500">Account Number</p>
-                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.bankAccountNumber || 'N/A'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-500">IBAN</p>
-                    <p className="font-medium">{vendorInfo?.vendorBankInfo?.iban || 'N/A'}</p>
-                  </div>
+              <TabsContent value="bank" className="space-y-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 pt-1">
+                  {[
+                    { label: 'Account Holder', value: vendorInfo?.vendorBankInfo?.accountHolderName },
+                    { label: 'Bank Name', value: vendorInfo?.vendorBankInfo?.bankName },
+                    { label: 'Account Number', value: vendorInfo?.vendorBankInfo?.bankAccountNumber },
+                    { label: 'IBAN', value: vendorInfo?.vendorBankInfo?.iban },
+                  ].map((item) => (
+                    <div key={item.label} className="space-y-0.5">
+                      <p className="text-[7px] text-gray-400">{item.label}</p>
+                      <p className="text-[8px] font-medium text-gray-800 truncate">{item.value || 'N/A'}</p>
+                    </div>
+                  ))}
                 </div>
 
                 {!vendorInfo?.vendorBankInfo && (
-                  <Alert className="mt-6 bg-blue-50 text-blue-800 border-blue-200">
-                    <AlertCircle className="h-4 w-4 text-blue-800" />
-                    <AlertTitle>Information</AlertTitle>
-                    <AlertDescription>
-                      No bank information added yet. Please go to the{' '}
-                      <strong>Bank Information</strong> page to add your bank details.
+                  <Alert className="mt-1 bg-blue-50 text-blue-800 border-blue-200 p-1.5 text-[8px]">
+                    <AlertCircle className="h-3 w-3 text-blue-800 mr-1 inline" />
+                    <AlertTitle className="text-[8px] inline">Info</AlertTitle>
+                    <AlertDescription className="text-[8px] inline">
+                      No bank info added. Go to <strong>Bank Information</strong> page.
                     </AlertDescription>
                   </Alert>
                 )}

@@ -270,7 +270,7 @@ const AllProducts = () => {
     searchQuery,
   ]);
 
-  // Table columns (desktop)
+  // ─── Table columns (desktop) ──────────────────────────────────────────────
   const columns = [
     {
       accessorKey: "image",
@@ -278,8 +278,8 @@ const AllProducts = () => {
       cell: ({ row }) => {
         const imageUrl = row.original.images?.[0]?.url || "/images/fallbackImage.jpg";
         return (
-          <div className="flex items-center justify-center w-10">
-            <Image src={imageUrl} alt={row.original.name} width={40} height={40} className="rounded object-cover border border-gray-100" />
+          <div className="flex items-center justify-center w-8">
+            <Image src={imageUrl} alt={row.original.name} width={28} height={28} className="rounded object-cover border border-gray-100" />
           </div>
         );
       },
@@ -288,8 +288,8 @@ const AllProducts = () => {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
-        <span title={row.original.name} className="font-medium">
-          {row.original.name.length > 25 ? `${row.original.name.slice(0, 25)}...` : row.original.name}
+        <span title={row.original.name} className="font-medium text-[9px]">
+          {row.original.name.length > 20 ? `${row.original.name.slice(0, 20)}...` : row.original.name}
         </span>
       ),
     },
@@ -297,14 +297,14 @@ const AllProducts = () => {
       accessorKey: "brand",
       header: "Brand",
       cell: ({ row }) => (
-        <Badge variant="outline" className="bg-gray-50">{row.original.brand || "N/A"}</Badge>
+        <Badge variant="outline" className="text-[8px] px-1 py-0 bg-gray-50">{row.original.brand || "N/A"}</Badge>
       )
     },
     {
       accessorKey: "price",
       header: "Price",
       cell: ({ row }) => {
-        return <span className="font-semibold text-gray-900">{formatNaira(row.original.price)}</span>;
+        return <span className="font-semibold text-gray-900 text-[9px]">{formatNaira(row.original.price)}</span>;
       },
     },
     {
@@ -314,7 +314,7 @@ const AllProducts = () => {
         const stock = row.original.stock;
         const colorClass = stock > 10 ? "bg-green-100 text-green-800 border-none" : stock > 0 ? "bg-yellow-100 text-yellow-800 border-none" : "bg-red-100 text-red-800 border-none";
         return (
-          <Badge className={colorClass}>
+          <Badge className={`${colorClass} text-[8px] px-1 py-0`}>
             {stock} left
           </Badge>
         );
@@ -327,7 +327,7 @@ const AllProducts = () => {
         const status = row.original.status;
         const colorClass = status === "approved" ? "bg-emerald-100 text-emerald-800 border-none" : status === "rejected" || status === "flagged" ? "bg-red-100 text-red-800 border-none" : "bg-yellow-100 text-yellow-800 border-none";
         return (
-          <Badge className={colorClass}>
+          <Badge className={`${colorClass} text-[8px] px-1 py-0`}>
             {status?.toUpperCase() || "PENDING"}
           </Badge>
         );
@@ -337,18 +337,18 @@ const AllProducts = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-1 justify-end">
-          <Button variant="ghost" size="icon" title="Edit" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-8 w-8" onClick={() => handleProductEdit(row.original)}>
-            <Edit size={16} />
+        <div className="flex gap-0.5 justify-end">
+          <Button variant="ghost" size="icon" title="Edit" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-6 w-6" onClick={() => handleProductEdit(row.original)}>
+            <Edit size={12} />
           </Button>
-          <Button variant="ghost" size="icon" title="View" className="text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50 h-8 w-8" onClick={() => handleViewProduct(row.original.id)}>
-            <Eye size={16} />
+          <Button variant="ghost" size="icon" title="View" className="text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50 h-6 w-6" onClick={() => handleViewProduct(row.original.id)}>
+            <Eye size={12} />
           </Button>
-          <Button variant="ghost" size="icon" title="Boost" className="text-green-600 hover:text-green-700 hover:bg-green-50 h-8 w-8" onClick={() => { setProductToBoost(row.original); setBoostModalOpen(true); }}>
-            <TrendingUp size={16} />
+          <Button variant="ghost" size="icon" title="Boost" className="text-green-600 hover:text-green-700 hover:bg-green-50 h-6 w-6" onClick={() => { setProductToBoost(row.original); setBoostModalOpen(true); }}>
+            <TrendingUp size={12} />
           </Button>
-          <Button variant="ghost" size="icon" title="Delete" className="text-red-500 hover:text-red-600 hover:bg-red-50 h-8 w-8" onClick={() => openDeleteModalHandler(row.original.id)}>
-            <Trash2 size={16} />
+          <Button variant="ghost" size="icon" title="Delete" className="text-red-500 hover:text-red-600 hover:bg-red-50 h-6 w-6" onClick={() => openDeleteModalHandler(row.original.id)}>
+            <Trash2 size={12} />
           </Button>
         </div>
       ),
@@ -374,31 +374,31 @@ const AllProducts = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50/30 min-h-screen space-y-6">
-      {/* Header */}
+    <div className="p-1.5 sm:p-2 bg-gray-50/30 min-h-screen space-y-1.5">
+      {/* ── Header – ultra compact ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-6 flex justify-between items-center flex-col sm:flex-row gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center border border-blue-100">
-              <PackageOpen className="text-blue-600" size={24} />
+        <CardContent className="p-2 flex justify-between items-center flex-wrap gap-1">
+          <div className="flex items-center gap-1.5">
+            <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
+              <PackageOpen className="text-blue-600" size={14} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight text-gray-900">Products</h1>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+              <div className="flex items-center gap-1">
+                <h1 className="text-xs font-bold tracking-tight text-gray-900">Products</h1>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-[9px] px-1.5 py-0">
                   {vendorProducts?.length || 0}
                 </Badge>
               </div>
-              <p className="text-sm text-gray-500 mt-1">Manage your store&apos;s catalog</p>
+              <p className="text-[8px] text-gray-500">Manage catalog</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {/* Filters */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-1.5">
+        {/* Filters – already minimised */}
         <Card className="shadow-sm border-gray-200 md:col-span-3 h-fit">
-          <CardContent className="p-4">
+          <CardContent className="p-1.5">
             <FilterProducts
               mainCategory={mainCategory}
               subCategory={subCategory}
@@ -417,20 +417,77 @@ const AllProducts = () => {
           </CardContent>
         </Card>
 
-        {/* Search */}
+        {/* Search – minimised */}
         <Card className="shadow-sm border-gray-200 h-fit">
-          <CardContent className="p-4">
+          <CardContent className="p-1.5">
             <SearchProducts searchQuery={searchQuery} handleSearchChange={handleSearchChange} />
           </CardContent>
         </Card>
       </div>
 
-      {/* Content: DataTable */}
-      <Card className="shadow-sm border-gray-200 overflow-hidden">
-        <DataTable columns={columns} data={rows} searchKey="name" />
-      </Card>
+      {/* ── Mobile Card View (visible on small screens) ── */}
+      <div className="block sm:hidden space-y-1.5">
+        {rows.length === 0 ? (
+          <div className="text-center py-6 text-gray-500 text-[9px]">No products found.</div>
+        ) : (
+          rows.map((product) => (
+            <Card key={product.id} className="border-gray-200 shadow-sm">
+              <CardContent className="p-2 space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-8 h-8 rounded border border-gray-100 overflow-hidden bg-gray-50 flex-shrink-0">
+                      {product.images?.[0]?.url ? (
+                        <Image src={product.images[0].url} alt={product.name} width={32} height={32} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-gray-200" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+                        {product.name}
+                      </div>
+                      <div className="text-[9px] font-semibold text-gray-700">
+                        {formatNaira(product.price)}
+                      </div>
+                    </div>
+                  </div>
+                  <Badge className={`text-[8px] px-1.5 py-0 ${product.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                    {product.status?.toUpperCase() || 'PENDING'}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-2 text-[8px] text-gray-500">
+                  <span>Stock: {product.stock}</span>
+                  <span className="text-gray-300">|</span>
+                  <span>{product.brand || 'No brand'}</span>
+                </div>
+                <div className="flex justify-end gap-0.5">
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-blue-600" onClick={() => handleProductEdit(product)}>
+                    <Edit size={12} />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-cyan-600" onClick={() => handleViewProduct(product.id)}>
+                    <Eye size={12} />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-green-600" onClick={() => { setProductToBoost(product); setBoostModalOpen(true); }}>
+                    <TrendingUp size={12} />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-red-500" onClick={() => openDeleteModalHandler(product.id)}>
+                    <Trash2 size={12} />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
 
-      {/* Edit Product Modal (external component) */}
+      {/* ── Desktop Table (hidden on small screens) ── */}
+      <div className="hidden sm:block">
+        <Card className="shadow-sm border-gray-200 overflow-hidden">
+          <DataTable columns={columns} data={rows} searchKey="name" />
+        </Card>
+      </div>
+
+      {/* Edit Product Modal (already minimised) */}
       <EditProductModal
         open={openEditModal}
         onClose={closeEditModal}
@@ -464,25 +521,22 @@ const AllProducts = () => {
         />
       )}
 
-      {/* View Product Modal */}
+      {/* ── View Product Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-3">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold">Product Details</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Product Details</DialogTitle>
           </DialogHeader>
-          
-          <div className="py-2">
+          <div className="py-1">
             {isViewLoading ? (
-              <div className="flex justify-center p-12">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-              </div>
+              <div className="flex justify-center p-6"><Loader2 className="w-5 h-5 animate-spin text-blue-600" /></div>
             ) : product ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {/* Images */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Images</h3>
-                    <div className="grid grid-cols-2 gap-3 mt-2">
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Images</h3>
+                    <div className="grid grid-cols-2 gap-1.5 mt-1">
                       {Array.isArray(product.images) && product.images.length > 0 ? (
                         product.images.map((img, idx) => (
                           img?.url && (
@@ -490,49 +544,48 @@ const AllProducts = () => {
                               key={img._id || idx}
                               src={img.url}
                               alt={`Product ${idx + 1}`}
-                              width={150}
-                              height={150}
-                              className="object-cover rounded-lg w-full aspect-square border border-gray-200 bg-white"
+                              width={80}
+                              height={80}
+                              className="object-cover rounded w-full aspect-square border border-gray-200 bg-white"
                             />
                           )
                         ))
                       ) : (
-                        <div className="col-span-2 py-8 text-center text-gray-500">No images available</div>
+                        <div className="col-span-2 py-4 text-center text-gray-500 text-[8px]">No images</div>
                       )}
                     </div>
                   </CardContent>
                 </Card>
 
-                <div className="space-y-6">
+                <div className="space-y-2">
                   {/* Basic Info */}
                   <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                    <CardContent className="p-5">
-                      <h3 className="font-bold text-gray-900 mb-1 text-lg">{product.name}</h3>
-                      <div className="flex items-center gap-2 mb-4">
-                        <Badge variant="outline" className="bg-white">{product.brand || "No brand"}</Badge>
-                        <Badge className={product.status === 'approved' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-none' : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-none'}>
+                    <CardContent className="p-2">
+                      <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">{product.name}</h3>
+                      <div className="flex items-center gap-1 mb-1">
+                        <Badge variant="outline" className="text-[7px] px-1 py-0 bg-white">{product.brand || "No brand"}</Badge>
+                        <Badge className={product.status === 'approved' ? 'bg-emerald-100 text-emerald-800 text-[7px] px-1 py-0 border-none' : 'bg-yellow-100 text-yellow-800 text-[7px] px-1 py-0 border-none'}>
                           {product.status?.toUpperCase()}
                         </Badge>
                       </div>
-                      
-                      <div className="space-y-2 text-sm mt-4">
+                      <div className="space-y-0.5 text-[8px]">
                         <p><span className="text-gray-500">Category:</span> {product.mainCategory}</p>
-                        <p><span className="text-gray-500">Subcategory:</span> {product.subCategory}</p>
-                        {product.subSubCategory && <p><span className="text-gray-500">Sub-Subcategory:</span> {product.subSubCategory}</p>}
+                        <p><span className="text-gray-500">Sub:</span> {product.subCategory}</p>
+                        {product.subSubCategory && <p><span className="text-gray-500">Sub-Sub:</span> {product.subSubCategory}</p>}
                       </div>
                     </CardContent>
                   </Card>
 
                   {/* Pricing & Stock */}
                   <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                    <CardContent className="p-5">
-                      <h3 className="font-bold text-gray-900 mb-3">Pricing & Inventory</h3>
-                      <div className="space-y-2 text-sm">
-                        <p className="flex justify-between border-b pb-2"><span className="text-gray-500">Selling Price:</span> <span className="font-bold text-gray-900">{formatNaira(product.price)}</span></p>
+                    <CardContent className="p-2">
+                      <h3 className="text-[9px] font-bold text-gray-900 mb-1">Pricing & Stock</h3>
+                      <div className="space-y-0.5 text-[8px]">
+                        <p className="flex justify-between"><span className="text-gray-500">Price:</span> <span className="font-bold">{formatNaira(product.price)}</span></p>
                         {product.compareAtPrice > product.price && (
-                          <p className="flex justify-between border-b py-2"><span className="text-gray-500">Original Price:</span> <span className="line-through text-gray-400">{formatNaira(product.compareAtPrice)}</span></p>
+                          <p className="flex justify-between"><span className="text-gray-500">Orig:</span> <span className="line-through text-gray-400">{formatNaira(product.compareAtPrice)}</span></p>
                         )}
-                        <p className="flex justify-between pt-2"><span className="text-gray-500">Stock Remaining:</span> <span className="font-semibold">{product.stock} units</span></p>
+                        <p className="flex justify-between"><span className="text-gray-500">Stock:</span> <span className="font-semibold">{product.stock} units</span></p>
                       </div>
                     </CardContent>
                   </Card>
@@ -540,38 +593,37 @@ const AllProducts = () => {
 
                 {/* Reviews */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Customer Reviews</h3>
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Reviews</h3>
                     {product.reviews?.length > 0 ? (
-                      <div className="space-y-4 divide-y divide-gray-100">
+                      <div className="space-y-2 divide-y divide-gray-100">
                         {product.reviews.map((review) => (
-                          <div key={review._id} className="pt-3 first:pt-0">
-                            <div className="flex justify-between items-start mb-1">
-                              <p className="text-sm font-semibold">{review.user?.name}</p>
-                              <Badge variant="secondary" className="bg-white">{review.rating} ⭐</Badge>
+                          <div key={review._id} className="pt-1.5 first:pt-0">
+                            <div className="flex justify-between items-start mb-0.5">
+                              <p className="text-[8px] font-semibold">{review.user?.name}</p>
+                              <Badge variant="secondary" className="text-[7px] px-1 py-0 bg-white">{review.rating} ⭐</Badge>
                             </div>
-                            <p className="text-sm text-gray-600">{review.comment}</p>
+                            <p className="text-[7px] text-gray-600">{review.comment}</p>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-gray-500 text-center py-4">No reviews yet.</p>
+                      <p className="text-[8px] text-gray-500 text-center py-2">No reviews yet.</p>
                     )}
                   </CardContent>
                 </Card>
               </div>
             ) : (
-              <p className="text-sm text-gray-500 text-center py-10">Product details are not available.</p>
+              <p className="text-sm text-gray-500 text-center py-6">Product details are not available.</p>
             )}
           </div>
-          
           <DialogFooter>
-            <Button onClick={() => setOpenViewModal(false)}>Close</Button>
+            <Button size="sm" className="h-6 text-[9px]" onClick={() => setOpenViewModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation Modal – already minimised */}
       <ConfirmationModal
         open={openDeleteModal}
         onClose={() => setOpenDeleteModal(false)}

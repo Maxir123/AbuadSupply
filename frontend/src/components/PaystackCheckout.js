@@ -5,15 +5,11 @@ import { Button } from "@/components/ui/button";
 const PaystackCheckout = ({ config, onSuccess, onClose, disabled, children }) => {
   const initializePayment = usePaystackPayment(config);
 
-  const handleClick = () => {
-    initializePayment(onSuccess, onClose);
-  };
-
   return (
     <Button
-      onClick={handleClick}
+      onClick={() => initializePayment(onSuccess, onClose)}
       disabled={disabled}
-      className="w-full bg-blue-600 hover:bg-blue-700 text-white py-6 rounded-lg mt-6 text-lg"
+      className="w-full h-7 sm:h-8 text-[9px] sm:text-[10px] font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg mt-1.5 transition"
     >
       {children}
     </Button>

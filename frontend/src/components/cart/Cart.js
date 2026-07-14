@@ -10,7 +10,7 @@ const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
   }).format(amount || 0);
 };
 
@@ -25,40 +25,40 @@ const Cart = ({ setOpenCart }) => {
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex justify-end">
-      <div className="relative w-full max-w-md sm:max-w-lg md:max-w-xl bg-white h-full shadow-2xl flex flex-col animate-slide-in-right">
-        <div className="flex items-center justify-between p-4 border-b">
-          <div className="flex items-center gap-2">
-            <IoBagHandleOutline size={24} className="text-gray-700" />
-            <h2 className="text-lg font-semibold text-gray-800">
-              Your Cart ({cartItems.length})
+      <div className="relative w-full max-w-sm sm:max-w-md md:max-w-lg bg-white h-full shadow-xl flex flex-col animate-slide-in-right">
+        <div className="flex items-center justify-between p-2 border-b">
+          <div className="flex items-center gap-1.5">
+            <IoBagHandleOutline size={18} className="text-gray-700" />
+            <h2 className="text-xs font-semibold text-gray-800">
+              Cart ({cartItems.length})
             </h2>
           </div>
           <button
             onClick={() => setOpenCart(false)}
-            className="p-1 rounded-full hover:bg-gray-100 transition"
+            className="p-0.5 rounded-full hover:bg-gray-100 transition"
             aria-label="Close cart"
           >
-            <RxCross1 size={20} className="text-gray-600" />
+            <RxCross1 size={16} className="text-gray-600" />
           </button>
         </div>
 
         {cartItems.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-              <IoBagHandleOutline size={40} className="text-gray-400" />
+          <div className="flex-1 flex flex-col items-center justify-center p-4 text-center">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-2">
+              <IoBagHandleOutline size={28} className="text-gray-400" />
             </div>
-            <h3 className="text-lg font-medium text-gray-800">Your cart is empty</h3>
-            <p className="text-sm text-gray-500 mt-1">Looks like you haven&apos;t added anything yet.</p>
+            <h3 className="text-sm font-medium text-gray-800">Cart is empty</h3>
+            <p className="text-[10px] text-gray-500 mt-0.5">Add items to get started.</p>
             <button
               onClick={() => setOpenCart(false)}
-              className="mt-6 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+              className="mt-4 bg-blue-600 text-white px-4 py-1.5 rounded-lg hover:bg-blue-700 transition text-xs"
             >
-              Continue Shopping
+              Shop Now
             </button>
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto p-2 space-y-2">
               {cartItems.map((item) => (
                 <SingleCartCard
                   key={item._id}
@@ -68,22 +68,22 @@ const Cart = ({ setOpenCart }) => {
                 />
               ))}
             </div>
-            <div className="border-t p-4 bg-gray-50">
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-gray-600 font-medium">Subtotal</span>
-                <span className="text-xl font-bold text-gray-900">
+            <div className="border-t p-2 bg-gray-50">
+              <div className="flex justify-between items-center mb-1.5">
+                <span className="text-[10px] text-gray-600 font-medium">Subtotal</span>
+                <span className="text-sm font-bold text-gray-900">
                   {formatNaira(totalPrice)}
                 </span>
               </div>
-              <p className="text-xs text-gray-500 mb-4">Shipping and taxes calculated at checkout.</p>
+              <p className="text-[8px] text-gray-400 mb-2">Shipping & taxes at checkout.</p>
               <Link href="/checkout">
-                <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition shadow-sm">
+                <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-semibold transition text-xs shadow-sm">
                   Checkout → {formatNaira(totalPrice)}
                 </button>
               </Link>
               <button
                 onClick={() => setOpenCart(false)}
-                className="w-full mt-2 text-center text-sm text-gray-500 hover:text-gray-700"
+                className="w-full mt-1 text-center text-[9px] text-gray-400 hover:text-gray-600"
               >
                 Continue Shopping
               </button>
@@ -93,15 +93,11 @@ const Cart = ({ setOpenCart }) => {
       </div>
       <style jsx>{`
         @keyframes slideInRight {
-          from {
-            transform: translateX(100%);
-          }
-          to {
-            transform: translateX(0);
-          }
+          from { transform: translateX(100%); }
+          to { transform: translateX(0); }
         }
         .animate-slide-in-right {
-          animation: slideInRight 0.3s ease-out;
+          animation: slideInRight 0.25s ease-out;
         }
       `}</style>
     </div>

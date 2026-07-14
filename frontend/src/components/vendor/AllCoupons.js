@@ -18,7 +18,7 @@ import {
   fetchSubSubcategories,
 } from "@/redux/slices/categorySlice";
 import { DataTable } from "@/components/ui/data-table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,7 +41,6 @@ const AllCoupons = () => {
     (state) => state.categories
   );
 
-  // State
   const [openDialog, setOpenDialog] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -64,7 +63,6 @@ const AllCoupons = () => {
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
 
-  // Effects
   useEffect(() => {
     if (vendorInfo?._id) {
       dispatch(fetchAllCoupons(vendorInfo._id));
@@ -109,7 +107,6 @@ const AllCoupons = () => {
     );
   }, [searchQuery, coupons]);
 
-  // Helpers
   const resetForm = () => {
     setName("");
     setValue("");
@@ -127,7 +124,6 @@ const AllCoupons = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     const couponData = {
       name,
       value,
@@ -141,11 +137,9 @@ const AllCoupons = () => {
       subCategory,
       subSubCategory,
     };
-
     const action = editMode
       ? updateCoupon({ couponId: editCouponId, couponData })
       : createCoupon(couponData);
-
     const result = await dispatch(action);
     if (
       result.type ===
@@ -193,7 +187,6 @@ const AllCoupons = () => {
     const newStatus = currentStatus === "active" ? "inactive" : "active";
     const currentCoupon = coupons.find((c) => c._id === id);
     const updated = { ...currentCoupon, status: newStatus };
-
     const result = await dispatch(
       updateCoupon({ couponId: id, couponData: updated })
     );
@@ -214,11 +207,9 @@ const AllCoupons = () => {
     setSelectedProducts(selected);
   };
 
+  // Desktop columns for DataTable
   const columns = [
-    {
-      accessorKey: "name",
-      header: "Name",
-    },
+    { accessorKey: "name", header: "Name" },
     {
       accessorKey: "valueDisplay",
       header: "Value",
@@ -267,27 +258,27 @@ const AllCoupons = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            className="h-6 w-6 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
             title="Edit"
             onClick={() => handleEdit(row.original)}
           >
-            <Edit size={18} />
+            <Edit size={14} />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-50"
             title="Delete"
             onClick={() => {
               setDeleteTargetId(row.original.id);
               setDeleteDialog(true);
             }}
           >
-            <Trash2 size={18} />
+            <Trash2 size={14} />
           </Button>
         </div>
       ),
@@ -314,39 +305,37 @@ const AllCoupons = () => {
   if (loading) return <Loader />;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50/30 min-h-screen space-y-4">
+    <div className="p-1.5 sm:p-2 bg-gray-50/30 min-h-screen space-y-1.5">
+      {/* Header card – ultra compact */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-6 flex justify-between items-center flex-wrap gap-4 flex-col sm:flex-row text-center sm:text-left">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center border border-orange-100">
-              <Ticket className="text-orange-600" size={24} />
+        <CardContent className="p-2 flex flex-wrap items-center justify-between gap-1">
+          <div className="flex items-center gap-1.5">
+            <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center border border-orange-100">
+              <Ticket className="text-orange-600" size={16} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight text-gray-900">My Coupons</h1>
-                <Badge variant="secondary" className="bg-orange-100 text-orange-800 hover:bg-orange-100">
+              <div className="flex items-center gap-1">
+                <h1 className="text-xs font-bold tracking-tight text-gray-900">Coupons</h1>
+                <Badge variant="secondary" className="bg-orange-100 text-orange-800 text-[9px] px-1.5 py-0">
                   {coupons?.length || 0}
                 </Badge>
               </div>
-              <p className="text-sm text-gray-500 mt-1">Manage your promotional coupons</p>
+              <p className="text-[8px] text-gray-500">Manage promotions</p>
             </div>
           </div>
-          <Button
-            onClick={() => setOpenDialog(true)}
-            className="w-full sm:w-auto"
-          >
-            <Plus size={20} className="mr-2" />
-            Create Coupon
+          <Button size="sm" className="h-6 text-[9px] px-2" onClick={() => setOpenDialog(true)}>
+            <Plus size={12} className="mr-0.5" /> Create
           </Button>
         </CardContent>
       </Card>
 
+      {/* Search – compact */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-4">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <CardContent className="p-1.5">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
             <Input
-              className="pl-9 bg-gray-50/50 border-gray-200"
+              className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
               placeholder="Search by name or ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -355,55 +344,99 @@ const AllCoupons = () => {
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm border-gray-200 overflow-hidden">
-        <DataTable columns={columns} data={data} searchKey="name" />
-      </Card>
+      {/* ── Mobile Card View (visible on small screens) ── */}
+      <div className="block sm:hidden space-y-1.5">
+        {data.length === 0 ? (
+          <div className="text-center py-6 text-gray-500 text-[9px]">No coupons found.</div>
+        ) : (
+          data.map((coupon) => (
+            <Card key={coupon.id} className="border-gray-200 shadow-sm">
+              <CardContent className="p-2 space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="text-xs font-bold text-gray-900">{coupon.name}</h3>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      <Badge className="text-[8px] px-1 py-0 bg-green-100 text-green-800 border-none">
+                        {coupon.type}
+                      </Badge>
+                      <span className="text-[9px] font-semibold text-gray-700">{coupon.valueDisplay}</span>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={coupon.status === "active"}
+                    onCheckedChange={() => handleStatusToggle(coupon.id, coupon.status)}
+                  />
+                </div>
+                <div className="text-[8px] text-gray-500">
+                  {coupon.validity.start ? new Date(coupon.validity.start).toLocaleDateString() : "N/A"} – {coupon.validity.end ? new Date(coupon.validity.end).toLocaleDateString() : "N/A"}
+                </div>
+                <div className="flex justify-end gap-1 pt-1">
+                  <Button variant="ghost" size="icon" className="h-5 w-5 text-blue-600" onClick={() => handleEdit(coupon)}>
+                    <Edit size={12} />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-5 w-5 text-red-600" onClick={() => { setDeleteTargetId(coupon.id); setDeleteDialog(true); }}>
+                    <Trash2 size={12} />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
 
-      {/* Create/Edit Dialog */}
+      {/* ── Desktop Table (hidden on small screens) ── */}
+      <div className="hidden sm:block">
+        <Card className="shadow-sm border-gray-200 overflow-hidden">
+          <DataTable columns={columns} data={data} searchKey="name" />
+        </Card>
+      </div>
+
+      {/* Create/Edit Dialog – compact */}
       <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-3">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">{editMode ? "Update Coupon" : "Create New Coupon"}</DialogTitle>
+            <DialogTitle className="text-sm font-bold">{editMode ? "Update Coupon" : "New Coupon"}</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <form id="couponForm" onSubmit={handleSubmit} noValidate>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Coupon Name</label>
+          <div className="py-2">
+            <form id="couponForm" onSubmit={handleSubmit} noValidate className="space-y-2">
+              <div>
+                <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Coupon Name</label>
                 <Input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
+                  className="h-7 text-xs"
                 />
               </div>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Discount (%)</label>
+              <div>
+                <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Discount (%)</label>
                 <Input
                   type="number"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   required
+                  className="h-7 text-xs"
                 />
               </div>
-              
-              <div className="flex flex-col sm:flex-row gap-4 mb-4">
+              <div className="flex gap-2">
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                  <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Type</label>
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
                     <option value="Purchase">Purchase</option>
                     <option value="Delivery">Delivery</option>
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                  <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -411,120 +444,118 @@ const AllCoupons = () => {
                 </div>
               </div>
 
-              <h3 className="text-sm font-medium text-gray-700 mb-2 mt-6">Validity Period</h3>
-              <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                <div className="flex-1">
-                  <label className="block text-xs text-gray-500 mb-1">Start Date</label>
-                  <DatePicker
-                    selected={validityStart}
-                    onChange={setValidityStart}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="flex-1">
-                  <label className="block text-xs text-gray-500 mb-1">End Date</label>
-                  <DatePicker
-                    selected={validityEnd}
-                    onChange={setValidityEnd}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+              <div>
+                <h3 className="text-[9px] font-semibold text-gray-700 mb-0.5">Validity</h3>
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <DatePicker
+                      selected={validityStart}
+                      onChange={setValidityStart}
+                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <DatePicker
+                      selected={validityEnd}
+                      onChange={setValidityEnd}
+                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <hr className="my-6 border-gray-200" />
+              <hr className="border-gray-100" />
 
-              <h3 className="text-sm font-medium text-gray-700 mb-2">Product Eligibility (Optional)</h3>
-              <div className="flex flex-col sm:flex-row gap-4 mb-4">
-                <div className="flex-1">
-                  <label className="block text-xs text-gray-500 mb-1">Main Category</label>
+              <div>
+                <h3 className="text-[9px] font-semibold text-gray-700 mb-0.5">Product Eligibility</h3>
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <label className="block text-[8px] text-gray-500">Main Category</label>
+                    <select
+                      value={mainCategory}
+                      onChange={(e) => setMainCategory(e.target.value)}
+                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="">Select</option>
+                      {categories.map((c) => (
+                        <option key={c._id} value={c.slug}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-[8px] text-gray-500">Sub Category</label>
+                    <select
+                      value={subCategory}
+                      onChange={(e) => setSubCategory(e.target.value)}
+                      disabled={!mainCategory}
+                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                    >
+                      <option value="">Select</option>
+                      {subcategories.map((c) => (
+                        <option key={c._id} value={c.slug}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="mt-1">
+                  <label className="block text-[8px] text-gray-500">Sub-Sub Category</label>
                   <select
-                    value={mainCategory}
-                    onChange={(e) => setMainCategory(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    value={subSubCategory}
+                    onChange={(e) => setSubSubCategory(e.target.value)}
+                    disabled={!subCategory}
+                    className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                   >
                     <option value="">Select</option>
-                    {categories.map((c) => (
+                    {subSubcategories.map((c) => (
                       <option key={c._id} value={c.slug}>{c.name}</option>
                     ))}
                   </select>
                 </div>
-                <div className="flex-1">
-                  <label className="block text-xs text-gray-500 mb-1">Sub Category</label>
+                <div className="mt-1">
+                  <label className="block text-[8px] text-gray-500">Specific Products</label>
                   <select
-                    value={subCategory}
-                    onChange={(e) => setSubCategory(e.target.value)}
-                    disabled={!mainCategory}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                    multiple
+                    value={selectedProducts}
+                    onChange={handleProductSelection}
+                    disabled={!subSubCategory && filteredProducts.length === 0}
+                    className="w-full px-2 py-1 h-16 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                   >
-                    <option value="">Select</option>
-                    {subcategories.map((c) => (
-                      <option key={c._id} value={c.slug}>{c.name}</option>
+                    {filteredProducts.map((product) => (
+                      <option key={product._id} value={product._id}>{product.name}</option>
                     ))}
                   </select>
+                  {!subSubCategory && filteredProducts.length === 0 && (
+                    <p className="text-[8px] text-gray-400 mt-0.5">Select sub-sub to see products.</p>
+                  )}
                 </div>
-              </div>
-
-              <div className="mb-4">
-                <label className="block text-xs text-gray-500 mb-1">Sub-Sub Category</label>
-                <select
-                  value={subSubCategory}
-                  onChange={(e) => setSubSubCategory(e.target.value)}
-                  disabled={!subCategory}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
-                >
-                  <option value="">Select</option>
-                  {subSubcategories.map((c) => (
-                    <option key={c._id} value={c.slug}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="mb-4">
-                <label className="block text-xs text-gray-500 mb-1">Specific Products</label>
-                <select
-                  multiple
-                  value={selectedProducts}
-                  onChange={handleProductSelection}
-                  disabled={!subSubCategory && filteredProducts.length === 0}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px] disabled:bg-gray-100"
-                >
-                  {filteredProducts.map((product) => (
-                    <option key={product._id} value={product._id}>
-                      {product.name}
-                    </option>
-                  ))}
-                </select>
-                {!subSubCategory && filteredProducts.length === 0 && (
-                  <p className="text-xs text-gray-500 mt-1">Select a sub-sub category to see products.</p>
-                )}
               </div>
             </form>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenDialog(false)}>
+          <DialogFooter className="gap-1">
+            <Button variant="outline" size="sm" className="h-7 text-[9px]" onClick={() => setOpenDialog(false)}>
               Cancel
             </Button>
-            <Button type="submit" form="couponForm">
+            <Button type="submit" size="sm" className="h-7 text-[9px]" form="couponForm">
               {editMode ? "Update" : "Create"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete Confirmation – compact */}
       <Dialog open={deleteDialog} onOpenChange={setDeleteDialog}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-xs p-3">
           <DialogHeader>
-            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogTitle className="text-sm">Delete Coupon?</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <p className="text-gray-700">Are you sure you want to delete this coupon? This action cannot be undone.</p>
+          <div className="py-2">
+            <p className="text-xs text-gray-700">This action cannot be undone.</p>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDialog(false)}>
+          <DialogFooter className="gap-1">
+            <Button variant="outline" size="sm" className="h-7 text-[9px]" onClick={() => setDeleteDialog(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete}>
+            <Button variant="destructive" size="sm" className="h-7 text-[9px]" onClick={handleDelete}>
               Delete
             </Button>
           </DialogFooter>

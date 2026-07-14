@@ -3,9 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Trash2, CreditCard } from "lucide-react";
 import { toast } from "react-toastify";
 import Image from "next/image";
-
 import { addPaymentMethod, deletePaymentMethod } from "@/redux/slices/userSlice";
-
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,179 +11,142 @@ import { Label } from "@/components/ui/label";
 
 const PaymentMethod = () => {
   const dispatch = useDispatch();
-  const { userInfo } = useSelector((state) => state.user);
+  const { userInfo } = useSelector((s) => s.user);
   const [isClient, setIsClient] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [cardDetails, setCardDetails] = useState({
-    cardHolderName: "",
-    cardNumber: "",
-    expiryDate: "",
-    cvv: "",
-  });
+  const [card, setCard] = useState({ cardHolderName: "", cardNumber: "", expiryDate: "", cvv: "" });
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
+  useEffect(() => setIsClient(true), []);
 
-  const handleChange = (e) => {
-    setCardDetails({ ...cardDetails, [e.target.name]: e.target.value });
+  const handleChange = (e) => setCard({ ...card, [e.target.name]: e.target.value });
+
+  const handleAdd = async () => {
+    const res = await dispatch(addPaymentMethod(card));
+    if (res.type === "user/addPaymentMethod/fulfilled") {
+      toast.success(res.payload.message);
+      setCard({ cardHolderName: "", cardNumber: "", expiryDate: "", cvv: "" });
+      setShowForm(false);
+    } else toast.error(res.payload);
   };
 
-  const handleAddPaymentMethod = async () => {
-    try {
-      const result = await dispatch(addPaymentMethod(cardDetails));
-
-      if (result.type === "user/addPaymentMethod/fulfilled") {
-        toast.success(result.payload.message);
-        setCardDetails({
-          cardHolderName: "",
-          cardNumber: "",
-          expiryDate: "",
-          cvv: "",
-        });
-        setShowForm(false);
-      } else {
-        toast.error(result.payload);
-      }
-    } catch (error) {
-      console.error("Error adding payment method:", error);
-      toast.error("Failed to add payment method. Please try again.");
-    }
-  };
-
-  const handleDeletePaymentMethod = async () => {
-    try {
-      const result = await dispatch(deletePaymentMethod());
-
-      if (result.type === "user/deletePaymentMethod/fulfilled") {
-        toast.success(result.payload.message);
-      } else {
-        toast.error(result.payload);
-      }
-    } catch (error) {
-      console.error("Error deleting payment method:", error);
-      toast.error("Failed to delete payment method. Please try again.");
-    }
+  const handleDelete = async () => {
+    const res = await dispatch(deletePaymentMethod());
+    toast[res.type === "user/deletePaymentMethod/fulfilled" ? "success" : "error"](
+      res.payload?.message || "Failed"
+    );
   };
 
   return (
-    <div className="w-full bg-gray-50/50 min-h-screen py-8 px-4 sm:px-6 lg:px-8">
+    <div className="w-full bg-gray-50/50 min-h-screen py-1 px-1 sm:py-4 sm:px-3">
       <div className="max-w-4xl mx-auto">
-        
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-primary/10 rounded-xl">
-              <CreditCard className="h-6 w-6 text-primary" />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Payment Methods</h1>
+        {/* Header – ultra compact */}
+        <div className="flex items-center justify-between gap-1.5 mb-2">
+          <div className="flex items-center gap-1">
+            <CreditCard className="h-3.5 w-3.5 text-blue-600" />
+            <h1 className="text-xs font-bold text-gray-900">Payment</h1>
           </div>
-          <Button onClick={() => setShowForm(!showForm)} variant={showForm ? "outline" : "default"}>
-            {showForm ? "Cancel" : "Add New Card"}
+          <Button
+            onClick={() => setShowForm(!showForm)}
+            variant={showForm ? "outline" : "default"}
+            className="h-6 text-[8px] px-2 rounded-lg"
+          >
+            {showForm ? "✕" : "+ Add"}
           </Button>
         </div>
 
+        {/* Add Card Form – compressed */}
         {showForm && (
-          <Card className="mb-6 shadow-sm border-gray-200">
-            <CardContent className="p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-6">Add New Card</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="cardHolderName">Card Holder Name</Label>
+          <Card className="mb-2 shadow-sm border-gray-200">
+            <CardContent className="p-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="space-y-0.5">
+                  <Label className="text-[8px] font-medium text-gray-600">Holder Name</Label>
                   <Input
-                    id="cardHolderName"
                     name="cardHolderName"
-                    value={cardDetails.cardHolderName}
+                    value={card.cardHolderName}
                     onChange={handleChange}
-                    className="bg-gray-50/50 focus-visible:bg-white h-11"
+                    className="h-7 text-[9px] bg-gray-50/50 rounded-lg px-2"
+                    placeholder="John Doe"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cardNumber">Card Number</Label>
+                <div className="space-y-0.5">
+                  <Label className="text-[8px] font-medium text-gray-600">Card Number</Label>
                   <Input
-                    id="cardNumber"
                     name="cardNumber"
-                    value={cardDetails.cardNumber}
+                    value={card.cardNumber}
                     onChange={handleChange}
-                    className="bg-gray-50/50 focus-visible:bg-white h-11"
+                    className="h-7 text-[9px] bg-gray-50/50 rounded-lg px-2"
+                    placeholder="1234 5678 9012 3456"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="expiryDate">Expiry Date (MM/YY)</Label>
+                <div className="space-y-0.5">
+                  <Label className="text-[8px] font-medium text-gray-600">Expiry</Label>
                   <Input
-                    id="expiryDate"
                     name="expiryDate"
-                    placeholder="MM/YY"
-                    value={cardDetails.expiryDate}
+                    value={card.expiryDate}
                     onChange={handleChange}
-                    className="bg-gray-50/50 focus-visible:bg-white h-11"
+                    className="h-7 text-[9px] bg-gray-50/50 rounded-lg px-2"
+                    placeholder="MM/YY"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cvv">CVV</Label>
+                <div className="space-y-0.5">
+                  <Label className="text-[8px] font-medium text-gray-600">CVV</Label>
                   <Input
-                    id="cvv"
                     name="cvv"
                     type="password"
-                    value={cardDetails.cvv}
+                    value={card.cvv}
                     onChange={handleChange}
-                    className="bg-gray-50/50 focus-visible:bg-white h-11"
+                    className="h-7 text-[9px] bg-gray-50/50 rounded-lg px-2"
+                    placeholder="•••"
                   />
                 </div>
-                <div className="md:col-span-2 flex justify-end mt-2">
-                  <Button onClick={handleAddPaymentMethod} className="px-8 h-11">
-                    Save Card
-                  </Button>
-                </div>
               </div>
+              <Button
+                onClick={handleAdd}
+                className="w-full mt-1.5 h-7 text-[9px] rounded-lg bg-blue-600 hover:bg-blue-700"
+              >
+                Save Card
+              </Button>
             </CardContent>
           </Card>
         )}
 
+        {/* Saved Card – micro */}
         {isClient && userInfo?.paymentMethod?.cardNumber ? (
           <Card className="shadow-sm border-gray-200 overflow-hidden">
-            <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between p-6 gap-6">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-10 bg-white border border-gray-200 rounded-md flex items-center justify-center p-1">
-                  <Image
-                    src="/images/visa.png"
-                    alt="Visa"
-                    width={40}
-                    height={25}
-                    className="object-contain"
-                  />
+            <CardContent className="p-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-6 bg-white border border-gray-200 rounded flex items-center justify-center">
+                  <Image src="/images/visa.png" alt="Visa" width={30} height={18} className="object-contain" />
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900">{userInfo.paymentMethod.cardHolderName}</p>
-                  <p className="text-sm text-gray-500 font-mono mt-0.5">
-                    **** **** **** {userInfo.paymentMethod.cardNumber.slice(-4)}
+                  <p className="text-[10px] font-medium text-gray-900 leading-tight">{userInfo.paymentMethod.cardHolderName}</p>
+                  <p className="text-[8px] text-gray-400 font-mono">
+                    •••• {userInfo.paymentMethod.cardNumber.slice(-4)}
                   </p>
                 </div>
               </div>
-
-              <div className="flex items-center gap-6 sm:gap-8 border-t sm:border-t-0 pt-4 sm:pt-0 border-gray-100">
-                <div className="text-sm text-gray-600">
-                  <span className="text-gray-400 block sm:inline mr-2 text-xs sm:text-sm uppercase tracking-wider">Expires</span>
-                  <span className="font-medium text-gray-900">{userInfo.paymentMethod.expiryDate}</span>
-                </div>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  onClick={handleDeletePaymentMethod}
-                  className="text-red-500 hover:text-red-600 hover:bg-red-50 h-10 w-10 rounded-full"
+              <div className="flex items-center gap-2">
+                <span className="text-[8px] text-gray-400 hidden sm:inline">
+                  Exp {userInfo.paymentMethod.expiryDate}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleDelete}
+                  className="h-6 w-6 rounded-full text-red-400 hover:text-red-600 hover:bg-red-50 p-0"
                 >
-                  <Trash2 className="h-5 w-5" />
+                  <Trash2 className="h-3 w-3" />
                 </Button>
               </div>
             </CardContent>
           </Card>
         ) : (
           <Card className="shadow-sm border-gray-200 border-dashed bg-transparent">
-            <CardContent className="p-10 text-center flex flex-col items-center justify-center">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-5">
-                <CreditCard className="h-8 w-8 text-gray-400" />
-              </div>
-              <p className="text-gray-600 font-medium text-lg">No saved payment methods</p>
-              <p className="text-sm text-gray-500 mt-2">Click &quot;Add New Card&quot; to securely add a payment method.</p>
+            <CardContent className="p-4 text-center">
+              <CreditCard className="h-8 w-8 text-gray-300 mx-auto mb-1" />
+              <p className="text-[10px] font-medium text-gray-600">No cards</p>
+              <p className="text-[8px] text-gray-400">Add a card to pay faster.</p>
             </CardContent>
           </Card>
         )}

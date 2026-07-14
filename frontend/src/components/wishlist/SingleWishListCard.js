@@ -12,38 +12,40 @@ const SingleWishListCard = ({
   const totalPrice = parseFloat(data.price ?? data.discountPrice) || 0;
 
   return (
-    <div className="border-b p-4 flex items-center">
+    <div className="flex items-center gap-1.5 border-b border-gray-100 p-1.5">
+      {/* Remove button */}
       <RiCloseLine
-        size={20}
-        className="cursor-pointer text-black mr-2"
+        size={12}
+        className="cursor-pointer text-gray-400 hover:text-red-500 shrink-0"
         title="Remove from wishlist"
         onClick={() => removeFromWishListHandler(data)}
       />
 
-      {/* FIXED LINK (NO <a>, NO legacyBehavior) */}
-      <Link
-        href={`/product/${data._id}`}
-        className="block ml-2 mr-2"
-      >
+      {/* Image – smaller */}
+      <Link href={`/product/${data._id}`} className="shrink-0">
         <Image
           src={data?.images?.[0]?.url || "/images/fallbackImage.jpg"}
           alt={data?.name || "Product image"}
-          width={130}
-          height={130}
-          className="w-[130px] h-auto rounded-[5px]"
+          width={48}
+          height={48}
+          className="w-12 h-12 object-cover rounded border border-gray-100"
         />
       </Link>
 
-      <div className="pl-[5px] flex-1">
-        <h1>{data.name}</h1>
-        <h4 className="font-[600] pt-3 text-[17px] text-[#d02222]">
-          ₦{totalPrice.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+      {/* Details – compact */}
+      <div className="flex-1 min-w-0">
+        <h1 className="text-[9px] font-medium text-gray-800 truncate">
+          {data.name}
+        </h1>
+        <h4 className="text-[10px] font-semibold text-red-500 mt-0.5">
+          ₦{totalPrice.toLocaleString("en-NG", { minimumFractionDigits: 0 })}
         </h4>
       </div>
 
+      {/* Add to cart */}
       <BsCartPlus
-        size={20}
-        className="cursor-pointer text-black"
+        size={14}
+        className="cursor-pointer text-gray-500 hover:text-blue-600 shrink-0"
         title="Add to cart"
         onClick={() => addToCartHandler(data)}
       />

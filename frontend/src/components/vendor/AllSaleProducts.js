@@ -11,7 +11,7 @@ import {
 import { toast } from "react-toastify";
 import Image from "next/image";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -184,7 +184,7 @@ const AllSaleProducts = () => {
 
   const capitalize = (s) => s?.charAt(0).toUpperCase() + s?.slice(1) || "";
 
-  // DataTable columns
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
     {
       accessorKey: "id",
@@ -197,20 +197,21 @@ const AllSaleProducts = () => {
       cell: ({ row }) => {
         const name = row.original.name || "";
         return (
-          <div title={name}>
-            <span>{name.length > 25 ? `${name.slice(0, 25)}...` : name}</span>
-          </div>
+          <span title={name} className="text-[9px]">
+            {name.length > 20 ? `${name.slice(0, 20)}...` : name}
+          </span>
         );
       },
     },
     {
       accessorKey: "brand",
       header: "Brand",
+      cell: ({ row }) => <span className="text-[9px]">{row.original.brand || "N/A"}</span>,
     },
     {
       accessorKey: "discountPrice",
       header: "Sale Price",
-      cell: ({ row }) => formatNaira(row.original.discountPrice),
+      cell: ({ row }) => <span className="text-[9px] font-semibold">{formatNaira(row.original.discountPrice)}</span>,
     },
     {
       accessorKey: "stock",
@@ -220,9 +221,8 @@ const AllSaleProducts = () => {
         let colorClass = "bg-red-100 text-red-800 hover:bg-red-100 border-none";
         if (stock > 10) colorClass = "bg-green-100 text-green-800 hover:bg-green-100 border-none";
         else if (stock > 0) colorClass = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-none";
-
         return (
-          <Badge className={colorClass}>
+          <Badge className={`${colorClass} text-[8px] px-1.5 py-0`}>
             {stock}
           </Badge>
         );
@@ -231,39 +231,39 @@ const AllSaleProducts = () => {
     {
       accessorKey: "mainCategory",
       header: "Category",
-      cell: ({ row }) => capitalize(row.original.mainCategory),
+      cell: ({ row }) => <span className="text-[9px]">{capitalize(row.original.mainCategory)}</span>,
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-2">
+        <div className="flex gap-0.5 justify-end">
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            className="h-6 w-6 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
             title="Edit"
             onClick={() => handleSaleEdit(row.original)}
           >
-            <Edit size={18} />
+            <Edit size={12} />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-50"
             title="Delete"
             onClick={() => openDeleteModalHandler(row.original.id)}
           >
-            <Trash2 size={18} />
+            <Trash2 size={12} />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50"
+            className="h-6 w-6 text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50"
             title="View"
             onClick={() => handleViewSale(row.original.id)}
           >
-            <Eye size={18} />
+            <Eye size={12} />
           </Button>
         </div>
       ),
@@ -278,30 +278,30 @@ const AllSaleProducts = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-2 sm:p-4 md:p-6 bg-gray-50/30 min-h-screen space-y-4">
-      {/* Header */}
+    <div className="p-1.5 sm:p-2 bg-gray-50/30 min-h-screen space-y-1.5">
+      {/* ── Header – ultra compact ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-6 flex justify-between items-center flex-wrap gap-4 md:flex-row flex-col text-center md:text-left">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center border border-purple-100">
-              <Percent className="text-purple-600" size={24} />
+        <CardContent className="p-2 flex justify-between items-center flex-wrap gap-1">
+          <div className="flex items-center gap-1.5">
+            <div className="w-7 h-7 rounded-lg bg-purple-50 flex items-center justify-center border border-purple-100">
+              <Percent className="text-purple-600" size={14} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight text-gray-900">Sale Products</h1>
-                <Badge variant="secondary" className="bg-purple-100 text-purple-800 hover:bg-purple-100">
+              <div className="flex items-center gap-1">
+                <h1 className="text-xs font-bold tracking-tight text-gray-900">Sales</h1>
+                <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-[9px] px-1.5 py-0">
                   {sales?.length || 0}
                 </Badge>
               </div>
-              <p className="text-sm text-gray-500 mt-1">Manage your discounted products</p>
+              <p className="text-[8px] text-gray-500">Manage discounts</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Filters */}
+      {/* ── Filters – compact ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-4">
+        <CardContent className="p-1.5">
           <FilterProducts
             mainCategory={mainCategory}
             subCategory={subCategory}
@@ -320,13 +320,13 @@ const AllSaleProducts = () => {
         </CardContent>
       </Card>
 
-      {/* Search */}
+      {/* ── Search – compact ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-4">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <CardContent className="p-1.5">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
             <Input
-              className="pl-9 bg-gray-50/50 border-gray-200"
+              className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
               placeholder="Search by name or ID..."
               value={searchQuery}
               onChange={handleSearchChange}
@@ -335,12 +335,64 @@ const AllSaleProducts = () => {
         </CardContent>
       </Card>
 
-      {/* Content: DataTable */}
-      <Card className="shadow-sm border-gray-200 overflow-hidden">
-        <DataTable columns={columns} data={rows} searchKey="name" />
-      </Card>
+      {/* ── Mobile Card View (visible on small screens) ── */}
+      <div className="block sm:hidden space-y-1.5">
+        {rows.length === 0 ? (
+          <div className="text-center py-6 text-gray-500 text-[9px]">No sale products found.</div>
+        ) : (
+          rows.map((sale) => (
+            <Card key={sale.id} className="border-gray-200 shadow-sm">
+              <CardContent className="p-2 space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <div className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+                      {sale.name}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <Badge className="text-[8px] px-1.5 py-0 bg-purple-100 text-purple-800 border-none">
+                        {sale.brand || "N/A"}
+                      </Badge>
+                      <span className="text-[9px] font-semibold text-green-600">
+                        {formatNaira(sale.discountPrice)}
+                      </span>
+                    </div>
+                  </div>
+                  <Badge className={`text-[8px] px-1.5 py-0 ${
+                    sale.stock > 10 ? "bg-green-100 text-green-800" :
+                    sale.stock > 0 ? "bg-yellow-100 text-yellow-800" :
+                    "bg-red-100 text-red-800"
+                  }`}>
+                    Stock: {sale.stock}
+                  </Badge>
+                </div>
+                <div className="text-[8px] text-gray-400 truncate">
+                  {sale.mainCategory} {sale.subCategory ? `› ${sale.subCategory}` : ""}
+                </div>
+                <div className="flex justify-end gap-0.5">
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-blue-600" onClick={() => handleSaleEdit(sale)}>
+                    <Edit size={12} />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-red-600" onClick={() => openDeleteModalHandler(sale.id)}>
+                    <Trash2 size={12} />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-cyan-600" onClick={() => handleViewSale(sale.id)}>
+                    <Eye size={12} />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
 
-      {/* Edit Product Modal */}
+      {/* ── Desktop Table (hidden on small screens) ── */}
+      <div className="hidden sm:block">
+        <Card className="shadow-sm border-gray-200 overflow-hidden">
+          <DataTable columns={columns} data={rows} searchKey="name" />
+        </Card>
+      </div>
+
+      {/* ── Edit Product Modal (already minimised) ── */}
       <EditProductModal
         open={openEditModal}
         onClose={closeEditModal}
@@ -361,117 +413,93 @@ const AllSaleProducts = () => {
         subSubcategories={subSubcategories}
       />
 
-      {/* View Sale Modal */}
+      {/* ── View Sale Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-3">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Sale Details</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Sale Details</DialogTitle>
           </DialogHeader>
           
-          <div className="py-4">
+          <div className="py-2">
             {isViewLoading ? (
-              <div className="flex justify-center p-8">
-                <Loader2 className="animate-spin h-8 w-8 text-blue-600" />
-              </div>
+              <div className="flex justify-center p-6"><Loader2 className="w-5 h-5 animate-spin text-blue-600" /></div>
             ) : singleSale ? (
-              <div className="grid grid-cols-1 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {/* Basic Info */}
-                <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">{singleSale.name}</h3>
-                    <div className="space-y-2 text-sm">
+                <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">{singleSale.name}</h3>
+                    <div className="space-y-0.5 text-[8px]">
                       <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand}</span></p>
-                      <p><span className="text-gray-500">Main Category:</span> {singleSale.mainCategory}</p>
-                      <p><span className="text-gray-500">Sub Category:</span> {singleSale.subCategory}</p>
-                      <p><span className="text-gray-500">Sub Sub Category:</span> {singleSale.subSubCategory}</p>
-                      {singleSale.description && (
-                        <p className="mt-2 text-gray-700"><strong>Description:</strong> {singleSale.description}</p>
-                      )}
+                      <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory}</p>
+                      <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory}</p>
+                      {singleSale.description && <p className="text-gray-600 mt-0.5">{singleSale.description}</p>}
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Pricing & Stock */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Pricing & Stock</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-                      <div>
-                        <p className="text-gray-500 mb-1">Original Price</p>
-                        <p className="font-medium">{formatNaira(singleSale.originalPrice)}</p>
-                      </div>
-                      <div>
-                        <p className="text-gray-500 mb-1">Sale Price</p>
-                        <p className="font-bold text-green-600">{formatNaira(singleSale.discountPrice)}</p>
-                      </div>
-                      <div>
-                        <p className="text-gray-500 mb-1">Stock</p>
-                        <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100 border-none">{singleSale.stock}</Badge>
-                      </div>
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">Pricing</h3>
+                    <div className="space-y-0.5 text-[8px]">
+                      <p><span className="text-gray-500">Orig:</span> <span className="line-through">{formatNaira(singleSale.originalPrice)}</span></p>
+                      <p><span className="text-gray-500">Sale:</span> <span className="font-bold text-green-600">{formatNaira(singleSale.discountPrice)}</span></p>
+                      <p><span className="text-gray-500">Stock:</span> <Badge className="text-[7px] px-1.5 py-0 bg-gray-100">{singleSale.stock}</Badge></p>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Vendor Info */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Vendor Information</h3>
-                    <div className="flex items-center gap-4 text-sm">
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">Vendor</h3>
+                    <div className="flex items-center gap-1.5">
                       {singleSale.vendor?.avatar?.url ? (
-                        <Image
-                          src={singleSale.vendor.avatar.url}
-                          alt="Vendor Avatar"
-                          width={50}
-                          height={50}
-                          className="rounded-full object-cover border border-gray-200"
-                        />
+                        <Image src={singleSale.vendor.avatar.url} alt="" width={24} height={24} className="rounded-full" />
                       ) : (
-                        <div className="w-12 h-12 bg-gray-200 rounded-full" />
+                        <div className="w-6 h-6 bg-gray-200 rounded-full" />
                       )}
-                      <div>
-                        <p className="font-medium text-gray-900">{singleSale.vendor?.name || "N/A"}</p>
-                        <p className="text-gray-500">{singleSale.vendor?.address || "N/A"}</p>
+                      <div className="text-[8px]">
+                        <p className="font-medium">{singleSale.vendor?.name || "N/A"}</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* Product Images */}
-                <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-5">
-                    <h3 className="font-bold text-gray-900 mb-3">Sale Images</h3>
-                    <div className="flex gap-4 flex-wrap">
-                      {Array.isArray(singleSale.images) &&
-                        singleSale.images.map((img, idx) =>
-                          img?.url ? (
-                            <Image
-                              key={img._id || idx}
-                              src={img.url}
-                              alt={`Sale ${idx + 1}`}
-                              width={100}
-                              height={100}
-                              className="object-cover rounded-lg border border-gray-200 shadow-sm"
-                            />
-                          ) : null
-                        )}
+                {/* Images */}
+                <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
+                  <CardContent className="p-2">
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">Images</h3>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {Array.isArray(singleSale.images) && singleSale.images.map((img, idx) => (
+                        img?.url && (
+                          <Image
+                            key={img._id || idx}
+                            src={img.url}
+                            alt={`Sale ${idx + 1}`}
+                            width={50}
+                            height={50}
+                            className="object-cover rounded border border-gray-200"
+                          />
+                        )
+                      ))}
                     </div>
                   </CardContent>
                 </Card>
               </div>
             ) : (
-              <p className="text-sm text-gray-500 text-center py-8">Sale details are not available.</p>
+              <p className="text-sm text-gray-500 text-center py-6">Sale details not available.</p>
             )}
           </div>
           
           <DialogFooter>
-            <Button onClick={() => setOpenViewModal(false)} variant="default">
-              Close
-            </Button>
+            <Button size="sm" className="h-6 text-[9px]" onClick={() => setOpenViewModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Modal */}
+      {/* ── Delete Confirmation Modal – compact ── */}
       <ConfirmationModal
         open={openDeleteModal}
         onClose={() => setOpenDeleteModal(false)}

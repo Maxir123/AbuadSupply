@@ -87,127 +87,123 @@ const VendorWithdraw = () => {
     const item = map[status] || { label: status, className: "text-gray-600 border-gray-200 bg-gray-50" };
 
     return (
-      <Badge variant="outline" className={item.className}>
+      <Badge variant="outline" className={`${item.className} text-[7px] px-1.5 py-0`}>
         {item.label}
       </Badge>
     );
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
-      {/* Header Section */}
-      <Card className="mb-6 border-gray-100 shadow-sm">
-        <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Wallet className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Withdraw Funds</h1>
-              <p className="text-sm text-gray-500 mt-1">Request payouts from your available balance</p>
-            </div>
+    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
+      {/* Header – ultra compact */}
+      <Card className="border-gray-100 shadow-sm">
+        <CardContent className="p-1.5 flex items-center gap-1.5">
+          <div className="w-5 h-5 rounded bg-primary/10 flex items-center justify-center">
+            <Wallet className="w-3 h-3 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-[9px] font-bold text-gray-900">Withdraw Funds</h1>
+            <p className="text-[7px] text-gray-400">Request payouts from available balance</p>
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
-        {/* Left Column – Withdrawal Request */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-0.5">
+        {/* Left – Withdrawal Form */}
         <div className="md:col-span-5">
-          <Card className="border-gray-100 shadow-sm transition-shadow hover:shadow-md">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-xl font-bold text-gray-900">Request Payout</CardTitle>
+          <Card className="border-gray-100 shadow-sm">
+            <CardHeader className="pb-0 p-1.5">
+              <CardTitle className="text-[9px] font-bold text-gray-900">Request Payout</CardTitle>
             </CardHeader>
-            <CardContent>
-              {/* Balance Box */}
-              <div className="mb-6 p-4 rounded-lg bg-primary/5 flex items-center justify-between flex-wrap gap-2 border border-primary/10">
-                <span className="text-sm font-medium text-gray-600">Available Balance</span>
-                <span className="text-3xl sm:text-4xl font-bold text-primary">
+            <CardContent className="p-1.5 pt-0 space-y-1.5">
+              {/* Balance */}
+              <div className="p-1 rounded bg-primary/5 flex items-center justify-between border border-primary/10">
+                <span className="text-[7px] font-medium text-gray-500">Balance</span>
+                <span className="text-xs font-bold text-primary">
                   {formatNaira(withdrawableBalance)}
                 </span>
               </div>
 
-              {/* Withdrawal Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <label htmlFor="amount" className="text-sm font-medium text-gray-700">Amount (₦)</label>
+              <form onSubmit={handleSubmit} className="space-y-1">
+                <div className="space-y-0.5">
+                  <label htmlFor="amount" className="text-[7px] font-medium text-gray-600">Amount (₦)</label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">₦</span>
+                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-[7px]">₦</span>
                     <Input
                       id="amount"
                       type="number"
                       value={withdrawAmount}
                       onChange={handleAmountChange}
                       placeholder="Enter amount"
-                      className="pl-8"
+                      className="pl-4 h-6 text-[8px] px-1.5 rounded"
                     />
                   </div>
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full py-6 text-base"
+                  className="w-full h-6 text-[8px] bg-blue-600 hover:bg-blue-700"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      <Loader2 className="w-3 h-3 mr-0.5 animate-spin" />
                       Processing...
                     </>
                   ) : (
                     <>
-                      <Send className="w-5 h-5 mr-2" />
-                      Request Withdrawal
+                      <Send className="w-3 h-3 mr-0.5" />
+                      Request
                     </>
                   )}
                 </Button>
               </form>
 
-              {/* Bank Info Hint */}
               {!vendorInfo?.vendorBankInfo?.bankAccountNumber && (
-                <p className="text-red-500 text-xs mt-3">
-                  * Add your bank details before requesting a withdrawal.
-                </p>
+                <p className="text-[6px] text-red-400">* Add bank details first.</p>
               )}
             </CardContent>
           </Card>
         </div>
 
-        {/* Right Column – Withdrawal History */}
+        {/* Right – History */}
         <div className="md:col-span-7">
           <Card className="border-gray-100 shadow-sm overflow-hidden">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-xl font-bold text-gray-900">Withdrawal History</CardTitle>
+            <CardHeader className="p-1.5 pb-0">
+              <CardTitle className="text-[9px] font-bold text-gray-900">History</CardTitle>
             </CardHeader>
-            <CardContent className="p-0 sm:p-6 sm:pt-0">
+            <CardContent className="p-0">
               {withdrawals.length === 0 ? (
-                <div className="text-center py-12 text-gray-500 text-sm">
-                  No withdrawal requests yet.
-                </div>
+                <div className="text-center py-6 text-[8px] text-gray-400">No requests.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-gray-50">
                       <TableRow>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Request Time</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
+                        <TableHead className="text-[7px] font-medium text-gray-500 px-1.5 py-1">Amount</TableHead>
+                        <TableHead className="text-[7px] font-medium text-gray-500 px-1.5 py-1">Requested</TableHead>
+                        <TableHead className="text-[7px] font-medium text-gray-500 px-1.5 py-1">Status</TableHead>
+                        <TableHead className="text-[7px] font-medium text-gray-500 px-1.5 py-1 text-right">Action</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {withdrawals.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="font-medium">{formatNaira(item.amount)}</TableCell>
-                          <TableCell className="text-gray-500">
+                        <TableRow key={item.id} className="hover:bg-gray-50/50">
+                          <TableCell className="text-[8px] font-medium px-1.5 py-1">
+                            {formatNaira(item.amount)}
+                          </TableCell>
+                          <TableCell className="text-[7px] text-gray-400 px-1.5 py-1">
                             {new Date(item.createdAt).toLocaleString(undefined, {
                               dateStyle: "medium",
                               timeStyle: "short",
                             })}
                           </TableCell>
-                          <TableCell>{getStatusBadge(item.status)}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="px-1.5 py-1">
+                            {getStatusBadge(item.status)}
+                          </TableCell>
+                          <TableCell className="px-1.5 py-1 text-right">
                             {item.status !== "pending" && (
-                              <Button variant="outline" size="sm">
+                              <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5">
                                 Close
                               </Button>
                             )}

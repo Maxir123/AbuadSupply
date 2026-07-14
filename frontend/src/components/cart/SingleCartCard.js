@@ -5,12 +5,11 @@ import { toast } from "react-toastify";
 import Link from "next/link";
 import Image from "next/image";
 
-// Format Nigerian Naira
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
   }).format(amount || 0);
 };
 
@@ -23,7 +22,7 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
 
   const increment = () => {
     if (data.stock < value + 1) {
-      toast.error(`Only ${data.stock} items in stock!`);
+      toast.error(`Only ${data.stock} left!`);
     } else {
       const newQty = value + 1;
       setValue(newQty);
@@ -47,11 +46,11 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
   const imageUrl = data?.images?.[0]?.url || "/images/fallbackImage.jpg";
 
   return (
-    <div className="bg-white rounded-lg border border-gray-100 hover:shadow-md transition-shadow p-3 sm:p-4 mb-3">
-      {/* Vendor row */}
-      <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
-        <Link href={`/vendor/${data?.vendor?._id}`} className="flex items-center gap-2 group">
-          <div className="relative w-6 h-6 rounded-full overflow-hidden">
+    <div className="bg-white rounded-lg border border-gray-100 hover:shadow-sm transition p-1.5 mb-1.5">
+      {/* Vendor row – ultra compact */}
+      <div className="flex items-center gap-1.5 mb-1.5 pb-1 border-b border-gray-100">
+        <Link href={`/vendor/${data?.vendor?._id}`} className="flex items-center gap-1.5 group">
+          <div className="relative w-5 h-5 rounded-full overflow-hidden">
             <Image
               src={vendorAvatar}
               alt={vendorName}
@@ -59,92 +58,91 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
               className="object-cover"
             />
           </div>
-          <span className="text-xs sm:text-sm text-gray-600 group-hover:text-blue-600 transition">
+          <span className="text-[9px] text-gray-600 group-hover:text-blue-600 transition truncate max-w-[80px]">
             {vendorName}
           </span>
         </Link>
       </div>
 
-      {/* Product row */}
-      <div className="flex gap-3 sm:gap-4">
-        {/* Image */}
+      {/* Product row – compact */}
+      <div className="flex gap-2">
+        {/* Image – smaller */}
         <Link href={`/product/${data._id}`} className="flex-shrink-0">
-          <div className="relative w-20 h-20 sm:w-24 sm:h-24 bg-gray-50 rounded-lg overflow-hidden">
+          <div className="relative w-14 h-14 sm:w-16 sm:h-16 bg-gray-50 rounded-lg overflow-hidden">
             <Image
               src={imageUrl}
               alt={productName}
               fill
-              className="object-contain p-1"
-              sizes="96px"
+              className="object-contain p-0.5"
+              sizes="56px"
             />
           </div>
         </Link>
 
-        {/* Details */}
+        {/* Details – tighter */}
         <div className="flex-1 min-w-0">
           <Link href={`/product/${data._id}`}>
-            <h4 className="text-sm sm:text-base font-medium text-gray-800 line-clamp-2 mb-1 hover:text-blue-600 transition">
+            <h4 className="text-[10px] sm:text-xs font-medium text-gray-800 line-clamp-1 hover:text-blue-600 transition">
               {productName}
             </h4>
           </Link>
           
-          {/* Price and quantity row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-            <div className="flex items-center gap-2">
-              <span className="text-sm sm:text-base font-bold text-gray-900">
+          <div className="flex flex-wrap items-center justify-between gap-1 mt-1">
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] sm:text-xs font-bold text-gray-900">
                 {formatNaira(finalPrice)}
               </span>
               {originalPrice > currentPrice && (
-                <span className="text-xs text-gray-400 line-through">
+                <span className="text-[8px] text-gray-400 line-through">
                   {formatNaira(originalPrice)}
                 </span>
               )}
             </div>
 
-            {/* Quantity controls */}
-            <div className="flex items-center gap-2">
+            {/* Quantity – mini */}
+            <div className="flex items-center gap-1">
               <button
                 onClick={decrement}
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
+                className="w-5 h-5 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
                 aria-label="Decrease quantity"
               >
-                <HiOutlineMinus size={14} className="text-gray-600" />
+                <HiOutlineMinus size={10} className="text-gray-600" />
               </button>
-              <span className="w-8 text-center text-sm font-medium">{value}</span>
+              <span className="w-6 text-center text-[10px] font-medium">{value}</span>
               <button
                 onClick={increment}
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
+                className="w-5 h-5 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
                 aria-label="Increase quantity"
                 disabled={value >= data.stock}
               >
-                <HiPlus size={14} className="text-gray-600" />
+                <HiPlus size={10} className="text-gray-600" />
               </button>
             </div>
           </div>
 
-          {/* Total price for this item */}
-          <div className="flex justify-between items-center mt-2 pt-1 border-t border-dashed border-gray-100">
-            <span className="text-xs text-gray-500">Subtotal:</span>
-            <span className="text-sm font-semibold text-blue-600">
+          {/* Subtotal – compact */}
+          <div className="flex justify-between items-center mt-1 pt-0.5 border-t border-dashed border-gray-100">
+            <span className="text-[8px] text-gray-400">Subtotal:</span>
+            <span className="text-[9px] font-semibold text-blue-600">
               {formatNaira(totalPrice)}
             </span>
           </div>
 
-          {/* Low stock warning */}
+          {/* Stock warning – tiny */}
           {data.stock > 0 && data.stock < 5 && (
-            <p className="text-xs text-orange-500 mt-1 flex items-center gap-1">
-              ⚡ Only {data.stock} left — order soon
+            <p className="text-[7px] text-orange-500 mt-0.5 flex items-center gap-0.5">
+              ⚡ Only {data.stock} left
             </p>
           )}
         </div>
 
-        {/* Remove button */}
+        {/* Remove – smaller */}
         <button
           onClick={() => removeFromCartHandler(data._id)}
-          className="flex-shrink-0 text-gray-400 hover:text-red-500 transition"
+          className="flex-shrink-0 text-gray-300 hover:text-red-500 transition"
           aria-label="Remove item"
         >
-          <RxCross1 size={18} />
+          <RxCross1 size={14} />
         </button>
       </div>
     </div>

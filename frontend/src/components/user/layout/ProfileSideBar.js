@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useDispatch, useSelector } from 'react-redux';
@@ -69,12 +70,18 @@ const ProfileSideBar = ({ active }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [openGroups, setOpenGroups] = useState({});
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Close sheet on route change automatically
   useEffect(() => {
     setSheetOpen(false);
   }, [router.asPath]);
 
+  // Initialize open groups – expand groups that contain active item or are early groups
   useEffect(() => {
     const initialGroups = {};
     NAV_GROUPS.forEach((group, index) => {
@@ -99,13 +106,13 @@ const ProfileSideBar = ({ active }) => {
     items: group.items.filter(item => item.label.toLowerCase().includes(searchTerm.toLowerCase()))
   })).filter(group => group.items.length > 0);
 
-  // Inner content rendered for both Desktop sidebar and Mobile sheet
+  // ─── Inner component for sidebar content (shared between desktop and mobile) ───
   const SidebarInnerContent = ({ isMobileView }) => {
     const textVisibilityClass = isMobileView ? "block" : "hidden 800px:block";
 
     return (
       <div className={`flex flex-col h-full ${isMobileView ? 'w-full bg-white pt-6' : ''}`}>
-        {/* ── User profile summary ── */}
+        {/* User profile summary */}
         <div className={`p-5 border-b border-gray-100/80 mb-2 ${isMobileView ? '' : 'flex justify-center 800px:justify-start'}`}>
           <div className="flex items-center gap-3">
             {userInfo?.avatar?.url ? (
@@ -132,7 +139,7 @@ const ProfileSideBar = ({ active }) => {
           </div>
         </div>
 
-        {/* ── Search ── */}
+        {/* Search */}
         <div className={`px-4 py-2 ${textVisibilityClass}`}>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
@@ -146,7 +153,7 @@ const ProfileSideBar = ({ active }) => {
           </div>
         </div>
 
-        {/* ── Nav items ── */}
+        {/* Navigation items */}
         <div className="flex-grow overflow-y-auto px-3 py-2 space-y-4 no-scrollbar">
           {filteredGroups.length > 0 ? (
             filteredGroups.map((group, groupIndex) => (
@@ -204,7 +211,7 @@ const ProfileSideBar = ({ active }) => {
           )}
         </div>
 
-        {/* ── Logout ── */}
+        {/* Logout */}
         <div className={`p-4 border-t border-gray-100/80 mt-auto ${!isMobileView && 'flex justify-center 800px:justify-start'}`}>
           <button
             onClick={logoutHandler}
@@ -218,27 +225,31 @@ const ProfileSideBar = ({ active }) => {
     );
   };
 
+  // ─── Main render ──────────────────────────────────────────────────────────────
   return (
     <>
-      {/* Desktop Sidebar (hidden on mobile) */}
+      {/* Desktop Sidebar – permanently visible on 800px+ */}
       <div className="hidden 800px:flex w-[80px] 800px:w-[260px] h-[94vh] bg-white/90 backdrop-blur-md shadow-xl rounded-r-2xl sticky top-0 left-0 z-10 flex-col border-r border-gray-100/50 transition-all duration-300">
         <SidebarInnerContent isMobileView={false} />
       </div>
 
-      {/* Mobile Floating Menu Button & Sheet */}
-      <div className="800px:hidden fixed bottom-6 right-6 z-50">
-        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <SheetTrigger asChild>
-            <button className="flex items-center justify-center w-14 h-14 bg-blue-600 text-white rounded-full shadow-[0_4px_20px_rgba(37,99,235,0.4)] hover:bg-blue-700 transition-all hover:scale-105 active:scale-95">
-              <Menu size={24} />
-            </button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-[300px] p-0 flex flex-col bg-white border-r-0">
-            <SheetTitle className="sr-only">Profile Menu</SheetTitle>
-            <SidebarInnerContent isMobileView={true} />
-          </SheetContent>
-        </Sheet>
-      </div>
+      {/* Mobile Floating Menu Button & Sheet (bottom‑right) */}
+      {mounted && createPortal(
+        <div className="800px:hidden fixed bottom-4 right-4 z-50">
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            <SheetTrigger asChild>
+              <button className="flex items-center justify-center w-10 h-10 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <Menu size={18} />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[300px] p-0 flex flex-col bg-white border-r-0">
+              <SheetTitle className="sr-only">Profile Menu</SheetTitle>
+              <SidebarInnerContent isMobileView={true} />
+            </SheetContent>
+          </Sheet>
+        </div>,
+        document.body
+      )}
     </>
   );
 };

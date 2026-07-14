@@ -46,7 +46,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
         { productId: product._id, tier: selectedTier }
       );
       if (data.authorizationUrl) {
-        window.location.href = data.authorizationUrl; // Redirect to Paystack
+        window.location.href = data.authorizationUrl;
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to initiate payment');
@@ -73,83 +73,83 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen && !loading) onClose(); }}>
-      <DialogContent className="sm:max-w-[900px]">
+      <DialogContent className="max-w-md md:max-w-lg p-2">
         <DialogHeader>
-          <DialogTitle>Boost Product: {product?.name}</DialogTitle>
+          <DialogTitle className="text-xs font-bold truncate">
+            Boost: {product?.name}
+          </DialogTitle>
         </DialogHeader>
         
         {fetchingTiers ? (
-          <div className="flex justify-center p-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div className="flex justify-center p-4">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
           </div>
         ) : !boostTiers ? (
-          <p className="text-red-500">Boost tiers configuration not found.</p>
+          <p className="text-[10px] text-red-500">Boost tiers not found.</p>
         ) : (
           <div>
-            <p className="mb-6 text-gray-700 text-base">
-              Choose a boost tier to increase your product&apos;s ranking and get more sales.
+            <p className="mb-2 text-[9px] text-gray-600">
+              Choose a tier to increase your product&apos;s ranking.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
               {Object.entries(boostTiers).map(([key, tier]) => (
                 <Card 
                   key={key}
                   className={`cursor-pointer transition-all h-full ${selectedTier === key ? 'border-2 border-blue-600 bg-blue-50/50' : 'border border-gray-200 bg-white hover:border-gray-300'}`}
                   onClick={() => setSelectedTier(key)}
                 >
-                  <CardContent className="p-6 flex flex-col items-center text-center h-full">
-                    <h3 className="text-xl font-semibold capitalize mb-3">{key}</h3>
-                    <div className="mb-4">
-                      <Badge className="bg-blue-600 hover:bg-blue-700 text-white">
-                        {tier.label}
-                      </Badge>
-                    </div>
-                    <p className="text-2xl font-bold text-blue-600 mb-2">
+                  <CardContent className="p-2 flex flex-col items-center text-center h-full">
+                    <h3 className="text-[10px] font-semibold capitalize mb-0.5">{key}</h3>
+                    <Badge className="bg-blue-600 hover:bg-blue-700 text-white text-[8px] px-1.5 py-0.5">
+                      {tier.label}
+                    </Badge>
+                    <p className="text-xs font-bold text-blue-600 mt-1">
                       ₦{tier.price.toLocaleString()}
                     </p>
-                    <p className="text-sm text-gray-500">
-                      Duration: {tier.durationDays} Days
+                    <p className="text-[8px] text-gray-400">
+                      {tier.durationDays}d
                     </p>
                   </CardContent>
                 </Card>
               ))}
             </div>
 
-            <hr className="my-8 border-gray-200" />
+            <hr className="my-2 border-gray-200" />
             
-            <h4 className="text-lg font-semibold mb-4">Payment Method</h4>
-            <div className="flex flex-col sm:flex-row gap-4 items-center">
+            <h4 className="text-[9px] font-semibold mb-1">Payment Method</h4>
+            <div className="flex flex-col sm:flex-row gap-1.5 items-center">
               <Button 
-                size="lg"
-                className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white"
+                size="sm"
+                className="w-full sm:w-auto h-6 text-[8px] px-2 bg-green-600 hover:bg-green-700 text-white"
                 onClick={handlePaystackPayment}
                 disabled={loading}
               >
-                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : `Pay ₦${boostTiers[selectedTier].price.toLocaleString()} with Paystack`}
+                {loading ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : `Pay ₦${boostTiers[selectedTier].price.toLocaleString()}`}
               </Button>
 
-              <span className="text-sm text-gray-500 font-medium">OR</span>
+              <span className="text-[8px] text-gray-400 font-medium">OR</span>
 
               <div className="w-full sm:w-auto">
                 <Button 
                   variant="outline"
-                  size="lg"
-                  className="w-full"
+                  size="sm"
+                  className="w-full h-6 text-[8px] px-2"
                   onClick={handleCreditPayment}
                   disabled={loading || selectedTier !== 'basic' || (vendor?.promoCredits || 0) < 1}
                 >
-                  Use Promo Credit ({(vendor?.promoCredits || 0)} available)
+                  Use Promo Credit ({vendor?.promoCredits || 0})
                 </Button>
                 {selectedTier !== 'basic' && (
-                  <span className="block text-xs text-red-500 mt-2 text-center sm:text-left">
-                    Promo credits can only be used for the Basic tier.
+                  <span className="block text-[7px] text-red-400 mt-0.5 text-center sm:text-left">
+                    Credits only for Basic tier.
                   </span>
                 )}
               </div>
             </div>
           </div>
         )}
-        <DialogFooter className="mt-2">
-          <Button variant="ghost" onClick={onClose} disabled={loading}>
+        <DialogFooter className="mt-1">
+          <Button variant="ghost" size="sm" className="h-5 text-[8px] px-2" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
         </DialogFooter>

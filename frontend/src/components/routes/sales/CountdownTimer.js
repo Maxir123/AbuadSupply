@@ -2,100 +2,47 @@ import React, { useEffect, useState } from "react";
 
 const CountdownTimer = ({
   endDate,
-  textColor = "text-gray-900",
-  bgColor = "bg-white",
-  textSize = "text-lg",
+  textColor = "text-gray-700",
   className = "",
-  showLabels = true,
-  onExpire = null, // optional callback when timer expires
+  showLabels = false,
+  onExpire = null,
 }) => {
-  const [timeLeft, setTimeLeft] = useState(null);
-  const [isHydrated, setIsHydrated] = useState(false);
+  const [time, setTime] = useState(null);
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
-    setIsHydrated(true);
-
     if (!endDate) return;
-
-    const calculate = () => {
-      const now = new Date().getTime();
-      const difference = new Date(endDate).getTime() - now;
-
-      if (difference <= 0) {
-        setTimeLeft(null);
-        setExpired(true);
-        if (onExpire) onExpire();
-        return;
-      }
-
+    const calc = () => {
+      const diff = new Date(endDate) - new Date();
+      if (diff <= 0) { setTime(null); setExpired(true); onExpire?.(); return; }
       setExpired(false);
-      setTimeLeft({
-        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((difference / (1000 * 60)) % 60),
-        seconds: Math.floor((difference / 1000) % 60),
+      setTime({
+        d: Math.floor(diff / 86400000),
+        h: Math.floor((diff / 3600000) % 24),
+        m: Math.floor((diff / 60000) % 60),
+        s: Math.floor((diff / 1000) % 60),
       });
     };
-
-    calculate();
-    const timer = setInterval(calculate, 1000);
-
-    return () => clearInterval(timer);
+    calc();
+    const i = setInterval(calc, 1000);
+    return () => clearInterval(i);
   }, [endDate, onExpire]);
 
-  // If not hydrated or no endDate, show placeholder
-  if (!isHydrated || !endDate) {
-    return (
-      <div className={`countdown-timer ${className}`}>
-        <div className="flex items-center justify-center space-x-3">
-          {["00", "00", "00", "00"].map((value, index) => (
-            <div key={index} className="flex flex-col items-center">
-              <span
-                className={`${textSize} font-bold ${bgColor} ${textColor} px-3 py-2 rounded-lg shadow-sm`}
-              >
-                {value}
-              </span>
-              {showLabels && (
-                <span className={`text-xs ${textColor} opacity-75 mt-1`}>
-                  {["Days", "Hrs", "Mins", "Secs"][index]}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (!time) return expired ? <span className={`text-xs ${textColor}`}>Expired</span> : null;
 
-  if (expired) {
-    return (
-      <div className={`countdown-timer ${className}`}>
-        <div className={`${textSize} font-semibold ${textColor}`}>
-          Offer expired
-        </div>
-      </div>
-    );
-  }
+  const units = [time.d, time.h, time.m, time.s];
+  const labels = ["d", "h", "m", "s"];
 
   return (
-    <div className={`countdown-timer ${className}`}>
-      <div className="flex items-center justify-center space-x-3">
-        {Object.entries(timeLeft).map(([unit, value], index) => (
-          <div key={unit} className="flex flex-col items-center">
-            <span
-              className={`${textSize} font-bold ${bgColor} ${textColor} px-3 py-2 rounded-lg shadow-sm transition-all duration-300 hover:scale-105`}
-            >
-              {value.toString().padStart(2, "0")}
-            </span>
-            {showLabels && (
-              <span className={`text-xs ${textColor} opacity-75 mt-1`}>
-                {["Days", "Hrs", "Mins", "Secs"][index]}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
+    <div className={`flex items-center gap-0.5 ${className}`}>
+      {units.map((val, i) => (
+        <div key={i} className="flex items-center gap-0.5">
+          <span className={`text-xs font-bold ${textColor} bg-gray-100 px-1 py-0.5 rounded min-w-[20px] text-center`}>
+            {String(val).padStart(2, "0")}
+          </span>
+          {showLabels && <span className={`text-[8px] ${textColor} opacity-60`}>{labels[i]}</span>}
+        </div>
+      ))}
     </div>
   );
 };

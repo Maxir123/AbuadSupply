@@ -17,7 +17,6 @@ const formatNaira = (amount) =>
 
 const PayRegistration = () => {
   const router = useRouter();
-  // Paystack automatically appends 'reference' when redirecting back
   const { vendorId, reference } = router.query;
 
   const [loading, setLoading] = useState(false);
@@ -25,7 +24,6 @@ const PayRegistration = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
-  // 2. Verify Payment Status after Redirect
   const handleVerifyPayment = useCallback(async () => {
     setVerifying(true);
     setErrorMessage("");
@@ -34,7 +32,6 @@ const PayRegistration = () => {
       await axiosInstance.get(
         `/api/vendors/verify-payment?reference=${reference}`
       );
-
       setPaymentSuccess(true);
       setVerifying(false);
     } catch (err) {
@@ -47,14 +44,12 @@ const PayRegistration = () => {
     }
   }, [reference, router]);
 
-  // Listen for the Paystack reference in the URL on mount/update
   useEffect(() => {
     if (reference) {
       handleVerifyPayment();
     }
   }, [reference, handleVerifyPayment]);
 
-  // 1. Initiate Paystack Transaction
   const handlePayment = async () => {
     if (!vendorId) {
       setErrorMessage("Missing Vendor ID. Please navigate from your dashboard.");
@@ -84,15 +79,15 @@ const PayRegistration = () => {
     }
   };
 
-  // Render a clean verifying screen if returning from Paystack
+  // ── Verifying Screen ──
   if (verifying) {
     return (
-      <div className="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+      <div className="bg-slate-50 min-h-screen flex items-center justify-center p-3 sm:p-4">
         <Card className="w-full max-w-md shadow-sm border-slate-200 text-center">
-          <CardContent className="p-8">
-            <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4 text-primary" />
-            <h2 className="text-xl font-bold mb-2 text-slate-900">Confirming Payment...</h2>
-            <p className="text-sm text-slate-500">
+          <CardContent className="p-5 sm:p-8">
+            <Loader2 className="w-10 h-10 sm:w-12 sm:h-12 animate-spin mx-auto mb-3 sm:mb-4 text-primary" />
+            <h2 className="text-lg sm:text-xl font-bold mb-1 sm:mb-2 text-slate-900">Confirming Payment...</h2>
+            <p className="text-xs sm:text-sm text-slate-500">
               Please don&apos;t close this window. We are securing your transaction details and updating your application.
             </p>
           </CardContent>
@@ -101,24 +96,24 @@ const PayRegistration = () => {
     );
   }
 
-  // Render Success Screen
+  // ── Success Screen ──
   if (paymentSuccess) {
     return (
-      <div className="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+      <div className="bg-slate-50 min-h-screen flex items-center justify-center p-3 sm:p-4">
         <Card className="w-full max-w-lg shadow-sm border-slate-200 text-center bg-white">
-          <CardContent className="p-6 md:p-10">
-            <div className="flex justify-center text-green-500 mb-4">
-              <CheckCircle className="w-16 h-16" />
+          <CardContent className="p-5 sm:p-8 md:p-10">
+            <div className="flex justify-center text-green-500 mb-3 sm:mb-4">
+              <CheckCircle className="w-14 h-14 sm:w-16 sm:h-16" />
             </div>
-            <h2 className="text-2xl font-extrabold mb-2 text-slate-900">Payment Successful!</h2>
-            <p className="text-base text-slate-600 mb-6">
+            <h2 className="text-xl sm:text-2xl font-extrabold mb-1 sm:mb-2 text-slate-900">Payment Successful!</h2>
+            <p className="text-sm sm:text-base text-slate-600 mb-4 sm:mb-6">
               Your vendor registration fee has been received and your application is now <strong className="font-bold">Pending Verification</strong>.
             </p>
-            <p className="text-sm text-slate-500 mb-8">
+            <p className="text-xs sm:text-sm text-slate-500 mb-6 sm:mb-8">
               Our admin team will review your submitted documents. You will receive an email once your storefront is approved!
             </p>
             <Link href="/" passHref legacyBehavior>
-              <Button size="lg" className="w-full rounded-lg py-6 font-bold text-base">
+              <Button size="lg" className="w-full rounded-lg py-4 sm:py-6 font-bold text-sm sm:text-base">
                 Return to Homepage
               </Button>
             </Link>
@@ -128,42 +123,43 @@ const PayRegistration = () => {
     );
   }
 
+  // ── Main Payment Screen ──
   return (
-    <div className="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+    <div className="bg-slate-50 min-h-screen flex items-center justify-center p-3 sm:p-4">
       <div className="w-full max-w-xl">
-        <div className="mb-4">
+        <div className="mb-3 sm:mb-4">
           <Link href="/vendor/dashboard" passHref legacyBehavior>
-            <Button variant="ghost" className="text-slate-600 font-semibold hover:bg-slate-200 -ml-4">
-              <ArrowLeft className="mr-2 h-4 w-4" />
+            <Button variant="ghost" className="text-slate-600 font-semibold hover:bg-slate-200 -ml-2 sm:-ml-4 text-xs sm:text-sm">
+              <ArrowLeft className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
               Back to Dashboard
             </Button>
           </Link>
         </div>
 
         <Card className="shadow-sm border-slate-200 bg-white text-center">
-          <CardContent className="p-6 md:p-10">
-            <div className="text-6xl mb-4">💳</div>
-            <h2 className="text-2xl font-extrabold mb-2 text-slate-900">Registration Fee Checkout</h2>
-            <p className="text-sm text-slate-500 mb-8">
+          <CardContent className="p-4 sm:p-6 md:p-10">
+            <div className="text-4xl sm:text-6xl mb-3 sm:mb-4">💳</div>
+            <h2 className="text-xl sm:text-2xl font-extrabold mb-1 sm:mb-2 text-slate-900">Registration Fee Checkout</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mb-5 sm:mb-8">
               Secure one-time processing fee to complete your vendor application.
             </p>
 
             {errorMessage && (
-              <Alert variant="destructive" className="mb-6 text-left rounded-lg">
+              <Alert variant="destructive" className="mb-4 sm:mb-6 text-left rounded-lg text-xs sm:text-sm">
                 <AlertTitle className="font-bold">Transaction Alert</AlertTitle>
                 <AlertDescription>{errorMessage}</AlertDescription>
               </Alert>
             )}
 
-            <div className="bg-slate-50 rounded-xl border border-slate-200 p-6 mb-8 text-left">
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-base font-bold text-slate-900">Vendor Access Fee</span>
-                <span className="text-xl font-extrabold text-primary">{formatNaira(25000)}</span>
+            <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 sm:p-6 mb-5 sm:mb-8 text-left">
+              <div className="flex justify-between items-center mb-3 sm:mb-4">
+                <span className="text-sm sm:text-base font-bold text-slate-900">Vendor Access Fee</span>
+                <span className="text-lg sm:text-xl font-extrabold text-primary">{formatNaira(25000)}</span>
               </div>
-              <hr className="my-4 border-slate-200" />
+              <hr className="my-3 sm:my-4 border-slate-200" />
               <div className="flex items-start gap-2 text-slate-500">
-                <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                <span className="text-xs">
+                <Lock className="w-3 h-3 sm:w-4 sm:h-4 mt-0.5 flex-shrink-0" />
+                <span className="text-[10px] sm:text-xs">
                   Transactions are safely processed via Paystack. Your banking credentials are never saved.
                 </span>
               </div>
@@ -171,18 +167,18 @@ const PayRegistration = () => {
 
             <Button
               size="lg"
-              className="w-full rounded-lg py-6 font-bold text-base"
+              className="w-full rounded-lg py-4 sm:py-6 font-bold text-sm sm:text-base"
               disabled={loading || !vendorId}
               onClick={handlePayment}
             >
               {loading ? (
                 <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  <Loader2 className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
                   Connecting to Paystack...
                 </>
               ) : (
                 <>
-                  <CreditCard className="mr-2 h-5 w-5" />
+                  <CreditCard className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                   Pay {formatNaira(25000)} Now
                 </>
               )}

@@ -2,18 +2,18 @@ import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
 import DashboardSideBar from "@/components/vendor/layout/DashboardSideBar";
 import AllCoupons from '@/components/vendor/AllCoupons';
 import withVendorAuth from "@/lib/withVendorAuth";
+import Head from "next/head";
 
-const VendorProducts = () => {
+const VendorCouponsPage = () => {
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col min-h-screen bg-gray-50">
       <DashboardHeader active={10} />
-
-      <div className="flex flex-1 overflow-hidden bg-gray-100">
-        {/* Sidebar - hidden on mobile, visible on 800px and above */}
-        <DashboardSideBar active={10} />
-
-        {/* Main content - takes full width when sidebar is hidden */}
-        <div className="flex-1 overflow-y-auto">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar – hidden on mobile, visible on md+ */}
+        <div className="hidden md:block">
+          <DashboardSideBar active={10} />
+        </div>
+        <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
           <AllCoupons />
         </div>
       </div>
@@ -21,4 +21,4 @@ const VendorProducts = () => {
   );
 };
 
-export default withVendorAuth(VendorProducts);
+export default withVendorAuth(VendorCouponsPage);

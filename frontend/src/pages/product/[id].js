@@ -1,4 +1,4 @@
-// pages/product/[id].js – full component with paginated reviews
+// pages/product/[id].js – full component with paginated reviews (mobile‑optimised)
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
@@ -39,10 +39,6 @@ import {
   removeItemFromWishList,
 } from "@/redux/slices/wishListSlice";
 
-const HeaderPromo = dynamic(() => import("@/components/layout/HeaderPromo"), {
-  ssr: false,
-});
-
 // Format NGN
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -66,7 +62,7 @@ const getInitials = (name) => {
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 };
 
-// Horizontal scrollable container component
+// ── Scrollable Row – compact on mobile ──
 const ScrollableRow = ({ title, children }) => {
   const scrollRef = React.useRef(null);
 
@@ -81,35 +77,35 @@ const ScrollableRow = ({ title, children }) => {
 
   return (
     <div className="relative">
-      {title && <h2 className="text-xl font-bold mb-4">{title}</h2>}
+      {title && <h2 className="text-sm sm:text-xl font-bold mb-2 sm:mb-4">{title}</h2>}
       <div className="relative group">
         <button
           onClick={() => scroll("left")}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0"
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0"
           aria-label="Scroll left"
         >
-          <FaChevronLeft className="text-gray-700" />
+          <FaChevronLeft className="text-gray-700 text-xs sm:text-base" />
         </button>
         <div
           ref={scrollRef}
-          className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth pb-2"
+          className="flex gap-2 sm:gap-4 overflow-x-auto scrollbar-hide scroll-smooth pb-1 sm:pb-2"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {children}
         </div>
         <button
           onClick={() => scroll("right")}
-          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity"
           aria-label="Scroll right"
         >
-          <FaChevronRight className="text-gray-700" />
+          <FaChevronRight className="text-gray-700 text-xs sm:text-base" />
         </button>
       </div>
     </div>
   );
 };
 
-// -------- Attributes Component --------
+// ── Attributes ──
 import {
   FaTag,
   FaRuler,
@@ -172,14 +168,14 @@ const attributeIcons = {
 const ProductAttributes = ({ attributes }) => {
   if (!attributes || Object.keys(attributes).length === 0) return null;
   return (
-    <div className="mt-4 border-t pt-3">
-      <h3 className="font-semibold text-gray-700 mb-2">Specifications</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+    <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-3">
+      <h3 className="font-semibold text-gray-700 text-xs sm:text-sm mb-1 sm:mb-2">Specifications</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-[10px] sm:text-sm">
         {Object.entries(attributes).map(([key, value]) => {
           const Icon = attributeIcons[key.toLowerCase()];
           return (
-            <div key={key} className="flex items-center gap-2 py-1">
-              {Icon && <Icon className="text-gray-500" size={14} />}
+            <div key={key} className="flex items-center gap-1 py-0.5 sm:py-1">
+              {Icon && <Icon className="text-gray-500" size={12} />}
               <span className="font-medium capitalize">
                 {key.replace(/([A-Z])/g, " $1")}:
               </span>
@@ -192,7 +188,7 @@ const ProductAttributes = ({ attributes }) => {
   );
 };
 
-// ========== MAIN COMPONENT ==========
+// ── MAIN COMPONENT ──
 const ProductDetailPage = ({
   product,
   vendor,
@@ -210,7 +206,6 @@ const ProductDetailPage = ({
   const { userInfo } = useSelector((s) => s.user);
   const isLoggedIn = !!userInfo?._id;
 
-  // Local state
   const [count, setCount] = useState(1);
   const [isInWishlist, setIsInWishlist] = useState(false);
   const [selectedImage, setSelectedImage] = useState(
@@ -224,14 +219,12 @@ const ProductDetailPage = ({
 
   const currentPrice = parseFloat(product?.price ?? product?.discountPrice) || 0;
   const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
-  
   const discountPercentage =
     product?.discountPercent ||
     (originalPrice > 0 && currentPrice < originalPrice
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0);
 
-  // Rating calculations
   const totalReviews = product?.reviews?.length || 0;
   const avgRating = totalReviews
     ? (product.reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews).toFixed(1)
@@ -247,7 +240,6 @@ const ProductDetailPage = ({
     return dist;
   }, [product?.reviews]);
 
-  // Sorted full list
   const sortedReviews = useMemo(() => {
     if (!product?.reviews) return [];
     const copy = [...product.reviews];
@@ -261,7 +253,6 @@ const ProductDetailPage = ({
     return copy;
   }, [product?.reviews, sortOrder]);
 
-  // Paginated view – only show up to (currentPage * reviewsPerPage)
   const visibleReviews = useMemo(() => {
     const end = currentPage * reviewsPerPage;
     return sortedReviews.slice(0, end);
@@ -273,7 +264,6 @@ const ProductDetailPage = ({
     setCurrentPage((prev) => prev + 1);
   }, []);
 
-  // Reset pagination when sorting changes
   useEffect(() => {
     setCurrentPage(1);
   }, [sortOrder]);
@@ -312,11 +302,11 @@ const ProductDetailPage = ({
   if (!product) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center p-8 bg-red-50 rounded-lg">
-          <p className="text-red-500 text-xl font-semibold">Product not found!</p>
+        <div className="text-center p-6 sm:p-8 bg-red-50 rounded-lg">
+          <p className="text-red-500 text-lg sm:text-xl font-semibold">Product not found!</p>
           <button
             onClick={() => router.push("/")}
-            className="mt-4 bg-blue-600 text-white px-4 py-2 rounded"
+            className="mt-3 sm:mt-4 bg-blue-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded text-sm sm:text-base"
           >
             Go Home
           </button>
@@ -332,16 +322,15 @@ const ProductDetailPage = ({
         <meta name="description" content={product.description?.slice(0, 160)} />
       </Head>
       <div className="bg-gray-50 min-h-screen">
-        <HeaderPromo />
         <Header categories={categories} />
 
-        <main className="container mx-auto px-4 py-8 max-w-7xl">
-          {/* Product Main Section - unchanged */}
+        <main className="container mx-auto px-2 sm:px-4 py-4 sm:py-8 max-w-7xl">
+          {/* ── Product Main Section ── */}
           <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-6 lg:p-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 p-3 sm:p-6 lg:p-8">
               {/* Left - Image Gallery */}
               <div>
-                <div className="relative h-80 md:h-96 bg-gray-100 rounded-xl overflow-hidden mb-4">
+                <div className="relative h-56 sm:h-64 md:h-80 lg:h-96 bg-gray-100 rounded-xl overflow-hidden mb-3 sm:mb-4">
                   <Image
                     src={selectedImage}
                     alt={product.name}
@@ -351,12 +340,12 @@ const ProductDetailPage = ({
                     priority
                   />
                 </div>
-                <div className="flex gap-3 overflow-x-auto pb-2">
+                <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-1 sm:pb-2">
                   {product.images?.map((img, idx) => (
                     <button
                       key={idx}
                       onClick={() => setSelectedImage(img.url)}
-                      className={`relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 ${
+                      className={`relative w-14 h-14 sm:w-20 sm:h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 ${
                         selectedImage === img.url
                           ? "border-blue-500"
                           : "border-gray-200"
@@ -376,87 +365,87 @@ const ProductDetailPage = ({
               {/* Right - Product Info */}
               <div className="flex flex-col">
                 <div className="flex justify-between items-start">
-                  <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
+                  <h1 className="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 leading-tight">
                     {product.name}
                   </h1>
                   <button
                     onClick={toggleWishlist}
-                    className="text-red-500 hover:scale-110 transition p-2"
+                    className="text-red-500 hover:scale-110 transition p-1 sm:p-2"
                     aria-label="Wishlist"
                   >
                     {isInWishlist ? (
-                      <AiFillHeart size={28} />
+                      <AiFillHeart size={24} className="sm:text-3xl" />
                     ) : (
-                      <AiOutlineHeart size={28} />
+                      <AiOutlineHeart size={24} className="sm:text-3xl" />
                     )}
                   </button>
                 </div>
 
-                {/* Store Name with Link */}
-                <div className="flex items-center gap-2 mt-2">
+                {/* Store Name */}
+                <div className="flex items-center gap-1.5 sm:gap-2 mt-1">
                   {vendor?.avatar?.url ? (
                     <Image
                       src={vendor.avatar.url}
                       alt={vendor.name}
-                      width={24}
-                      height={24}
+                      width={20}
+                      height={20}
                       className="rounded-full"
                     />
                   ) : (
-                    <MdOutlineVerified className="text-gray-500" size={20} />
+                    <MdOutlineVerified className="text-gray-500" size={16} />
                   )}
                   <Link
                     href={`/store/${product.vendorId}`}
-                    className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+                    className="text-xs sm:text-sm text-blue-600 hover:underline flex items-center gap-1"
                   >
                     {vendor?.businessName || vendor?.name || "Store"}
-                    <MdOutlineVerified className="text-green-500" size={14} />
+                    <MdOutlineVerified className="text-green-500" size={12} />
                   </Link>
                 </div>
 
                 {/* Rating */}
-                <div className="flex items-center gap-3 mt-2">
-                  <div className="flex items-center">
+                <div className="flex items-center gap-2 mt-2">
+                  <div className="flex items-center text-sm sm:text-base">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <span key={star}>
                         {avgRating >= star ? (
-                          <AiFillStar className="text-yellow-400" />
+                          <AiFillStar className="text-yellow-400 text-sm sm:text-base" />
                         ) : avgRating >= star - 0.5 ? (
-                          <FaStarHalfAlt className="text-yellow-400" />
+                          <FaStarHalfAlt className="text-yellow-400 text-sm sm:text-base" />
                         ) : (
-                          <AiOutlineStar className="text-yellow-400" />
+                          <AiOutlineStar className="text-yellow-400 text-sm sm:text-base" />
                         )}
                       </span>
                     ))}
                   </div>
-                  <span className="text-sm text-gray-500">
+                  <span className="text-[10px] sm:text-sm text-gray-500">
                     ({totalReviews} reviews)
                   </span>
-                  <span className="text-sm text-green-600">
+                  <span className="text-[10px] sm:text-sm text-green-600">
                     ⭐ {avgRating || "No ratings"}
                   </span>
                 </div>
 
-                <div className="mt-4 flex items-baseline gap-3">
-                  <span className="text-3xl font-bold text-blue-600">
+                <div className="mt-3 flex items-baseline gap-2 flex-wrap">
+                  <span className="text-2xl sm:text-3xl font-bold text-blue-600">
                     {formatNaira(currentPrice)}
                   </span>
                   {originalPrice > currentPrice && (
-                    <span className="text-lg text-gray-400 line-through">
+                    <span className="text-sm sm:text-lg text-gray-400 line-through">
                       {formatNaira(originalPrice)}
                     </span>
                   )}
                   {discountPercentage > 0 && (
-                    <span className="bg-red-100 text-red-700 text-sm px-2 py-0.5 rounded-full">
+                    <span className="bg-red-100 text-red-700 text-[10px] sm:text-sm px-1.5 sm:px-2 py-0.5 rounded-full">
                       -{discountPercentage}%
                     </span>
                   )}
                 </div>
 
                 {/* Stock & Shipping */}
-                <div className="mt-4 flex items-center gap-4">
+                <div className="mt-2 sm:mt-4 flex flex-wrap items-center gap-2 sm:gap-4">
                   <span
-                    className={`text-sm font-medium ${
+                    className={`text-[10px] sm:text-sm font-medium ${
                       product.stock > 0 ? "text-green-600" : "text-red-600"
                     }`}
                   >
@@ -464,17 +453,16 @@ const ProductDetailPage = ({
                       ? `✓ In Stock (${product.stock} left)`
                       : "✗ Out of Stock"}
                   </span>
-                  <span className="flex items-center text-gray-500 text-sm">
-                    <MdOutlineLocalShipping className="mr-1" /> Free Delivery over
-                    ₦50,000
+                  <span className="flex items-center text-gray-500 text-[10px] sm:text-sm">
+                    <MdOutlineLocalShipping className="mr-1" /> Free over ₦50k
                   </span>
                 </div>
 
                 {/* Description */}
-                <div className="mt-4 border-t pt-4">
-                  <h3 className="font-semibold text-gray-700">Description</h3>
-                  <div 
-                    className="text-gray-600 mt-2 leading-relaxed prose prose-sm max-w-none"
+                <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-4">
+                  <h3 className="font-semibold text-gray-700 text-xs sm:text-sm">Description</h3>
+                  <div
+                    className="text-gray-600 mt-1 leading-relaxed prose prose-sm sm:prose-base max-w-none text-xs sm:text-sm"
                     dangerouslySetInnerHTML={{ __html: product.description }}
                   />
                 </div>
@@ -483,18 +471,20 @@ const ProductDetailPage = ({
                 <ProductAttributes attributes={product.attributes} />
 
                 {/* Quantity & Actions */}
-                <div className="mt-6 flex flex-wrap gap-4 items-center">
+                <div className="mt-4 sm:mt-6 flex flex-wrap gap-2 sm:gap-4 items-center">
                   <div className="flex border rounded-lg overflow-hidden">
                     <button
                       onClick={decrementCount}
-                      className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-lg font-bold"
+                      className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-lg font-bold"
                     >
                       -
                     </button>
-                    <span className="px-6 py-2 text-lg font-medium">{count}</span>
+                    <span className="px-4 sm:px-6 py-1.5 sm:py-2 text-sm sm:text-lg font-medium">
+                      {count}
+                    </span>
                     <button
                       onClick={incrementCount}
-                      className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-lg font-bold"
+                      className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-lg font-bold"
                     >
                       +
                     </button>
@@ -502,19 +492,19 @@ const ProductDetailPage = ({
                   <button
                     onClick={addToCartHandler}
                     disabled={product.stock === 0}
-                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition disabled:bg-gray-400"
+                    className="flex items-center gap-1.5 sm:gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-lg font-medium transition disabled:bg-gray-400 text-xs sm:text-sm"
                   >
-                    <AiOutlineShoppingCart size={20} /> Add to Cart
+                    <AiOutlineShoppingCart size={16} className="sm:text-xl" /> Add to Cart
                   </button>
                 </div>
 
-                <div className="mt-3">
+                <div className="mt-2">
                   <button
                     onClick={() => setReportModalOpen(true)}
-                    className="text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors"
+                    className="text-[10px] sm:text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors"
                     id="report-product-btn"
                   >
-                    <MdOutlineFlag className="text-sm" /> Report this product
+                    <MdOutlineFlag className="text-sm" /> Report
                   </button>
                 </div>
                 <ReportModal
@@ -527,82 +517,82 @@ const ProductDetailPage = ({
               </div>
             </div>
           </div>
-                  {/* ========== CUSTOMER REVIEWS – JUMIA‑INSPIRED WITH PAGINATION ========== */}
-          <div className="mt-12 bg-white rounded-2xl shadow-lg p-6 lg:p-8">
-            {/* Summary always visible */}
-            <div className="flex flex-col md:flex-row md:items-center gap-6">
-              {/* Left: Average Rating */}
+
+          {/* ── CUSTOMER REVIEWS – compact ── */}
+          <div className="mt-6 sm:mt-12 bg-white rounded-2xl shadow-lg p-3 sm:p-6 lg:p-8">
+            {/* Summary */}
+            <div className="flex flex-col md:flex-row md:items-center gap-3 sm:gap-6">
               <div className="flex-1">
-                <div className="flex items-center gap-4">
-                  <span className="text-5xl font-bold text-blue-600">
+                <div className="flex items-center gap-2 sm:gap-4">
+                  <span className="text-3xl sm:text-5xl font-bold text-blue-600">
                     {avgRating || "—"}
                   </span>
                   <div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <span key={star}>
                           {avgRating >= star ? (
-                            <FaStar className="text-yellow-400 text-xl" />
+                            <FaStar className="text-yellow-400 text-base sm:text-xl" />
                           ) : avgRating >= star - 0.5 ? (
-                            <FaStarHalfAlt className="text-yellow-400 text-xl" />
+                            <FaStarHalfAlt className="text-yellow-400 text-base sm:text-xl" />
                           ) : (
-                            <FaRegStar className="text-gray-300 text-xl" />
+                            <FaRegStar className="text-gray-300 text-base sm:text-xl" />
                           )}
                         </span>
                       ))}
                     </div>
-                    <span className="text-sm text-gray-500">
+                    <span className="text-xs sm:text-sm text-gray-500">
                       {totalReviews} review{totalReviews !== 1 && "s"}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Right: Rating Distribution Bars */}
-              <div className="flex-1 space-y-1">
+              {/* Rating Distribution Bars */}
+              <div className="flex-1 space-y-0.5 sm:space-y-1">
                 {[5, 4, 3, 2, 1].map((star) => {
                   const count = ratingDistribution[star] || 0;
                   const percentage = totalReviews ? (count / totalReviews) * 100 : 0;
                   return (
-                    <div key={star} className="flex items-center gap-2 text-sm">
-                      <span className="w-8 text-gray-600">{star}★</span>
-                      <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                    <div key={star} className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-sm">
+                      <span className="w-6 sm:w-8 text-gray-600">{star}★</span>
+                      <div className="flex-1 h-1.5 sm:h-2 bg-gray-200 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-blue-500 rounded-full transition-all"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
-                      <span className="w-10 text-gray-500 text-xs">{count}</span>
+                      <span className="w-8 sm:w-10 text-gray-500 text-[8px] sm:text-xs">{count}</span>
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Toggle Reviews & Sort + Write Review Button */}
-            <div className="flex flex-wrap items-center justify-between mt-6 pt-4 border-t border-gray-100">
+            {/* Toggle & Sort + Write Review */}
+            <div className="flex flex-wrap items-center justify-between mt-3 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100 gap-2">
               <button
                 onClick={() => setShowReviews(!showReviews)}
-                className="text-blue-600 hover:text-blue-800 font-medium text-sm flex items-center gap-1"
+                className="text-blue-600 hover:text-blue-800 font-medium text-xs sm:text-sm flex items-center gap-1"
               >
                 {showReviews ? "Hide Reviews" : "Show Reviews"} ({totalReviews})
               </button>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 {showReviews && totalReviews > 0 && (
                   <select
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value)}
-                    className="text-sm border border-gray-300 rounded-md px-3 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="text-[10px] sm:text-sm border border-gray-300 rounded-md px-2 sm:px-3 py-0.5 sm:py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="newest">Newest</option>
-                    <option value="highest">Highest Rating</option>
-                    <option value="lowest">Lowest Rating</option>
+                    <option value="highest">Highest</option>
+                    <option value="lowest">Lowest</option>
                   </select>
                 )}
                 <Link
                   href="/user/reviews"
-                  className="bg-green-500 hover:bg-green-600 text-white text-sm font-medium px-4 py-1.5 rounded-md transition"
+                  className="bg-green-500 hover:bg-green-600 text-white text-[10px] sm:text-sm font-medium px-2.5 sm:px-4 py-0.5 sm:py-1.5 rounded-md transition"
                 >
                   Write a Review
                 </Link>
@@ -611,72 +601,71 @@ const ProductDetailPage = ({
 
             {/* Review List with Pagination */}
             {showReviews && (
-              <div className="mt-6">
+              <div className="mt-3 sm:mt-6">
                 {visibleReviews.length > 0 ? (
                   <>
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-6">
                       {visibleReviews.map((review, index) => (
                         <div
                           key={review._id || index}
-                          className="border-b border-gray-100 pb-6 last:border-0"
+                          className="border-b border-gray-100 pb-4 sm:pb-6 last:border-0"
                         >
-                          <div className="flex items-start gap-4">
+                          <div className="flex items-start gap-3 sm:gap-4">
                             {/* Avatar */}
-                            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-semibold flex-shrink-0 relative">
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-semibold flex-shrink-0 relative">
                               {getInitials(review.user?.name || "U")}
                               {review.isVerifiedPurchase && (
-                                <FaCheckCircle className="absolute -bottom-1 -right-1 text-green-500 bg-white rounded-full" size={14} />
+                                <FaCheckCircle className="absolute -bottom-1 -right-1 text-green-500 bg-white rounded-full" size={12} />
                               )}
                             </div>
 
                             <div className="flex-1 min-w-0">
                               <div className="flex flex-wrap items-center justify-between gap-1">
                                 <div>
-                                  <p className="font-medium text-gray-800 text-sm flex items-center gap-2">
+                                  <p className="font-medium text-gray-800 text-xs sm:text-sm flex items-center gap-1.5">
                                     {review.user?.name || "Anonymous"}
                                     {review.isVerifiedPurchase && (
-                                      <span className="text-green-600 text-xs flex items-center gap-0.5 bg-green-50 px-2 py-0.5 rounded-full">
-                                        <FaCheckCircle size={10} /> Verified
+                                      <span className="text-green-600 text-[8px] sm:text-xs flex items-center gap-0.5 bg-green-50 px-1.5 sm:px-2 py-0.5 rounded-full">
+                                        <FaCheckCircle size={8} /> Verified
                                       </span>
                                     )}
                                   </p>
-                                  <div className="flex items-center gap-1 mt-0.5">
+                                  <div className="flex items-center gap-0.5 mt-0.5">
                                     {[1, 2, 3, 4, 5].map((star) => (
                                       <span key={star}>
                                         {review.rating >= star ? (
-                                          <FaStar className="text-yellow-400 text-sm" />
+                                          <FaStar className="text-yellow-400 text-[10px] sm:text-sm" />
                                         ) : (
-                                          <FaRegStar className="text-gray-300 text-sm" />
+                                          <FaRegStar className="text-gray-300 text-[10px] sm:text-sm" />
                                         )}
                                       </span>
                                     ))}
                                   </div>
                                 </div>
-                                <span className="text-xs text-gray-400">
+                                <span className="text-[8px] sm:text-xs text-gray-400">
                                   {formatDate(review.createdAt)}
                                 </span>
                               </div>
 
                               {review.comment && (
-                                <p className="text-gray-600 mt-1 text-sm leading-relaxed">
+                                <p className="text-gray-600 mt-0.5 text-[10px] sm:text-sm leading-relaxed">
                                   {review.comment}
                                 </p>
                               )}
 
-                              {/* Review Images */}
                               {review.images && review.images.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mt-2">
+                                <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-1.5">
                                   {review.images.map((img, idx) => (
                                     <div
                                       key={idx}
-                                      className="relative w-16 h-16 rounded-md overflow-hidden border border-gray-200 bg-gray-50"
+                                      className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-md overflow-hidden border border-gray-200 bg-gray-50"
                                     >
                                       <Image
                                         src={img.url}
                                         alt={`Review image ${idx + 1}`}
                                         fill
                                         className="object-cover"
-                                        sizes="64px"
+                                        sizes="48px"
                                       />
                                     </div>
                                   ))}
@@ -690,10 +679,10 @@ const ProductDetailPage = ({
 
                     {/* Load More Button */}
                     {hasMoreReviews && (
-                      <div className="mt-6 text-center">
+                      <div className="mt-4 sm:mt-6 text-center">
                         <button
                           onClick={loadMoreReviews}
-                          className="text-blue-600 hover:text-blue-800 font-medium text-sm border border-blue-200 hover:border-blue-400 rounded-md px-6 py-2 transition"
+                          className="text-blue-600 hover:text-blue-800 font-medium text-[10px] sm:text-sm border border-blue-200 hover:border-blue-400 rounded-md px-4 sm:px-6 py-1 sm:py-2 transition"
                         >
                           Load More Reviews ({visibleReviews.length} of {sortedReviews.length})
                         </button>
@@ -701,19 +690,20 @@ const ProductDetailPage = ({
                     )}
                   </>
                 ) : (
-                  <p className="text-gray-500 text-center py-6">
+                  <p className="text-gray-500 text-center py-4 sm:py-6 text-xs sm:text-sm">
                     No reviews yet. Be the first!
                   </p>
                 )}
               </div>
             )}
           </div>
-          
+
+          {/* ── Frequently Bought Together ── */}
           {frequentlyBought.length > 0 && (
-            <div className="mt-12">
+            <div className="mt-6 sm:mt-12">
               <ScrollableRow title="Frequently Bought Together">
                 {frequentlyBought.map((p) => (
-                  <div key={p._id} className="w-64 flex-shrink-0">
+                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0">
                     <ProductCard product={p} />
                   </div>
                 ))}
@@ -721,12 +711,12 @@ const ProductDetailPage = ({
             </div>
           )}
 
-          {/* You May Also Like */}
+          {/* ── You May Also Like ── */}
           {similarProducts.length > 0 && (
-            <div className="mt-12">
+            <div className="mt-6 sm:mt-12">
               <ScrollableRow title="You May Also Like">
                 {similarProducts.map((p) => (
-                  <div key={p._id} className="w-64 flex-shrink-0">
+                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0">
                     <ProductCard product={p} />
                   </div>
                 ))}
@@ -734,12 +724,12 @@ const ProductDetailPage = ({
             </div>
           )}
 
-          {/* More from this store */}
+          {/* ── More from this store ── */}
           {vendorProducts.length > 0 && (
-            <div className="mt-12">
+            <div className="mt-6 sm:mt-12">
               <ScrollableRow title="More from this store">
                 {vendorProducts.map((p) => (
-                  <div key={p._id} className="w-64 flex-shrink-0">
+                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0">
                     <ProductCard product={p} isMoreFromSeller />
                   </div>
                 ))}
@@ -754,7 +744,7 @@ const ProductDetailPage = ({
   );
 };
 
-// ========== SERVER SIDE PROPS ==========
+// ── SERVER SIDE PROPS ──
 export async function getServerSideProps({ params }) {
   const { id } = params;
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";

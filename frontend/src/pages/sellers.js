@@ -18,7 +18,6 @@ const AllSellersPage = ({ categories = [] }) => {
         const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/vendors`);
         let vendorList = res.data.vendors || [];
         
-        // Normalise vendor data and compute fallbacks
         vendorList = vendorList.map(v => ({
           ...v,
           productCount: v.productCount ?? v.products?.length ?? 0,
@@ -28,13 +27,9 @@ const AllSellersPage = ({ categories = [] }) => {
           banner: v.banner || {},
         }));
 
-        // 🔥 Sort vendors by "value" – higher rating, more reviews, more products
         const sortedVendors = [...vendorList].sort((a, b) => {
-          // Primary: rating (higher is better)
           if (a.rating !== b.rating) return b.rating - a.rating;
-          // Secondary: total reviews (more is better)
           if (a.totalReviews !== b.totalReviews) return b.totalReviews - a.totalReviews;
-          // Tertiary: product count (more is better)
           return b.productCount - a.productCount;
         });
 
@@ -49,7 +44,49 @@ const AllSellersPage = ({ categories = [] }) => {
     fetchVendors();
   }, []);
 
-  // ... loading, error, empty state same as before ...
+  if (loading) {
+    return (
+      <>
+        <Header categories={categories} />
+        <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="bg-white rounded-xl shadow-md overflow-hidden animate-pulse">
+                <div className="h-20 sm:h-24 md:h-28 bg-gray-200" />
+                <div className="pt-8 sm:pt-10 pb-3 sm:pb-4 px-3 sm:px-4">
+                  <div className="h-4 bg-gray-200 rounded w-3/4" />
+                  <div className="mt-2 flex items-center gap-1">
+                    {[...Array(5)].map((_, j) => (
+                      <div key={j} className="w-3 h-3 sm:w-4 sm:h-4 bg-gray-200 rounded-full" />
+                    ))}
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-2 pt-3 border-t border-gray-100">
+                    <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+                    <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  if (error) {
+    return (
+      <>
+        <Header categories={categories} />
+        <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+          <div className="text-center text-red-600 bg-red-50 p-4 rounded-lg">
+            <p>{error}</p>
+          </div>
+        </main>
+        <Footer />
+      </>
+    );
+  }
 
   return (
     <>
@@ -59,85 +96,95 @@ const AllSellersPage = ({ categories = [] }) => {
       </Head>
       <div className="bg-gray-50 min-h-screen">
         <Header categories={categories} />
-        <main className="max-w-7xl mx-auto px-4 py-8">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">All Sellers</h1>
-          <p className="text-gray-500 mb-8">
+        <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
+            All Sellers
+          </h1>
+          <p className="text-gray-500 text-sm sm:text-base mb-4 sm:mb-8">
             Discover trusted vendors and shop quality products.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {vendors.map((vendor) => {
-              const avatarUrl = vendor.avatar?.url || "/images/store-default-avatar.png";
-              const bannerUrl = vendor.banner?.url || "/images/store-banner-placeholder.jpg";
-              const rating = vendor.rating || 0;
-              const reviewCount = vendor.totalReviews || 0;
-              const productCount = vendor.productCount || 0;
-              return (
-                <Link href={`/store/${vendor._id}`} key={vendor._id} className="group">
-                  <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 h-full flex flex-col">
-                    {/* Banner */}
-                    <div className="relative h-28 bg-gradient-to-r from-gray-200 to-gray-100 flex-shrink-0">
-                      <Image
-                        src={bannerUrl}
-                        alt={`${vendor.name} banner`}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 640px) 100vw, 300px"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                      {/* Avatar overlapping banner */}
-                      <div className="absolute -bottom-8 left-4">
-                        <div className="relative w-16 h-16 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden">
-                          <Image
-                            src={avatarUrl}
-                            alt={vendor.name}
-                            fill
-                            className="object-cover"
-                          />
+          {vendors.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-gray-500">No sellers found.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+              {vendors.map((vendor) => {
+                const avatarUrl = vendor.avatar?.url || "/images/store-default-avatar.png";
+                const bannerUrl = vendor.banner?.url || "/images/store-banner-placeholder.jpg";
+                const rating = vendor.rating || 0;
+                const reviewCount = vendor.totalReviews || 0;
+                const productCount = vendor.productCount || 0;
+                return (
+                  <Link href={`/store/${vendor._id}`} key={vendor._id} className="group">
+                    <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 h-full flex flex-col">
+                      {/* Banner – smaller on mobile */}
+                      <div className="relative h-20 sm:h-24 md:h-28 bg-gradient-to-r from-gray-200 to-gray-100 flex-shrink-0">
+                        <Image
+                          src={bannerUrl}
+                          alt={`${vendor.name} banner`}
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 640px) 100vw, 300px"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                        {/* Avatar – smaller on mobile */}
+                        <div className="absolute -bottom-6 sm:-bottom-8 left-3 sm:left-4">
+                          <div className="relative w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden">
+                            <Image
+                              src={avatarUrl}
+                              alt={vendor.name}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Vendor info – compact on mobile */}
+                      <div className="pt-8 sm:pt-10 pb-3 sm:pb-4 px-3 sm:px-4 flex-grow">
+                        <h3 className="font-bold text-base sm:text-lg text-gray-800 truncate group-hover:text-blue-600 transition">
+                          {vendor.name}
+                        </h3>
+
+                        {/* Rating stars – smaller on mobile */}
+                        <div className="flex items-center mt-1">
+                          <div className="flex text-yellow-400">
+                            {[...Array(5)].map((_, i) => (
+                              <svg
+                                key={i}
+                                className={`w-3 h-3 sm:w-4 sm:h-4 ${i < Math.floor(rating) ? "text-yellow-400" : "text-gray-300"}`}
+                                fill="currentColor"
+                                viewBox="0 0 20 20"
+                              >
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                              </svg>
+                            ))}
+                          </div>
+                          <span className="text-xs sm:text-sm text-gray-500 ml-2">
+                            ({reviewCount} reviews)
+                          </span>
+                        </div>
+
+                        {/* Stats – compact */}
+                        <div className="grid grid-cols-2 gap-1 sm:gap-2 mt-3 sm:mt-4 pt-3 border-t border-gray-100">
+                          <div className="text-center">
+                            <p className="font-bold text-sm sm:text-base text-gray-800">{productCount}</p>
+                            <p className="text-[10px] sm:text-xs text-gray-500">Products</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="font-bold text-sm sm:text-base text-gray-800">{reviewCount}</p>
+                            <p className="text-[10px] sm:text-xs text-gray-500">Reviews</p>
+                          </div>
                         </div>
                       </div>
                     </div>
-
-                    {/* Vendor info */}
-                    <div className="pt-10 pb-4 px-4 flex-grow">
-                      <h3 className="font-bold text-lg text-gray-800 truncate group-hover:text-blue-600 transition">
-                        {vendor.name}
-                      </h3>
-
-                      {/* Rating stars */}
-                      <div className="flex items-center mt-1">
-                        <div className="flex text-yellow-400">
-                          {[...Array(5)].map((_, i) => (
-                            <svg
-                              key={i}
-                              className={`w-4 h-4 ${i < Math.floor(rating) ? "text-yellow-400" : "text-gray-300"}`}
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                            </svg>
-                          ))}
-                        </div>
-                        <span className="text-sm text-gray-500 ml-2">({reviewCount} reviews)</span>
-                      </div>
-
-                      {/* Stats */}
-                      <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-gray-100">
-                        <div className="text-center">
-                          <p className="font-bold text-gray-800">{productCount}</p>
-                          <p className="text-xs text-gray-500">Products</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="font-bold text-gray-800">{reviewCount}</p>
-                          <p className="text-xs text-gray-500">Reviews</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </main>
         <Footer />
       </div>

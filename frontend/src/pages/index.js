@@ -11,9 +11,7 @@ const DashboardSections = dynamic(() =>
   import('@/components/routes/Categories').then((mod) => mod.default)
 );
 
-const HeaderPromo = dynamic(() =>
-  import('@/components/layout/HeaderPromo').then((mod) => mod.default)
-);
+
 
 const Header = dynamic(() =>
   import('@/components/layout/Header').then((mod) => mod.default)
@@ -78,7 +76,6 @@ const HomePage = ({
 
   return (
     <div className="overflow-x-hidden">
-      <HeaderPromo />
 
       <Header
         activeHeading={1}

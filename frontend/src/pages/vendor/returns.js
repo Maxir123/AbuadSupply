@@ -49,7 +49,6 @@ const ReturnsContent = () => {
         decision,
         vendorResponse: response
       });
-      
       toast.success(`Return ${decision}d successfully`);
       setRejectingId(null);
       setRejectReason('');
@@ -61,103 +60,103 @@ const ReturnsContent = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-2 border-blue-500 border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto w-full">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <HiOutlineReceiptRefund className="text-blue-600" /> Return Requests
+    <div className="p-1 sm:p-2 md:p-4 max-w-6xl mx-auto w-full">
+      <div className="mb-2 sm:mb-4">
+        <h1 className="text-sm sm:text-lg font-bold text-gray-900 flex items-center gap-1.5">
+          <HiOutlineReceiptRefund className="text-blue-600 text-base sm:text-xl" /> Return Requests
         </h1>
-        <p className="text-gray-500 text-sm mt-1">Manage customer returns and refunds</p>
+        <p className="text-[9px] sm:text-xs text-gray-500 mt-0.5">Manage customer returns & refunds</p>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         {returns.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">
-            <HiOutlineReceiptRefund className="text-4xl mx-auto mb-3 text-gray-300" />
-            <p>No return requests found.</p>
+          <div className="text-center py-8 sm:py-12 text-gray-500">
+            <HiOutlineReceiptRefund className="text-3xl sm:text-4xl mx-auto mb-2 text-gray-300" />
+            <p className="text-xs sm:text-sm">No return requests found.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
-                <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider border-b border-gray-100">
-                  <th className="px-6 py-4 font-medium">Order ID</th>
-                  <th className="px-6 py-4 font-medium">Date</th>
-                  <th className="px-6 py-4 font-medium">Reason</th>
-                  <th className="px-6 py-4 font-medium">Refund Amt</th>
-                  <th className="px-6 py-4 font-medium">Status</th>
-                  <th className="px-6 py-4 font-medium">Actions</th>
+                <tr className="bg-gray-50 text-gray-500 text-[8px] sm:text-[10px] uppercase tracking-wider border-b border-gray-100">
+                  <th className="px-1.5 sm:px-4 py-1.5 sm:py-2 font-medium">Order ID</th>
+                  <th className="px-1.5 sm:px-4 py-1.5 sm:py-2 font-medium">Date</th>
+                  <th className="px-1.5 sm:px-4 py-1.5 sm:py-2 font-medium">Reason</th>
+                  <th className="px-1.5 sm:px-4 py-1.5 sm:py-2 font-medium">Refund Amt</th>
+                  <th className="px-1.5 sm:px-4 py-1.5 sm:py-2 font-medium">Status</th>
+                  <th className="px-1.5 sm:px-4 py-1.5 sm:py-2 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {returns.map((req) => (
                   <React.Fragment key={req._id}>
                     <tr className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 text-sm font-medium text-blue-600">
-                        #{req.orderId?._id?.substring(0, 8) || 'N/A'}
+                      <td className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-[9px] sm:text-sm font-medium text-blue-600">
+                        #{req.orderId?._id?.substring(0, 6) || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
+                      <td className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-[9px] sm:text-sm text-gray-600">
                         {new Date(req.createdAt).toLocaleDateString()}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600 capitalize">
+                      <td className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-[9px] sm:text-sm text-gray-600 capitalize truncate max-w-[80px] sm:max-w-none">
                         {req.reason.replace(/_/g, ' ')}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 font-medium">
+                      <td className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-[9px] sm:text-sm text-gray-900 font-medium">
                         {formatNaira(req.refundAmount)}
                       </td>
-                      <td className="px-6 py-4 text-sm">
-                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full capitalize ${statusColors[req.status] || 'bg-gray-100 text-gray-800'}`}>
+                      <td className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-[9px] sm:text-sm">
+                        <span className={`px-1 py-0.5 inline-flex text-[7px] sm:text-[10px] leading-4 font-semibold rounded-full capitalize ${statusColors[req.status] || 'bg-gray-100 text-gray-800'}`}>
                           {req.status.replace(/_/g, ' ')}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm space-x-2">
+                      <td className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-[9px] sm:text-sm space-x-1">
                         {req.status === 'pending' || req.status === 'vendor_review' ? (
                           <>
                             <button 
                               onClick={() => handleRespond(req._id, 'approve')}
-                              className="px-3 py-1 bg-green-50 text-green-600 hover:bg-green-100 rounded font-medium transition-colors"
+                              className="px-1.5 sm:px-2.5 py-0.5 bg-green-50 text-green-600 hover:bg-green-100 rounded font-medium text-[8px] sm:text-xs transition"
                             >
                               Approve
                             </button>
                             <button 
                               onClick={() => setRejectingId(rejectingId === req._id ? null : req._id)}
-                              className="px-3 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded font-medium transition-colors"
+                              className="px-1.5 sm:px-2.5 py-0.5 bg-red-50 text-red-600 hover:bg-red-100 rounded font-medium text-[8px] sm:text-xs transition"
                             >
                               Reject
                             </button>
                           </>
                         ) : (
-                          <span className="text-gray-400">Resolved</span>
+                          <span className="text-gray-400 text-[8px] sm:text-xs">Resolved</span>
                         )}
                       </td>
                     </tr>
                     {rejectingId === req._id && (
                       <tr className="bg-red-50">
-                        <td colSpan="6" className="px-6 py-4">
-                          <div className="flex gap-2 items-center max-w-xl">
+                        <td colSpan="6" className="px-1.5 sm:px-4 py-2">
+                          <div className="flex flex-wrap gap-1 items-center max-w-xl">
                             <input 
                               type="text" 
-                              placeholder="Reason for rejection (required)"
+                              placeholder="Reason (required)"
                               value={rejectReason}
                               onChange={(e) => setRejectReason(e.target.value)}
-                              className="flex-1 p-2 border border-red-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-red-500"
+                              className="flex-1 p-1.5 sm:p-2 border border-red-200 rounded text-[9px] sm:text-sm focus:outline-none focus:ring-1 focus:ring-red-500 min-w-[120px]"
                             />
                             <button 
                               onClick={() => handleRespond(req._id, 'reject', rejectReason)}
                               disabled={!rejectReason.trim()}
-                              className="px-4 py-2 bg-red-600 text-white rounded text-sm font-medium hover:bg-red-700 disabled:opacity-50"
+                              className="px-2 sm:px-3 py-1 bg-red-600 text-white rounded text-[9px] sm:text-xs font-medium hover:bg-red-700 disabled:opacity-50"
                             >
-                              Confirm Reject
+                              Confirm
                             </button>
                             <button 
                               onClick={() => setRejectingId(null)}
-                              className="px-4 py-2 bg-gray-200 text-gray-700 rounded text-sm font-medium hover:bg-gray-300"
+                              className="px-2 sm:px-3 py-1 bg-gray-200 text-gray-700 rounded text-[9px] sm:text-xs font-medium hover:bg-gray-300"
                             >
                               Cancel
                             </button>
@@ -178,13 +177,16 @@ const ReturnsContent = () => {
 
 const VendorReturns = () => {
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col min-h-screen bg-gray-50">
       <Head>
         <title>Returns | Vendor Dashboard</title>
       </Head>
       <DashboardHeader active={12} />
-      <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <DashboardSideBar active={12} />
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar – hidden on mobile, visible on md+ */}
+        <div className="hidden md:block">
+          <DashboardSideBar active={12} />
+        </div>
         <div className="flex-1 overflow-y-auto">
           <ReturnsContent />
         </div>

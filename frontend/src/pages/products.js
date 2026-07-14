@@ -9,15 +9,12 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductFilterSidebar from "@/components/product/ProductFilterSidebar";
 
-const HeaderPromo = dynamic(() => import("@/components/layout/HeaderPromo"), {
-  ssr: false,
-});
 
-// ── Skeleton loader for initial page load ─────────────────────────────────
+// ── Skeleton loader ──────────────────────────────────────────────────────────
 const SkeletonCard = () => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden animate-pulse">
     <div className="w-full aspect-square bg-gray-200" />
-    <div className="p-3 space-y-2">
+    <div className="p-2 sm:p-3 space-y-2">
       <div className="h-3 bg-gray-200 rounded w-3/4" />
       <div className="h-3 bg-gray-200 rounded w-1/2" />
       <div className="h-4 bg-gray-200 rounded w-1/3" />
@@ -27,14 +24,14 @@ const SkeletonCard = () => (
 );
 
 const SkeletonGrid = ({ count = 12 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 md:gap-6">
     {[...Array(count)].map((_, i) => (
       <SkeletonCard key={i} />
     ))}
   </div>
 );
 
-// ── Default filter state ───────────────────────────────────────────────────
+// ── Default filter state ────────────────────────────────────────────────────
 const DEFAULT_FILTERS = {
   categories: [],
   minPrice: "",
@@ -59,13 +56,12 @@ const ProductsPage = ({ categories = [] }) => {
   const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   const LIMIT = 20;
 
-  // ── Build query string from current filters ─────────────────────────────
+  // ── Build query string ────────────────────────────────────────────────────
   const buildParams = (currentFilters, currentPage) => {
     const params = new URLSearchParams();
     params.set("page", String(currentPage));
     params.set("limit", String(LIMIT));
 
-    // Pass comma-separated category IDs (or slugs) to the ranked endpoint
     if (currentFilters.categories.length > 0) {
       params.set("category", currentFilters.categories.join(","));
     }
@@ -77,9 +73,7 @@ const ProductsPage = ({ categories = [] }) => {
     return params.toString();
   };
 
-  // ── Core fetch function ─────────────────────────────────────────────────
-  // append=true → Load More (append to list)
-  // append=false → new filter/page reset (replace list)
+  // ── Core fetch ────────────────────────────────────────────────────────────
   const fetchProducts = useCallback(
     async (currentFilters, currentPage, append = false) => {
       if (append) setIsLoadingMore(true);
@@ -113,43 +107,41 @@ const ProductsPage = ({ categories = [] }) => {
     [BASE_URL]
   );
 
-  // ── Initial load ────────────────────────────────────────────────────────
+  // ── Initial load ──────────────────────────────────────────────────────────
   useEffect(() => {
     fetchProducts(DEFAULT_FILTERS, 1, false);
   }, [fetchProducts]);
 
-  // ── Filter sidebar callback ─────────────────────────────────────────────
-  // Called every time the user changes a filter option
+  // ── Filter change ────────────────────────────────────────────────────────
   const handleFilterChange = (newFilters) => {
     setFilters(newFilters);
     setPage(1);
     fetchProducts(newFilters, 1, false);
   };
 
-  // ── "Load More" button ──────────────────────────────────────────────────
+  // ── Load More ─────────────────────────────────────────────────────────────
   const handleLoadMore = () => {
     const next = page + 1;
     setPage(next);
     fetchProducts(filters, next, true);
   };
 
-  // ── Reset all filters ───────────────────────────────────────────────────
+  // ── Reset all filters ────────────────────────────────────────────────────
   const handleReset = () => {
     setFilters(DEFAULT_FILTERS);
     setPage(1);
     fetchProducts(DEFAULT_FILTERS, 1, false);
   };
 
-  const hasMore =
-    pagination && pagination.page < pagination.pages;
+  const hasMore = pagination && pagination.page < pagination.pages;
 
   const sortLabel = {
-    ranked:       "Best Match",
-    newest:       "Newest",
+    ranked: "Best Match",
+    newest: "Newest",
     best_selling: "Best Selling",
-    price_asc:    "Price ↑",
-    price_desc:   "Price ↓",
-    rating:       "Top Rated",
+    price_asc: "Price ↑",
+    price_desc: "Price ↓",
+    rating: "Top Rated",
   };
 
   return (
@@ -163,11 +155,11 @@ const ProductsPage = ({ categories = [] }) => {
       </Head>
 
       <div className="overflow-x-hidden min-h-screen bg-gray-50">
-        <HeaderPromo />
+       
         <Header activeHeading={2} categories={categories} />
 
-        <main className="mx-auto w-full max-w-[1600px] px-3 sm:px-4 lg:px-10 py-8">
-          <div className="flex flex-col md:flex-row gap-6">
+        <main className="mx-auto w-full max-w-[1600px] px-2 sm:px-3 lg:px-10 py-4 sm:py-8">
+          <div className="flex flex-col md:flex-row gap-4 sm:gap-6">
 
             {/* ── Desktop sidebar ── */}
             <div className="hidden md:block flex-shrink-0">
@@ -181,31 +173,37 @@ const ProductsPage = ({ categories = [] }) => {
             {/* ── Main content ── */}
             <div className="flex-1 min-w-0">
 
-              {/* Top bar — mobile filter button + counts + active sort */}
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-3">
-                  {/* Mobile filter trigger */}
+              {/* Top bar – minimised for mobile */}
+              <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-4">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  {/* Mobile filter trigger – smaller */}
                   <button
                     onClick={() => setShowMobileFilter(true)}
-                    className="md:hidden flex items-center gap-2 bg-white text-sm px-3 py-2 rounded-lg shadow-sm border border-gray-200 text-gray-700 hover:border-blue-400 transition"
+                    className="md:hidden flex items-center gap-1 bg-white text-xs px-2.5 py-1.5 rounded-lg shadow-sm border border-gray-200 text-gray-700 hover:border-blue-400 transition"
                   >
-                    <FaFilter size={12} /> Filter
+                    <FaFilter size={10} /> Filter
                   </button>
 
-                  {/* Result count */}
+                  {/* Result count – smaller text on mobile */}
                   {!isLoading && (
-                    <p className="text-sm text-gray-500">
+                    <p className="text-[11px] sm:text-sm text-gray-500">
                       {pagination?.total != null ? (
                         <>
-                          Showing{" "}
+                          <span className="hidden xs:inline">Showing </span>
                           <span className="font-medium text-gray-700">
                             {products.length}
-                          </span>{" "}
-                          of{" "}
-                          <span className="font-medium text-gray-700">
-                            {pagination.total}
-                          </span>{" "}
-                          products
+                          </span>
+                          <span className="hidden xs:inline">
+                            {" "}
+                            of{" "}
+                            <span className="font-medium text-gray-700">
+                              {pagination.total}
+                            </span>{" "}
+                            products
+                          </span>
+                          <span className="xs:hidden">
+                            / {pagination.total}
+                          </span>
                         </>
                       ) : (
                         `${products.length} products`
@@ -214,8 +212,8 @@ const ProductsPage = ({ categories = [] }) => {
                   )}
                 </div>
 
-                {/* Active sort label */}
-                <span className="hidden md:inline text-xs text-gray-400 bg-white border border-gray-200 px-2 py-1 rounded-full">
+                {/* Active sort label – hidden on mobile */}
+                <span className="hidden sm:inline text-[10px] sm:text-xs text-gray-400 bg-white border border-gray-200 px-2 py-1 rounded-full">
                   Sort: {sortLabel[filters.sortBy] || filters.sortBy}
                 </span>
               </div>
@@ -225,7 +223,7 @@ const ProductsPage = ({ categories = [] }) => {
 
               {/* ── Error state ── */}
               {!isLoading && error && (
-                <div className="text-center py-16 bg-white rounded-xl border border-red-100">
+                <div className="text-center py-12 sm:py-16 bg-white rounded-xl border border-red-100">
                   <p className="text-red-500 font-medium mb-1">
                     Something went wrong
                   </p>
@@ -241,7 +239,7 @@ const ProductsPage = ({ categories = [] }) => {
 
               {/* ── Empty state ── */}
               {!isLoading && !error && products.length === 0 && (
-                <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
+                <div className="text-center py-12 sm:py-16 bg-white rounded-xl border border-gray-100">
                   <p className="text-2xl mb-2">🔍</p>
                   <p className="text-gray-600 font-medium mb-1">
                     No products match your filters
@@ -261,19 +259,19 @@ const ProductsPage = ({ categories = [] }) => {
               {/* ── Product grid ── */}
               {!isLoading && !error && products.length > 0 && (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 md:gap-6">
                     {products.map((product) => (
                       <ProductCard key={product._id} product={product} />
                     ))}
                   </div>
 
-                  {/* ── Load More ── */}
+                  {/* ── Load More – compact on mobile ── */}
                   {hasMore && (
-                    <div className="flex justify-center mt-10">
+                    <div className="flex justify-center mt-6 sm:mt-10">
                       <button
                         onClick={handleLoadMore}
                         disabled={isLoadingMore}
-                        className="px-8 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold rounded-xl shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                        className="px-5 sm:px-8 py-2 sm:py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold rounded-xl shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
                       >
                         {isLoadingMore ? (
                           <span className="flex items-center gap-2">
@@ -292,7 +290,7 @@ const ProductsPage = ({ categories = [] }) => {
 
                   {/* All loaded message */}
                   {!hasMore && products.length > LIMIT && (
-                    <p className="text-center text-sm text-gray-400 mt-8">
+                    <p className="text-center text-xs sm:text-sm text-gray-400 mt-6 sm:mt-8">
                       You&apos;ve seen all {pagination?.total} products
                     </p>
                   )}

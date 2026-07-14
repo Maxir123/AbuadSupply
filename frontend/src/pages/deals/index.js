@@ -27,7 +27,8 @@ const SaleProductsPage = ({ categories }) => {
   const [showMobileFilter, setShowMobileFilter] = useState(false);
   const [filters, setFilters] = useState({
     categories: [],
-    priceRange: { min: 0, max: Infinity },
+    minPrice: "",
+    maxPrice: "",
     rating: 0,
     sortBy: "newest",
   });
@@ -36,36 +37,42 @@ const SaleProductsPage = ({ categories }) => {
     dispatch(getAllSales());
   }, [dispatch]);
 
-  // Active sales only (non‑expired)
   const activeSales = useMemo(() => getActiveSales(sales), [sales]);
 
-  // Filter & sort active sales
   const filteredSales = useMemo(() => {
     let products = [...activeSales];
 
-    // Filter by categories
     if (filters.categories.length > 0) {
-      products = products.filter(p => filters.categories.includes(p.mainCategory));
+      products = products.filter((p) =>
+        filters.categories.includes(p.mainCategory)
+      );
     }
 
-    // Filter by price range (use discountPrice or fallback to originalPrice)
-    products = products.filter(p => {
+    const min = parseFloat(filters.minPrice) || 0;
+    const max = parseFloat(filters.maxPrice) || Infinity;
+    products = products.filter((p) => {
       const price = p.discountPrice || p.originalPrice;
-      return price >= filters.priceRange.min && price <= filters.priceRange.max;
+      return price >= min && price <= max;
     });
 
-    // Filter by rating
     if (filters.rating > 0) {
-      products = products.filter(p => (p.rating || 0) >= filters.rating);
+      products = products.filter((p) => (p.rating || 0) >= filters.rating);
     }
 
-    // Sort
     switch (filters.sortBy) {
       case "price_asc":
-        products.sort((a, b) => (a.discountPrice || a.originalPrice) - (b.discountPrice || b.originalPrice));
+        products.sort(
+          (a, b) =>
+            (a.discountPrice || a.originalPrice) -
+            (b.discountPrice || b.originalPrice)
+        );
         break;
       case "price_desc":
-        products.sort((a, b) => (b.discountPrice || b.originalPrice) - (a.discountPrice || a.originalPrice));
+        products.sort(
+          (a, b) =>
+            (b.discountPrice || b.originalPrice) -
+            (a.discountPrice || a.originalPrice)
+        );
         break;
       case "rating":
         products.sort((a, b) => (b.rating || 0) - (a.rating || 0));
@@ -81,13 +88,23 @@ const SaleProductsPage = ({ categories }) => {
     setFilters(newFilters);
   };
 
+  const handleReset = () => {
+    setFilters({
+      categories: [],
+      minPrice: "",
+      maxPrice: "",
+      rating: 0,
+      sortBy: "newest",
+    });
+  };
+
   if (isLoading) return <Loader />;
 
   if (error) {
     return (
       <>
         <Header activeHeading={4} categories={categories} />
-        <main className="flex-1 mx-auto w-full max-w-[1600px] px-4 my-8">
+        <main className="flex-1 mx-auto w-full max-w-[1600px] px-2 sm:px-3 lg:px-10 py-4 sm:py-8">
           <div className="text-center text-red-500 bg-red-50 p-6 rounded-lg">
             <p className="font-semibold">Something went wrong</p>
             <p className="text-sm">{error}</p>
@@ -102,24 +119,43 @@ const SaleProductsPage = ({ categories }) => {
     <>
       <Head>
         <title>🔥 Flash Sale – Huge Discounts!</title>
-        <meta name="description" content="Don't miss out on our best deals! Limited time offers." />
+        <meta
+          name="description"
+          content="Don't miss out on our best deals! Limited time offers."
+        />
       </Head>
 
       <div className="flex flex-col min-h-screen">
         <Header activeHeading={4} categories={categories} />
 
-        <main className="flex-1 mx-auto w-full max-w-[1600px] px-3 sm:px-4 lg:px-10 my-8">
-          <div className="text-center mb-6">
-            <h1 className="text-4xl font-bold tracking-tight text-gray-900">
-              🔥 Flash Sale 🔥
-            </h1>
+        <main className="flex-1 mx-auto w-full max-w-[1600px] px-2 sm:px-3 lg:px-10 py-4 sm:py-8">
+          {/* ---- New subtle sale banner (replaces giant heading) ---- */}
+          <div className="mb-4 sm:mb-6">
+            <div className="flex items-center justify-between bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500 rounded-xl px-4 py-3 sm:px-6 sm:py-4 text-white shadow-lg">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl sm:text-3xl">🔥</span>
+                <div>
+                  <h2 className="text-base sm:text-xl font-bold leading-tight">
+                    Flash Sale
+                  </h2>
+                  <p className="text-xs sm:text-sm text-white/80 hidden xs:block">
+                    Limited time deals – shop before they’re gone!
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-xs sm:text-sm font-medium bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
+                  {activeSales.length} deals
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col md:flex-row gap-6">
+          <div className="flex flex-col md:flex-row gap-4 sm:gap-6">
             {/* Desktop Sidebar */}
             <div className="hidden md:block">
               <ProductFilterSidebar
-                products={activeSales}
+                categories={categories}
                 onFilterChange={handleFilterChange}
                 isMobile={false}
               />
@@ -127,39 +163,52 @@ const SaleProductsPage = ({ categories }) => {
 
             {/* Main Content */}
             <div className="flex-1">
-              {/* Mobile Filter Button & Results Count */}
-              <div className="flex justify-between items-center mb-4 md:hidden">
-                <button
-                  onClick={() => setShowMobileFilter(true)}
-                  className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-sm border"
-                >
-                  <FaFilter /> Filter
-                </button>
-                <span className="text-sm text-gray-500">{filteredSales.length} deals</span>
-              </div>
+              {/* Top bar – minimised for mobile */}
+              <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-4">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <button
+                    onClick={() => setShowMobileFilter(true)}
+                    className="md:hidden flex items-center gap-1 bg-white text-xs px-2.5 py-1.5 rounded-lg shadow-sm border border-gray-200 text-gray-700 hover:border-blue-400 transition"
+                  >
+                    <FaFilter size={10} /> Filter
+                  </button>
 
-              {/* Desktop results count */}
-              <div className="hidden md:block mb-4 text-gray-500 text-sm">
-                Showing {filteredSales.length} of {activeSales.length} active deals
+                  {!isLoading && (
+                    <p className="text-[11px] sm:text-sm text-gray-500">
+                      <span className="hidden xs:inline">Showing </span>
+                      <span className="font-medium text-gray-700">
+                        {filteredSales.length}
+                      </span>
+                      <span className="hidden xs:inline">
+                        {" "}
+                        of{" "}
+                        <span className="font-medium text-gray-700">
+                          {activeSales.length}
+                        </span>{" "}
+                        deals
+                      </span>
+                      <span className="xs:hidden"> / {activeSales.length}</span>
+                    </p>
+                  )}
+                </div>
+
+                <span className="hidden sm:inline text-[10px] sm:text-xs text-gray-400 bg-white border border-gray-200 px-2 py-1 rounded-full">
+                  Sort: {filters.sortBy.replace("_", " ")}
+                </span>
               </div>
 
               {filteredSales.length === 0 ? (
                 <div className="text-center py-12 bg-white rounded-lg">
                   <p className="text-gray-500">No active sales match your filters.</p>
                   <button
-                    onClick={() => setFilters({
-                      categories: [],
-                      priceRange: { min: 0, max: Infinity },
-                      rating: 0,
-                      sortBy: "newest",
-                    })}
+                    onClick={handleReset}
                     className="mt-4 text-blue-600 underline"
                   >
                     Clear all filters
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 md:gap-6">
                   {filteredSales.map((product) => (
                     <ProductCard
                       key={product._id}
@@ -176,7 +225,7 @@ const SaleProductsPage = ({ categories }) => {
           {/* Mobile Filter Modal */}
           {showMobileFilter && (
             <ProductFilterSidebar
-              products={activeSales}
+              categories={categories}
               onFilterChange={handleFilterChange}
               isMobile={true}
               onClose={() => setShowMobileFilter(false)}

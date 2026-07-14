@@ -20,14 +20,14 @@ const formatNaira = (amount) => {
 const StorePage = ({ vendor, products = [], categories = [] }) => {
   const router = useRouter();
   if (router.isFallback) {
-    return <div className="min-h-screen flex items-center justify-center">Loading store...</div>;
+    return <div className="min-h-screen flex items-center justify-center text-sm sm:text-base">Loading store...</div>;
   }
   if (!vendor) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center p-8 bg-red-50 rounded-lg">
-          <p className="text-red-500 text-xl font-semibold">Store not found</p>
-          <button onClick={() => router.push("/")} className="mt-4 bg-blue-600 text-white px-4 py-2 rounded">
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="text-center p-6 sm:p-8 bg-red-50 rounded-lg">
+          <p className="text-red-500 text-lg sm:text-xl font-semibold">Store not found</p>
+          <button onClick={() => router.push("/")} className="mt-4 bg-blue-600 text-white px-4 py-2 rounded text-sm sm:text-base">
             Go Home
           </button>
         </div>
@@ -50,11 +50,11 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
       <div className="bg-gray-50 min-h-screen">
         <Header categories={categories} />
 
-        <main className="max-w-7xl mx-auto px-4 py-8">
-          {/* Vendor Profile Banner */}
-          <div className="bg-white rounded-2xl shadow-md overflow-hidden mb-8">
-            {/* Banner Image */}
-            <div className="relative h-40 md:h-56 bg-gradient-to-r from-gray-200 to-gray-100">
+        <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+          {/* Vendor Profile Banner – compact on mobile */}
+          <div className="bg-white rounded-2xl shadow-md overflow-hidden mb-6 sm:mb-8">
+            {/* Banner Image – smaller on mobile */}
+            <div className="relative h-28 sm:h-40 md:h-48 lg:h-56 bg-gradient-to-r from-gray-200 to-gray-100">
               <Image
                 src={bannerSrc}
                 alt={`${vendor.name} banner`}
@@ -65,10 +65,10 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
             </div>
 
-            {/* Avatar and info */}
-            <div className="relative px-6 pb-6">
-              <div className="flex flex-col md:flex-row gap-4 -mt-12 md:items-end">
-                <div className="relative w-24 h-24 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden">
+            {/* Avatar and info – stacked on mobile, row on larger */}
+            <div className="relative px-4 sm:px-6 pb-4 sm:pb-6">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 -mt-10 sm:-mt-12 sm:items-end">
+                <div className="relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden flex-shrink-0">
                   <Image
                     src={avatarSrc}
                     alt={vendor.name}
@@ -77,26 +77,27 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
                   />
                 </div>
                 <div className="flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{vendor.name}</h1>
-                    {/* ✅ Link to all stores (sellers) */}
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
+                      {vendor.name}
+                    </h1>
                     <Link
                       href="/sellers"
-                      className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1 transition"
+                      className="text-[10px] sm:text-xs md:text-sm text-blue-600 hover:text-blue-800 flex items-center gap-0.5 transition whitespace-nowrap"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                       </svg>
-                      Browse All Stores
+                      All Stores
                     </Link>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 mt-1">
-                    {/* Rating stars */}
-                    <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 mt-0.5">
+                    {/* Rating stars – smaller on mobile */}
+                    <div className="flex items-center gap-0.5">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <svg
                           key={star}
-                          className={`w-4 h-4 ${
+                          className={`w-3 h-3 sm:w-4 sm:h-4 ${
                             star <= Math.floor(avgRating) ? "text-yellow-400" : "text-gray-300"
                           }`}
                           fill="currentColor"
@@ -106,58 +107,58 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
                         </svg>
                       ))}
                     </div>
-                    <span className="text-sm text-gray-500">({reviewCount} reviews)</span>
+                    <span className="text-[10px] sm:text-sm text-gray-500">({reviewCount} reviews)</span>
                     {vendor.isVerified && (
-                      <span className="flex items-center gap-1 text-green-600 text-sm">
-                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <span className="flex items-center gap-0.5 text-green-600 text-[10px] sm:text-sm">
+                        <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                         </svg>
-                        Verified Store
+                        Verified
                       </span>
                     )}
                   </div>
                   {vendor.description && (
-                    <p className="text-gray-600 mt-2 text-sm">{vendor.description}</p>
+                    <p className="text-gray-600 mt-1 text-[11px] sm:text-sm line-clamp-2">{vendor.description}</p>
                   )}
                 </div>
               </div>
 
-              {/* Stats (unchanged) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-4 border-t border-gray-100">
-                <div className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {/* Stats – compact grid on mobile */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                   </svg>
                   <div>
-                    <p className="font-bold text-gray-900">{productCount}</p>
-                    <p className="text-xs text-gray-500">Products</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base">{productCount}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500">Products</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                   <div>
-                    <p className="font-bold text-gray-900">{vendor.followerCount || 0}</p>
-                    <p className="text-xs text-gray-500">Followers</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base">{vendor.followerCount || 0}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500">Followers</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                   </svg>
                   <div>
-                    <p className="font-bold text-gray-900">{avgRating.toFixed(1)}</p>
-                    <p className="text-xs text-gray-500">Store Rating</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base">{avgRating.toFixed(1)}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500">Store Rating</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <div>
-                    <p className="font-bold text-gray-900">{vendor.joinedDate || "N/A"}</p>
-                    <p className="text-xs text-gray-500">Joined</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base">{vendor.joinedDate || "N/A"}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500">Joined</p>
                   </div>
                 </div>
               </div>
@@ -166,25 +167,24 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
 
           {/* Products Section */}
           {products.length === 0 ? (
-            <div className="bg-white rounded-xl p-12 text-center">
-              <p className="text-gray-500 text-lg">No products available from this store yet.</p>
+            <div className="bg-white rounded-xl p-8 sm:p-12 text-center">
+              <p className="text-gray-500 text-sm sm:text-lg">No products available from this store yet.</p>
             </div>
           ) : (
             <div>
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-gray-800">All Products</h2>
-                {/* ✅ Optional: Another link to all stores at the top of products */}
+              <div className="flex justify-between items-center mb-4 sm:mb-6">
+                <h2 className="text-base sm:text-xl md:text-2xl font-bold text-gray-800">All Products</h2>
                 <Link
                   href="/sellers"
-                  className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1"
+                  className="text-[10px] sm:text-sm text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                   </svg>
                   More Stores
                 </Link>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-6">
                 {products.map((product) => (
                   <ProductCard key={product._id} product={product} />
                 ))}
@@ -192,14 +192,14 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
             </div>
           )}
 
-          {/* ✅ Footer link to all vendors (optional) */}
-          <div className="mt-12 text-center">
+          {/* Footer link to all vendors – compact */}
+          <div className="mt-8 sm:mt-12 text-center">
             <Link
               href="/sellers"
-              className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium transition"
+              className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-medium text-xs sm:text-sm transition"
             >
               View All Vendors
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
             </Link>

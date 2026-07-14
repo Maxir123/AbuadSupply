@@ -29,6 +29,7 @@ import {
   InputLabel,
   Select as MSelect,
 } from "@mui/material";
+import { styled } from "@mui/system";
 import { HiOutlineMinus, HiOutlineTrash, HiPlus } from "react-icons/hi";
 import { MdLocationOn, MdApartment } from "react-icons/md";
 // Redux slices
@@ -56,11 +57,9 @@ const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"
 
 const FREE_SHIPPING_THRESHOLD = 50000;
 const SHIPPING_COST = 5000;
-const CAMPUS_DELIVERY_FEE = 1000; // ₦1000 flat campus fee
+const CAMPUS_DELIVERY_FEE = 1000;
 
-// All ABUAD hostels — update this list as needed
 const ABUAD_HOSTELS = [
-  // Male Hostels
   "Male Hostel 1",
   "Male Hostel 2",
   "Male Hostel 3",
@@ -70,7 +69,6 @@ const ABUAD_HOSTELS = [
   "Male Hostel 7",
   "Male medical hostel 1",
   "Male medical hostel 2",
-  // Female Hostels
   "Female Hostel 1",
   "Female Hostel 2",
   "Female Hostel 3",
@@ -79,10 +77,29 @@ const ABUAD_HOSTELS = [
   "Female Hostel 6",
   "Female medical hostel 1",
   "Female medical hostel 2",
-
   "Staff Quarters",
 ];
 
+// ── Smaller stepper labels ──
+const CustomStepLabel = styled(StepLabel)(({ theme }) => ({
+  "& .MuiStepLabel-label": {
+    fontSize: "0.6rem",
+    fontWeight: "600",
+    color: "#9E9E9E",
+  },
+  "& .Mui-active .MuiStepLabel-label": { color: "#E44343" },
+  "& .Mui-completed .MuiStepLabel-label": { color: "#4CAF50" },
+  [theme.breakpoints.up("sm")]: {
+    "& .MuiStepLabel-label": {
+      fontSize: "0.75rem",
+    },
+  },
+  [theme.breakpoints.up("md")]: {
+    "& .MuiStepLabel-label": {
+      fontSize: "0.875rem",
+    },
+  },
+}));
 
 // ─────────────────────────────────────────────
 //  COMPONENT
@@ -98,17 +115,12 @@ const ShippingAddress = ({ categories }) => {
     [userInfo?.addresses]
   );
 
-  // Delivery type: "campus" | "external"
   const [deliveryType, setDeliveryType] = useState("campus");
-
-  // Campus delivery form
   const [campusForm, setCampusForm] = useState({
     hostelName: "",
     roomNumber: "",
     phoneNumber: "",
   });
-
-  // External address state
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [addrForm, setAddrForm] = useState({
@@ -124,7 +136,6 @@ const ShippingAddress = ({ categories }) => {
   const [isContinuing, setIsContinuing] = useState(false);
   const hasRedirected = useRef(false);
 
-  // ── Bootstrap ──────────────────────────────
   useEffect(() => {
     const storedCartItems = JSON.parse(localStorage.getItem("cartItems")) || [];
     dispatch(setOrderItems(storedCartItems));
@@ -147,7 +158,6 @@ const ShippingAddress = ({ categories }) => {
     setIsMounted(true);
   }, [dispatch]);
 
-  // Auto-select first saved address for external delivery
   useEffect(() => {
     if (deliveryType === "external" && addresses.length > 0 && !selectedAddress) {
       const homeAddress =
@@ -161,7 +171,6 @@ const ShippingAddress = ({ categories }) => {
     }
   }, [deliveryType, addresses, selectedAddress, dispatch]);
 
-  // Redirect on empty cart
   useEffect(() => {
     if (isMounted && orderItems.length === 0 && !hasRedirected.current) {
       hasRedirected.current = true;
@@ -171,21 +180,17 @@ const ShippingAddress = ({ categories }) => {
     }
   }, [orderItems, isMounted, dispatch, router]);
 
-  // ── Delivery type switch ───────────────────
   const handleDeliveryTypeChange = (type) => {
     setDeliveryType(type);
-    // Clear stored address when switching
     localStorage.removeItem("shippingAddress");
     dispatch(setShippingAddress(null));
     setSelectedAddress(null);
   };
 
-  // ── Campus form handler ────────────────────
   const handleCampusFormChange = (field, value) => {
     setCampusForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  // ── External address selection ─────────────
   const handleAddressSelection = (address) => {
     const payload = { ...address, deliveryType: "external" };
     setSelectedAddress(payload);
@@ -193,7 +198,6 @@ const ShippingAddress = ({ categories }) => {
     localStorage.setItem("shippingAddress", JSON.stringify(payload));
   };
 
-  // ── Continue to payment ────────────────────
   const handleContinueToPayment = () => {
     if (deliveryType === "campus") {
       const { hostelName, roomNumber, phoneNumber } = campusForm;
@@ -205,21 +209,17 @@ const ShippingAddress = ({ categories }) => {
         toast.error("Please enter a valid Nigerian phone number.");
         return;
       }
-        const payload = {
-          deliveryType: "campus",
-
-          // campus fields
-          hostelName,
-          roomNumber: roomNumber.trim(),
-          phoneNumber: phoneNumber.trim(),
-
-          // fallback fields for compatibility
-          street: `${hostelName} Room ${roomNumber.trim()}`,
-          city: "ABUAD",
-          state: "Ekiti",
-          country: "Nigeria",
-          zipCode: "360001",
-        };
+      const payload = {
+        deliveryType: "campus",
+        hostelName,
+        roomNumber: roomNumber.trim(),
+        phoneNumber: phoneNumber.trim(),
+        street: `${hostelName} Room ${roomNumber.trim()}`,
+        city: "ABUAD",
+        state: "Ekiti",
+        country: "Nigeria",
+        zipCode: "360001",
+      };
       dispatch(setShippingAddress(payload));
       localStorage.setItem("shippingAddress", JSON.stringify(payload));
     } else {
@@ -235,7 +235,6 @@ const ShippingAddress = ({ categories }) => {
     router.push("/checkout/payment-method");
   };
 
-  // ── Cart handlers ──────────────────────────
   const handleIncrement = (itemId) => {
     const updated = orderItems.map((item) =>
       item._id === itemId ? { ...item, qty: item.qty + 1 } : item
@@ -266,7 +265,6 @@ const ShippingAddress = ({ categories }) => {
     }
   };
 
-  // ── Totals ─────────────────────────────────
   const totalItemPrice = orderItems.reduce(
     (acc, item) => acc + (parseFloat(item.price ?? item.discountPrice) || 0) * item.qty,
     0
@@ -279,7 +277,6 @@ const ShippingAddress = ({ categories }) => {
       : SHIPPING_COST;
   const finalTotal = totalItemPrice + shippingCost;
 
-  // ── Address modal helpers ──────────────────
   const countryOptions = Country.getAllCountries();
   const stateOptions = addrForm.country
     ? State.getStatesOfCountry(addrForm.country.isoCode)
@@ -291,70 +288,72 @@ const ShippingAddress = ({ categories }) => {
 
   if (!isMounted) return null;
 
-  // ── Render ─────────────────────────────────
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       <Header categories={categories} />
 
-      {/* Stepper */}
-      <div className="flex justify-center py-6 px-4">
+      {/* ── Stepper – compact ── */}
+      <div className="flex justify-center py-2 sm:py-6 px-2 sm:px-4">
         <Stepper activeStep={1} alternativeLabel className="w-full max-w-2xl">
           {steps.map((label) => (
             <Step key={label}>
-              <StepLabel>{label}</StepLabel>
+              <CustomStepLabel>{label}</CustomStepLabel>
             </Step>
           ))}
         </Stepper>
       </div>
 
-      <div className="container mx-auto px-2 py-4 md:px-4 md:py-8 flex flex-col lg:flex-row gap-4 md:gap-8">
-        <div className="flex-1 space-y-4 md:space-y-6">
+      <div className="container mx-auto px-2 sm:px-4 py-3 sm:py-8 flex flex-col lg:flex-row gap-3 sm:gap-6">
+        <div className="flex-1 space-y-3 sm:space-y-5">
 
-          {/* ── DELIVERY TYPE TOGGLE ── */}
+          {/* ── DELIVERY TYPE TOGGLE – compact ── */}
           <Card className="shadow-md rounded-xl border border-gray-100">
-            <CardContent className="p-3 md:p-6">
-              <h3 className="text-lg md:text-xl font-semibold mb-3 md:mb-4">Delivery Method</h3>
-              <div className="grid grid-cols-2 gap-2 md:gap-4">
-                {/* Campus */}
+            <CardContent className="p-3 sm:p-5">
+              <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-2 sm:mb-4">
+                Delivery Method
+              </h3>
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-3">
                 <button
                   onClick={() => handleDeliveryTypeChange("campus")}
-                  className={`flex flex-col items-center justify-center gap-1 md:gap-2 p-2 md:p-4 rounded-xl border-2 transition-all ${
+                  className={`flex flex-col items-center justify-center gap-0.5 sm:gap-1 p-1.5 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
                     deliveryType === "campus"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdApartment className="w-5 h-5 md:w-7 md:h-7" />
-                  <span className="font-semibold text-[11px] md:text-sm text-center leading-tight">Campus Delivery</span>
-                  <span className="text-[9px] md:text-xs text-gray-500 text-center">
-                    Hostel drop-off · {formatNaira(CAMPUS_DELIVERY_FEE)}
+                  <MdApartment className="w-4 h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
+                  <span className="font-semibold text-[10px] sm:text-xs md:text-sm text-center leading-tight">
+                    Campus
+                  </span>
+                  <span className="text-[8px] sm:text-[10px] md:text-xs text-gray-500 text-center">
+                    {formatNaira(CAMPUS_DELIVERY_FEE)}
                   </span>
                   {deliveryType === "campus" && (
-                    <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full">
+                    <span className="text-[8px] sm:text-[10px] bg-blue-600 text-white px-1.5 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
                   )}
                 </button>
 
-                {/* External */}
                 <button
                   onClick={() => handleDeliveryTypeChange("external")}
-                  className={`flex flex-col items-center justify-center gap-1 md:gap-2 p-2 md:p-4 rounded-xl border-2 transition-all ${
+                  className={`flex flex-col items-center justify-center gap-0.5 sm:gap-1 p-1.5 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
                     deliveryType === "external"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdLocationOn className="w-5 h-5 md:w-7 md:h-7" />
-                  <span className="font-semibold text-[11px] md:text-sm text-center leading-tight">External Delivery</span>
-                  <span className="text-[9px] md:text-xs text-gray-500 text-center">
-                    Off-campus ·{" "}
+                  <MdLocationOn className="w-4 h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
+                  <span className="font-semibold text-[10px] sm:text-xs md:text-sm text-center leading-tight">
+                    External
+                  </span>
+                  <span className="text-[8px] sm:text-[10px] md:text-xs text-gray-500 text-center">
                     {totalItemPrice > FREE_SHIPPING_THRESHOLD
                       ? "Free"
                       : formatNaira(SHIPPING_COST)}
                   </span>
                   {deliveryType === "external" && (
-                    <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full">
+                    <span className="text-[8px] sm:text-[10px] bg-blue-600 text-white px-1.5 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
                   )}
@@ -363,67 +362,74 @@ const ShippingAddress = ({ categories }) => {
             </CardContent>
           </Card>
 
-          {/* ── CAMPUS DELIVERY FORM ── */}
+          {/* ── CAMPUS DELIVERY FORM – compact ── */}
           {deliveryType === "campus" && (
             <Card className="shadow-md rounded-xl border border-gray-100">
-              <CardContent className="p-3 md:p-6">
-                <h3 className="text-lg md:text-xl font-semibold mb-1">Campus Delivery Details</h3>
-                <p className="text-xs md:text-sm text-gray-500 mb-3 md:mb-5">
+              <CardContent className="p-3 sm:p-5">
+                <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-1">
+                  Campus Delivery Details
+                </h3>
+                <p className="text-[10px] sm:text-xs md:text-sm text-gray-500 mb-2 sm:mb-4">
                   Your order will be delivered to your hostel room.
                 </p>
 
-                {/* Hostel selector */}
-                <FormControl fullWidth margin="normal">
-                  <InputLabel>Hostel Name *</InputLabel>
+                <FormControl fullWidth margin="dense" size="small">
+                  <InputLabel className="text-xs sm:text-sm">Hostel Name *</InputLabel>
                   <MSelect
                     label="Hostel Name *"
                     value={campusForm.hostelName}
                     onChange={(e) =>
                       handleCampusFormChange("hostelName", e.target.value)
                     }
+                    size="small"
+                    className="text-xs sm:text-sm"
                   >
                     {ABUAD_HOSTELS.map((h) => (
-                      <MenuItem key={h} value={h}>
+                      <MenuItem key={h} value={h} className="text-xs sm:text-sm">
                         {h}
                       </MenuItem>
                     ))}
                   </MSelect>
                 </FormControl>
 
-                {/* Room number */}
                 <TextField
                   fullWidth
-                  margin="normal"
+                  margin="dense"
+                  size="small"
                   label="Room Number *"
-                  placeholder="e.g. B12, 204, A-05"
+                  placeholder="e.g. B12, 204"
                   value={campusForm.roomNumber}
                   onChange={(e) =>
                     handleCampusFormChange("roomNumber", e.target.value)
                   }
+                  InputLabelProps={{ className: "text-xs sm:text-sm" }}
+                  inputProps={{ className: "text-xs sm:text-sm" }}
                 />
 
-                {/* Phone number */}
                 <TextField
                   fullWidth
-                  margin="normal"
+                  margin="dense"
+                  size="small"
                   label="Phone Number *"
-                  placeholder="e.g. 08012345678"
+                  placeholder="08012345678"
                   value={campusForm.phoneNumber}
                   onChange={(e) =>
                     handleCampusFormChange("phoneNumber", e.target.value)
                   }
-                  helperText="Vendor will call this number when they arrive."
+                  helperText="Vendor will call this number."
+                  FormHelperTextProps={{ className: "text-[10px] sm:text-xs" }}
+                  InputLabelProps={{ className: "text-xs sm:text-sm" }}
+                  inputProps={{ className: "text-xs sm:text-sm" }}
                 />
 
-                {/* Preview */}
                 {campusForm.hostelName && campusForm.roomNumber && (
-                  <div className="mt-5 bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm text-blue-800">
-                    <p className="font-semibold mb-1">📍 Delivery Location</p>
+                  <div className="mt-3 sm:mt-5 bg-blue-50 border border-blue-100 rounded-lg p-2 sm:p-4 text-[11px] sm:text-sm text-blue-800">
+                    <p className="font-semibold mb-0.5">📍 Delivery Location</p>
                     <p>
                       {campusForm.hostelName}, Room {campusForm.roomNumber}
                     </p>
                     {campusForm.phoneNumber && (
-                      <p className="text-gray-600 mt-1">📞 {campusForm.phoneNumber}</p>
+                      <p className="text-gray-600 mt-0.5">📞 {campusForm.phoneNumber}</p>
                     )}
                   </div>
                 )}
@@ -431,15 +437,17 @@ const ShippingAddress = ({ categories }) => {
             </Card>
           )}
 
-          {/* ── EXTERNAL ADDRESS FORM ── */}
+          {/* ── EXTERNAL ADDRESS – compact ── */}
           {deliveryType === "external" && userInfo && (
             <Card className="shadow-md rounded-xl border border-gray-100">
-              <CardContent className="p-6">
-                <h3 className="text-xl font-semibold mb-4">Shipping Address</h3>
+              <CardContent className="p-3 sm:p-5">
+                <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-2">
+                  Shipping Address
+                </h3>
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="mb-4 border-gray-300 text-gray-700 hover:bg-gray-50"
+                  size="small"
+                  className="mb-3 border-gray-300 text-gray-700 hover:bg-gray-50 text-xs sm:text-sm"
                   onClick={() => {
                     if (!userInfo?._id) {
                       toast.info("Please sign in to add a shipping address.");
@@ -451,16 +459,17 @@ const ShippingAddress = ({ categories }) => {
                     setAddOpen(true);
                   }}
                 >
-                  + Add New Address
+                  + Add New
                 </Button>
 
                 {addresses.length > 1 && (
-                  <div className="mb-4">
-                    <Typography className="text-gray-700 font-medium mb-1">
+                  <div className="mb-3">
+                    <Typography className="text-gray-700 font-medium text-xs sm:text-sm mb-1">
                       Select Address
                     </Typography>
                     <MSelect
                       fullWidth
+                      size="small"
                       value={selectedAddress?.addressType || ""}
                       onChange={(e) => {
                         const addr = addresses.find(
@@ -468,9 +477,10 @@ const ShippingAddress = ({ categories }) => {
                         );
                         handleAddressSelection(addr);
                       }}
+                      className="text-xs sm:text-sm"
                     >
                       {addresses.map((addr) => (
-                        <MenuItem key={addr._id} value={addr.addressType}>
+                        <MenuItem key={addr._id} value={addr.addressType} className="text-xs sm:text-sm">
                           {addr.addressType} – {addr.street}
                         </MenuItem>
                       ))}
@@ -479,23 +489,23 @@ const ShippingAddress = ({ categories }) => {
                 )}
 
                 {selectedAddress ? (
-                  <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="bg-gray-50 p-3 rounded-lg text-xs sm:text-sm">
                     <p className="font-medium">{userInfo?.name}</p>
-                    <p className="text-gray-600 text-sm">{userInfo?.email}</p>
+                    <p className="text-gray-600 text-xs">{userInfo?.email}</p>
                     <p className="text-gray-700 mt-2">
                       {selectedAddress.street}, {selectedAddress.zipCode},{" "}
                       {selectedAddress.city}, {selectedAddress.country}
                     </p>
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="mt-4 border-gray-300"
+                      size="small"
+                      className="mt-3 border-gray-300 text-xs"
                     >
                       Edit
                     </Button>
                   </div>
                 ) : (
-                  <Typography className="text-gray-500">
+                  <Typography className="text-gray-500 text-xs sm:text-sm">
                     No saved addresses. Click <b>Add New</b> to enter one.
                   </Typography>
                 )}
@@ -503,60 +513,62 @@ const ShippingAddress = ({ categories }) => {
             </Card>
           )}
 
-          {/* ── ORDER ITEMS ── */}
+          {/* ── ORDER ITEMS – compact ── */}
           {orderItems.length > 0 ? (
             <Card className="shadow-md rounded-xl border border-gray-100">
-              <CardContent className="p-6">
-                <h3 className="text-xl font-semibold mb-4">Order Items</h3>
-                <div className="hidden md:grid grid-cols-4 gap-4 pb-3 border-b text-gray-500 text-sm font-medium">
+              <CardContent className="p-3 sm:p-5">
+                <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-3">
+                  Order Items
+                </h3>
+                <div className="hidden md:grid grid-cols-4 gap-3 pb-2 border-b text-gray-500 text-xs font-medium">
                   <span>Item</span>
-                  <span className="text-center">Quantity</span>
+                  <span className="text-center">Qty</span>
                   <span className="text-right">Price</span>
                   <span className="text-right">Action</span>
                 </div>
                 {orderItems.map((item) => (
                   <div
                     key={item._id}
-                    className="flex flex-col md:grid md:grid-cols-4 gap-4 py-4 border-b last:border-0"
+                    className="flex flex-col md:grid md:grid-cols-4 gap-2 sm:gap-4 py-3 border-b last:border-0"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
                       <Link href={`/product/${item._id}`} passHref>
-                        <div className="relative w-16 h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+                        <div className="relative w-12 h-12 sm:w-14 sm:h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
                           <Image
                             src={item.images?.[0]?.url || fallbackImage}
                             alt={item.name}
                             fill
-                            className="object-contain p-1"
-                            sizes="64px"
+                            className="object-contain p-0.5"
+                            sizes="(max-width: 640px) 48px, 64px"
                           />
                         </div>
                       </Link>
-                      <span className="text-sm font-medium line-clamp-2">
+                      <span className="text-[10px] sm:text-xs md:text-sm font-medium line-clamp-2">
                         {item.name}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-start md:justify-center gap-2">
+                    <div className="flex items-center justify-start md:justify-center gap-1.5">
                       <button
                         onClick={() => item.qty > 1 && handleDecrement(item._id)}
                         disabled={item.qty <= 1}
-                        className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center disabled:opacity-50 transition"
+                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center disabled:opacity-50 transition"
                       >
-                        <HiOutlineMinus size={14} />
+                        <HiOutlineMinus size={12} className="sm:text-sm" />
                       </button>
-                      <span className="w-8 text-center text-sm font-medium">
+                      <span className="w-6 sm:w-8 text-center text-xs sm:text-sm font-medium">
                         {item.qty}
                       </span>
                       <button
                         onClick={() => handleIncrement(item._id)}
-                        className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
+                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
                       >
-                        <HiPlus size={14} />
+                        <HiPlus size={12} className="sm:text-sm" />
                       </button>
                     </div>
 
                     <div className="text-right">
-                      <span className="font-semibold text-gray-800">
+                      <span className="font-semibold text-gray-800 text-xs sm:text-sm">
                         {formatNaira(
                           (parseFloat(item.price ?? item.discountPrice) || 0) * item.qty
                         )}
@@ -568,7 +580,7 @@ const ShippingAddress = ({ categories }) => {
                         onClick={() => handleRemoveItem(item._id)}
                         className="text-red-500 hover:text-red-700"
                       >
-                        <HiOutlineTrash size={18} />
+                        <HiOutlineTrash size={15} className="sm:text-lg" />
                       </button>
                     </div>
                   </div>
@@ -576,10 +588,10 @@ const ShippingAddress = ({ categories }) => {
               </CardContent>
             </Card>
           ) : (
-            <div className="text-center py-12">
-              <p className="text-gray-500">Your cart is empty.</p>
+            <div className="text-center py-8">
+              <p className="text-gray-500 text-sm">Your cart is empty.</p>
               <Link href="/">
-                <Button className="mt-4 bg-blue-600 hover:bg-blue-700 text-white">
+                <Button className="mt-3 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm">
                   Continue Shopping
                 </Button>
               </Link>
@@ -587,21 +599,21 @@ const ShippingAddress = ({ categories }) => {
           )}
         </div>
 
-        {/* ── ORDER SUMMARY ── */}
+        {/* ── ORDER SUMMARY – compact ── */}
         <div className="w-full lg:w-1/3">
           <Card className="shadow-md rounded-xl border border-gray-100 sticky top-24">
-            <CardContent className="p-6">
-              <h3 className="text-xl font-semibold mb-4">Order Summary</h3>
-              <div className="space-y-3">
+            <CardContent className="p-3 sm:p-5">
+              <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-3">
+                Order Summary
+              </h3>
+              <div className="space-y-2 text-xs sm:text-sm">
                 <div className="flex justify-between text-gray-600">
                   <span>Items</span>
                   <span>{formatNaira(totalItemPrice)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>
-                    {deliveryType === "campus"
-                      ? "Campus Delivery Fee"
-                      : "Shipping"}
+                    {deliveryType === "campus" ? "Campus Fee" : "Shipping"}
                   </span>
                   <span>
                     {deliveryType === "external" && shippingCost === 0
@@ -610,22 +622,20 @@ const ShippingAddress = ({ categories }) => {
                   </span>
                 </div>
 
-                {/* Campus delivery note */}
                 {deliveryType === "campus" && (
-                  <p className="text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
-                    🏠 Delivering to your hostel room on campus.
+                  <p className="text-[10px] sm:text-xs text-blue-600 bg-blue-50 px-2 py-1.5 rounded-lg">
+                    🏠 Delivering to your hostel room.
                   </p>
                 )}
 
-                {/* Free shipping note */}
                 {deliveryType === "external" && shippingCost > 0 && (
-                  <p className="text-xs text-gray-400">
+                  <p className="text-[10px] sm:text-xs text-gray-400">
                     Add {formatNaira(FREE_SHIPPING_THRESHOLD - totalItemPrice)} more
                     for free delivery.
                   </p>
                 )}
 
-                <div className="border-t pt-3 flex justify-between font-bold text-gray-800">
+                <div className="border-t pt-2 flex justify-between font-bold text-gray-800">
                   <span>Total</span>
                   <span>{formatNaira(finalTotal)}</span>
                 </div>
@@ -635,13 +645,13 @@ const ShippingAddress = ({ categories }) => {
                 <Button
                   onClick={handleContinueToPayment}
                   disabled={isContinuing}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg mt-6 disabled:opacity-70"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-1.5 sm:py-2 rounded-lg mt-4 disabled:opacity-70 text-xs sm:text-sm"
                 >
                   {isContinuing ? (
                     <span className="flex items-center">
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      <svg className="animate-spin -ml-1 mr-2 h-3 w-3 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
                       Loading...
                     </span>
@@ -655,12 +665,12 @@ const ShippingAddress = ({ categories }) => {
         </div>
       </div>
 
-      {/* ── ADD EXTERNAL ADDRESS MODAL ── */}
+      {/* ── ADD EXTERNAL ADDRESS MODAL – responsive ── */}
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Add New Address</DialogTitle>
-        <DialogContent dividers>
-          <FormControl fullWidth margin="normal">
-            <InputLabel>Country</InputLabel>
+        <DialogTitle className="text-sm sm:text-base">Add New Address</DialogTitle>
+        <DialogContent dividers className="p-3 sm:p-5">
+          <FormControl fullWidth margin="dense" size="small">
+            <InputLabel className="text-xs sm:text-sm">Country</InputLabel>
             <MSelect
               label="Country"
               value={addrForm.country?.isoCode || ""}
@@ -677,17 +687,19 @@ const ShippingAddress = ({ categories }) => {
                   addressType: addrForm.addressType,
                 });
               }}
+              size="small"
+              className="text-xs sm:text-sm"
             >
               {countryOptions.map((c) => (
-                <MenuItem key={c.isoCode} value={c.isoCode}>
+                <MenuItem key={c.isoCode} value={c.isoCode} className="text-xs sm:text-sm">
                   {c.name}
                 </MenuItem>
               ))}
             </MSelect>
           </FormControl>
 
-          <FormControl fullWidth margin="normal" disabled={!addrForm.country}>
-            <InputLabel>State/Region</InputLabel>
+          <FormControl fullWidth margin="dense" size="small" disabled={!addrForm.country}>
+            <InputLabel className="text-xs sm:text-sm">State/Region</InputLabel>
             <MSelect
               label="State/Region"
               value={addrForm.state?.isoCode || ""}
@@ -695,17 +707,19 @@ const ShippingAddress = ({ categories }) => {
                 const state = stateOptions.find((s) => s.isoCode === e.target.value);
                 setAddrForm((prev) => ({ ...prev, state, city: null }));
               }}
+              size="small"
+              className="text-xs sm:text-sm"
             >
               {stateOptions.map((s) => (
-                <MenuItem key={s.isoCode} value={s.isoCode}>
+                <MenuItem key={s.isoCode} value={s.isoCode} className="text-xs sm:text-sm">
                   {s.name}
                 </MenuItem>
               ))}
             </MSelect>
           </FormControl>
 
-          <FormControl fullWidth margin="normal" disabled={!addrForm.state}>
-            <InputLabel>City</InputLabel>
+          <FormControl fullWidth margin="dense" size="small" disabled={!addrForm.state}>
+            <InputLabel className="text-xs sm:text-sm">City</InputLabel>
             <MSelect
               label="City"
               value={addrForm.city?.name || ""}
@@ -713,9 +727,11 @@ const ShippingAddress = ({ categories }) => {
                 const city = cityOptions.find((c) => c.name === e.target.value);
                 setAddrForm((prev) => ({ ...prev, city }));
               }}
+              size="small"
+              className="text-xs sm:text-sm"
             >
               {cityOptions.map((c) => (
-                <MenuItem key={c.name} value={c.name}>
+                <MenuItem key={c.name} value={c.name} className="text-xs sm:text-sm">
                   {c.name}
                 </MenuItem>
               ))}
@@ -724,34 +740,42 @@ const ShippingAddress = ({ categories }) => {
 
           <TextField
             fullWidth
-            margin="normal"
+            margin="dense"
+            size="small"
             label="Street *"
             value={addrForm.street}
             onChange={(e) =>
               setAddrForm((prev) => ({ ...prev, street: e.target.value }))
             }
+            InputLabelProps={{ className: "text-xs sm:text-sm" }}
+            inputProps={{ className: "text-xs sm:text-sm" }}
           />
           <TextField
             fullWidth
-            margin="normal"
+            margin="dense"
+            size="small"
             label="Zip Code *"
             value={addrForm.zipCode}
             onChange={(e) =>
               setAddrForm((prev) => ({ ...prev, zipCode: e.target.value }))
             }
+            InputLabelProps={{ className: "text-xs sm:text-sm" }}
+            inputProps={{ className: "text-xs sm:text-sm" }}
           />
 
-          <FormControl fullWidth margin="normal">
-            <InputLabel>Address Type</InputLabel>
+          <FormControl fullWidth margin="dense" size="small">
+            <InputLabel className="text-xs sm:text-sm">Address Type</InputLabel>
             <MSelect
               label="Address Type"
               value={addrForm.addressType}
               onChange={(e) =>
                 setAddrForm((prev) => ({ ...prev, addressType: e.target.value }))
               }
+              size="small"
+              className="text-xs sm:text-sm"
             >
               {["Home", "Work", "Other"].map((t) => (
-                <MenuItem key={t} value={t}>
+                <MenuItem key={t} value={t} className="text-xs sm:text-sm">
                   {t}
                 </MenuItem>
               ))}
@@ -759,8 +783,8 @@ const ShippingAddress = ({ categories }) => {
           </FormControl>
         </DialogContent>
 
-        <DialogActions>
-          <Button variant="outline" onClick={() => setAddOpen(false)}>
+        <DialogActions className="p-3 sm:p-5">
+          <Button variant="outline" onClick={() => setAddOpen(false)} className="text-xs sm:text-sm">
             Cancel
           </Button>
           <Button
@@ -800,6 +824,7 @@ const ShippingAddress = ({ categories }) => {
                 toast.error(result.payload || "Failed to add address");
               }
             }}
+            className="text-xs sm:text-sm"
           >
             Add Address
           </Button>

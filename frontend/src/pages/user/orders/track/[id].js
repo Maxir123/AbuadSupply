@@ -41,7 +41,7 @@ const formatDate = (dateString) => {
     if (!dateString) return "—";
     return new Date(dateString).toLocaleDateString("en-US", {
         year: "numeric",
-        month: "long",
+        month: "short",
         day: "numeric",
         hour: "2-digit",
         minute: "2-digit"
@@ -58,7 +58,7 @@ const formatCurrency = (amount) => {
     }).format(amount);
 };
 
-// ─── Status Config (Aligned with Mongoose Enum) ─────────────────────────────
+// ─── Status Config ─────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
     pending: {
         label: "Pending",
@@ -113,22 +113,18 @@ const STATUS_CONFIG = {
 // ─── Dynamic Step Builder ──────────────────────────────────────────────────
 const getOrderSteps = (order) => {
     if (!order) return [];
-    
-    // Core pipeline
     const baseSteps = ["pending", "processing", "shipped", "in_transit", "delivered"];
     const current = (order.status || "pending").toLowerCase();
 
     if (["cancelled", "refunded", "failed"].includes(current)) {
-        return ["pending", current]; // Terminal states
+        return ["pending", current];
     }
 
-    // Return the timeline up to the current state
     const currentIndex = baseSteps.indexOf(current);
     if (currentIndex !== -1) {
         return baseSteps.slice(0, currentIndex + 1);
     }
-    
-    return ["pending", current]; 
+    return ["pending", current];
 };
 
 // ─── Main Component ─────────────────────────────────────────────────────────
@@ -152,7 +148,6 @@ const TrackOrderPage = () => {
         [orders, id]
     );
 
-    // ─── Derived Schema Data ────────────────────────────────────────────────
     const orderSteps = useMemo(() => getOrderSteps(order), [order]);
     const currentStatus = (order?.status || "pending").toLowerCase();
     const currentStepIndex = Math.max(0, orderSteps.length - 1);
@@ -165,23 +160,19 @@ const TrackOrderPage = () => {
         return config.progress || 10;
     }, [currentStatus]);
 
-    // Financials (With forced ₦1000 delivery fee)
     const items = order?.items || [];
     const calculatedItemsTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
     const deliveryFee = 1000;
     const finalTotal = calculatedItemsTotal + deliveryFee;
 
-    // Payment Logic (FORCE_PAID will mark as paid)
     const paymentMethod = order?.paymentInfo?.method || order?.shippingMethod || "Not specified";
-    const isPaid = FORCE_PAID || order?.isPaid;  // forced payment override
+    const isPaid = FORCE_PAID || order?.isPaid;
     const paymentStatus = isPaid ? "Completed" : (order?.paymentInfo?.status || "Pending");
     const transactionId = order?.paymentInfo?.transactionId || order?.paymentInfo?.reference;
 
-    // Delivery Address Logic
     const addressDisplay = useMemo(() => {
         const addr = order?.shippingAddress;
         if (!addr) return "Address not provided";
-
         if (addr.deliveryType === 'pickup') return "In-Store Pickup";
         if (addr.deliveryType === 'campus') {
             const parts = [
@@ -191,18 +182,17 @@ const TrackOrderPage = () => {
             ].filter(Boolean);
             return parts.length ? parts.join(", ") : "Campus delivery";
         }
-        
         return [addr.address, addr.city, addr.state, addr.country].filter(Boolean).join(", ");
     }, [order]);
 
     // ─── Loading State ──────────────────────────────────────────────────────
     if (!router.isReady || isLoading) {
         return (
-            <Container maxWidth="lg" sx={{ py: 4 }}>
-                <Stack spacing={3}>
-                    <Skeleton variant="rounded" height={60} width="40%" />
-                    <Skeleton variant="rounded" height={120} />
-                    <Skeleton variant="rounded" height={200} />
+            <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
+                <Stack spacing={{ xs: 2, md: 3 }}>
+                    <Skeleton variant="rounded" height={50} width="60%" />
+                    <Skeleton variant="rounded" height={100} />
+                    <Skeleton variant="rounded" height={160} />
                 </Stack>
             </Container>
         );
@@ -210,11 +200,11 @@ const TrackOrderPage = () => {
 
     if (!order) {
         return (
-            <Container maxWidth="lg" sx={{ py: 4 }}>
+            <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
                 <Alert severity="error" sx={{ borderRadius: 2 }}>
                     Order not found. Please check the order ID and try again.
                 </Alert>
-                <Button component={Link} href="/user/orders" startIcon={<ArrowBackIcon />} sx={{ mt: 2 }}>
+                <Button component={Link} href="/user/orders" startIcon={<ArrowBackIcon />} sx={{ mt: 2, textTransform: 'none' }}>
                     Back to Orders
                 </Button>
             </Container>
@@ -223,31 +213,31 @@ const TrackOrderPage = () => {
 
     // ─── Render ─────────────────────────────────────────────────────────────
     return (
-        <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
-            {/* Header */}
+        <Container maxWidth="lg" sx={{ py: { xs: 1.5, sm: 2, md: 4 }, px: { xs: 1.5, sm: 3 } }}>
+            {/* ── Header – compact ── */}
             <Stack
                 direction={{ xs: "column", sm: "row" }}
                 justifyContent="space-between"
                 alignItems={{ xs: "flex-start", sm: "center" }}
-                spacing={2}
-                mb={4}
+                spacing={{ xs: 1.5, sm: 2 }}
+                mb={{ xs: 2, sm: 3, md: 4 }}
             >
-                <Stack direction="row" alignItems="center" spacing={1.5}>
+                <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }}>
                     <Avatar
                         sx={{
                             bgcolor: alpha(theme.palette.primary.main, 0.12),
                             color: "primary.main",
-                            width: 48,
-                            height: 48,
+                            width: { xs: 36, sm: 48 },
+                            height: { xs: 36, sm: 48 },
                         }}
                     >
-                        <ShoppingBagIcon />
+                        <ShoppingBagIcon fontSize={window?.innerWidth < 600 ? "small" : "medium"} />
                     </Avatar>
                     <Box>
-                        <Typography variant="h5" fontWeight="700" lineHeight={1.2}>
+                        <Typography variant="h6" fontWeight="700" lineHeight={1.2} fontSize={{ xs: "1rem", sm: "1.25rem", md: "1.5rem" }}>
                             Order #{order?._id?.slice(-8)?.toUpperCase()}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography variant="caption" color="text.secondary" fontSize={{ xs: "0.65rem", sm: "0.75rem" }}>
                             Placed on {formatDate(order?.createdAt)}
                         </Typography>
                     </Box>
@@ -257,39 +247,48 @@ const TrackOrderPage = () => {
                     href="/user/orders"
                     startIcon={<ArrowBackIcon />}
                     variant="outlined"
-                    sx={{ borderRadius: 2, textTransform: "none", fontWeight: 600, color: 'text.primary', borderColor: 'divider' }}
+                    size="small"
+                    sx={{
+                        borderRadius: 2,
+                        textTransform: "none",
+                        fontWeight: 600,
+                        fontSize: { xs: "0.7rem", sm: "0.875rem" },
+                        px: { xs: 1.5, sm: 2 },
+                        py: { xs: 0.5, sm: 1 },
+                        borderColor: 'divider'
+                    }}
                 >
                     Back to Orders
                 </Button>
             </Stack>
 
-            <Grid container spacing={3}>
-                {/* Left Column: Timeline & Items */}
+            <Grid container spacing={{ xs: 2, sm: 3 }}>
+                {/* ── Left Column ── */}
                 <Grid item xs={12} md={8}>
-                    
-                    {/* Status Card */}
-                    <Card elevation={0} sx={{ borderRadius: 3, border: `1px solid ${theme.palette.divider}`, mb: 3 }}>
-                        <CardContent sx={{ p: 3 }}>
+                    {/* Status Card – compact */}
+                    <Card elevation={0} sx={{ borderRadius: 2, border: `1px solid ${theme.palette.divider}`, mb: { xs: 2, sm: 3 } }}>
+                        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                             <Stack
                                 direction={{ xs: "column", sm: "row" }}
                                 justifyContent="space-between"
                                 alignItems={{ xs: "flex-start", sm: "center" }}
-                                spacing={2}
-                                mb={2}
+                                spacing={{ xs: 1, sm: 2 }}
+                                mb={1.5}
                             >
-                                <Stack direction="row" alignItems="center" spacing={1.5}>
+                                <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.5 }}>
                                     <Chip
                                         icon={STATUS_CONFIG[currentStatus]?.icon}
                                         label={STATUS_CONFIG[currentStatus]?.label || currentStatus}
                                         color={STATUS_CONFIG[currentStatus]?.color || "default"}
-                                        sx={{ fontWeight: 600, px: 0.5 }}
+                                        size="small"
+                                        sx={{ fontWeight: 600, fontSize: { xs: "0.6rem", sm: "0.75rem" } }}
                                     />
-                                    <Typography variant="caption" color="text.secondary">
+                                    <Typography variant="caption" color="text.secondary" fontSize={{ xs: "0.55rem", sm: "0.7rem" }}>
                                         Updated {formatDate(order?.updatedAt)}
                                     </Typography>
                                 </Stack>
-                                <Typography variant="caption" color="text.secondary">
-                                    {progressValue === 100 ? "✅ Complete" : `⏳ ${progressValue}% complete`}
+                                <Typography variant="caption" color="text.secondary" fontSize={{ xs: "0.55rem", sm: "0.7rem" }}>
+                                    {progressValue === 100 ? "✅ Complete" : `⏳ ${progressValue}%`}
                                 </Typography>
                             </Stack>
 
@@ -297,26 +296,26 @@ const TrackOrderPage = () => {
                                 variant="determinate"
                                 value={progressValue}
                                 sx={{
-                                    height: 6,
+                                    height: { xs: 4, sm: 6 },
                                     borderRadius: 3,
                                     bgcolor: theme.palette.grey[200],
                                     "& .MuiLinearProgress-bar": {
                                         borderRadius: 3,
                                         bgcolor: ["cancelled", "failed"].includes(currentStatus)
-                                                ? theme.palette.error.main
-                                                : progressValue === 100
-                                                    ? theme.palette.success.main
-                                                    : theme.palette.primary.main,
+                                            ? theme.palette.error.main
+                                            : progressValue === 100
+                                                ? theme.palette.success.main
+                                                : theme.palette.primary.main,
                                     },
                                 }}
                             />
 
-                            {/* Timeline List */}
-                            <Box sx={{ mt: 3 }}>
-                                <Typography variant="subtitle2" fontWeight={600} color="text.secondary" gutterBottom>
+                            {/* Timeline – compact */}
+                            <Box sx={{ mt: 2 }}>
+                                <Typography variant="subtitle2" fontWeight={600} color="text.secondary" fontSize={{ xs: "0.7rem", sm: "0.875rem" }} gutterBottom>
                                     Order Timeline
                                 </Typography>
-                                <Stack spacing={0} sx={{ position: "relative", pl: 2 }}>
+                                <Stack spacing={0} sx={{ position: "relative", pl: 1.5 }}>
                                     {orderSteps.map((statusKey, index) => {
                                         const isActive = index <= currentStepIndex;
                                         const isCurrent = index === currentStepIndex;
@@ -328,16 +327,16 @@ const TrackOrderPage = () => {
                                                 key={statusKey}
                                                 direction="row"
                                                 alignItems="flex-start"
-                                                spacing={2}
+                                                spacing={{ xs: 1, sm: 2 }}
                                                 sx={{
                                                     opacity: isActive ? 1 : 0.5,
-                                                    py: 1.2,
+                                                    py: { xs: 0.8, sm: 1.2 },
                                                     position: "relative",
                                                     "&:not(:last-child)::after": {
                                                         content: '""',
                                                         position: "absolute",
-                                                        left: 9,
-                                                        top: 36,
+                                                        left: { xs: 7, sm: 9 },
+                                                        top: { xs: 28, sm: 36 },
                                                         bottom: 0,
                                                         width: 2,
                                                         bgcolor: isActive ? (isError ? theme.palette.error.main : theme.palette.primary.main) : theme.palette.divider,
@@ -345,11 +344,10 @@ const TrackOrderPage = () => {
                                                     },
                                                 }}
                                             >
-                                                {/* Connecting Dot */}
                                                 <Box
                                                     sx={{
-                                                        width: 20,
-                                                        height: 20,
+                                                        width: { xs: 16, sm: 20 },
+                                                        height: { xs: 16, sm: 20 },
                                                         borderRadius: "50%",
                                                         display: "flex",
                                                         alignItems: "center",
@@ -363,8 +361,8 @@ const TrackOrderPage = () => {
                                                     {isActive && (
                                                         <Box
                                                             sx={{
-                                                                width: 10,
-                                                                height: 10,
+                                                                width: { xs: 8, sm: 10 },
+                                                                height: { xs: 8, sm: 10 },
                                                                 borderRadius: "50%",
                                                                 bgcolor: isError ? theme.palette.error.main : theme.palette.primary.main,
                                                             }}
@@ -372,20 +370,26 @@ const TrackOrderPage = () => {
                                                     )}
                                                 </Box>
 
-                                                {/* Label Information */}
                                                 <Box sx={{ flex: 1 }}>
                                                     <Typography
                                                         variant="body2"
                                                         fontWeight={isCurrent ? 700 : 500}
                                                         color={isActive ? (isError ? "error.main" : "text.primary") : "text.secondary"}
+                                                        fontSize={{ xs: "0.7rem", sm: "0.875rem" }}
                                                     >
                                                         {config.label}
                                                         {isCurrent && (
                                                             <Chip
-                                                                label="Current Stage"
+                                                                label="Current"
                                                                 size="small"
                                                                 color={isError ? "error" : "primary"}
-                                                                sx={{ ml: 1.5, height: 20, fontSize: "0.6rem", fontWeight: 700, textTransform: "uppercase" }}
+                                                                sx={{
+                                                                    ml: { xs: 0.5, sm: 1.5 },
+                                                                    height: { xs: 16, sm: 20 },
+                                                                    fontSize: { xs: "0.45rem", sm: "0.6rem" },
+                                                                    fontWeight: 700,
+                                                                    textTransform: "uppercase",
+                                                                }}
                                                             />
                                                         )}
                                                     </Typography>
@@ -398,33 +402,33 @@ const TrackOrderPage = () => {
                         </CardContent>
                     </Card>
 
-                    {/* Order Items Listing */}
-                    <Card elevation={0} sx={{ borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
-                        <CardContent sx={{ p: 3 }}>
-                            <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                    {/* Order Items – compact */}
+                    <Card elevation={0} sx={{ borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
+                        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+                            <Stack direction="row" alignItems="center" spacing={1} mb={1.5}>
                                 <InventoryIcon fontSize="small" color="action" />
-                                <Typography variant="subtitle1" fontWeight={600}>
+                                <Typography variant="subtitle2" fontWeight={600} fontSize={{ xs: "0.8rem", sm: "1rem" }}>
                                     Order Items ({items.length})
                                 </Typography>
                             </Stack>
-                            <Divider sx={{ mb: 2 }} />
-                            
-                            <Stack spacing={2}>
+                            <Divider sx={{ mb: 1.5 }} />
+
+                            <Stack spacing={{ xs: 1.5, sm: 2 }}>
                                 {items.map((item, idx) => (
                                     <Stack
                                         key={item._id || idx}
                                         direction="row"
                                         alignItems="center"
-                                        spacing={2}
+                                        spacing={{ xs: 1.5, sm: 2 }}
                                         sx={{
-                                            py: 1,
+                                            py: { xs: 0.8, sm: 1 },
                                             borderBottom: idx < items.length - 1 ? `1px solid ${theme.palette.divider}` : "none",
                                         }}
                                     >
                                         <Box
                                             sx={{
-                                                width: 64,
-                                                height: 64,
+                                                width: { xs: 48, sm: 64 },
+                                                height: { xs: 48, sm: 64 },
                                                 borderRadius: 2,
                                                 overflow: "hidden",
                                                 flexShrink: 0,
@@ -438,107 +442,106 @@ const TrackOrderPage = () => {
                                             />
                                         </Box>
                                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                                            <Typography variant="body2" fontWeight={700} noWrap>
+                                            <Typography variant="body2" fontWeight={700} noWrap fontSize={{ xs: "0.75rem", sm: "0.875rem" }}>
                                                 {item?.name || "Product Item"}
                                             </Typography>
-                                            <Typography variant="caption" color="text.secondary">
+                                            <Typography variant="caption" color="text.secondary" fontSize={{ xs: "0.6rem", sm: "0.75rem" }}>
                                                 Qty: {item?.quantity || 1} × {formatCurrency(item?.price)}
                                             </Typography>
                                         </Box>
-                                        <Typography variant="body2" fontWeight={800} sx={{ flexShrink: 0 }}>
+                                        <Typography variant="body2" fontWeight={800} sx={{ flexShrink: 0, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
                                             {formatCurrency((item?.price || 0) * (item?.quantity || 1))}
                                         </Typography>
                                     </Stack>
                                 ))}
                             </Stack>
 
-                            {/* Financial Totals */}
-                            <Divider sx={{ my: 2 }} />
-                            <Stack spacing={1} alignItems="flex-end">
+                            {/* Financial Totals – compact */}
+                            <Divider sx={{ my: 1.5 }} />
+                            <Stack spacing={0.5} alignItems="flex-end">
                                 <Stack direction="row" justifyContent="space-between" sx={{ width: { xs: "100%", sm: 260 } }}>
-                                    <Typography variant="body2" color="text.secondary">Subtotal</Typography>
-                                    <Typography variant="body2" fontWeight={600}>{formatCurrency(calculatedItemsTotal)}</Typography>
+                                    <Typography variant="body2" color="text.secondary" fontSize={{ xs: "0.7rem", sm: "0.875rem" }}>Subtotal</Typography>
+                                    <Typography variant="body2" fontWeight={600} fontSize={{ xs: "0.7rem", sm: "0.875rem" }}>{formatCurrency(calculatedItemsTotal)}</Typography>
                                 </Stack>
                                 <Stack direction="row" justifyContent="space-between" sx={{ width: { xs: "100%", sm: 260 } }}>
-                                    <Typography variant="body2" color="text.secondary">Logistics & Delivery</Typography>
-                                    <Typography variant="body2" color="success.main" fontWeight={600}>{formatCurrency(deliveryFee)}</Typography>
+                                    <Typography variant="body2" color="text.secondary" fontSize={{ xs: "0.7rem", sm: "0.875rem" }}>Delivery</Typography>
+                                    <Typography variant="body2" color="success.main" fontWeight={600} fontSize={{ xs: "0.7rem", sm: "0.875rem" }}>{formatCurrency(deliveryFee)}</Typography>
                                 </Stack>
                                 <Stack
                                     direction="row"
                                     justifyContent="space-between"
                                     sx={{
                                         width: { xs: "100%", sm: 260 },
-                                        pt: 1.5,
-                                        mt: 1,
+                                        pt: 1,
+                                        mt: 0.5,
                                         borderTop: `2px dashed ${theme.palette.divider}`,
                                     }}
                                 >
-                                    <Typography variant="subtitle1" fontWeight={800}>Total Amount</Typography>
-                                    <Typography variant="subtitle1" fontWeight={900}>{formatCurrency(finalTotal)}</Typography>
+                                    <Typography variant="subtitle2" fontWeight={800} fontSize={{ xs: "0.8rem", sm: "1rem" }}>Total</Typography>
+                                    <Typography variant="subtitle2" fontWeight={900} fontSize={{ xs: "0.8rem", sm: "1rem" }}>{formatCurrency(finalTotal)}</Typography>
                                 </Stack>
                             </Stack>
                         </CardContent>
                     </Card>
                 </Grid>
 
-                {/* Right Column: Information Cards */}
+                {/* ── Right Column – compact ── */}
                 <Grid item xs={12} md={4}>
-                    <Stack spacing={3}>
-                        
-                        {/* Shipping Metadata */}
-                        <Card elevation={0} sx={{ borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
-                            <CardContent sx={{ p: 3 }}>
-                                <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                    <Stack spacing={{ xs: 2, sm: 3 }}>
+                        {/* Delivery Info */}
+                        <Card elevation={0} sx={{ borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
+                            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+                                <Stack direction="row" alignItems="center" spacing={1} mb={1.5}>
                                     <LocationOnIcon fontSize="small" color="action" />
-                                    <Typography variant="subtitle2" fontWeight={700}>
-                                        Delivery Information
+                                    <Typography variant="subtitle2" fontWeight={700} fontSize={{ xs: "0.75rem", sm: "0.875rem" }}>
+                                        Delivery
                                     </Typography>
                                 </Stack>
-                                <Typography variant="body2" fontWeight={600} gutterBottom>
+                                <Typography variant="body2" fontWeight={600} fontSize={{ xs: "0.75rem", sm: "0.875rem" }} gutterBottom>
                                     {order?.shippingAddress?.fullName || userInfo?.name || "Recipient"}
                                 </Typography>
-                                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "pre-line", lineHeight: 1.6 }}>
+                                <Typography variant="body2" color="text.secondary" fontSize={{ xs: "0.7rem", sm: "0.875rem" }} sx={{ whiteSpace: "pre-line", lineHeight: 1.5 }}>
                                     {addressDisplay}
                                 </Typography>
                                 {order?.shippingAddress?.phone && (
-                                    <Typography variant="body2" sx={{ mt: 1.5, fontWeight: 500, color: 'text.primary' }}>
+                                    <Typography variant="body2" sx={{ mt: 1.5, fontWeight: 500, fontSize: { xs: "0.7rem", sm: "0.875rem" } }}>
                                         📞 {order.shippingAddress.phone}
                                     </Typography>
                                 )}
                             </CardContent>
                         </Card>
 
-                        {/* Payment & Logistics Metadata */}
-                        <Card elevation={0} sx={{ borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
-                            <CardContent sx={{ p: 3 }}>
-                                <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                        {/* Payment Info */}
+                        <Card elevation={0} sx={{ borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
+                            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+                                <Stack direction="row" alignItems="center" spacing={1} mb={1.5}>
                                     <PaymentIcon fontSize="small" color="action" />
-                                    <Typography variant="subtitle2" fontWeight={700}>
-                                        Payment Details
+                                    <Typography variant="subtitle2" fontWeight={700} fontSize={{ xs: "0.75rem", sm: "0.875rem" }}>
+                                        Payment
                                     </Typography>
                                 </Stack>
-                                
-                                <Box mb={2}>
-                                    <Typography variant="caption" color="text.secondary" display="block">Method</Typography>
-                                    <Typography variant="body2" fontWeight={600} sx={{ textTransform: 'capitalize' }}>
+
+                                <Box mb={1.5}>
+                                    <Typography variant="caption" color="text.secondary" display="block" fontSize={{ xs: "0.6rem", sm: "0.75rem" }}>Method</Typography>
+                                    <Typography variant="body2" fontWeight={600} fontSize={{ xs: "0.7rem", sm: "0.875rem" }} sx={{ textTransform: 'capitalize' }}>
                                         {paymentMethod.replace("_", " ")}
                                     </Typography>
                                 </Box>
-                                
-                                <Box mb={2}>
-                                    <Typography variant="caption" color="text.secondary" display="block">Status</Typography>
-                                    <Chip 
-                                        label={paymentStatus} 
-                                        size="small" 
-                                        color={paymentStatus === "Completed" ? "success" : "warning"} 
-                                        sx={{ mt: 0.5, fontWeight: 600, height: 20 }} 
+
+                                <Box mb={1.5}>
+                                    <Typography variant="caption" color="text.secondary" display="block" fontSize={{ xs: "0.6rem", sm: "0.75rem" }}>Status</Typography>
+                                    <Chip
+                                        label={paymentStatus}
+                                        size="small"
+                                        color={paymentStatus === "Completed" ? "success" : "warning"}
+                                        sx={{ mt: 0.5, fontWeight: 600, height: { xs: 18, sm: 20 }, fontSize: { xs: "0.55rem", sm: "0.75rem" } }}
                                     />
                                 </Box>
 
                                 {transactionId && (
                                     <Box>
-                                        <Typography variant="caption" color="text.secondary" display="block">Reference</Typography>
-                                        <Typography variant="body2" sx={{ wordBreak: "break-all", fontFamily: "monospace" }}>
+                                        <Typography variant="caption" color="text.secondary" display="block" fontSize={{ xs: "0.6rem", sm: "0.75rem" }}>Reference</Typography>
+                                        <Typography variant="body2" fontSize={{ xs: "0.6rem", sm: "0.75rem" }} sx={{ wordBreak: "break-all", fontFamily: "monospace" }}>
                                             {transactionId}
                                         </Typography>
                                     </Box>
@@ -547,23 +550,22 @@ const TrackOrderPage = () => {
                         </Card>
 
                         {/* Logistics Tracker */}
-                        <Card elevation={0} sx={{ borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
-                            <CardContent sx={{ p: 3 }}>
-                                <Stack direction="row" alignItems="center" spacing={1} mb={1.5}>
+                        <Card elevation={0} sx={{ borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
+                            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+                                <Stack direction="row" alignItems="center" spacing={1} mb={1}>
                                     <LocalShippingIcon fontSize="small" color="action" />
-                                    <Typography variant="subtitle2" fontWeight={700}>
+                                    <Typography variant="subtitle2" fontWeight={700} fontSize={{ xs: "0.75rem", sm: "0.875rem" }}>
                                         Logistics
                                     </Typography>
                                 </Stack>
-                                <Box mb={1}>
-                                    <Typography variant="caption" color="text.secondary" display="block">Tracking Number</Typography>
-                                    <Typography variant="body2" fontWeight={600} sx={{ fontFamily: 'monospace' }}>
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary" display="block" fontSize={{ xs: "0.6rem", sm: "0.75rem" }}>Tracking Number</Typography>
+                                    <Typography variant="body2" fontWeight={600} fontSize={{ xs: "0.7rem", sm: "0.875rem" }} sx={{ fontFamily: 'monospace' }}>
                                         {order?.trackingNumber || order?.trackingId || "Awaiting Assignment"}
                                     </Typography>
                                 </Box>
                             </CardContent>
                         </Card>
-                        
                     </Stack>
                 </Grid>
             </Grid>

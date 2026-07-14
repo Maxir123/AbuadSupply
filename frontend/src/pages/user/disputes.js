@@ -46,60 +46,60 @@ const DisputesContent = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+        <div className="animate-spin rounded-full h-8 w-8 sm:h-12 sm:w-12 border-t-2 border-b-2 border-blue-500" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 py-2">
+    <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 py-1 sm:py-2">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">My Disputes</h1>
-        <p className="text-gray-500 text-sm mt-1">Manage your active and past dispute cases</p>
+        <h1 className="text-lg sm:text-2xl font-bold text-gray-900">My Disputes</h1>
+        <p className="text-gray-500 text-xs sm:text-sm mt-0.5 sm:mt-1">Manage your active and past dispute cases</p>
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         {disputes.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
-            <MdGavel className="text-5xl mx-auto mb-3" />
-            <p className="font-medium text-gray-900">No active disputes.</p>
-            <p className="text-sm mt-1 mb-4">If you have an issue with an order, you can open a dispute from the order details page.</p>
+          <div className="text-center py-12 sm:py-16 text-gray-400">
+            <MdGavel className="text-4xl sm:text-5xl mx-auto mb-2 sm:mb-3" />
+            <p className="font-medium text-gray-900 text-sm sm:text-base">No active disputes.</p>
+            <p className="text-xs sm:text-sm mt-1 mb-3 sm:mb-4">If you have an issue with an order, you can open a dispute from the order details page.</p>
             <Link 
               href="/user/orders"
-              className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
             >
               View My Orders
             </Link>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Order ID</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Reason</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Claim Amt</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Order ID</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Reason</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Claim Amt</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {disputes.map((req) => (
                   <tr key={req._id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                    <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap text-[10px] sm:text-sm text-gray-600">
                       {new Date(req.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
+                    <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap text-[10px] sm:text-sm text-gray-900 font-medium">
                       #{req.orderId?._id?.substring(0, 8) || 'N/A'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 capitalize">
+                    <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap text-[10px] sm:text-sm text-gray-600 capitalize">
                       {req.reason.replace(/_/g, ' ')}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
+                    <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap text-[10px] sm:text-sm text-gray-900 font-medium">
                       {req.claimAmount ? formatNaira(req.claimAmount) : '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full capitalize ${statusColors[req.status] || 'bg-gray-100 text-gray-800'}`}>
+                    <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap text-[10px] sm:text-sm">
+                      <span className={`px-1.5 sm:px-2.5 py-0.5 sm:py-1 inline-flex text-[9px] sm:text-xs leading-5 font-semibold rounded-full capitalize ${statusColors[req.status] || 'bg-gray-100 text-gray-800'}`}>
                         {req.status.replace(/_/g, ' ')}
                       </span>
                     </td>
@@ -122,16 +122,17 @@ const DisputesPage = () => {
   }, [dispatch]);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-gray-50">
       <Head>
         <title>Disputes | AbuadSupply</title>
       </Head>
       <Header />
-      <div className="flex flex-1 bg-gray-100">
-        <div className="w-0 md:w-[100px] lg:w-[330px] bg-white shrink-0">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar – hidden on mobile, visible on md+ */}
+        <div className="hidden md:block w-[100px] lg:w-[280px] bg-white shrink-0 border-r border-gray-200">
           <ProfileSideBar active={8} />
         </div>
-        <div className="flex-1 overflow-y-auto p-4 md:p-8">
+        <div className="flex-1 overflow-y-auto px-2 sm:px-4 py-2 sm:py-6 md:py-8">
           <DisputesContent />
         </div>
       </div>

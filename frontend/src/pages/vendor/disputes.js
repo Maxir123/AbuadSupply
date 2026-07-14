@@ -62,96 +62,97 @@ const DisputesContent = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+        <div className="animate-spin rounded-full h-8 w-8 sm:h-12 sm:w-12 border-t-2 border-b-2 border-blue-500" />
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto w-full">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <MdGavel className="text-blue-600" /> Disputes
+    <div className="p-3 sm:p-4 md:p-8 max-w-6xl mx-auto w-full">
+      {/* ── Header – compact ── */}
+      <div className="mb-4 sm:mb-6 md:mb-8">
+        <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 flex items-center gap-2">
+          <MdGavel className="text-blue-600 text-base sm:text-xl" /> Disputes
         </h1>
-        <p className="text-gray-500 text-sm mt-1">Manage and resolve customer disputes</p>
+        <p className="text-gray-500 text-xs sm:text-sm mt-0.5">Manage and resolve customer disputes</p>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         {disputes.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">
-            <MdGavel className="text-4xl mx-auto mb-3 text-gray-300" />
-            <p>No disputes found.</p>
+          <div className="text-center py-12 sm:py-16 text-gray-500">
+            <MdGavel className="text-4xl sm:text-5xl mx-auto mb-2 sm:mb-3 text-gray-300" />
+            <p className="text-sm sm:text-base">No disputes found.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
-                <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider border-b border-gray-100">
-                  <th className="px-6 py-4 font-medium">Order ID</th>
-                  <th className="px-6 py-4 font-medium">Date</th>
-                  <th className="px-6 py-4 font-medium">Reason</th>
-                  <th className="px-6 py-4 font-medium">Claim Amt</th>
-                  <th className="px-6 py-4 font-medium">Status</th>
-                  <th className="px-6 py-4 font-medium">Actions</th>
+                <tr className="bg-gray-50 text-gray-500 text-[10px] sm:text-xs uppercase tracking-wider border-b border-gray-100">
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 font-medium">Order ID</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 font-medium">Date</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 font-medium">Reason</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 font-medium">Claim Amt</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 font-medium">Status</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-4 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {disputes.map((req) => (
                   <React.Fragment key={req._id}>
                     <tr className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 text-sm font-medium text-blue-600">
+                      <td className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-sm font-medium text-blue-600">
                         #{req.orderId?._id?.substring(0, 8) || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
+                      <td className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-sm text-gray-600">
                         {new Date(req.createdAt).toLocaleDateString()}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600 capitalize">
+                      <td className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-sm text-gray-600 capitalize">
                         {req.reason.replace(/_/g, ' ')}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 font-medium">
+                      <td className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-sm text-gray-900 font-medium">
                         {req.claimAmount ? formatNaira(req.claimAmount) : '-'}
                       </td>
-                      <td className="px-6 py-4 text-sm">
-                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full capitalize ${statusColors[req.status] || 'bg-gray-100 text-gray-800'}`}>
+                      <td className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-sm">
+                        <span className={`px-1.5 sm:px-2.5 py-0.5 sm:py-1 inline-flex text-[9px] sm:text-xs leading-5 font-semibold rounded-full capitalize ${statusColors[req.status] || 'bg-gray-100 text-gray-800'}`}>
                           {req.status.replace(/_/g, ' ')}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm">
+                      <td className="px-3 sm:px-6 py-2 sm:py-4 text-[10px] sm:text-sm">
                         {['open', 'vendor_response_pending'].includes(req.status) ? (
                           <button 
                             onClick={() => setRespondingId(respondingId === req._id ? null : req._id)}
-                            className="px-3 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded font-medium transition-colors"
+                            className="px-2 sm:px-3 py-0.5 sm:py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded font-medium transition-colors text-[10px] sm:text-sm"
                           >
                             Respond
                           </button>
                         ) : (
-                          <span className="text-gray-400">Locked</span>
+                          <span className="text-gray-400 text-xs">Locked</span>
                         )}
                       </td>
                     </tr>
                     {respondingId === req._id && (
                       <tr className="bg-blue-50/50">
-                        <td colSpan="6" className="px-6 py-4">
+                        <td colSpan="6" className="px-3 sm:px-6 py-3 sm:py-4">
                           <div className="flex flex-col gap-2 max-w-2xl">
-                            <label className="text-sm font-medium text-gray-700">Your Response:</label>
+                            <label className="text-xs sm:text-sm font-medium text-gray-700">Your Response:</label>
                             <textarea 
                               placeholder="Provide your evidence or response to this dispute..."
                               value={responseText}
                               onChange={(e) => setResponseText(e.target.value)}
                               rows={3}
-                              className="w-full p-3 border border-blue-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                              className="w-full p-2 sm:p-3 border border-blue-200 rounded text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
                             />
                             <div className="flex justify-end gap-2 mt-2">
                               <button 
                                 onClick={() => setRespondingId(null)}
-                                className="px-4 py-2 bg-gray-200 text-gray-700 rounded text-sm font-medium hover:bg-gray-300"
+                                className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-200 text-gray-700 rounded text-xs sm:text-sm font-medium hover:bg-gray-300"
                               >
                                 Cancel
                               </button>
                               <button 
                                 onClick={() => handleRespond(req._id)}
                                 disabled={!responseText.trim()}
-                                className="px-4 py-2 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                                className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
                               >
                                 Submit Response
                               </button>
@@ -173,13 +174,16 @@ const DisputesContent = () => {
 
 const VendorDisputes = () => {
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col min-h-screen bg-gray-50">
       <Head>
         <title>Disputes | Vendor Dashboard</title>
       </Head>
       <DashboardHeader active={13} />
-      <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <DashboardSideBar active={13} />
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar – hidden on mobile, visible on md+ */}
+        <div className="hidden md:block">
+          <DashboardSideBar active={13} />
+        </div>
         <div className="flex-1 overflow-y-auto">
           <DisputesContent />
         </div>

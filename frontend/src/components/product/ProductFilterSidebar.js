@@ -1,14 +1,40 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import {
-  FaTimes,
-  FaFilter,
-  FaChevronDown,
-  FaChevronUp,
-  FaSort,
-  FaTag,
-  FaDollarSign,
-  FaStar,
-} from "react-icons/fa";
+import { 
+  Filter, 
+  ArrowUpDown, 
+  Tag, 
+  DollarSign, 
+  Star, 
+  RotateCcw 
+} from "lucide-react";
+
+// shadcn/ui components
+import { 
+  Accordion, 
+  AccordionContent, 
+  AccordionItem, 
+  AccordionTrigger 
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { 
+  Sheet, 
+  SheetContent, 
+  SheetHeader, 
+  SheetTitle, 
+  SheetFooter 
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const ProductFilterSidebar = ({
   categories = [],
@@ -25,44 +51,16 @@ const ProductFilterSidebar = ({
     sortBy: "ranked",
   });
 
-  // Local price input values (synced with filters)
+  // Local price input values
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");
-
-  // Debounce timer ref
   const priceDebounce = useRef(null);
 
-  // Accordion expanded state
-  const [expandedSections, setExpandedSections] = useState({
-    sort: true,
-    categories: true,
-    price: true,
-    rating: true,
-  });
-
-  // Mobile panel animation state
-  const [isOpen, setIsOpen] = useState(false);
-  const [shouldRender, setShouldRender] = useState(false);
-
-  // Sync local price inputs with filter state (when parent resets, etc.)
   useEffect(() => {
     setPriceMin(filters.minPrice);
     setPriceMax(filters.maxPrice);
   }, [filters.minPrice, filters.maxPrice]);
 
-  // Mobile open/close
-  useEffect(() => {
-    if (isMobile) {
-      setShouldRender(true);
-      requestAnimationFrame(() => setIsOpen(true));
-    } else {
-      setIsOpen(false);
-      const timer = setTimeout(() => setShouldRender(false), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [isMobile]);
-
-  // Emit filter changes
   const emit = useCallback(
     (updated) => {
       setFilters(updated);
@@ -71,41 +69,24 @@ const ProductFilterSidebar = ({
     [onFilterChange]
   );
 
-  // Price change handler (with auto‑apply debounce)
   const handlePriceChange = (type, value) => {
     if (type === "min") setPriceMin(value);
     else setPriceMax(value);
 
-    // Clear previous timer
     if (priceDebounce.current) clearTimeout(priceDebounce.current);
-
-    // Debounce apply – after 300ms of inactivity, apply price filter
     priceDebounce.current = setTimeout(() => {
-      // Only apply if both fields are empty or both have valid numbers
-      const min = value.trim();
-      const max = type === "max" ? priceMax : priceMin; // use the other field's current value
-      // Actually we need to use the new value and the other current state.
-      // Since this callback runs after state update, we need to capture the new values.
-      // We'll use a function to get the latest state.
       const newMin = type === "min" ? value : priceMin;
       const newMax = type === "max" ? value : priceMax;
-      // Only apply if both are empty or both are numbers (or one empty)
-      // We'll simply apply whatever they typed
       emit({ ...filters, minPrice: newMin, maxPrice: newMax });
     }, 300);
   };
 
-  // Handle Enter key in price inputs
   const handlePriceKeyDown = (e) => {
     if (e.key === "Enter") {
       if (priceDebounce.current) clearTimeout(priceDebounce.current);
       emit({ ...filters, minPrice: priceMin, maxPrice: priceMax });
     }
   };
-
-  // Other handlers
-  const toggleSection = (section) =>
-    setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
 
   const handleCategoryChange = (categoryId) => {
     const newCategories = filters.categories.includes(categoryId)
@@ -120,11 +101,11 @@ const ProductFilterSidebar = ({
   };
 
   const handleRatingChange = (rating) => {
-    emit({ ...filters, rating });
+    emit({ ...filters, rating: Number(rating) });
   };
 
-  const handleSortChange = (e) => {
-    emit({ ...filters, sortBy: e.target.value });
+  const handleSortChange = (value) => {
+    emit({ ...filters, sortBy: value });
   };
 
   const resetFilters = () => {
@@ -146,254 +127,242 @@ const ProductFilterSidebar = ({
     (filters.minPrice || filters.maxPrice ? 1 : 0) +
     (filters.sortBy !== "ranked" ? 1 : 0);
 
-  // ----- Shared filter content -----
+  // ----- Shared Filter Content (Explicit solid white/slate colors) -----
   const SidebarContent = () => (
-    <div className="space-y-6">
+    <div className="space-y-3 text-slate-900">
       {/* Header */}
-      <div className="flex justify-between items-center border-b border-gray-200 pb-4">
-        <h3 className="text-lg font-semibold flex items-center gap-2 text-gray-800">
-          <FaFilter className="text-blue-500" /> Filters
+      <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+        <div className="flex items-center gap-2">
+          <Filter className="w-4 h-4 text-emerald-600" />
+          <h3 className="text-sm sm:text-base font-bold text-slate-900">Filters</h3>
           {activeFiltersCount > 0 && (
-            <span className="bg-blue-100 text-blue-700 text-xs font-medium px-2.5 py-0.5 rounded-full">
+            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[11px] px-1.5 py-0 font-extrabold hover:bg-emerald-100">
               {activeFiltersCount}
-            </span>
+            </Badge>
           )}
-        </h3>
+        </div>
+        
         {activeFiltersCount > 0 && (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={resetFilters}
-            className="text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
+            className="h-6 px-2 text-xs text-slate-500 hover:text-red-600 hover:bg-red-50 flex items-center gap-1 cursor-pointer"
           >
-            Reset all
-          </button>
+            <RotateCcw className="w-3 h-3" />
+            <span>Reset</span>
+          </Button>
         )}
       </div>
 
-      {/* Sort By */}
-      <AccordionSection
-        isExpanded={expandedSections.sort}
-        onToggle={() => toggleSection("sort")}
-        icon={<FaSort />}
-        label="Sort By"
+      {/* Accordion Sections */}
+      <Accordion 
+        type="multiple" 
+        defaultValue={["sort", "categories", "price", "rating"]} 
+        className="w-full space-y-1"
       >
-        <select
-          value={filters.sortBy}
-          onChange={handleSortChange}
-          className="w-full p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-sm shadow-sm"
-        >
-          <option value="ranked">⭐ Best Match (Recommended)</option>
-          <option value="newest">🆕 Newest First</option>
-          <option value="best_selling">🔥 Best Selling</option>
-          <option value="price_asc">💰 Price: Low to High</option>
-          <option value="price_desc">💰 Price: High to Low</option>
-          <option value="rating">⭐ Top Rated</option>
-        </select>
-      </AccordionSection>
+        {/* Sort By */}
+        <AccordionItem value="sort" className="border-b border-slate-100">
+          <AccordionTrigger className="hover:no-underline py-2 text-xs sm:text-sm font-semibold text-slate-800">
+            <span className="flex items-center gap-2">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-500" />
+              <span>Sort By</span>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="pt-1 pb-3">
+            <Select value={filters.sortBy} onValueChange={handleSortChange}>
+              <SelectTrigger className="w-full h-8 sm:h-9 text-xs sm:text-sm bg-white border-slate-200 text-slate-800 shadow-2xs">
+                <SelectValue placeholder="Sort by" />
+              </SelectTrigger>
+              <SelectContent className="bg-white border-slate-200 text-slate-800 shadow-lg z-[150]">
+                <SelectItem value="ranked" className="text-xs sm:text-sm">⭐ Best Match (Recommended)</SelectItem>
+                <SelectItem value="newest" className="text-xs sm:text-sm">🆕 Newest First</SelectItem>
+                <SelectItem value="best_selling" className="text-xs sm:text-sm">🔥 Best Selling</SelectItem>
+                <SelectItem value="price_asc" className="text-xs sm:text-sm">💰 Price: Low to High</SelectItem>
+                <SelectItem value="price_desc" className="text-xs sm:text-sm">💰 Price: High to Low</SelectItem>
+                <SelectItem value="rating" className="text-xs sm:text-sm">⭐ Top Rated</SelectItem>
+              </SelectContent>
+            </Select>
+          </AccordionContent>
+        </AccordionItem>
 
-      {/* Categories */}
-      {categories.length > 0 && (
-        <AccordionSection
-          isExpanded={expandedSections.categories}
-          onToggle={() => toggleSection("categories")}
-          icon={<FaTag />}
-          label="Categories"
-        >
-          <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
-            {categories.map((cat) => {
-              const id = String(cat._id || cat.slug);
-              const checked = filters.categories.includes(id);
-              return (
-                <label
-                  key={id}
-                  className="flex items-center gap-2 text-sm cursor-pointer p-1.5 rounded hover:bg-gray-50 transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => handleCategoryChange(id)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
-                  />
-                  <span
-                    className={
-                      checked ? "text-blue-600 font-medium" : "text-gray-700"
-                    }
-                  >
-                    {cat.name}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </AccordionSection>
-      )}
+        {/* Categories */}
+        {categories.length > 0 && (
+          <AccordionItem value="categories" className="border-b border-slate-100">
+            <AccordionTrigger className="hover:no-underline py-2 text-xs sm:text-sm font-semibold text-slate-800">
+              <span className="flex items-center gap-2">
+                <Tag className="w-3.5 h-3.5 text-slate-500" />
+                <span>Categories</span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="pt-1 pb-3">
+              <ScrollArea className="max-h-44 pr-3">
+                <div className="space-y-1.5">
+                  {categories.map((cat) => {
+                    const id = String(cat._id || cat.slug);
+                    const checked = filters.categories.includes(id);
+                    return (
+                      <div key={id} className="flex items-center space-x-2 py-0.5">
+                        <Checkbox
+                          id={`cat-${id}`}
+                          checked={checked}
+                          onCheckedChange={() => handleCategoryChange(id)}
+                          className="border-slate-300 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
+                        />
+                        <label
+                          htmlFor={`cat-${id}`}
+                          className={`text-xs sm:text-sm font-medium leading-none cursor-pointer flex-1 select-none truncate ${
+                            checked ? "text-emerald-600 font-bold" : "text-slate-700"
+                          }`}
+                        >
+                          {cat.name}
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
-      {/* Price Range */}
-      <AccordionSection
-        isExpanded={expandedSections.price}
-        onToggle={() => toggleSection("price")}
-        icon={<FaDollarSign />}
-        label="Price Range"
-      >
-        <div className="space-y-3">
-          <div className="flex gap-2">
-            <input
-              type="number"
-              placeholder="Min ₦"
-              value={priceMin}
-              onChange={(e) => handlePriceChange("min", e.target.value)}
-              onKeyDown={handlePriceKeyDown}
-              className="w-1/2 p-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white shadow-sm"
-            />
-            <input
-              type="number"
-              placeholder="Max ₦"
-              value={priceMax}
-              onChange={(e) => handlePriceChange("max", e.target.value)}
-              onKeyDown={handlePriceKeyDown}
-              className="w-1/2 p-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white shadow-sm"
-            />
-          </div>
-          <button
-            onClick={handlePriceApply}
-            className="w-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 py-2 rounded-lg text-sm font-medium transition-colors"
-          >
-            Apply
-          </button>
-          {(filters.minPrice || filters.maxPrice) && (
-            <button
-              onClick={() => {
-                setPriceMin("");
-                setPriceMax("");
-                emit({ ...filters, minPrice: "", maxPrice: "" });
-              }}
-              className="w-full text-xs text-blue-600 hover:text-blue-800 font-medium transition-colors"
-            >
-              Clear price filter
-            </button>
-          )}
-        </div>
-      </AccordionSection>
-
-      {/* Minimum Rating */}
-      <AccordionSection
-        isExpanded={expandedSections.rating}
-        onToggle={() => toggleSection("rating")}
-        icon={<FaStar />}
-        label="Minimum Rating"
-      >
-        <div className="space-y-1.5">
-          {[4, 3, 2, 1].map((star) => (
-            <label
-              key={star}
-              className="flex items-center gap-2 text-sm cursor-pointer p-1.5 rounded hover:bg-gray-50 transition-colors"
-            >
-              <input
-                type="radio"
-                name="rating"
-                checked={filters.rating === star}
-                onChange={() => handleRatingChange(star)}
-                className="w-4 h-4 text-yellow-500 border-gray-300 focus:ring-yellow-400 focus:ring-2"
+        {/* Price Range */}
+        <AccordionItem value="price" className="border-b border-slate-100">
+          <AccordionTrigger className="hover:no-underline py-2 text-xs sm:text-sm font-semibold text-slate-800">
+            <span className="flex items-center gap-2">
+              <DollarSign className="w-3.5 h-3.5 text-slate-500" />
+              <span>Price Range (₦)</span>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="pt-1 pb-3 space-y-2">
+            <div className="flex gap-2">
+              <Input
+                type="number"
+                placeholder="Min ₦"
+                value={priceMin}
+                onChange={(e) => handlePriceChange("min", e.target.value)}
+                onKeyDown={handlePriceKeyDown}
+                className="w-1/2 h-8 text-xs bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white"
               />
-              <div className="flex text-yellow-500">
-                {"★".repeat(star)}
-                <span className="text-gray-300">{"★".repeat(5 - star)}</span>
+              <Input
+                type="number"
+                placeholder="Max ₦"
+                value={priceMax}
+                onChange={(e) => handlePriceChange("max", e.target.value)}
+                onKeyDown={handlePriceKeyDown}
+                className="w-1/2 h-8 text-xs bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white"
+              />
+            </div>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handlePriceApply}
+              className="w-full h-7 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200 transition-colors cursor-pointer"
+            >
+              Apply Price
+            </Button>
+
+            {(filters.minPrice || filters.maxPrice) && (
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => {
+                  setPriceMin("");
+                  setPriceMax("");
+                  emit({ ...filters, minPrice: "", maxPrice: "" });
+                }}
+                className="w-full h-5 text-[11px] text-slate-500 hover:text-red-600 p-0"
+              >
+                Clear price filter
+              </Button>
+            )}
+          </AccordionContent>
+        </AccordionItem>
+
+        {/* Minimum Rating */}
+        <AccordionItem value="rating" className="border-b-0">
+          <AccordionTrigger className="hover:no-underline py-2 text-xs sm:text-sm font-semibold text-slate-800">
+            <span className="flex items-center gap-2">
+              <Star className="w-3.5 h-3.5 text-slate-500" />
+              <span>Minimum Rating</span>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="pt-1 pb-2">
+            <RadioGroup 
+              value={String(filters.rating)} 
+              onValueChange={handleRatingChange}
+              className="space-y-1.5"
+            >
+              {[4, 3, 2, 1].map((star) => (
+                <div key={star} className="flex items-center space-x-2">
+                  <RadioGroupItem 
+                    value={String(star)} 
+                    id={`star-${star}`} 
+                    className="text-amber-500 border-slate-300 focus:ring-amber-400"
+                  />
+                  <label
+                    htmlFor={`star-${star}`}
+                    className="flex items-center gap-1 text-xs sm:text-sm cursor-pointer flex-1 select-none py-0.5"
+                  >
+                    <div className="flex text-amber-500 text-xs sm:text-sm tracking-tighter">
+                      {"★".repeat(star)}
+                      <span className="text-slate-200">{"★".repeat(5 - star)}</span>
+                    </div>
+                    <span className="text-slate-500 text-[11px] sm:text-xs">& up</span>
+                  </label>
+                </div>
+              ))}
+              
+              <div className="flex items-center space-x-2 pt-1 border-t border-slate-100">
+                <RadioGroupItem value="0" id="star-0" className="border-slate-300" />
+                <label htmlFor="star-0" className="text-xs sm:text-sm text-slate-600 cursor-pointer select-none py-0.5">
+                  All ratings
+                </label>
               </div>
-              <span className="text-gray-500 text-xs">& up</span>
-            </label>
-          ))}
-          <label className="flex items-center gap-2 text-sm cursor-pointer p-1.5 rounded hover:bg-gray-50 transition-colors">
-            <input
-              type="radio"
-              name="rating"
-              checked={filters.rating === 0}
-              onChange={() => handleRatingChange(0)}
-              className="w-4 h-4 text-gray-400 border-gray-300 focus:ring-gray-400 focus:ring-2"
-            />
-            All ratings
-          </label>
-        </div>
-      </AccordionSection>
+            </RadioGroup>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 
-  // ----- Mobile (with smooth animation) -----
-  if (shouldRender) {
+  // ----- Mobile View (100% Solid White shadcn Sheet / Drawer) -----
+  if (isMobile) {
     return (
-      <div
-        className="fixed inset-0 z-50 flex justify-end"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Filter sidebar"
-      >
-        <div
-          className={`absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${
-            isOpen ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={onClose}
-        />
-        <div
-          className={`relative w-full max-w-xs h-full bg-white shadow-2xl overflow-y-auto transform transition-transform duration-300 ease-out ${
-            isOpen ? "translate-x-0" : "translate-x-full"
-          }`}
-          onClick={(e) => e.stopPropagation()}
+      <Sheet open={true} onOpenChange={(open) => !open && onClose()}>
+        {/* Added explicit bg-white, text-slate-900, opacity-100 to stop see-through! */}
+        <SheetContent 
+          side="right" 
+          className="w-[85%] sm:max-w-md p-0 flex flex-col bg-white !bg-white text-slate-900 border-l border-slate-200 shadow-2xl z-[100] opacity-100"
         >
-          <div className="p-5">
-            <div className="flex justify-between items-center mb-5 border-b border-gray-200 pb-3">
-              <h2 className="text-xl font-bold text-gray-800">Filters</h2>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-full hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
-                aria-label="Close filters"
-              >
-                <FaTimes />
-              </button>
-            </div>
+          <SheetHeader className="p-3.5 border-b border-slate-100 bg-white text-left shrink-0">
+            <SheetTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span>Filter Products</span>
+            </SheetTitle>
+          </SheetHeader>
+          
+          <ScrollArea className="flex-1 p-3.5 bg-white">
             <SidebarContent />
-            <button
-              onClick={onClose}
-              className="mt-6 w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3 rounded-xl shadow-md transition-colors"
+          </ScrollArea>
+          
+          <SheetFooter className="p-3 border-t border-slate-100 mt-auto bg-white shrink-0">
+            <Button 
+              onClick={onClose} 
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 sm:h-10 text-xs sm:text-sm rounded-lg shadow-md cursor-pointer transition-all"
             >
               Show Results
-            </button>
-          </div>
-        </div>
-      </div>
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     );
   }
 
-  // ----- Desktop (sticky sidebar) -----
+  // ----- Desktop View (Sticky Solid White Sidebar) -----
   return (
-    <div className="w-64 lg:w-72 bg-white p-5 rounded-xl shadow-md border border-gray-100 sticky top-24 h-fit max-h-[calc(100vh-8rem)] overflow-y-auto custom-scrollbar">
+    <div className="w-64 lg:w-72 bg-white text-slate-900 p-4 sm:p-5 rounded-xl shadow-xs border border-slate-200 sticky top-24 h-fit max-h-[calc(100vh-8rem)] overflow-y-auto custom-scrollbar">
       <SidebarContent />
-    </div>
-  );
-};
-
-// ----- Accordion with smooth animation -----
-const AccordionSection = ({ isExpanded, onToggle, icon, label, children }) => {
-  return (
-    <div>
-      <button
-        onClick={onToggle}
-        className="w-full flex justify-between items-center py-2 text-left text-gray-700 hover:text-gray-900 transition-colors group"
-      >
-        <span className="flex items-center gap-2 font-medium">
-          <span className="text-gray-400 group-hover:text-gray-600">{icon}</span>
-          {label}
-        </span>
-        {isExpanded ? (
-          <FaChevronUp className="text-gray-400" />
-        ) : (
-          <FaChevronDown className="text-gray-400" />
-        )}
-      </button>
-      <div
-        className={`overflow-hidden transition-all duration-300 ease-in-out ${
-          isExpanded ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0"
-        }`}
-      >
-        <div className="pt-2 pb-1">{children}</div>
-      </div>
     </div>
   );
 };

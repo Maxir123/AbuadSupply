@@ -2,7 +2,6 @@ import React from "react";
 import ProductCard from "@/components/product/ProductCard";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
-import HeaderPromo from "@/components/layout/HeaderPromo";
 import Breadcrumbs from "@/components/common/Breadcrumbs";
 import { capitalizeWords } from "@/lib/utils";
 
@@ -22,30 +21,33 @@ const SubSubCategoryPage = ({ categories, products, mainCategory, subCategory, s
       </Head>
 
       <div className="min-h-screen flex flex-col">
-      <HeaderPromo />
         <Header categories={categories} />
-        <div className="flex-grow py-8 container mx-auto px-4 sm:pb-20 md:pb-28">
-          {/* Breadcrumbs */}
-          <Breadcrumbs
-            items={[
-              { label: mainCategory, href: `/category/${mainCategory}` },
-              { label: subCategory, href: `/category/${mainCategory}/${subCategory}` },
-              { label: subSubCategory }
-            ]}
-          />
+        <div className="flex-grow py-4 sm:py-8 container mx-auto px-3 sm:px-4">
+          {/* Breadcrumbs – smaller on mobile */}
+          <div className="text-xs sm:text-sm mb-3 sm:mb-6">
+            <Breadcrumbs
+              items={[
+                { label: mainCategory, href: `/category/${mainCategory}` },
+                { label: subCategory, href: `/category/${mainCategory}/${subCategory}` },
+                { label: subSubCategory }
+              ]}
+            />
+          </div>
 
-          <h1 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 text-center">
             {capitalizeWords(subSubCategory || "Unknown Sub-Subcategory")}
           </h1>
 
           {products.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-6">
               {products.map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}
             </div>
           ) : (
-            <p className="text-center text-gray-500">No products available in this category yet.</p>
+            <p className="text-center text-gray-500 text-sm sm:text-base py-10">
+              No products available in this category yet.
+            </p>
           )}
         </div>
         <Footer />
@@ -68,7 +70,7 @@ export async function getServerSideProps(context) {
     return {
       props: {
         categories: categoriesRes?.data?.categories || [],
-        subSubcategories: subSubcategoriesRes.data.subSubcategories || [],
+        subSubcategories: subSubcategoriesRes?.data?.subSubcategories || [],
         products: productsRes?.data?.products || [],
         mainCategory: mainCategory || null,
         subCategory: subCategory || null,

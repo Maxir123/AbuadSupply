@@ -4,6 +4,7 @@ import { debounce } from "lodash";
 
 import HeaderBottom from "./HeaderBottom";
 import HeaderUpper from "./HeaderUpper";
+import HeaderPromo from "./HeaderPromo";
 
 const Header = ({ products, categories }) => {
   const [searchData, setSearchData] = useState(null);
@@ -50,6 +51,7 @@ const Header = ({ products, categories }) => {
         }`}
       >
         <div className="hidden md:block">
+           <HeaderPromo />
           <HeaderUpper
             categories={categories}
             handleSearchChange={handleSearchChange}

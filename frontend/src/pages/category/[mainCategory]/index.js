@@ -8,7 +8,6 @@ import Breadcrumbs from "@/components/common/Breadcrumbs";
 
 import Head from "next/head";
 import axios from "axios";
-import HeaderPromo from "@/components/layout/HeaderPromo";
 import Image from "next/image";
 
 const CategoryPage = ({ categories, subcategories }) => {
@@ -20,6 +19,7 @@ const CategoryPage = ({ categories, subcategories }) => {
   return (
     <>
       <Head>
+        <title>{capitalizeWords(mainCategory || "Category")} | HornCart</title>
         <meta
           name="description"
           content={`Explore products in the ${
@@ -29,48 +29,52 @@ const CategoryPage = ({ categories, subcategories }) => {
       </Head>
 
       <div className="min-h-screen flex flex-col">
-        <HeaderPromo />
         <Header categories={categories} />
 
-        <main className="flex-grow py-8 container mx-auto px-4 sm:pb-20 md:pb-28">
-          {/* Breadcrumbs */}
-          <Breadcrumbs items={[{ label: mainCategory }]} />
+        <main className="flex-grow py-4 sm:py-8 container mx-auto px-3 sm:px-4">
+          
+          {/* Breadcrumbs – smaller on mobile */}
+          <div className="text-xs sm:text-sm mb-3 sm:mb-6">
+            <Breadcrumbs items={[{ label: mainCategory }]} />
+          </div>
 
-          <h1 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 text-center">
             {capitalizeWords(mainCategory || "Unknown Category")}
           </h1>
 
           {subcategories?.length > 0 ? (
-            <div className="relative overflow-x-auto">
-              <div className="flex flex-nowrap gap-6 items-center justify-center md:justify-start">
+            <div className="relative overflow-x-auto pb-2 sm:pb-4">
+              <div className="flex flex-nowrap gap-3 sm:gap-4 md:gap-6 items-center justify-start">
                 {subcategories.map((subcat) => (
                   <div
                     key={subcat._id}
                     className="flex flex-col items-center text-center flex-shrink-0"
                   >
                     <Link
-                      href={`/category/${mainCategory}/${subcat.slug}`} passHref legacyBehavior >
-                      <a className="cursor-pointer">
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-full bg-white flex items-center justify-center">
-                          <Image
-                            src={ subcat.imageUrl || fallbackImage }
-                            alt={subcat.name}
-                            width={40}
-                            height={40}
-                            className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 object-contain"
-                          />
-                        </div>
-                        <p className="text-[10px] sm:text-xs md:text-sm font-medium mt-2 truncate">
-                          {subcat.name}
-                        </p>
-                      </a>
+                      href={`/category/${mainCategory}/${subcat.slug}`}
+                      className="cursor-pointer block"
+                    >
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-full bg-white flex items-center justify-center shadow-sm hover:shadow-md transition-shadow border border-gray-100">
+                        <Image
+                          src={subcat.imageUrl || fallbackImage}
+                          alt={subcat.name}
+                          width={32}
+                          height={32}
+                          className="w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 object-contain"
+                        />
+                      </div>
+                      <p className="text-[9px] sm:text-xs md:text-sm font-medium mt-1.5 sm:mt-2 truncate max-w-[60px] sm:max-w-[80px] md:max-w-[100px]">
+                        {subcat.name}
+                      </p>
                     </Link>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="text-center mt-4">No subcategories available.</p>
+            <p className="text-center text-sm sm:text-base text-gray-500 py-10">
+              No subcategories available.
+            </p>
           )}
         </main>
 
@@ -85,7 +89,6 @@ export async function getServerSideProps(context) {
   const { mainCategory } = context.query;
 
   try {
-    // Using Promise.all for parallel fetching
     const [categoriesRes, subcategoriesRes] = await Promise.all([
       axios.get(`${baseURL}/api/categories`).catch((err) => {
         console.error("Categories Error:", err);
@@ -101,8 +104,8 @@ export async function getServerSideProps(context) {
 
     return {
       props: {
-        categories: categoriesRes.data.categories || [],
-        subcategories: subcategoriesRes.data.subcategories || [],
+        categories: categoriesRes?.data?.categories || [],
+        subcategories: subcategoriesRes?.data?.subcategories || [],
       },
     };
   } catch (error) {

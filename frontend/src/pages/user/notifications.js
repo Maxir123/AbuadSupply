@@ -78,57 +78,57 @@ const NotificationsContent = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+        <div className="animate-spin rounded-full h-8 w-8 sm:h-12 sm:w-12 border-t-2 border-b-2 border-blue-500" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 py-2">
-      <div className="flex justify-between items-center">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 py-1 sm:py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
-          <p className="text-gray-500 text-sm mt-1">Updates on your orders, account, and more</p>
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900">Notifications</h1>
+          <p className="text-gray-500 text-xs sm:text-sm mt-0.5 sm:mt-1">Updates on your orders, account, and more</p>
         </div>
         {notifications.some(n => !n.isRead) && (
-          <button 
+          <button
             onClick={markAllRead}
-            className="flex items-center gap-1 text-sm font-medium text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors"
+            className="flex items-center gap-1 text-xs sm:text-sm font-medium text-blue-600 bg-blue-50 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap"
           >
-            <FiCheck /> Mark all as read
+            <FiCheck className="text-xs sm:text-sm" /> Mark all as read
           </button>
         )}
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         {notifications.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
-            <FiBell className="text-4xl mx-auto mb-3" />
-            <p className="font-medium text-gray-900">All caught up!</p>
-            <p className="text-sm mt-1">You have no new notifications.</p>
+          <div className="text-center py-12 sm:py-16 text-gray-400">
+            <FiBell className="text-4xl sm:text-5xl mx-auto mb-2 sm:mb-3" />
+            <p className="font-medium text-gray-900 text-sm sm:text-base">All caught up!</p>
+            <p className="text-xs sm:text-sm mt-1">You have no new notifications.</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
             {notifications.map((n) => (
-              <div 
-                key={n._id} 
+              <div
+                key={n._id}
                 onClick={() => !n.isRead && markAsRead(n._id)}
-                className={`flex gap-4 p-5 transition-colors ${!n.isRead ? 'bg-blue-50/50 hover:bg-blue-50 cursor-pointer' : 'hover:bg-gray-50'}`}
+                className={`flex gap-3 sm:gap-4 p-3 sm:p-5 transition-colors ${!n.isRead ? 'bg-blue-50/50 hover:bg-blue-50 cursor-pointer' : 'hover:bg-gray-50'}`}
               >
-                <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${getColorForType(n.type)}`}>
-                  {getIconForType(n.type)}
+                <div className={`flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center ${getColorForType(n.type)}`}>
+                  <span className="text-sm sm:text-base">{getIconForType(n.type)}</span>
                 </div>
-                <div className="flex-1">
-                  <p className={`text-sm ${!n.isRead ? 'text-gray-900 font-medium' : 'text-gray-700'}`}>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-xs sm:text-sm ${!n.isRead ? 'text-gray-900 font-medium' : 'text-gray-700'}`}>
                     {n.message}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="text-[10px] sm:text-xs text-gray-400 mt-0.5 sm:mt-1">
                     {new Date(n.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
                 {!n.isRead && (
                   <div className="flex-shrink-0 flex items-center">
-                    <span className="w-2.5 h-2.5 bg-blue-600 rounded-full"></span>
+                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-blue-600 rounded-full"></span>
                   </div>
                 )}
               </div>
@@ -148,16 +148,17 @@ const NotificationsPage = () => {
   }, [dispatch]);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-gray-50">
       <Head>
         <title>Notifications | AbuadSupply</title>
       </Head>
       <Header />
-      <div className="flex flex-1 bg-gray-100">
-        <div className="w-0 md:w-[100px] lg:w-[330px] bg-white shrink-0">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar – hidden on mobile, visible on md+ */}
+        <div className="hidden md:block w-[100px] lg:w-[280px] bg-white shrink-0 border-r border-gray-200">
           <ProfileSideBar active={9} />
         </div>
-        <div className="flex-1 overflow-y-auto p-4 md:p-8">
+        <div className="flex-1 overflow-y-auto px-2 sm:px-4 py-2 sm:py-6 md:py-8">
           <NotificationsContent />
         </div>
       </div>

@@ -6,13 +6,14 @@ import withUserAuth from '@/lib/withUserAuth';
 
 const RefundOrdersPage = () => {
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col min-h-screen bg-gray-50">
       <Header />
-      <div className="flex flex-1 overflow-hidden bg-gray-100">
-        <div className="w-0 md:w-[100px] lg:w-[330px] bg-white shrink-0">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar – hidden on mobile, visible on md+ */}
+        <div className="hidden md:block w-[100px] lg:w-[280px] bg-white shrink-0 border-r border-gray-200">
           <ProfileSideBar active={4} />
         </div>
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto px-2 sm:px-4 py-2 sm:py-6 md:py-8">
           <OrdersRefund />
         </div>
       </div>

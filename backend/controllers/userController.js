@@ -268,12 +268,11 @@ const addUserAddress = expressAsyncHandler(async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
 
-    const sameTypeAddress = user.addresses.find(
-      (address) => address.addressType === req.body.addressType
-    );
-    if (sameTypeAddress) {
-      res.status(400).json({ error: "Address already exists" });
-      return;
+    // If new address is set as default, unset default on all existing addresses
+    if (req.body.isDefault) {
+      user.addresses.forEach((addr) => {
+        addr.isDefault = false;
+      });
     }
 
     user.addresses.push(req.body);

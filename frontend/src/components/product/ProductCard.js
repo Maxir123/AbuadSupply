@@ -213,7 +213,7 @@ const ProductCard = ({
     return (
       <Link href={`/deals/${product._id}`} className="block group">
         <div className={`${cardBase} border-2 border-red-200 hover:border-red-300`}>
-          <div className="p-2 sm:p-3">
+          <div className="p-1.5 sm:p-3">
             <div className="relative w-full aspect-square bg-gray-50 rounded-lg overflow-hidden mb-2">
               <Image
                 src={imageUrl || "/images/fallbackImage.jpg"}
@@ -231,12 +231,12 @@ const ProductCard = ({
             {brandName && (
               <p className="text-[10px] text-gray-500 mb-0.5 truncate">{brandName}</p>
             )}
-            <h4 className="text-xs sm:text-sm font-medium text-gray-800 truncate mb-1">
+            <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 truncate mb-1">
               {productName.length > 18 ? productName.slice(0, 18) + "…" : productName}
             </h4>
             <RatingStars rating={rating} reviewCount={reviewCount} />
             <div className="flex items-baseline gap-1 flex-wrap mt-1">
-              <span className="text-sm sm:text-lg font-bold text-red-600">
+              <span className="text-xs sm:text-lg font-bold text-red-600">
                 {formatNaira(currentPrice)}
               </span>
               {originalPrice > currentPrice && (
@@ -287,10 +287,10 @@ const ProductCard = ({
       </Link>
 
       {/* ── Content ── */}
-      <div className="p-2 sm:p-3 flex flex-col flex-grow">
+      <div className="p-1.5 sm:p-3 flex flex-col flex-grow">
         <Link href={`/product/${product._id}`} className="block">
           {/* Product name */}
-          <h4 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] mb-0.5">
+          <h4 className="text-[11px] sm:text-sm font-semibold text-gray-800 line-clamp-2 min-h-[1.75rem] sm:min-h-[2.5rem] mb-0.5">
             {productName}
           </h4>
 
@@ -306,7 +306,7 @@ const ProductCard = ({
 
           {/* Price row */}
           <div className="flex items-center flex-wrap gap-1 mb-1">
-            <span className="text-sm sm:text-lg font-bold text-gray-900">
+            <span className="text-xs sm:text-lg font-bold text-gray-900">
               {formatNaira(currentPrice)}
             </span>
             {originalPrice > currentPrice && (

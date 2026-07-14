@@ -15,7 +15,6 @@ const CategoriesPage = () => {
     dispatch(fetchCategories());
   }, [dispatch]);
 
-  // Helper to render skeleton loaders
   const renderSkeletons = (count = 12) => {
     return Array.from({ length: count }).map((_, idx) => (
       <div
@@ -42,28 +41,34 @@ const CategoriesPage = () => {
           Back to Home
         </Link>
 
-        {/* Hero Banner */}
-        <div className="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-3xl overflow-hidden shadow-xl mb-10">
-          {/* Decorative circle */}
-          <div className="absolute -top-20 -right-20 w-64 h-64 bg-white/10 rounded-full blur-2xl" />
-          <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
+        {/* --- Hero Banner – ULTRA minimised on mobile --- */}
+        <div className="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg mb-6 sm:mb-10">
+          {/* Decorative circles – hidden entirely on mobile, visible only on large screens */}
+          <div className="hidden lg:block absolute -top-20 -right-20 w-64 h-64 bg-white/10 rounded-full blur-2xl" />
+          <div className="hidden lg:block absolute -bottom-16 -left-16 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
 
-          <div className="relative z-10 px-6 py-10 sm:py-12 sm:px-8 text-white">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">
-              Categories
-            </h1>
-            <p className="mt-2 text-base sm:text-lg text-white/80 max-w-lg">
-              Discover our wide range of products by category. Find exactly what you&apos;re looking for.
-            </p>
-            <div className="mt-4 flex items-center gap-2 text-sm text-white/60">
-              <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur rounded-full">
-                🛍️ {categories?.length || 0} categories
-              </span>
+          <div className="relative z-10 px-2 py-2 sm:px-8 sm:py-12 text-white flex items-center justify-between">
+            <div>
+              <h1 className="text-sm sm:text-4xl md:text-5xl font-extrabold tracking-tight">
+                Categories
+              </h1>
+              {/* Description hidden on mobile, visible from sm up */}
+              <p className="hidden sm:block mt-2 text-sm sm:text-lg text-white/80 max-w-lg">
+                Discover our wide range of products by category. Find exactly what you&apos;re looking for.
+              </p>
+              {/* Category pill – hidden on mobile, visible from sm */}
+              <div className="hidden sm:flex mt-2 sm:mt-4 items-center gap-2 text-sm text-white/60">
+                <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur rounded-full">
+                  🛍️ {categories?.length || 0} categories
+                </span>
+              </div>
             </div>
+            {/* Optional tiny decorative icon on mobile – keep it minimal */}
+            <span className="sm:hidden text-2xl text-white/40">⚡</span>
           </div>
         </div>
 
-        {/* Category Grid */}
+        {/* Category Grid – unchanged */}
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6">
             {renderSkeletons()}
@@ -94,7 +99,6 @@ const CategoriesPage = () => {
                   <p className="mt-3 text-center text-gray-800 font-semibold text-sm sm:text-base group-hover:text-indigo-600 transition-colors">
                     {category.name}
                   </p>
-                  {/* Optional bottom accent */}
                   <div className="w-8 h-0.5 bg-indigo-200 group-hover:bg-indigo-500 rounded-full transition-colors mt-1" />
                 </div>
               </Link>

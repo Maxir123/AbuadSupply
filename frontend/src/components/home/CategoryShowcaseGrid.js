@@ -47,19 +47,19 @@ const CategoryShowcaseGrid = ({ title, category }) => {
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col h-full">
-      <div className="p-4 border-b border-gray-50 flex items-center justify-between">
-        <h2 className="font-bold text-lg text-gray-800">{title}</h2>
+      <div className="p-2 sm:p-4 border-b border-gray-50 flex items-center justify-between">
+        <h2 className="font-bold text-sm sm:text-lg text-gray-800">{title}</h2>
       </div>
       
-      <div className="p-4 flex-1">
-        <div className="grid grid-cols-2 gap-3 h-full">
+      <div className="p-2 sm:p-4 flex-1">
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-3 h-full">
           {subCategories.map((sub, idx) => (
             <Link 
               href={`/search?category=${encodeURIComponent(category)}&subCategory=${encodeURIComponent(sub.name)}`}
               key={idx}
-              className="group flex flex-col items-center justify-center bg-gray-50 rounded-lg p-2 hover:bg-emerald-50 transition-colors"
+              className="group flex flex-col items-center justify-center bg-gray-50 rounded-lg p-1.5 sm:p-2 hover:bg-emerald-50 transition-colors"
             >
-              <div className="relative w-full aspect-square mb-2 overflow-hidden rounded-md bg-white">
+              <div className="relative w-full aspect-square mb-1.5 sm:mb-2 overflow-hidden rounded-md bg-white">
                 <Image
                   src={sub.image}
                   alt={sub.name}
@@ -68,7 +68,7 @@ const CategoryShowcaseGrid = ({ title, category }) => {
                   onError={(e) => (e.currentTarget.srcset = '/fallback.png')}
                 />
               </div>
-              <span className="text-xs font-medium text-gray-600 text-center line-clamp-1 group-hover:text-emerald-600">
+              <span className="text-[10px] sm:text-xs font-medium text-gray-600 text-center line-clamp-1 group-hover:text-emerald-600">
                 {sub.name}
               </span>
             </Link>
@@ -76,10 +76,10 @@ const CategoryShowcaseGrid = ({ title, category }) => {
         </div>
       </div>
 
-      <div className="p-3 border-t border-gray-50 bg-gray-50/50 mt-auto">
+      <div className="p-2 sm:p-3 border-t border-gray-50 bg-gray-50/50 mt-auto">
         <Link 
           href={`/search?category=${encodeURIComponent(category)}`}
-          className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 block text-center"
+          className="text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 block text-center"
         >
           Discover more
         </Link>

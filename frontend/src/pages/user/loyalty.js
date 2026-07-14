@@ -1,35 +1,23 @@
-import ProfileSideBar from "@/components/user/layout/ProfileSideBar";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import withUserAuth from "@/lib/withUserAuth";
-import Head from "next/head";
-import LoyaltyDashboard from "@/components/user/loyalty";
+import React from 'react';
+import Header from '@/components/layout/Header';
+import ProfileSideBar from '@/components/user/layout/ProfileSideBar';
+import withUserAuth from '@/lib/withUserAuth';
+import LoyaltyDashboard from '@/components/user/loyalty';
 
-const LoyaltyPage = () => {
+const PaymentMethodPage = () => {
   return (
-    <>
-      <Head>
-        <title>My Loyalty | AbuadSupply</title>
-      </Head>
-      <div className="flex flex-col min-h-screen bg-gray-50">
-        <Header />
-        
-        <div className="flex-grow container mx-auto px-4 py-8 flex flex-col md:flex-row gap-6">
-          {/* Sidebar */}
-          <div className="w-full md:w-[280px] flex-shrink-0">
-            <ProfileSideBar active={6} /> 
-          </div>
-
-          {/* Main Content */}
-          <div className="flex-1 bg-transparent">
-            <LoyaltyDashboard />
-          </div>
+    <div className="flex flex-col h-screen">
+      <Header />
+      <div className="flex flex-1 overflow-hidden bg-gray-100">
+        <div className="w-0 md:w-[100px] lg:w-[330px] bg-white shrink-0">
+          <ProfileSideBar active={8} />
         </div>
-
-        <Footer />
+        <div className="flex-1 py-10 p-2 overflow-y-auto">
+          <LoyaltyDashboard />
+        </div>
       </div>
-    </>
+    </div>
   );
 };
 
-export default withUserAuth(LoyaltyPage);
+export default withUserAuth(PaymentMethodPage);

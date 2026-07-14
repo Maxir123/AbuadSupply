@@ -37,12 +37,18 @@ const userSchema = new mongoose.Schema(
     },
     addresses: [
       {
+        deliveryType: { type: String, enum: ["campus", "external"], default: "external" },
         country: String,
         state: String,
         city: String,
         street: String,
         zipCode: Number,
         addressType: String,
+        hostelName: String,
+        roomNumber: String,
+        phoneNumber: String,
+        landmark: String,
+        isDefault: { type: Boolean, default: false },
       },
     ],
     role: {

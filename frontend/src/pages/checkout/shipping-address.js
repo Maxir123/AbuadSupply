@@ -307,26 +307,26 @@ const ShippingAddress = ({ categories }) => {
         </Stepper>
       </div>
 
-      <div className="container mx-auto px-4 py-8 flex flex-col lg:flex-row gap-8">
-        <div className="flex-1 space-y-6">
+      <div className="container mx-auto px-2 py-4 md:px-4 md:py-8 flex flex-col lg:flex-row gap-4 md:gap-8">
+        <div className="flex-1 space-y-4 md:space-y-6">
 
           {/* ── DELIVERY TYPE TOGGLE ── */}
           <Card className="shadow-md rounded-xl border border-gray-100">
-            <CardContent className="p-6">
-              <h3 className="text-xl font-semibold mb-4">Delivery Method</h3>
-              <div className="grid grid-cols-2 gap-4">
+            <CardContent className="p-3 md:p-6">
+              <h3 className="text-lg md:text-xl font-semibold mb-3 md:mb-4">Delivery Method</h3>
+              <div className="grid grid-cols-2 gap-2 md:gap-4">
                 {/* Campus */}
                 <button
                   onClick={() => handleDeliveryTypeChange("campus")}
-                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                  className={`flex flex-col items-center justify-center gap-1 md:gap-2 p-2 md:p-4 rounded-xl border-2 transition-all ${
                     deliveryType === "campus"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdApartment size={28} />
-                  <span className="font-semibold text-sm">Campus Delivery</span>
-                  <span className="text-xs text-gray-500">
+                  <MdApartment className="w-5 h-5 md:w-7 md:h-7" />
+                  <span className="font-semibold text-[11px] md:text-sm text-center leading-tight">Campus Delivery</span>
+                  <span className="text-[9px] md:text-xs text-gray-500 text-center">
                     Hostel drop-off · {formatNaira(CAMPUS_DELIVERY_FEE)}
                   </span>
                   {deliveryType === "campus" && (
@@ -339,15 +339,15 @@ const ShippingAddress = ({ categories }) => {
                 {/* External */}
                 <button
                   onClick={() => handleDeliveryTypeChange("external")}
-                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                  className={`flex flex-col items-center justify-center gap-1 md:gap-2 p-2 md:p-4 rounded-xl border-2 transition-all ${
                     deliveryType === "external"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdLocationOn size={28} />
-                  <span className="font-semibold text-sm">External Delivery</span>
-                  <span className="text-xs text-gray-500">
+                  <MdLocationOn className="w-5 h-5 md:w-7 md:h-7" />
+                  <span className="font-semibold text-[11px] md:text-sm text-center leading-tight">External Delivery</span>
+                  <span className="text-[9px] md:text-xs text-gray-500 text-center">
                     Off-campus ·{" "}
                     {totalItemPrice > FREE_SHIPPING_THRESHOLD
                       ? "Free"
@@ -366,9 +366,9 @@ const ShippingAddress = ({ categories }) => {
           {/* ── CAMPUS DELIVERY FORM ── */}
           {deliveryType === "campus" && (
             <Card className="shadow-md rounded-xl border border-gray-100">
-              <CardContent className="p-6">
-                <h3 className="text-xl font-semibold mb-1">Campus Delivery Details</h3>
-                <p className="text-sm text-gray-500 mb-5">
+              <CardContent className="p-3 md:p-6">
+                <h3 className="text-lg md:text-xl font-semibold mb-1">Campus Delivery Details</h3>
+                <p className="text-xs md:text-sm text-gray-500 mb-3 md:mb-5">
                   Your order will be delivered to your hostel room.
                 </p>
 

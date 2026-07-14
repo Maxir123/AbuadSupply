@@ -8,6 +8,16 @@ import {
   Megaphone, Gem, CheckCircle2, ArrowRight, Zap 
 } from 'lucide-react';
 
+// Enhanced Badge component with variants
+const Badge = ({ children, className, variant = 'default' }) => {
+  const base = "inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide transition-all";
+  const variants = {
+    default: "bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm",
+    outline: "border border-current bg-transparent",
+  };
+  return <span className={`${base} ${variants[variant]} ${className}`}>{children}</span>;
+};
+
 const VendorLandingPage = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
@@ -26,7 +36,7 @@ const VendorLandingPage = () => {
           <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob animation-delay-2000"></div>
           
           <div className="container mx-auto px-4 relative z-10 text-center">
-            <Badge className="bg-white/20 hover:bg-white/30 text-white border-none px-4 py-1.5 rounded-full mb-6 text-sm font-medium backdrop-blur-sm">
+            <Badge className="mb-6 text-sm">
               ✨ Join 500+ successful vendors
             </Badge>
             <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white to-indigo-200">
@@ -37,8 +47,9 @@ const VendorLandingPage = () => {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link href="/vendor/register" className="w-full sm:w-auto">
-                <button className="w-full sm:w-auto bg-white text-indigo-900 hover:bg-indigo-50 px-8 py-4 rounded-xl font-bold text-lg transition-all transform hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.3)] flex items-center justify-center gap-2">
-                  Start Selling Today <ArrowRight className="w-5 h-5" />
+                <button className="w-full sm:w-auto bg-white text-indigo-900 hover:bg-indigo-50 px-8 py-4 rounded-xl font-bold text-lg transition-all transform hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.3)] flex items-center justify-center gap-2 group">
+                  Start Selling Today 
+                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
                 </button>
               </Link>
               <Link href="#pricing" className="w-full sm:w-auto">
@@ -64,22 +75,25 @@ const VendorLandingPage = () => {
                   icon: <TrendingUp className="w-8 h-8 text-emerald-500" />,
                   title: "Massive Audience",
                   desc: "Reach over 15,000 active students eager to buy food, gadgets, fashion, and services directly on campus.",
-                  bg: "bg-emerald-50"
+                  bg: "bg-emerald-50",
+                  border: "border-emerald-100"
                 },
                 {
                   icon: <ShieldCheck className="w-8 h-8 text-blue-500" />,
                   title: "Secure Payments",
                   desc: "Never worry about fake transfers again. We handle the payments securely, you just fulfill the order.",
-                  bg: "bg-blue-50"
+                  bg: "bg-blue-50",
+                  border: "border-blue-100"
                 },
                 {
                   icon: <Store className="w-8 h-8 text-purple-500" />,
                   title: "Your Own Storefront",
                   desc: "Get a dedicated profile for your brand. Manage inventory, process orders, and track sales analytics.",
-                  bg: "bg-purple-50"
+                  bg: "bg-purple-50",
+                  border: "border-purple-100"
                 }
               ].map((feature, idx) => (
-                <div key={idx} className="p-6 md:p-8 rounded-3xl border border-slate-100 bg-white hover:shadow-xl transition-all duration-300 group">
+                <div key={idx} className={`p-6 md:p-8 rounded-3xl border ${feature.border} bg-white hover:shadow-xl transition-all duration-300 group hover:-translate-y-1 hover:shadow-indigo-100/50`}>
                   <div className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl ${feature.bg} flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform`}>
                     {feature.icon}
                   </div>
@@ -94,7 +108,7 @@ const VendorLandingPage = () => {
         {/* Ads and Subscriptions Split */}
         <section className="py-16 md:py-24 bg-slate-50 border-y border-slate-200">
           <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-16 max-w-6xl mx-auto items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-16 max-w-6xl mx-auto items-start">
               
               {/* Promotions */}
               <div>
@@ -116,8 +130,7 @@ const VendorLandingPage = () => {
               </div>
 
               {/* Subscriptions */}
-              <div className="bg-white p-6 md:p-12 rounded-3xl shadow-xl border border-slate-100 relative overflow-hidden">
-                {/* Hide the large gem on small screens to avoid overflow */}
+              <div className="bg-white p-6 md:p-12 rounded-3xl shadow-xl border border-slate-100 relative overflow-hidden hover:shadow-2xl transition-shadow">
                 <div className="hidden md:block absolute top-0 right-0 p-8 opacity-5">
                   <Gem className="w-64 h-64" />
                 </div>
@@ -131,17 +144,17 @@ const VendorLandingPage = () => {
                   </p>
                   
                   <div className="space-y-3 md:space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 md:p-4 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 md:p-4 rounded-xl bg-slate-50 border border-slate-100 gap-2 hover:bg-slate-100 transition-colors">
                       <div>
                         <div className="font-bold text-slate-900">Free</div>
                         <div className="text-xs md:text-sm text-slate-500">Basic analytics, standard limits</div>
                       </div>
                       <div className="font-bold text-slate-400">₦0</div>
                     </div>
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 md:p-4 rounded-xl bg-violet-50 border border-violet-100 ring-1 ring-violet-200 gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 md:p-4 rounded-xl bg-violet-50 border border-violet-100 ring-1 ring-violet-200 gap-2 hover:ring-violet-400 transition-all">
                       <div>
                         <div className="font-bold text-violet-900 flex items-center gap-2">
-                          Premium <Badge className="bg-violet-600 text-white hover:bg-violet-600 text-[10px] px-1.5 py-0">POPULAR</Badge>
+                          Premium <Badge variant="outline" className="bg-violet-600 text-white border-none text-[10px] px-2 py-0.5">POPULAR</Badge>
                         </div>
                         <div className="text-xs md:text-sm text-violet-700">Advanced analytics, zero limits, premium badge</div>
                       </div>
@@ -167,7 +180,7 @@ const VendorLandingPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 max-w-4xl mx-auto">
               
               {/* Student */}
-              <div className="bg-white rounded-3xl p-6 md:p-8 border-2 border-indigo-100 hover:border-indigo-500 transition-colors shadow-lg relative flex flex-col">
+              <div className="bg-white rounded-3xl p-6 md:p-8 border-2 border-indigo-100 hover:border-indigo-500 transition-colors shadow-lg hover:shadow-indigo-100/50 flex flex-col">
                 <div className="mb-4 md:mb-6">
                   <h3 className="text-xl md:text-2xl font-bold text-slate-900">ABUAD Student</h3>
                   <p className="text-sm md:text-base text-slate-500 mt-1 md:mt-2">For currently enrolled students at ABUAD.</p>
@@ -185,14 +198,14 @@ const VendorLandingPage = () => {
                   ))}
                 </ul>
                 <Link href="/vendor/register">
-                  <button className="w-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold py-3 md:py-4 rounded-xl transition-colors text-sm md:text-base">
+                  <button className="w-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold py-3 md:py-4 rounded-xl transition-colors text-sm md:text-base hover:shadow-md">
                     Register as Student
                   </button>
                 </Link>
               </div>
 
               {/* External */}
-              <div className="bg-slate-900 rounded-3xl p-6 md:p-8 border-2 border-slate-900 shadow-xl relative flex flex-col text-white">
+              <div className="bg-slate-900 rounded-3xl p-6 md:p-8 border-2 border-slate-900 shadow-xl flex flex-col text-white relative overflow-hidden">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
                   <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs md:text-sm font-bold px-3 md:px-4 py-1 rounded-full shadow-lg whitespace-nowrap">
                     FOR BUSINESSES
@@ -215,7 +228,7 @@ const VendorLandingPage = () => {
                   ))}
                 </ul>
                 <Link href="/vendor/register">
-                  <button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3 md:py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] text-sm md:text-base">
+                  <button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3 md:py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] text-sm md:text-base hover:shadow-[0_0_30px_rgba(245,158,11,0.5)]">
                     Register as Business
                   </button>
                 </Link>
@@ -233,8 +246,9 @@ const VendorLandingPage = () => {
             <h2 className="text-3xl md:text-5xl font-bold text-white mb-4 md:mb-6">Ready to make money?</h2>
             <p className="text-base md:text-xl text-indigo-200 mb-8 md:mb-10">Join hundreds of vendors who are already making thousands daily on AbuadSupply.</p>
             <Link href="/vendor/register">
-              <button className="w-full sm:w-auto bg-white text-indigo-900 hover:bg-indigo-50 px-8 md:px-10 py-4 md:py-5 rounded-2xl font-bold text-lg md:text-xl transition-all transform hover:scale-105 shadow-2xl flex items-center justify-center gap-2 mx-auto">
-                Create your shop now <ArrowRight className="w-5 h-5 md:w-6 md:h-6" />
+              <button className="w-full sm:w-auto bg-white text-indigo-900 hover:bg-indigo-50 px-8 md:px-10 py-4 md:py-5 rounded-2xl font-bold text-lg md:text-xl transition-all transform hover:scale-105 shadow-2xl flex items-center justify-center gap-2 mx-auto group">
+                Create your shop now 
+                <ArrowRight className="w-5 h-5 md:w-6 md:h-6 transition-transform group-hover:translate-x-1" />
               </button>
             </Link>
           </div>
@@ -248,9 +262,3 @@ const VendorLandingPage = () => {
 };
 
 export default VendorLandingPage;
-
-const Badge = ({ children, className }) => (
-  <span className={`inline-flex items-center justify-center ${className}`}>
-    {children}
-  </span>
-);

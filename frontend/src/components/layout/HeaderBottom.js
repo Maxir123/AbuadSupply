@@ -9,6 +9,7 @@ import { IoIosMenu } from "react-icons/io";
 import { CgProfile } from "react-icons/cg";
 import { AiOutlineHeart } from "react-icons/ai";
 import { SearchIcon, ShoppingCartIcon, XIcon } from "@heroicons/react/solid";
+import { X, ChevronRight, Package, MessageSquare, Gift, Heart, Smartphone, Tv, Monitor, ShoppingBag, Shirt, Baby, Gamepad2, Dumbbell, Car, Star } from "lucide-react";
 
 import { navItems } from "../../static/data";
 
@@ -62,44 +63,48 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
 
   return (
     <>
-      {/* ========== MOBILE HEADER (no sticky) ========== */}
+      {/* ========== MOBILE HEADER (compact Konga style) ========== */}
       <div className="block md:hidden bg-white/95 backdrop-blur-sm transition-all duration-300 shadow-sm border-b border-gray-100">
-        <div className="flex items-center justify-between px-4 py-3">
-          <button
-            onClick={handleAllClick}
-            className="p-2 -ml-2 rounded-full hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 transition-all duration-200 transform hover:scale-105"
-            aria-label="Menu"
-          >
-            <IoIosMenu size={26} className="text-gray-700" />
-          </button>
+        <div className="flex items-center justify-between px-2 py-0.5">
+          {/* Left: Menu & Logo */}
+          <div className="flex items-center gap-1">
+            <button
+              onClick={handleAllClick}
+              className="p-1 rounded-full hover:bg-gray-100 transition-colors"
+              aria-label="Menu"
+            >
+              <IoIosMenu size={20} className="text-gray-800" />
+            </button>
 
-          <Link href="/" className="flex items-center">
-            <Image
-              src="/logo.png"
-              alt="Abuad Supply"
-              width={120}
-              height={40}
-              className="object-contain transition-all duration-300 hover:opacity-80"
-              priority
-              onError={(e) => (e.currentTarget.src = "/fallback.png")}
-            />
-          </Link>
+            <Link href="/" className="flex items-center ml-0.5">
+              <Image
+                src="/logo.png"
+                alt="Abuad Supply"
+                width={70}
+                height={22}
+                className="object-contain"
+                priority
+                onError={(e) => (e.currentTarget.src = "/fallback.png")}
+              />
+            </Link>
+          </div>
 
-          <div className="flex items-center gap-4">
+          {/* Right: Profile & Cart */}
+          <div className="flex items-center gap-1.5">
             <Link href={profileLink} className="block">
-              <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center transition-all duration-200 hover:shadow-md hover:shadow-emerald-200/50 hover:scale-105">
-                <ClientOnly fallback={<CgProfile size={24} className="text-gray-600" />}>
+              <div className="w-5 h-5 rounded-full overflow-hidden bg-gray-50 flex items-center justify-center border border-gray-200">
+                <ClientOnly fallback={<CgProfile size={14} className="text-gray-700" />}>
                   {profileAvatar ? (
                     <Image
                       src={profileAvatar}
-                      width={32}
-                      height={32}
+                      width={20}
+                      height={20}
                       alt="Profile"
                       className="object-cover w-full h-full"
                       onError={(e) => (e.currentTarget.src = "/fallback.png")}
                     />
                   ) : (
-                    <CgProfile size={24} className="text-gray-600" />
+                    <CgProfile size={14} className="text-gray-700" />
                   )}
                 </ClientOnly>
               </div>
@@ -107,13 +112,13 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
 
             <button
               onClick={openWishlist}
-              className="relative p-1 rounded-full hover:bg-gradient-to-r hover:from-rose-50 hover:to-amber-50 transition-all duration-200 transform hover:scale-105"
+              className="relative p-1 rounded-full hover:bg-gray-100 transition-colors"
               aria-label="Wishlist"
             >
-              <AiOutlineHeart size={24} className="text-gray-700 hover:text-rose-500 transition-colors" />
+              <AiOutlineHeart className="h-4 w-4 text-gray-800" />
               {wishlistCount > 0 && (
                 <ClientOnly>
-                  <span className="absolute -top-1 -right-1 bg-gradient-to-r from-rose-400 to-amber-400 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium animate-bounce shadow-md">
+                  <span className="absolute -top-[2px] -right-[2px] bg-green-500 text-white text-[8px] leading-none rounded-full w-3 h-3 flex items-center justify-center font-bold shadow-sm">
                     {wishlistCount}
                   </span>
                 </ClientOnly>
@@ -122,13 +127,13 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
 
             <button
               onClick={openCart}
-              className="relative p-1 rounded-full hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 transition-all duration-200 transform hover:scale-105"
+              className="relative p-1 rounded-full hover:bg-gray-100 transition-colors"
               aria-label="Shopping cart"
             >
-              <ShoppingCartIcon className="h-6 w-6 text-gray-700 hover:text-emerald-600 transition-colors" />
+              <ShoppingCartIcon className="h-4 w-4 text-gray-800" />
               {cartCount > 0 && (
                 <ClientOnly>
-                  <span className="absolute -top-1 -right-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium animate-pulse shadow-md">
+                  <span className="absolute -top-[2px] -right-[2px] bg-red-500 text-white text-[8px] leading-none rounded-full w-3 h-3 flex items-center justify-center font-bold shadow-sm">
                     {cartCount}
                   </span>
                 </ClientOnly>
@@ -137,16 +142,36 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
           </div>
         </div>
 
-        <div className="px-4 pb-3">
-          <div className="flex items-center bg-gray-50 rounded-full px-4 h-11 border border-gray-200 focus-within:border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-200/50 transition-all duration-200">
-            <SearchIcon className="h-5 w-5 text-gray-400 mr-2" />
+        {/* Search Bar */}
+        <div className="px-2 pb-1">
+          <div className="flex items-center bg-gray-100 rounded-[4px] px-2 h-[28px] border border-transparent focus-within:border-emerald-300 focus-within:bg-white transition-colors">
+            <SearchIcon className="h-3.5 w-3.5 text-gray-500 mr-1.5" />
             <input
               type="text"
-              placeholder="Search products..."
+              placeholder="Search for products, brands and categories"
               onChange={handleSearchChange}
-              className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+              className="flex-1 bg-transparent outline-none text-[11px] placeholder-gray-500 text-gray-800"
               aria-label="Search"
             />
+          </div>
+        </div>
+
+        {/* Horizontal Categories Scroll */}
+        <div className="px-2 pb-1 pt-1 border-t border-gray-100 overflow-x-auto hide-scrollbar">
+          <div className="flex items-center gap-3 whitespace-nowrap">
+            {categories && categories.length > 0 ? (
+              categories.map((cat) => (
+                <Link 
+                  key={cat._id || cat.name}
+                  href={`/category/${cat.name.replace(/\s+/g, '-')}`}
+                  className="text-[10px] font-medium text-gray-600 hover:text-emerald-600 transition-colors tracking-tight"
+                >
+                  {cat.name}
+                </Link>
+              ))
+            ) : (
+              <div className="text-[10px] text-gray-400">Loading categories...</div>
+            )}
           </div>
         </div>
       </div>
@@ -216,50 +241,111 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
         </div>
       </nav>
 
-      {/* ========== MOBILE SIDEBAR ========== */}
+      {/* ========== MOBILE SIDEBAR (Jumia Style) ========== */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50">
           <div
             onClick={closeSidebar}
-            className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn"
+            className="absolute inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity duration-300 animate-fadeIn"
             aria-hidden="true"
           />
 
-          <div className="absolute left-0 top-0 h-full w-[85%] max-w-[320px] bg-white shadow-xl animate-slideInLeft">
-            <div className="flex items-center justify-between p-5 border-b border-gray-100">
-              <Link href="/" onClick={closeSidebar}>
+          <div className="absolute left-0 top-0 h-full w-[85%] max-w-[320px] bg-white shadow-xl animate-slideInLeft flex flex-col">
+            {/* Header */}
+            <div className="flex items-center p-4 border-b border-gray-100 bg-white sticky top-0 z-10 h-[60px]">
+              <button
+                onClick={closeSidebar}
+                className="p-1 rounded-full hover:bg-gray-100 transition-all mr-3"
+                aria-label="Close menu"
+              >
+                <X size={26} className="text-gray-800" />
+              </button>
+              <Link href="/" onClick={closeSidebar} className="flex items-center">
                 <Image
                   src="/logo.png"
                   alt="Abuad Supply"
-                  width={130}
-                  height={44}
-                  className="transition-transform duration-200 hover:scale-105"
+                  width={110}
+                  height={32}
+                  className="object-contain"
                   onError={(e) => (e.currentTarget.src = "/fallback.png")}
                 />
               </Link>
-              <button
-                onClick={closeSidebar}
-                className="p-2 rounded-full hover:bg-gray-100 transition-all duration-200 hover:rotate-90"
-                aria-label="Close menu"
-              >
-                <XIcon className="h-5 w-5 text-gray-600" />
-              </button>
             </div>
 
-            <div className="p-5 overflow-y-auto h-[calc(100%-80px)]">
-              <ul className="space-y-2">
-                {navItems.map((item) => (
-                  <li key={item.url}>
-                    <Link
-                      href={item.url}
-                      onClick={closeSidebar}
-                      className="block py-2.5 px-3 text-gray-700 hover:text-emerald-600 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-transparent rounded-lg transition-all duration-200 font-medium transform hover:translate-x-1"
-                    >
-                      {item.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto hide-scrollbar bg-white">
+              
+              {/* Need Help? */}
+              <Link href="/faq" onClick={closeSidebar} className="flex items-center justify-between p-4 border-b border-gray-100 hover:bg-gray-50 active:bg-gray-100">
+                <span className="text-[13px] font-bold text-gray-700 tracking-wide">NEED HELP?</span>
+                <ChevronRight size={20} className="text-gray-400" />
+              </Link>
+
+              {/* My Account */}
+              <div className="border-b border-gray-100">
+                <Link href="/user/profile" onClick={closeSidebar} className="flex items-center justify-between p-4 hover:bg-gray-50 active:bg-gray-100">
+                  <span className="text-[13px] font-bold text-gray-700 tracking-wide">MY ABUAD SUPPLY ACCOUNT</span>
+                  <ChevronRight size={20} className="text-gray-400" />
+                </Link>
+                
+                <div className="px-4 pb-2">
+                  <Link href="/user/orders" onClick={closeSidebar} className="flex items-center gap-4 py-3.5 text-[15px] text-gray-700 hover:bg-gray-50 rounded-lg group">
+                    <Package size={22} strokeWidth={1.5} className="text-gray-700 group-hover:text-emerald-600" />
+                    Orders
+                  </Link>
+                  <Link href="/user/reviews" onClick={closeSidebar} className="flex items-center gap-4 py-3.5 text-[15px] text-gray-700 hover:bg-gray-50 rounded-lg group">
+                    <MessageSquare size={22} strokeWidth={1.5} className="text-gray-700 group-hover:text-emerald-600" />
+                    Pending Reviews
+                  </Link>
+                </div>
+              </div>
+
+              {/* Categories */}
+              <div className="border-b border-gray-100">
+                <div className="flex items-center justify-between p-4">
+                  <span className="text-[13px] font-bold text-gray-700 tracking-wide">OUR CATEGORIES</span>
+                  <Link href="/products" onClick={closeSidebar} className="text-[13px] font-medium text-orange-500 hover:underline">See All</Link>
+                </div>
+                
+                <div className="px-4 pb-2">
+                  {categories && categories.length > 0 ? (
+                    categories.slice(0, 10).map((cat) => {
+                      let Icon = ShoppingBag;
+                      const name = cat.name.toLowerCase();
+                      if (name.includes('phone') || name.includes('tablet')) Icon = Smartphone;
+                      else if (name.includes('appliance')) Icon = Tv;
+                      else if (name.includes('electronic')) Icon = Monitor;
+                      else if (name.includes('fashion') || name.includes('cloth')) Icon = Shirt;
+                      else if (name.includes('baby')) Icon = Baby;
+                      else if (name.includes('gam')) Icon = Gamepad2;
+                      else if (name.includes('sport') || name.includes('fit')) Icon = Dumbbell;
+                      else if (name.includes('auto') || name.includes('car')) Icon = Car;
+
+                      return (
+                        <Link 
+                          key={cat._id || cat.name} 
+                          href={`/category/${cat.name.replace(/\s+/g, '-')}`} 
+                          onClick={closeSidebar}
+                          className="flex items-center gap-4 py-3.5 text-[15px] text-gray-700 hover:bg-gray-50 rounded-lg group"
+                        >
+                          <Icon size={22} strokeWidth={1.5} className="text-gray-700 group-hover:text-emerald-600" />
+                          {cat.name}
+                        </Link>
+                      );
+                    })
+                  ) : (
+                    <div className="px-4 py-3 text-sm text-gray-500">Loading categories...</div>
+                  )}
+                </div>
+              </div>
+
+              {/* Footer Links */}
+              <div className="px-4 py-6 flex flex-col gap-5">
+                <Link href="/vendor/login" onClick={closeSidebar} className="text-[15px] text-gray-700 hover:text-emerald-600">Sell on Abuad Supply</Link>
+                <Link href="/support" onClick={closeSidebar} className="text-[15px] text-gray-700 hover:text-emerald-600">Service Center</Link>
+                <Link href="/support#contact" onClick={closeSidebar} className="text-[15px] text-gray-700 hover:text-emerald-600">Contact us</Link>
+              </div>
+
             </div>
           </div>
         </div>

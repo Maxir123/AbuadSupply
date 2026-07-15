@@ -107,7 +107,6 @@ const AllVendorsTable = () => {
   // Filter
   useEffect(() => {
     let list = vendors || [];
-    // Tab filter
     if (activeTab !== 'all') {
       list = list.filter((v) => (v.status || v.isApproved || 'pending') === activeTab);
     }
@@ -256,6 +255,7 @@ const AllVendorsTable = () => {
     setIsSubmitting(false);
   };
 
+  // ─── DataTable columns (minimised) ──────────────────────────────
   const columns = [
     {
       accessorKey: "name",
@@ -264,13 +264,13 @@ const AllVendorsTable = () => {
         const name = row.original.name || 'Unnamed';
         const email = row.original.email || 'N/A';
         return (
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-lg">
+          <div className="flex items-center gap-1.5">
+            <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-[8px]">
               {name.charAt(0).toUpperCase()}
             </div>
             <div className="flex flex-col">
-              <span className="font-medium">{name}</span>
-              <span className="text-xs text-muted-foreground">{email}</span>
+              <span className="text-[8px] font-medium truncate max-w-[80px]">{name}</span>
+              <span className="text-[6px] text-muted-foreground truncate max-w-[80px]">{email}</span>
             </div>
           </div>
         );
@@ -279,12 +279,12 @@ const AllVendorsTable = () => {
     {
       accessorKey: "phoneNumber",
       header: "Phone",
-      cell: ({ row }) => row.original.phoneNumber || 'N/A'
+      cell: ({ row }) => <span className="text-[8px]">{row.original.phoneNumber || 'N/A'}</span>
     },
     {
       accessorKey: "matricNumber",
-      header: "Matric No.",
-      cell: ({ row }) => row.original.matricNumber || 'N/A'
+      header: "Matric",
+      cell: ({ row }) => <span className="text-[8px]">{row.original.matricNumber || 'N/A'}</span>
     },
     {
       accessorKey: "status",
@@ -293,12 +293,12 @@ const AllVendorsTable = () => {
         const status = row.original.status || 'pending';
         const isBlocked = row.original.isBlocked;
         return (
-          <div className="flex flex-col gap-1 items-start">
-            <Badge variant={statusBadgeVariant(status)}>
+          <div className="flex flex-col gap-0.5 items-start">
+            <Badge variant={statusBadgeVariant(status)} className="text-[7px] px-1.5 py-0">
               {statusLabel(status)}
             </Badge>
             {isBlocked && (
-              <Badge variant="destructive" className="text-xs mt-1">
+              <Badge variant="destructive" className="text-[6px] px-1 py-0">
                 Blocked
               </Badge>
             )}
@@ -309,7 +309,7 @@ const AllVendorsTable = () => {
     {
       accessorKey: "createdAt",
       header: "Joined",
-      cell: ({ row }) => formatDate(row.original.createdAt)
+      cell: ({ row }) => <span className="text-[7px]">{formatDate(row.original.createdAt)}</span>
     },
     {
       id: "actions",
@@ -319,25 +319,24 @@ const AllVendorsTable = () => {
         const { _id, isBlocked, status, registrationFeePaid } = vendor;
 
         return (
-          <div className="flex items-center gap-2">
-            {/* Quick actions for pending vendors */}
+          <div className="flex items-center gap-0.5">
             {(status === 'pending_verification' || (status === 'pending' && registrationFeePaid)) && (
               <>
                 <Button
                   size="sm"
                   variant="default"
-                  className="text-xs h-8 px-2"
+                  className="h-5 text-[7px] px-1 bg-blue-600 hover:bg-blue-700 text-white"
                   onClick={() => handleAction('approve', _id)}
                 >
-                  <CheckCircle className="mr-1 h-3 w-3" /> Approve
+                  <CheckCircle className="mr-0.5 h-2.5 w-2.5" /> Approve
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-xs text-destructive border-destructive h-8 px-2"
+                  className="h-5 text-[7px] px-1 text-destructive border-destructive"
                   onClick={() => handleAction('reject', _id)}
                 >
-                  <XCircle className="mr-1 h-3 w-3" /> Reject
+                  <XCircle className="mr-0.5 h-2.5 w-2.5" /> Reject
                 </Button>
               </>
             )}
@@ -345,7 +344,7 @@ const AllVendorsTable = () => {
             <Button
               variant={isBlocked ? 'outline' : 'destructive'}
               size="sm"
-              className="text-xs h-8 px-2"
+              className="h-5 text-[7px] px-1"
               onClick={() => handleAction('toggleBlock', _id, isBlocked)}
             >
               {isBlocked ? 'Unblock' : 'Block'}
@@ -353,27 +352,27 @@ const AllVendorsTable = () => {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <MoreVertical className="h-4 w-4" />
+                <Button variant="ghost" size="sm" className="h-5 w-5 p-0">
+                  <MoreVertical className="h-3 w-3" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-[100px]">
                 {(status === 'pending_verification' || (status === 'pending' && registrationFeePaid)) && (
-                  <DropdownMenuItem onClick={() => handleAction('moreInfo', _id)}>
-                    <Clock className="mr-2 h-4 w-4" /> More Info
+                  <DropdownMenuItem onClick={() => handleAction('moreInfo', _id)} className="text-[8px] px-1.5 py-1">
+                    <Clock className="mr-1 h-3 w-3" /> More Info
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => handleAction('view', _id)}>
-                  <Eye className="mr-2 h-4 w-4" /> View
+                <DropdownMenuItem onClick={() => handleAction('view', _id)} className="text-[8px] px-1.5 py-1">
+                  <Eye className="mr-1 h-3 w-3" /> View
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleAction('edit', _id)}>
-                  <Edit className="mr-2 h-4 w-4" /> Edit
+                <DropdownMenuItem onClick={() => handleAction('edit', _id)} className="text-[8px] px-1.5 py-1">
+                  <Edit className="mr-1 h-3 w-3" /> Edit
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => handleAction('delete', _id)}
-                  className="text-destructive"
+                  className="text-[8px] px-1.5 py-1 text-destructive"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" /> Delete
+                  <Trash2 className="mr-1 h-3 w-3" /> Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -384,227 +383,141 @@ const AllVendorsTable = () => {
   ];
 
   if (isLoading) return <Loader />;
-  if (error) return <Alert variant="destructive"><AlertDescription>{String(error)}</AlertDescription></Alert>;
+  if (error) return <Alert variant="destructive"><AlertDescription className="text-[8px]">{String(error)}</AlertDescription></Alert>;
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-0.5 p-0.5 sm:p-1">
+      {/* Header – ultra compact */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Vendors</h2>
-          <p className="text-muted-foreground text-sm">
-            Manage all registered vendors
-          </p>
+          <h2 className="text-[9px] font-bold tracking-tight">Vendors</h2>
+          <p className="text-[6px] text-gray-400">Manage vendors</p>
         </div>
-        <Badge variant="outline" className="text-sm px-3 py-1">
-          Total {vendors?.length || 0}
+        <Badge variant="outline" className="text-[7px] px-1.5 py-0">
+          {vendors?.length || 0}
         </Badge>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="w-full sm:w-auto"
-        >
-          <TabsList>
-            <TabsTrigger value="all">All ({vendors?.length || 0})</TabsTrigger>
-            <TabsTrigger value="pending">
-              Pending ({pendingCount})
-            </TabsTrigger>
-            <TabsTrigger value="approved">
-              Approved ({approvedCount})
-            </TabsTrigger>
-            <TabsTrigger value="rejected">
-              Rejected ({rejectedCount})
-            </TabsTrigger>
+      {/* Tabs – compressed */}
+      <div className="flex items-center gap-1">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="h-5 bg-transparent gap-0.5">
+            <TabsTrigger value="all" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">All ({vendors?.length || 0})</TabsTrigger>
+            <TabsTrigger value="pending" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">Pending ({pendingCount})</TabsTrigger>
+            <TabsTrigger value="approved" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">Approved ({approvedCount})</TabsTrigger>
+            <TabsTrigger value="rejected" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">Rejected ({rejectedCount})</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
-      {/* DataTable */}
-      <div className="bg-background rounded-lg border shadow-sm p-4 overflow-hidden">
+      {/* DataTable – micro cells */}
+      <div className="bg-background rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={filteredVendors} searchKey="name" />
       </div>
 
-      {/* ─── Modals ────────────────────────────────────────── */}
+      {/* ─── Modals (compressed) ────────────── */}
 
       {/* View Dialog */}
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Vendor Details</DialogTitle>
-            <DialogDescription>
-              Details for {selectedVendor?.name}
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Vendor Details</DialogTitle>
           </DialogHeader>
           {selectedVendor && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xl">
+            <div className="space-y-1.5 text-[8px]">
+              <div className="flex items-center gap-1.5">
+                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-[10px]">
                   {selectedVendor.name?.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <p className="font-medium">{selectedVendor.name}</p>
-                  <p className="text-sm text-muted-foreground">{selectedVendor.email}</p>
+                  <p className="font-medium text-[8px]">{selectedVendor.name}</p>
+                  <p className="text-[7px] text-muted-foreground">{selectedVendor.email}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div>
-                  <span className="text-muted-foreground">Phone</span>
-                  <p>{selectedVendor.phoneNumber || 'N/A'}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Matric</span>
-                  <p>{selectedVendor.matricNumber || 'N/A'}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Status</span>
-                  <div className="mt-1">
-                    <Badge variant={statusBadgeVariant(selectedVendor.status)}>
-                      {statusLabel(selectedVendor.status)}
-                    </Badge>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Fee Paid</span>
-                  <p>{selectedVendor.registrationFeePaid ? 'Yes' : 'No'}</p>
-                </div>
+              <div className="grid grid-cols-2 gap-1 text-[8px]">
+                <div><span className="text-[7px] text-muted-foreground">Phone</span><p>{selectedVendor.phoneNumber || 'N/A'}</p></div>
+                <div><span className="text-[7px] text-muted-foreground">Matric</span><p>{selectedVendor.matricNumber || 'N/A'}</p></div>
+                <div><span className="text-[7px] text-muted-foreground">Status</span><Badge variant={statusBadgeVariant(selectedVendor.status)} className="text-[6px] px-1 py-0">{statusLabel(selectedVendor.status)}</Badge></div>
+                <div><span className="text-[7px] text-muted-foreground">Fee Paid</span><p>{selectedVendor.registrationFeePaid ? 'Yes' : 'No'}</p></div>
               </div>
               {selectedVendor.studentIdCard?.url && (
-                <div className="mt-2">
-                  <span className="text-muted-foreground text-sm">Student ID</span>
-                  <img
-                    src={selectedVendor.studentIdCard.url}
-                    alt="ID"
-                    className="max-h-32 object-contain border rounded-md mt-1"
-                  />
+                <div>
+                  <p className="text-[7px] text-muted-foreground">Student ID</p>
+                  <img src={selectedVendor.studentIdCard.url} alt="ID" className="max-h-20 object-contain border rounded-md mt-1" />
                 </div>
               )}
             </div>
           )}
-          <DialogFooter>
-            <Button onClick={() => setViewOpen(false)}>Close</Button>
+          <DialogFooter className="mt-1">
+            <Button size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setViewOpen(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Edit Vendor</DialogTitle>
-            <DialogDescription>
-              Update vendor details.
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Edit Vendor</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>Name</Label>
-              <Input
-                value={editData.name}
-                onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Email</Label>
-              <Input
-                value={editData.email}
-                onChange={(e) => setEditData({ ...editData, email: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Phone</Label>
-              <Input
-                value={editData.phoneNumber}
-                onChange={(e) => setEditData({ ...editData, phoneNumber: e.target.value })}
-              />
-            </div>
+          <div className="space-y-1.5">
+            <div><Label className="text-[7px]">Name</Label><Input value={editData.name} onChange={(e) => setEditData({ ...editData, name: e.target.value })} className="h-6 text-[8px] px-1.5 rounded" /></div>
+            <div><Label className="text-[7px]">Email</Label><Input value={editData.email} onChange={(e) => setEditData({ ...editData, email: e.target.value })} className="h-6 text-[8px] px-1.5 rounded" /></div>
+            <div><Label className="text-[7px]">Phone</Label><Input value={editData.phoneNumber} onChange={(e) => setEditData({ ...editData, phoneNumber: e.target.value })} className="h-6 text-[8px] px-1.5 rounded" /></div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleEditSave} disabled={isSubmitting}>
-              Save
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button size="sm" className="h-5 text-[7px] px-1.5" onClick={handleEditSave} disabled={isSubmitting}>Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Delete Dialog */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Confirm Delete</DialogTitle>
-            <DialogDescription>
-              This action cannot be undone. Are you sure you want to delete this vendor?
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Confirm Delete</DialogTitle>
+            <DialogDescription className="text-[7px]">This action cannot be undone.</DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={confirmDelete} disabled={isSubmitting}>
-              Delete
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={confirmDelete} disabled={isSubmitting}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Reject Dialog */}
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Reject Vendor</DialogTitle>
-            <DialogDescription>
-              Provide a reason for rejection. This will be emailed to the vendor.
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Reject Vendor</DialogTitle>
+            <DialogDescription className="text-[7px]">Reason will be emailed.</DialogDescription>
           </DialogHeader>
-          <div className="mt-2">
-            <Label>Reason *</Label>
-            <Input
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Unclear student ID"
-            />
+          <div>
+            <Label className="text-[7px]">Reason *</Label>
+            <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="e.g. Unclear ID" className="h-6 text-[8px] px-1.5 rounded mt-1" />
           </div>
-          <DialogFooter className="mt-4">
-            <Button variant="outline" onClick={() => setRejectOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={confirmReject} disabled={isSubmitting}>
-              Reject
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setRejectOpen(false)}>Cancel</Button>
+            <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={confirmReject} disabled={isSubmitting}>Reject</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* More Info Dialog */}
       <Dialog open={moreInfoOpen} onOpenChange={setMoreInfoOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Request More Info</DialogTitle>
-            <DialogDescription>
-              Tell the vendor what additional information is needed.
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Request More Info</DialogTitle>
+            <DialogDescription className="text-[7px]">Tell vendor what's needed.</DialogDescription>
           </DialogHeader>
-          <div className="mt-2">
-            <Label>Note *</Label>
-            <Input
-              value={moreInfoReason}
-              onChange={(e) => setMoreInfoReason(e.target.value)}
-              placeholder="e.g. Please upload a clearer photo of your ID."
-            />
+          <div>
+            <Label className="text-[7px]">Note *</Label>
+            <Input value={moreInfoReason} onChange={(e) => setMoreInfoReason(e.target.value)} placeholder="e.g. Upload clearer photo" className="h-6 text-[8px] px-1.5 rounded mt-1" />
           </div>
-          <DialogFooter className="mt-4">
-            <Button variant="outline" onClick={() => setMoreInfoOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={confirmMoreInfo} disabled={isSubmitting}>
-              Send Request
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setMoreInfoOpen(false)}>Cancel</Button>
+            <Button size="sm" className="h-5 text-[7px] px-1.5" onClick={confirmMoreInfo} disabled={isSubmitting}>Send</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -101,14 +101,17 @@ const SubcategoryTable = () => {
     setDeleteDialogOpen(true);
   };
 
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
     {
       accessorKey: 'name',
       header: 'Name',
+      cell: ({ row }) => <span className="text-[8px]">{row.original.name}</span>,
     },
     {
       accessorKey: 'slug',
       header: 'Slug',
+      cell: ({ row }) => <span className="text-[8px]">{row.original.slug}</span>,
     },
     {
       accessorKey: 'imageUrl',
@@ -119,12 +122,12 @@ const SubcategoryTable = () => {
           <Image
             src={value}
             alt="Subcategory"
-            width={50}
-            height={50}
+            width={24}
+            height={24}
             className="rounded object-cover"
           />
         ) : (
-          'No Image'
+          <span className="text-[7px] text-gray-400">No image</span>
         );
       },
     },
@@ -134,27 +137,27 @@ const SubcategoryTable = () => {
       cell: ({ row }) => {
         const value = row.original.mainCategory;
         const mainCat = categories.find((cat) => cat._id === value);
-        return mainCat?.name || 'No Category';
+        return <span className="text-[8px]">{mainCat?.name || 'No Category'}</span>;
       },
     },
     {
       id: 'actions',
       header: 'Actions',
       cell: ({ row }) => (
-        <div className="flex gap-2">
+        <div className="flex gap-0.5">
           <button
             onClick={() => handleOpenForm(row.original)}
-            className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+            className="p-0.5 text-blue-600 hover:bg-blue-100 rounded transition"
             title="Edit"
           >
-            <Edit size={18} />
+            <Edit size={12} />
           </button>
           <button
             onClick={() => openDeleteConfirmation(row.original._id)}
-            className="p-1 text-red-600 hover:text-red-800 transition-colors"
+            className="p-0.5 text-red-600 hover:bg-red-100 rounded transition"
             title="Delete"
           >
-            <Trash2 size={18} />
+            <Trash2 size={12} />
           </button>
         </div>
       ),
@@ -163,38 +166,40 @@ const SubcategoryTable = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="flex justify-center items-center min-h-[200px]">
+        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
-      {/* Header */}
-      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 flex justify-between items-center flex-wrap gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-            <Layers className="w-5 h-5" />
+    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-1">
+          <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center text-blue-600">
+            <Layers className="w-3 h-3" />
           </div>
-          <h2 className="text-xl font-bold text-gray-800">
-            Sub Categories
-          </h2>
-          <span className="px-2 py-1 text-xs font-semibold bg-blue-100 text-blue-800 rounded-full">
+          <h2 className="text-[9px] font-bold text-gray-800">Sub Categories</h2>
+          <span className="text-[8px] bg-blue-100 text-blue-800 px-1.5 py-0 rounded-full">
             {subcategories?.length || 0}
           </span>
         </div>
-        <Button onClick={() => handleOpenForm()} className="rounded-lg">
-          Create Subcategory
+        <Button
+          size="sm"
+          className="h-6 text-[8px] px-1.5 rounded"
+          onClick={() => handleOpenForm()}
+        >
+          Create
         </Button>
       </div>
 
-      {/* Content */}
-      <div className="rounded-xl overflow-hidden border border-gray-100 bg-white">
+      {/* ── DataTable – micro cells ── */}
+      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={subcategories || []} searchKey="name" />
       </div>
 
-      {/* Create/Edit Modal */}
+      {/* ── Create/Edit Modal (already minimised in its own component) ── */}
       <EditSubcategoryModal
         open={openFormModal}
         onClose={handleCloseForm}
@@ -204,20 +209,20 @@ const SubcategoryTable = () => {
         categories={categories}
       />
 
-      {/* Delete Confirmation Dialog */}
+      {/* ── Delete Confirmation Dialog – compact ── */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle className="font-bold">Confirm Deletion</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">Confirm Deletion</DialogTitle>
           </DialogHeader>
-          <p className="text-gray-600 my-4">
-            Are you sure you want to delete this subcategory? This action cannot be undone.
+          <p className="text-[8px] text-gray-600 my-1">
+            This action cannot be undone.
           </p>
-          <div className="flex justify-end gap-3 mt-4">
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+          <div className="flex justify-end gap-1 mt-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setDeleteDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDeleteSubcategory}>
+            <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={handleDeleteSubcategory}>
               Delete
             </Button>
           </div>

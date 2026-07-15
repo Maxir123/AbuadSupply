@@ -77,23 +77,17 @@ const AdminGeneralSettings = () => {
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    // Validate file size (max 2MB) and type
     if (file.size > 2 * 1024 * 1024) {
-      toast.error("Logo file must be less than 2MB");
+      toast.error("Logo must be < 2MB");
       return;
     }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      toast.error("Only JPEG, PNG, and WEBP images are allowed");
+      toast.error("Only JPEG, PNG, WEBP allowed");
       return;
     }
-
     const reader = new FileReader();
-    reader.onloadend = () => {
-      setLogoPreview(reader.result);
-    };
+    reader.onloadend = () => setLogoPreview(reader.result);
     reader.readAsDataURL(file);
-
     setSettings((prev) => ({ ...prev, logo: file }));
   };
 
@@ -101,38 +95,33 @@ const AdminGeneralSettings = () => {
     setSaving(true);
     try {
       await dispatch(updateSiteSettings(settings)).unwrap();
-      // Optional: reload settings after update
       dispatch(fetchSiteSettings());
-    } catch (err) {
-      // error already handled by slice (toast)
-    } finally {
-      setSaving(false);
-    }
+    } catch {} finally { setSaving(false); }
   };
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[300px]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex justify-center items-center h-40">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <Card className="border-0 shadow-sm rounded-xl">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-xl font-bold">General Site Settings</CardTitle>
-        <CardDescription>
-          Configure the main information about your online store
+    <Card className="border-0 shadow-sm rounded-lg">
+      <CardHeader className="p-1.5 pb-0">
+        <CardTitle className="text-[10px] sm:text-sm font-bold">General Site Settings</CardTitle>
+        <CardDescription className="text-[8px] sm:text-xs text-gray-400">
+          Configure main info about your store
         </CardDescription>
       </CardHeader>
 
-      <Separator className="mb-6" />
+      <Separator className="mb-1.5" />
 
-      <CardContent className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <Label htmlFor="siteName">Site Name</Label>
+      <CardContent className="p-1.5 space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <div className="space-y-0.5">
+            <Label htmlFor="siteName" className="text-[8px] sm:text-xs">Site Name</Label>
             <Input
               id="siteName"
               name="siteName"
@@ -140,47 +129,41 @@ const AdminGeneralSettings = () => {
               onChange={handleChange}
               placeholder="ShopQ"
               required
+              className="h-6 text-[8px] px-1.5 rounded"
             />
-            <p className="text-xs text-muted-foreground">
-              This will appear in the browser title and header
-            </p>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="supportPhone">Support Phone</Label>
+          <div className="space-y-0.5">
+            <Label htmlFor="supportPhone" className="text-[8px] sm:text-xs">Support Phone</Label>
             <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Phone className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
               <Input
                 id="supportPhone"
                 name="supportPhone"
                 value={settings.supportPhone}
                 onChange={handleChange}
                 placeholder="+234 123 456 7890"
-                className="pl-9"
+                className="pl-5 h-6 text-[8px] px-1.5 rounded"
               />
             </div>
           </div>
 
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="siteDescription">Site Description</Label>
+          <div className="space-y-0.5 sm:col-span-2">
+            <Label htmlFor="siteDescription" className="text-[8px] sm:text-xs">Site Description</Label>
             <textarea
               id="siteDescription"
               name="siteDescription"
               value={settings.siteDescription}
               onChange={handleChange}
-              rows={3}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-              placeholder="Your go-to multivendor marketplace for everything from fashion to electronics."
+              rows={2}
+              className="w-full rounded border border-input bg-transparent px-1.5 py-1 text-[8px] shadow-sm focus-visible:outline-none focus-visible:ring-1 resize-none"
+              placeholder="Your go-to multivendor marketplace..."
             />
-            <p className="text-xs text-muted-foreground">
-              Used in meta descriptions and site-wide SEO
-            </p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="contactEmail">Contact Email</Label>
+          <div className="space-y-0.5">
+            <Label htmlFor="contactEmail" className="text-[8px] sm:text-xs">Contact Email</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Mail className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
               <Input
                 id="contactEmail"
                 name="contactEmail"
@@ -189,17 +172,17 @@ const AdminGeneralSettings = () => {
                 onChange={handleChange}
                 placeholder="support@shopq.com"
                 required
-                className="pl-9"
+                className="pl-5 h-6 text-[8px] px-1.5 rounded"
               />
             </div>
           </div>
         </div>
 
         <div>
-          <h3 className="text-lg font-medium mb-4">Vendor Registration Settings</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="studentFee">Student Vendor Fee (₦)</Label>
+          <h3 className="text-[9px] font-medium text-gray-700 mb-0.5">Vendor Registration Fees</h3>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="space-y-0.5">
+              <Label htmlFor="studentFee" className="text-[8px]">Student Fee (₦)</Label>
               <Input
                 id="studentFee"
                 name="studentFee"
@@ -207,10 +190,11 @@ const AdminGeneralSettings = () => {
                 value={settings.vendorRegistration?.studentFee || ""}
                 onChange={handleVendorChange}
                 required
+                className="h-6 text-[8px] px-1.5 rounded"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="externalFee">External Vendor Fee (₦)</Label>
+            <div className="space-y-0.5">
+              <Label htmlFor="externalFee" className="text-[8px]">External Fee (₦)</Label>
               <Input
                 id="externalFee"
                 name="externalFee"
@@ -218,64 +202,51 @@ const AdminGeneralSettings = () => {
                 value={settings.vendorRegistration?.externalFee || ""}
                 onChange={handleVendorChange}
                 required
+                className="h-6 text-[8px] px-1.5 rounded"
               />
             </div>
           </div>
         </div>
 
         <div>
-          <h3 className="text-lg font-medium mb-4">Site Logo</h3>
-          <div className="flex flex-col sm:flex-row items-center gap-6 p-4 bg-muted/30 rounded-lg border border-dashed">
+          <h3 className="text-[9px] font-medium text-gray-700 mb-0.5">Site Logo</h3>
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-muted/30 rounded-lg border border-dashed">
             {logoPreview && (
-              <div className="relative w-[120px] h-[60px]">
+              <div className="relative w-16 h-8 shrink-0">
                 <Image
                   src={logoPreview}
-                  alt="Site Logo Preview"
+                  alt="Logo"
                   fill
-                  sizes="120px"
+                  sizes="64px"
                   style={{ objectFit: "contain" }}
                   unoptimized
-                  priority
                 />
               </div>
             )}
-            <div className="flex-1">
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto flex items-center gap-2"
-                asChild
-              >
-                <label className="cursor-pointer">
-                  <CloudUpload className="h-4 w-4" />
-                  Upload Logo
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-                </label>
-              </Button>
-              <p className="text-xs text-muted-foreground mt-2">
-                Recommended size: 200x80px. Max 2MB. JPEG, PNG, WEBP.
-              </p>
-            </div>
+            <Button variant="outline" size="sm" className="h-6 text-[8px] px-1.5" asChild>
+              <label className="cursor-pointer flex items-center gap-0.5">
+                <CloudUpload className="h-3 w-3" />
+                Upload
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="hidden" />
+              </label>
+            </Button>
+            <span className="text-[6px] text-gray-400">Max 2MB</span>
           </div>
         </div>
 
-        <div className="flex justify-end pt-4">
+        <div className="flex justify-end pt-1">
           <Button
             onClick={handleUpdate}
             disabled={saving}
-            className="w-full sm:w-auto"
+            className="w-full sm:w-auto h-6 text-[8px] px-2 rounded"
           >
             {saving ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="mr-0.5 h-3 w-3 animate-spin" />
                 Saving...
               </>
             ) : (
-              "Save Settings"
+              "Save"
             )}
           </Button>
         </div>

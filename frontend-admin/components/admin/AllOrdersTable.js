@@ -152,26 +152,27 @@ const AllOrdersTable = () => {
     }
   };
 
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
     {
       accessorKey: "id",
-      header: "Order ID",
-      cell: ({ row }) => <span className="font-mono text-xs">{row.original.id.slice(-8)}</span>,
+      header: "ID",
+      cell: ({ row }) => <span className="font-mono text-[8px]">{row.original.id.slice(-8)}</span>,
     },
     {
       accessorKey: "customerName",
-      header: "Customer Name",
-      cell: ({ row }) => <span className="font-medium">{row.original.customerName}</span>,
+      header: "Customer",
+      cell: ({ row }) => <span className="text-[8px] font-medium">{row.original.customerName}</span>,
     },
     {
       accessorKey: "totalAmount",
-      header: "Total Amount",
-      cell: ({ row }) => <span className="font-semibold text-emerald-600">{formatNaira(row.original.totalAmount)}</span>,
+      header: "Total",
+      cell: ({ row }) => <span className="text-[8px] font-semibold text-emerald-600">{formatNaira(row.original.totalAmount)}</span>,
     },
     {
       accessorKey: "paymentMethod",
       header: "Payment",
-      cell: ({ row }) => <span className="uppercase text-xs font-bold text-muted-foreground">{row.original.paymentMethod}</span>,
+      cell: ({ row }) => <span className="text-[7px] uppercase font-bold text-muted-foreground">{row.original.paymentMethod}</span>,
     },
     {
       accessorKey: "status",
@@ -182,8 +183,8 @@ const AllOrdersTable = () => {
             value={row.original.status}
             onValueChange={(val) => handleStatusChange(row.original.id, val)}
           >
-            <SelectTrigger className="w-[140px] h-8 text-xs">
-              <SelectValue placeholder="Select Status" />
+            <SelectTrigger className="w-[100px] h-6 text-[8px] px-1.5 rounded">
+              <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
               {[
@@ -196,7 +197,7 @@ const AllOrdersTable = () => {
                 "refund_approved",
                 "refund_rejected",
               ].map((s) => (
-                <SelectItem key={s} value={s}>
+                <SelectItem key={s} value={s} className="text-[8px]">
                   <span className="capitalize">{s.replace("_", " ")}</span>
                 </SelectItem>
               ))}
@@ -209,15 +210,15 @@ const AllOrdersTable = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8 text-blue-500" onClick={() => handleOrderEdit(row.original)}>
-            <Edit className="h-4 w-4" />
+        <div className="flex items-center gap-0.5">
+          <Button variant="outline" size="icon" className="h-6 w-6 text-blue-500" onClick={() => handleOrderEdit(row.original)}>
+            <Edit className="h-3 w-3" />
           </Button>
-          <Button variant="outline" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeleteConfirmation(row.original.id)}>
-            <Trash2 className="h-4 w-4" />
+          <Button variant="outline" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteConfirmation(row.original.id)}>
+            <Trash2 className="h-3 w-3" />
           </Button>
-          <Button variant="outline" size="icon" className="h-8 w-8 text-emerald-500" onClick={() => handleViewOrder(row.original.id)}>
-            <Eye className="h-4 w-4" />
+          <Button variant="outline" size="icon" className="h-6 w-6 text-emerald-500" onClick={() => handleViewOrder(row.original.id)}>
+            <Eye className="h-3 w-3" />
           </Button>
         </div>
       ),
@@ -237,66 +238,69 @@ const AllOrdersTable = () => {
   if (isLoading && data.length === 0) return <Loader />;
 
   return (
-    <div className="flex-1 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Orders</h2>
+    <div className="flex-1 space-y-0.5 p-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="flex items-center justify-between p-1 bg-white rounded border border-gray-100">
+        <h2 className="text-[9px] font-bold tracking-tight">Orders</h2>
+        <span className="text-[7px] text-gray-400">{data.length}</span>
       </div>
 
-      <div className="bg-background rounded-lg border shadow-sm p-4">
+      {/* ── DataTable – micro cells ── */}
+      <div className="bg-white rounded border border-gray-100 shadow-sm p-0.5">
         <DataTable
           columns={columns}
           data={data}
           searchKey="customerName"
-          searchPlaceholder="Search by customer name..."
+          searchPlaceholder="Search by customer..."
         />
       </div>
 
-      {/* View Order Modal */}
+      {/* ── View Order Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Order Details</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">Order Details</DialogTitle>
           </DialogHeader>
 
           {!singleOrder ? (
-            <div className="p-8 text-center text-muted-foreground">Loading details...</div>
+            <div className="p-4 text-center text-[8px] text-muted-foreground">Loading...</div>
           ) : (
-            <div className="space-y-6">
-              <div className="flex justify-between items-center bg-muted p-4 rounded-lg">
+            <div className="space-y-2">
+              <div className="flex justify-between items-center bg-muted p-1.5 rounded">
                 <div>
-                  <p className="text-xs text-muted-foreground">Order ID</p>
-                  <p className="font-mono font-semibold">{singleOrder._id}</p>
+                  <p className="text-[6px] text-muted-foreground">Order ID</p>
+                  <p className="font-mono font-semibold text-[8px]">{singleOrder._id}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground">Date</p>
-                  <p className="font-medium text-sm">
-                    {new Date(singleOrder.createdAt).toLocaleString()}
+                  <p className="text-[6px] text-muted-foreground">Date</p>
+                  <p className="text-[7px] font-medium">
+                    {new Date(singleOrder.createdAt).toLocaleDateString()}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <Card>
-                  <CardContent className="p-4">
-                    <h4 className="font-semibold mb-2">Customer</h4>
-                    <Separator className="mb-2" />
-                    <p className="text-sm font-medium">
+              <div className="grid grid-cols-2 gap-1.5">
+                <Card className="border-0 shadow-none">
+                  <CardContent className="p-1.5">
+                    <h4 className="text-[7px] font-semibold mb-0.5">Customer</h4>
+                    <Separator className="mb-0.5" />
+                    <p className="text-[7px] font-medium">
                       {singleOrder.shippingAddress?.fullName || singleOrder.user?.name}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[6px] text-muted-foreground">
                       {singleOrder.shippingAddress?.address}, {singleOrder.shippingAddress?.city}
                     </p>
                   </CardContent>
                 </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <h4 className="font-semibold mb-2">Payment</h4>
-                    <Separator className="mb-2" />
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-semibold uppercase px-2 py-1 bg-primary/10 text-primary rounded">
+                <Card className="border-0 shadow-none">
+                  <CardContent className="p-1.5">
+                    <h4 className="text-[7px] font-semibold mb-0.5">Payment</h4>
+                    <Separator className="mb-0.5" />
+                    <div className="flex items-center gap-1">
+                      <span className="text-[6px] font-semibold uppercase px-1 py-0 bg-primary/10 text-primary rounded">
                         {singleOrder.paymentInfo?.method || "N/A"}
                       </span>
-                      <Badge variant={singleOrder.paymentStatus === "Paid" ? "default" : "secondary"}>
+                      <Badge variant={singleOrder.paymentStatus === "Paid" ? "default" : "secondary"} className="text-[6px] px-1 py-0">
                         {singleOrder.paymentStatus || singleOrder.paymentInfo?.status || "Pending"}
                       </Badge>
                     </div>
@@ -304,42 +308,40 @@ const AllOrdersTable = () => {
                 </Card>
               </div>
 
-              <Card>
-                <CardContent className="p-4">
-                  <h4 className="font-semibold mb-2">Order Items</h4>
-                  <Separator className="mb-4" />
-                  
+              <Card className="border-0 shadow-none">
+                <CardContent className="p-1.5">
+                  <h4 className="text-[7px] font-semibold mb-0.5">Items</h4>
+                  <Separator className="mb-1" />
                   {singleOrder.subOrders?.length > 0 ? (
                     singleOrder.subOrders.map((sub, i) => (
-                      <div key={i} className="mb-4 last:mb-0">
-                        <p className="text-xs font-bold text-primary mb-2">
-                          Vendor: {sub.vendorId?.name || sub.vendorName}
+                      <div key={i} className="mb-1 last:mb-0">
+                        <p className="text-[6px] font-bold text-primary mb-0.5">
+                          {sub.vendorId?.name || sub.vendorName}
                         </p>
                         {sub.items.map((item, idx) => (
-                          <div key={idx} className="flex justify-between items-center mb-2 pl-2">
-                            <span className="text-sm">
+                          <div key={idx} className="flex justify-between items-center mb-0.5 pl-1">
+                            <span className="text-[7px]">
                               {item.name} <span className="text-muted-foreground">x{item.quantity}</span>
                             </span>
-                            <span className="font-medium text-sm">{formatNaira(item.price)}</span>
+                            <span className="text-[7px] font-medium">{formatNaira(item.price)}</span>
                           </div>
                         ))}
                       </div>
                     ))
                   ) : (
                     singleOrder.items?.map((item, idx) => (
-                      <div key={idx} className="flex justify-between items-center mb-2">
-                        <span className="text-sm">
+                      <div key={idx} className="flex justify-between items-center mb-0.5">
+                        <span className="text-[7px]">
                           {item.name} <span className="text-muted-foreground">x{item.quantity}</span>
                         </span>
-                        <span className="font-medium text-sm">{formatNaira(item.price)}</span>
+                        <span className="text-[7px] font-medium">{formatNaira(item.price)}</span>
                       </div>
                     ))
                   )}
-
-                  <Separator className="my-4" />
+                  <Separator className="my-1" />
                   <div className="flex justify-between items-center">
-                    <span className="font-bold">Total</span>
-                    <span className="font-bold text-lg text-emerald-600">
+                    <span className="text-[8px] font-bold">Total</span>
+                    <span className="text-[8px] font-bold text-emerald-600">
                       {formatNaira(singleOrder.totalPrice)}
                     </span>
                   </div>
@@ -350,23 +352,23 @@ const AllOrdersTable = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation */}
+      {/* ── Delete Dialog – compact ── */}
       <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">Delete Order?</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <p>Are you sure you want to delete this order? This action cannot be undone.</p>
+          <div className="py-1">
+            <p className="text-[8px] text-gray-600">This action cannot be undone.</p>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteOrder}>Delete</Button>
+          <DialogFooter className="gap-1">
+            <Button variant="outline" size="sm" className="h-6 text-[8px] px-2" onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
+            <Button variant="destructive" size="sm" className="h-6 text-[8px] px-2" onClick={handleDeleteOrder}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Edit Order Modal (Legacy) */}
+      {/* ── Edit Order Modal (reuses EditProductModal) ── */}
       <EditProductModal
         open={openEditModal}
         onClose={() => setOpenEditModal(false)}

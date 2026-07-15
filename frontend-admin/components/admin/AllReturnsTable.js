@@ -14,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// ─── Helpers ──────────────────────────────────────────────────
 const formatDate = (date) => {
   if (!date) return "N/A";
   try { return format(new Date(date), "MMM dd, yyyy"); }
@@ -24,7 +23,6 @@ const formatDate = (date) => {
 const formatNaira = (amount) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0 }).format(amount || 0);
 
-// ─── Status badge ─────────────────────────────────────────────
 const STATUS_CONFIG = {
   pending:        { label: "Pending",         color: "text-amber-700 bg-amber-50 border-amber-200" },
   vendor_review:  { label: "Vendor Review",   color: "text-blue-700 bg-blue-50 border-blue-200"    },
@@ -37,13 +35,12 @@ const STATUS_CONFIG = {
 const StatusBadge = ({ status }) => {
   const cfg = STATUS_CONFIG[status] || { label: status || "Unknown", color: "text-gray-700 bg-gray-50 border-gray-200" };
   return (
-    <span className={`px-2 py-1 text-xs font-medium rounded-full border whitespace-nowrap ${cfg.color}`}>
+    <span className={`px-1.5 py-0 text-[7px] font-medium rounded-full border ${cfg.color}`}>
       {cfg.label}
     </span>
   );
 };
 
-// ─── Main component ───────────────────────────────────────────
 const AllReturnsTable = () => {
   const [returns, setReturns] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -52,17 +49,14 @@ const AllReturnsTable = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Decision dialog
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [selectedReturn, setSelectedReturn] = useState(null);
   const [pendingDecision, setPendingDecision] = useState("");
   const [adminNote, setAdminNote] = useState("");
 
-  // View dialog
   const [viewOpen, setViewOpen] = useState(false);
   const [viewReturn, setViewReturn] = useState(null);
 
-  // ── Fetch ──────────────────────────────────────────────────
   const fetchReturns = async () => {
     setIsLoading(true);
     setError(null);
@@ -78,7 +72,6 @@ const AllReturnsTable = () => {
 
   useEffect(() => { fetchReturns(); }, []);
 
-  // ── Filter ─────────────────────────────────────────────────
   const TAB_STATUSES = [null, "pending", "vendor_review", "approved", "rejected", "completed"];
 
   const filtered = returns.filter((r) => {
@@ -94,7 +87,6 @@ const AllReturnsTable = () => {
 
   const countByStatus = (s) => returns.filter((r) => r.status === s).length;
 
-  // ── Decision handlers ──────────────────────────────────────
   const openDecision = (ret, decision) => {
     setSelectedReturn(ret);
     setPendingDecision(decision);
@@ -120,7 +112,6 @@ const AllReturnsTable = () => {
     }
   };
 
-  // ── Rows ───────────────────────────────────────────────────
   const rows = filtered.map((r) => ({
     id: r._id,
     orderNumber: r.orderId?.orderNumber || r.orderId?.slice?.(-6) || "N/A",
@@ -134,22 +125,21 @@ const AllReturnsTable = () => {
     _raw: r,
   }));
 
-  // ── Columns ────────────────────────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "Return ID",
-      cell: ({ row }) => <span className="text-xs text-gray-500 font-mono">...{row.original.id?.slice(-6)}</span>,
+      cell: ({ row }) => <span className="text-[7px] font-mono text-gray-400">…{row.original.id?.slice(-6)}</span>,
     },
-    { accessorKey: "orderNumber", header: "Order #" },
-    { accessorKey: "customer", header: "Customer" },
-    { accessorKey: "vendor", header: "Vendor" },
-    { accessorKey: "itemsCount", header: "Items" },
-    { accessorKey: "reason", header: "Reason" },
+    { accessorKey: "orderNumber", header: "Order", cell: ({ row }) => <span className="text-[8px]">{row.original.orderNumber}</span> },
+    { accessorKey: "customer", header: "Customer", cell: ({ row }) => <span className="text-[8px]">{row.original.customer}</span> },
+    { accessorKey: "vendor", header: "Vendor", cell: ({ row }) => <span className="text-[8px]">{row.original.vendor}</span> },
+    { accessorKey: "itemsCount", header: "Items", cell: ({ row }) => <span className="text-[8px]">{row.original.itemsCount}</span> },
+    { accessorKey: "reason", header: "Reason", cell: ({ row }) => <span className="text-[8px] truncate max-w-[80px]">{row.original.reason}</span> },
     {
       accessorKey: "refundAmount",
       header: "Refund",
-      cell: ({ row }) => <span className="font-semibold text-sm">{formatNaira(row.original.refundAmount)}</span>,
+      cell: ({ row }) => <span className="text-[8px] font-semibold text-emerald-600">{formatNaira(row.original.refundAmount)}</span>,
     },
     {
       accessorKey: "status",
@@ -159,36 +149,36 @@ const AllReturnsTable = () => {
     {
       accessorKey: "createdAt",
       header: "Date",
-      cell: ({ row }) => <span className="text-sm whitespace-nowrap">{formatDate(row.original.createdAt)}</span>,
+      cell: ({ row }) => <span className="text-[7px]">{formatDate(row.original.createdAt)}</span>,
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-0.5">
           <button
             title="View Details"
-            className="p-1 text-blue-600 hover:bg-blue-50 rounded"
+            className="p-0.5 text-blue-600 hover:bg-blue-50 rounded"
             onClick={() => { setViewReturn(row.original._raw); setViewOpen(true); }}
           >
-            <Eye size={17} />
+            <Eye size={12} />
           </button>
           {(row.original.status === "pending" || row.original.status === "vendor_review") && (
             <>
               <Button
                 size="sm"
-                className="bg-green-600 hover:bg-green-700 text-white h-7 px-2 text-xs flex items-center gap-1"
+                className="h-5 text-[7px] px-1 bg-green-600 hover:bg-green-700 text-white rounded flex items-center gap-0.5"
                 onClick={() => openDecision(row.original._raw, "approve")}
               >
-                <CheckCircle size={11} /> Approve
+                <CheckCircle size={9} /> Approve
               </Button>
               <Button
                 size="sm"
                 variant="outline"
-                className="text-red-600 border-red-200 hover:bg-red-50 h-7 px-2 text-xs flex items-center gap-1"
+                className="h-5 text-[7px] px-1 text-red-600 border-red-200 hover:bg-red-50 rounded flex items-center gap-0.5"
                 onClick={() => openDecision(row.original._raw, "reject")}
               >
-                <XCircle size={11} /> Reject
+                <XCircle size={9} /> Reject
               </Button>
             </>
           )}
@@ -199,34 +189,34 @@ const AllReturnsTable = () => {
 
   if (isLoading) return <Loader />;
   if (error) return (
-    <div className="p-6">
-      <p className="text-red-500 mb-4">{error}</p>
-      <Button onClick={fetchReturns} variant="outline">Retry</Button>
+    <div className="p-1">
+      <p className="text-[8px] text-red-500 mb-0.5">{error}</p>
+      <Button onClick={fetchReturns} variant="outline" size="sm" className="h-5 text-[7px] px-1.5">Retry</Button>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
-      {/* Header */}
-      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 flex flex-wrap items-center gap-4">
-        <RefreshCcw size={22} className="text-blue-500" />
-        <h2 className="text-xl font-bold">Returns</h2>
-        <span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-700">
-          {returns.length}
-        </span>
-        {countByStatus("pending") > 0 && (
-          <span
-            className="px-2 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-700 cursor-pointer hover:bg-amber-200 transition-colors"
-            onClick={() => setTab(1)}
-          >
-            {countByStatus("pending")} pending
-          </span>
-        )}
+    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-1">
+          <RefreshCcw size={12} className="text-blue-500" />
+          <h2 className="text-[9px] font-bold">Returns</h2>
+          <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0 rounded-full">{returns.length}</span>
+          {countByStatus("pending") > 0 && (
+            <span
+              className="text-[7px] bg-amber-100 text-amber-700 px-1.5 py-0 rounded-full cursor-pointer hover:bg-amber-200 transition-colors"
+              onClick={() => setTab(1)}
+            >
+              {countByStatus("pending")} pending
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Tabs + Search */}
-      <div className="mb-6 rounded-xl bg-white border border-gray-100 overflow-hidden">
-        <div className="flex overflow-x-auto border-b border-gray-100 px-4">
+      {/* ── Tabs + Search – compressed ── */}
+      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+        <div className="flex overflow-x-auto border-b border-gray-100 px-1 pt-0.5 gap-0.5">
           {[
             { label: `All (${returns.length})` },
             { label: `Pending (${countByStatus("pending")})` },
@@ -238,7 +228,7 @@ const AllReturnsTable = () => {
             <button
               key={i}
               onClick={() => setTab(i)}
-              className={`whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+              className={`whitespace-nowrap px-1.5 py-0.5 text-[7px] font-medium border-b-2 transition-colors ${
                 tab === i
                   ? "border-blue-600 text-blue-600"
                   : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
@@ -248,13 +238,13 @@ const AllReturnsTable = () => {
             </button>
           ))}
         </div>
-        <div className="p-4 relative">
+        <div className="p-0.5 relative">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <Search className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400" size={12} />
             <input
               type="text"
-              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-              placeholder="Search by customer, vendor, reason or ID..."
+              className="w-full pl-6 pr-2 py-0.5 h-6 text-[8px] border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+              placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -262,88 +252,89 @@ const AllReturnsTable = () => {
         </div>
       </div>
 
-      {/* Table */}
+      {/* ── DataTable – micro cells ── */}
       {filtered.length === 0 ? (
-        <div className="p-12 rounded-xl bg-white border border-gray-100 text-center">
-          <RefreshCcw size={40} className="text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500">No returns found.</p>
+        <div className="p-4 rounded bg-white border border-gray-100 text-center">
+          <RefreshCcw size={20} className="text-gray-300 mx-auto mb-1" />
+          <p className="text-[7px] text-gray-400">No returns found.</p>
         </div>
       ) : (
-        <div className="rounded-xl border border-gray-100 bg-white overflow-hidden">
+        <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
           <DataTable columns={columns} data={rows} searchKey="reason" />
         </div>
       )}
 
-      {/* Decision Dialog */}
+      {/* ── Decision Dialog – compact ── */}
       <Dialog open={decisionOpen} onOpenChange={setDecisionOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>
-              {pendingDecision === "approve" ? "Approve Return Request" : "Reject Return Request"}
+            <DialogTitle className="text-[10px] font-bold">
+              {pendingDecision === "approve" ? "Approve Return" : "Reject Return"}
             </DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <p className="text-sm text-gray-500 mb-4">
+          <div className="py-1">
+            <p className="text-[7px] text-gray-500 mb-1">
               {pendingDecision === "approve"
-                ? "This will approve the return and initiate the refund process."
-                : "This will reject the return request. Please provide a reason for the customer."}
+                ? "Approve and initiate refund."
+                : "Reject and provide a reason."}
             </p>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">
+            <div className="space-y-1">
+              <label className="text-[7px] font-medium">
                 {pendingDecision === "approve" ? "Admin Note (optional)" : "Rejection Reason (required)"}
               </label>
               <textarea
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
-                className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px] text-sm"
-                placeholder={pendingDecision === "approve" ? "Add a note..." : "Reason for rejection..."}
+                className="w-full p-1 h-12 text-[8px] border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                placeholder={pendingDecision === "approve" ? "Note..." : "Reason..."}
               />
             </div>
           </div>
-          <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setDecisionOpen(false)}>
+          <div className="flex justify-end gap-1 mt-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setDecisionOpen(false)}>
               Cancel
             </Button>
             <Button
-              className={pendingDecision === "approve" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-red-600 hover:bg-red-700 text-white"}
+              size="sm"
+              className={`h-5 text-[7px] px-1.5 ${pendingDecision === "approve" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-red-600 hover:bg-red-700 text-white"}`}
               onClick={handleConfirmDecision}
               disabled={isSubmitting || (pendingDecision === "reject" && !adminNote.trim())}
             >
-              {isSubmitting ? "Processing..." : pendingDecision === "approve" ? "Approve" : "Reject"}
+              {isSubmitting ? "..." : pendingDecision === "approve" ? "Approve" : "Reject"}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* View Dialog */}
+      {/* ── View Dialog – compact ── */}
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Return Details</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">Return Details</DialogTitle>
           </DialogHeader>
           {viewReturn && (
-            <div className="flex flex-col gap-4 py-4 max-h-[70vh] overflow-y-auto pr-2">
+            <div className="flex flex-col gap-1 py-1 max-h-[70vh] overflow-y-auto pr-1">
               {[
                 { label: "Return ID", value: viewReturn._id },
                 { label: "Order #", value: viewReturn.orderId?.orderNumber || viewReturn.orderId?.slice?.(-6) },
                 { label: "Customer", value: viewReturn.customerId?.name },
                 { label: "Vendor", value: viewReturn.vendorId?.name },
-                { label: "Items Count", value: viewReturn.items?.length },
+                { label: "Items", value: viewReturn.items?.length },
                 { label: "Reason", value: viewReturn.reason },
-                { label: "Refund Amount", value: formatNaira(viewReturn.refundAmount) },
+                { label: "Refund", value: formatNaira(viewReturn.refundAmount) },
                 { label: "Status", value: viewReturn.status },
                 { label: "Admin Note", value: viewReturn.adminNote || "None" },
                 { label: "Date", value: formatDate(viewReturn.createdAt) },
               ].map(({ label, value }) => (
                 <div key={label}>
-                  <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">{label}</p>
-                  <p className="text-sm font-medium mt-1">{value || "N/A"}</p>
+                  <p className="text-[6px] text-gray-400 uppercase tracking-wider font-semibold">{label}</p>
+                  <p className="text-[8px] font-medium mt-0.5">{value || "N/A"}</p>
                 </div>
               ))}
             </div>
           )}
-          <div className="flex justify-end mt-2">
-            <Button variant="outline" onClick={() => setViewOpen(false)}>Close</Button>
+          <div className="flex justify-end mt-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setViewOpen(false)}>Close</Button>
           </div>
         </DialogContent>
       </Dialog>

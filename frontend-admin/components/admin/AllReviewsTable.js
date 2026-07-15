@@ -45,7 +45,6 @@ const AllReviewsTable = () => {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this review permanently?')) return;
-    
     try {
       setActionLoading(id);
       await axiosInstance.delete(`/api/admin/reviews/${id}`);
@@ -58,13 +57,14 @@ const AllReviewsTable = () => {
     }
   };
 
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
     {
       accessorKey: "productId",
       header: "Product",
       cell: ({ row }) => (
-        <p className="font-medium text-gray-900 truncate max-w-[200px]">
-          {row.original.productId?.name || 'Unknown Product'}
+        <p className="text-[8px] font-medium text-gray-900 truncate max-w-[120px]">
+          {row.original.productId?.name || 'Unknown'}
         </p>
       )
     },
@@ -73,8 +73,8 @@ const AllReviewsTable = () => {
       header: "Customer",
       cell: ({ row }) => (
         <div>
-          <p className="font-medium text-gray-900">{row.original.user?.name || 'Unknown'}</p>
-          <p className="text-xs text-gray-500">{row.original.user?.email}</p>
+          <p className="text-[8px] font-medium text-gray-900">{row.original.user?.name || 'Unknown'}</p>
+          <p className="text-[6px] text-gray-400">{row.original.user?.email}</p>
         </div>
       )
     },
@@ -84,7 +84,7 @@ const AllReviewsTable = () => {
       cell: ({ row }) => (
         <div className="flex text-yellow-400">
           {[...Array(5)].map((_, i) => (
-            <Star key={i} className={`w-4 h-4 ${i < row.original.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} />
+            <Star key={i} className={`w-3 h-3 ${i < row.original.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} />
           ))}
         </div>
       )
@@ -93,14 +93,14 @@ const AllReviewsTable = () => {
       accessorKey: "comment",
       header: "Comment",
       cell: ({ row }) => (
-        <p className="text-sm text-gray-700 truncate max-w-md">{row.original.comment || 'No comment'}</p>
+        <p className="text-[8px] text-gray-600 truncate max-w-[140px]">{row.original.comment || 'No comment'}</p>
       )
     },
     {
       accessorKey: "isApproved",
       header: "Status",
       cell: ({ row }) => (
-        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${row.original.isApproved ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+        <span className={`px-1.5 py-0 rounded-full text-[7px] font-medium ${row.original.isApproved ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
           {row.original.isApproved ? 'Approved' : 'Hidden'}
         </span>
       )
@@ -111,22 +111,22 @@ const AllReviewsTable = () => {
       cell: ({ row }) => {
         const review = row.original;
         return (
-          <div className="flex justify-end gap-2">
-            <button 
+          <div className="flex justify-end gap-0.5">
+            <button
               onClick={() => handleToggleApproval(review._id, review.isApproved)}
               disabled={actionLoading === review._id}
-              title={review.isApproved ? "Hide Review" : "Approve Review"}
-              className={`p-2 rounded-lg transition-colors ${review.isApproved ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
+              title={review.isApproved ? "Hide" : "Approve"}
+              className={`p-0.5 rounded transition-colors ${review.isApproved ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
             >
-              <CheckCircle className="w-4 h-4" />
+              <CheckCircle className="w-3 h-3" />
             </button>
-            <button 
+            <button
               onClick={() => handleDelete(review._id)}
               disabled={actionLoading === review._id}
-              title="Delete Review"
-              className="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
+              title="Delete"
+              className="p-0.5 bg-red-50 text-red-600 hover:bg-red-100 rounded transition-colors"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3 h-3" />
             </button>
           </div>
         );
@@ -135,37 +135,37 @@ const AllReviewsTable = () => {
   ];
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <Star className="text-yellow-500 w-6 h-6 fill-yellow-500" /> Reviews Moderation
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and moderate product reviews</p>
+    <div className="p-0.5 sm:p-1 space-y-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-1">
+          <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
+          <h1 className="text-[9px] font-bold text-gray-800">Reviews</h1>
+          <span className="text-[7px] text-gray-400 hidden sm:inline">Moderation</span>
         </div>
-        <Button 
+        <Button
           onClick={fetchReviews}
           variant="outline"
-          className="flex items-center gap-2"
+          size="sm"
+          className="h-5 text-[7px] px-1.5 rounded"
         >
-          <RefreshCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+          <RefreshCcw className={`w-2.5 h-2.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </Button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      {/* ── DataTable – micro cells ── */}
+      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         {loading ? (
-          <div className="flex justify-center p-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600" />
+          <div className="flex justify-center p-4">
+            <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-blue-600" />
           </div>
         ) : reviews.length === 0 ? (
-          <div className="text-center p-12 text-gray-500">
-            <Star className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+          <div className="text-center p-4 text-gray-400 text-[8px]">
+            <Star className="w-5 h-5 mx-auto mb-1 text-gray-300" />
             <p>No reviews found.</p>
           </div>
         ) : (
-          <div className="p-4">
-            <DataTable columns={columns} data={reviews} searchKey="comment" />
-          </div>
+          <DataTable columns={columns} data={reviews} searchKey="comment" />
         )}
       </div>
     </div>

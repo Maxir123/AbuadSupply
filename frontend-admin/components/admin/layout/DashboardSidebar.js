@@ -31,33 +31,21 @@ import {
   Truck
 } from "lucide-react";
 
-const NavGroup = ({ title, children }) => (
-  <div className="mb-6">
-    <h4 className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-      {title}
-    </h4>
-    <div className="space-y-1">{children}</div>
-  </div>
-);
-
 const NavItem = ({ item, isActive }) => {
   const Icon = item.icon;
   return (
     <Link
       href={item.href}
       className={`
-        flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 group text-sm font-medium
+        flex items-center gap-1.5 px-1.5 py-1 rounded transition-all duration-200 text-[9px] font-medium
         ${isActive
           ? "bg-primary/10 text-primary"
           : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }
       `}
     >
-      <Icon
-        size={18}
-        className={`transition-colors ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`}
-      />
-      <span>{item.label}</span>
+      <Icon size={12} className={`shrink-0 transition-colors ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+      <span className="truncate">{item.label}</span>
     </Link>
   );
 };
@@ -140,31 +128,33 @@ const DashboardSideBar = ({ active }) => {
   ];
 
   return (
-    <aside className="hidden md:flex flex-col w-64 h-screen bg-card border-r border-border overflow-y-auto">
-      <div className="p-6 sticky top-0 bg-card/95 backdrop-blur z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-primary-foreground font-bold shadow">
+    <aside className="hidden md:flex flex-col w-48 h-screen bg-card border-r border-border overflow-y-auto">
+      {/* ── Brand Area – ultra compact ── */}
+      <div className="p-2 sticky top-0 bg-card/95 backdrop-blur z-10 border-b border-border">
+        <div className="flex items-center gap-1.5">
+          <div className="w-5 h-5 rounded bg-primary flex items-center justify-center text-[8px] text-primary-foreground font-bold shadow">
             AS
           </div>
           <div>
-            <h3 className="font-semibold text-foreground text-sm tracking-tight">AbuadSupply</h3>
-            <p className="text-xs text-muted-foreground">Admin Portal</p>
+            <h3 className="font-semibold text-foreground text-[9px] tracking-tight leading-none">AbuadSupply</h3>
+            <p className="text-[7px] text-muted-foreground leading-none">Admin</p>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 px-3 py-2">
+      {/* ── Navigation – dense ── */}
+      <div className="flex-1 px-1.5 py-2 overflow-y-auto">
         {menuGroups.map((group) => (
-          <div key={group.title} className="mb-6">
-            <button 
+          <div key={group.title} className="mb-2">
+            <button
               onClick={() => toggleGroup(group.title)}
-              className="w-full flex items-center justify-between px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 hover:text-foreground transition-colors"
+              className="w-full flex items-center justify-between px-1 py-0.5 text-[8px] font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
             >
               {group.title}
-              {collapsedGroups[group.title] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+              {collapsedGroups[group.title] ? <ChevronRight size={10} /> : <ChevronDown size={10} />}
             </button>
             {!collapsedGroups[group.title] && (
-              <div className="space-y-1">
+              <div className="mt-0.5 space-y-0.5">
                 {group.items.map((item) => (
                   <NavItem key={item.id} item={item} isActive={active === item.id} />
                 ))}
@@ -174,12 +164,13 @@ const DashboardSideBar = ({ active }) => {
         ))}
       </div>
 
-      <div className="p-4 border-t border-border mt-auto">
+      {/* ── Logout – micro ── */}
+      <div className="p-1.5 border-t border-border mt-auto">
         <button
           onClick={handleAdminLogout}
-          className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors group"
+          className="w-full flex items-center gap-1.5 px-1.5 py-1 rounded text-[9px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors group"
         >
-          <LogOut size={18} className="group-hover:text-destructive transition-colors" />
+          <LogOut size={12} className="group-hover:text-destructive transition-colors" />
           <span>Logout</span>
         </button>
       </div>

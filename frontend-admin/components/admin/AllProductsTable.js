@@ -24,7 +24,6 @@ import ViewProductModal from "../common/ViewproductModal";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 
-// Nigerian Naira formatter
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -36,19 +35,16 @@ const formatNaira = (amount) => {
 const AllProductsTable = () => {
   const dispatch = useDispatch();
 
-  // Redux state
   const { singleProduct, vendors, products, isLoading } = useSelector((state) => state.admin);
   const { brands } = useSelector((state) => state.brands);
   const { categories, subcategories, subSubcategories } = useSelector((state) => state.categories);
 
-  // Filtering state
   const [searchQuery, setSearchQuery] = useState("");
   const [mainCategory, setMainCategory] = useState("");
   const [subCategory, setSubCategory] = useState("");
   const [subSubCategory, setSubSubCategory] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
 
-  // Modal states
   const [openEditModal, setOpenEditModal] = useState(false);
   const [openViewModal, setOpenViewModal] = useState(false);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
@@ -68,7 +64,6 @@ const AllProductsTable = () => {
     subSubCategory: "",
   });
 
-  // New product state
   const [newProduct, setNewProduct] = useState({
     name: "",
     description: "",
@@ -85,7 +80,6 @@ const AllProductsTable = () => {
     attributes: {},
   });
 
-  // Fetch initial data
   useEffect(() => {
     dispatch(fetchAllProducts());
     dispatch(fetchCategories());
@@ -93,21 +87,14 @@ const AllProductsTable = () => {
     dispatch(fetchAllVendors());
   }, [dispatch]);
 
-  // Fetch subcategories when main category changes
   useEffect(() => {
-    if (mainCategory) {
-      dispatch(fetchSubcategories(mainCategory));
-    }
+    if (mainCategory) dispatch(fetchSubcategories(mainCategory));
   }, [dispatch, mainCategory]);
 
-  // Fetch sub‑subcategories when subcategory changes
   useEffect(() => {
-    if (subCategory) {
-      dispatch(fetchSubSubcategories(subCategory));
-    }
+    if (subCategory) dispatch(fetchSubSubcategories(subCategory));
   }, [dispatch, subCategory]);
 
-  // Filter products
   const filteredProducts = useMemo(() => {
     let list = Array.isArray(products) ? [...products] : [];
     if (mainCategory) list = list.filter((p) => p.mainCategory === mainCategory);
@@ -126,7 +113,6 @@ const AllProductsTable = () => {
     return list;
   }, [products, mainCategory, subCategory, subSubCategory, selectedBrand, searchQuery]);
 
-  // Handlers
   const handleSearchChange = (e) => setSearchQuery(e.target.value);
   const handleFilterReset = () => {
     setMainCategory("");
@@ -151,7 +137,6 @@ const AllProductsTable = () => {
   };
   const handleSubSubCategoryChange = (e) => setSubSubCategory(e.target.value);
 
-  // Edit handlers
   const handleProductEdit = (product) => {
     setSelectedProduct(product);
     setUpdatedProduct({
@@ -211,7 +196,6 @@ const AllProductsTable = () => {
     }
   };
 
-  // Delete handlers
   const handleDeleteClick = (productId) => {
     setProductToDelete(productId);
     setOpenDeleteModal(true);
@@ -231,13 +215,11 @@ const AllProductsTable = () => {
     setOpenDeleteModal(false);
   };
 
-  // View handler
   const handleViewProduct = async (productId) => {
     await dispatch(fetchSingleProduct(productId));
     setOpenViewModal(true);
   };
 
-  // Create product handlers
   const handleNewProductInputChange = (e) => {
     const { name, value } = e.target;
     setNewProduct((prev) => ({ ...prev, [name]: value }));
@@ -281,15 +263,19 @@ const AllProductsTable = () => {
     }
   };
 
-  // DataTable columns
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
-    { accessorKey: "id", header: "ID", cell: ({ row }) => `...${row.original.id.slice(-6)}` },
-    { accessorKey: "name", header: "Name" },
-    { accessorKey: "brand", header: "Brand" },
+    {
+      accessorKey: "id",
+      header: "ID",
+      cell: ({ row }) => <span className="text-[8px] font-mono">…{row.original.id.slice(-6)}</span>,
+    },
+    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="text-[8px]">{row.original.name}</span> },
+    { accessorKey: "brand", header: "Brand", cell: ({ row }) => <span className="text-[8px]">{row.original.brand}</span> },
     {
       accessorKey: "price",
       header: "Price",
-      cell: ({ row }) => formatNaira(row.original.discountPrice || row.original.originalPrice),
+      cell: ({ row }) => <span className="text-[8px] font-semibold">{formatNaira(row.original.discountPrice || row.original.originalPrice)}</span>,
     },
     {
       accessorKey: "stock",
@@ -297,30 +283,32 @@ const AllProductsTable = () => {
       cell: ({ row }) => {
         const value = row.original.stock;
         const colorClass = value > 10 ? "bg-green-100 text-green-800" : value > 0 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800";
-        return <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${colorClass}`}>{value}</span>;
+        return <span className={`text-[7px] px-1 py-0 rounded font-medium ${colorClass}`}>{value}</span>;
       },
     },
     {
       accessorKey: "mainCategory",
       header: "Category",
+      cell: ({ row }) => <span className="text-[8px]">{row.original.mainCategory}</span>,
     },
     {
       accessorKey: "vendorName",
       header: "Vendor",
+      cell: ({ row }) => <span className="text-[8px] truncate max-w-[80px]">{row.original.vendorName}</span>,
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-1">
-          <button title="Edit" className="p-1 text-blue-600 hover:bg-blue-50 rounded" onClick={() => handleProductEdit(row.original)}>
-            <Edit size={18} />
+        <div className="flex gap-0.5">
+          <button title="Edit" className="p-0.5 text-blue-600 hover:bg-blue-50 rounded" onClick={() => handleProductEdit(row.original)}>
+            <Edit size={12} />
           </button>
-          <button title="Delete" className="p-1 text-red-600 hover:bg-red-50 rounded" onClick={() => handleDeleteClick(row.original.id)}>
-            <Trash2 size={18} />
+          <button title="Delete" className="p-0.5 text-red-600 hover:bg-red-50 rounded" onClick={() => handleDeleteClick(row.original.id)}>
+            <Trash2 size={12} />
           </button>
-          <button title="View" className="p-1 text-cyan-600 hover:bg-cyan-50 rounded" onClick={() => handleViewProduct(row.original.id)}>
-            <Eye size={18} />
+          <button title="View" className="p-0.5 text-cyan-600 hover:bg-cyan-50 rounded" onClick={() => handleViewProduct(row.original.id)}>
+            <Eye size={12} />
           </button>
         </div>
       ),
@@ -345,26 +333,29 @@ const AllProductsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
-      {/* Header */}
-      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm flex justify-between items-center flex-wrap gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-            <Package size={20} />
+    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-1">
+          <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center text-blue-600">
+            <Package size={12} />
           </div>
-          <h2 className="text-xl font-bold">Products</h2>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          <h2 className="text-[9px] font-bold">Products</h2>
+          <span className="text-[8px] bg-blue-100 text-blue-800 px-1.5 py-0 rounded-full">
             {products?.length || 0}
           </span>
         </div>
-        <Button onClick={() => setOpenCreateModal(true)} className="flex items-center gap-2">
-          <Edit size={16} />
-          Create Product
+        <Button
+          size="sm"
+          className="h-6 text-[8px] px-1.5 rounded"
+          onClick={() => setOpenCreateModal(true)}
+        >
+          <Edit size={10} className="mr-0.5" /> Create
         </Button>
       </div>
 
-      {/* Filters */}
-      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
+      {/* ── Filters – compact wrapper ── */}
+      <div className="p-0.5 bg-white rounded border border-gray-100 shadow-sm">
         <FilterProducts
           mainCategory={mainCategory}
           subCategory={subCategory}
@@ -382,24 +373,24 @@ const AllProductsTable = () => {
         />
       </div>
 
-      {/* Search */}
-      <div className="mb-6 relative flex items-center border border-gray-200 bg-white rounded-xl shadow-sm p-1">
-        <Search size={20} className="text-gray-400 ml-3" />
+      {/* ── Search – compact ── */}
+      <div className="flex items-center gap-0.5 p-0.5 bg-white rounded border border-gray-100 shadow-sm">
+        <Search size={12} className="text-gray-400 ml-0.5" />
         <input
           type="text"
-          className="w-full pl-3 pr-4 py-2 bg-transparent border-none focus:outline-none focus:ring-0"
+          className="flex-1 h-6 text-[8px] px-1 bg-transparent border-none focus:outline-none focus:ring-0"
           placeholder="Search by name, brand, or ID..."
           value={searchQuery}
           onChange={handleSearchChange}
         />
       </div>
 
-      {/* Content: DataTable */}
-      <div className="rounded-xl overflow-auto border border-gray-100 bg-white shadow-sm">
+      {/* ── DataTable – micro cells ── */}
+      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={data} searchKey="name" />
       </div>
 
-      {/* Modals */}
+      {/* ── Modals (already minimised elsewhere, we keep them as is) ── */}
       <EditProductModal
         open={openEditModal}
         onClose={closeEditModal}

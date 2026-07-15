@@ -15,9 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const CreateItemModal = ({
   open,
   onClose,
-  newItem,              
+  newItem,
   onInputChange,
-  onAttributeChange,   
+  onAttributeChange,
   onSave,
   selectedBrand,
   categories = [],
@@ -30,7 +30,7 @@ const CreateItemModal = ({
   handleSubSubCategoryChange,
   handleBrandChange,
   handleFileChange,
-  isSale = false,        
+  isSale = false,
 }) => {
   const dispatch = useDispatch();
   const [brandModalOpen, setBrandModalOpen] = useState(false);
@@ -73,34 +73,39 @@ const CreateItemModal = ({
   return (
     <React.Fragment>
       <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-        <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{isSale ? "Create Sale Product" : "Create Product"}</DialogTitle>
+        <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="p-0">
+            <DialogTitle className="text-[10px] font-bold">
+              {isSale ? "Create Sale Product" : "Create Product"}
+            </DialogTitle>
           </DialogHeader>
-          
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="name">Name</Label>
+
+          <div className="grid gap-1.5 py-1">
+            {/* Name */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Name</Label>
               <Input
-                id="name"
                 name="name"
                 value={newItem.name || ""}
                 onChange={onInputChange}
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="description">Description</Label>
-              <Input
-                id="description"
-                name="description"
-                value={newItem.description || ""}
-                onChange={onInputChange}
+                className="h-6 text-[8px] px-1.5 rounded"
               />
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="mainCategory">Main Category</Label>
+            {/* Description */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Description</Label>
+              <Input
+                name="description"
+                value={newItem.description || ""}
+                onChange={onInputChange}
+                className="h-6 text-[8px] px-1.5 rounded"
+              />
+            </div>
+
+            {/* Main Category */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Main Category</Label>
               <Select
                 value={newItem.mainCategory || ""}
                 onValueChange={(value) => {
@@ -109,12 +114,12 @@ const CreateItemModal = ({
                   handleCategoryChange(e);
                 }}
               >
-                <SelectTrigger id="mainCategory">
-                  <SelectValue placeholder="Select Main Category" />
+                <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                  <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((cat) => (
-                    <SelectItem key={cat._id} value={cat._id}>
+                    <SelectItem key={cat._id} value={cat._id} className="text-[8px]">
                       {cat.name}
                     </SelectItem>
                   ))}
@@ -122,8 +127,9 @@ const CreateItemModal = ({
               </Select>
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="subCategory">Sub Category</Label>
+            {/* Sub Category */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Sub Category</Label>
               <Select
                 disabled={!newItem.mainCategory}
                 value={newItem.subCategory || ""}
@@ -133,12 +139,12 @@ const CreateItemModal = ({
                   handleSubCategoryChange(e);
                 }}
               >
-                <SelectTrigger id="subCategory">
-                  <SelectValue placeholder="Select Sub Category" />
+                <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                  <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
                   {subcategories.map((subcat) => (
-                    <SelectItem key={subcat._id} value={subcat._id}>
+                    <SelectItem key={subcat._id} value={subcat._id} className="text-[8px]">
                       {subcat.name}
                     </SelectItem>
                   ))}
@@ -146,8 +152,9 @@ const CreateItemModal = ({
               </Select>
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="subSubCategory">Sub Sub Category</Label>
+            {/* Sub Sub Category */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Sub Sub Category</Label>
               <Select
                 disabled={!newItem.subCategory}
                 value={newItem.subSubCategory || ""}
@@ -157,12 +164,12 @@ const CreateItemModal = ({
                   handleSubSubCategoryChange(e);
                 }}
               >
-                <SelectTrigger id="subSubCategory">
-                  <SelectValue placeholder="Select Sub Sub Category" />
+                <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                  <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
                   {subSubcategories.map((subsub) => (
-                    <SelectItem key={subsub._id} value={subsub._id}>
+                    <SelectItem key={subsub._id} value={subsub._id} className="text-[8px]">
                       {subsub.name}
                     </SelectItem>
                   ))}
@@ -170,11 +177,11 @@ const CreateItemModal = ({
               </Select>
             </div>
 
-            <div className="flex items-end gap-2">
-              <div className="grid gap-2 flex-grow">
-                <Label htmlFor="brand">Brand (Optional)</Label>
+            {/* Brand */}
+            <div className="flex items-end gap-1">
+              <div className="grid gap-0.5 flex-grow">
+                <Label className="text-[8px] font-medium">Brand (Optional)</Label>
                 <Input
-                  id="brand"
                   list="brands-list"
                   name="brand"
                   value={selectedBrand || ""}
@@ -182,7 +189,8 @@ const CreateItemModal = ({
                     onInputChange(e);
                     handleBrandChange(e);
                   }}
-                  placeholder="Select or type a brand"
+                  placeholder="Type or select"
+                  className="h-6 text-[8px] px-1.5 rounded"
                 />
                 <datalist id="brands-list">
                   {brands?.map((b) => (
@@ -193,16 +201,17 @@ const CreateItemModal = ({
               <Button
                 type="button"
                 variant="outline"
-                className="w-10 h-10 p-0 shrink-0"
+                className="h-6 w-6 p-0 shrink-0"
                 onClick={() => setBrandModalOpen(true)}
                 title="Add New Brand"
               >
-                <AiOutlinePlus className="h-4 w-4" />
+                <AiOutlinePlus className="h-3 w-3" />
               </Button>
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="vendorId">Vendor</Label>
+            {/* Vendor */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Vendor</Label>
               <Select
                 value={newItem.vendorId || ""}
                 onValueChange={(value) => {
@@ -210,12 +219,12 @@ const CreateItemModal = ({
                   onInputChange(e);
                 }}
               >
-                <SelectTrigger id="vendorId">
-                  <SelectValue placeholder="Select Vendor" />
+                <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                  <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
                   {vendors.map((vendor) => (
-                    <SelectItem key={vendor._id} value={vendor._id}>
+                    <SelectItem key={vendor._id} value={vendor._id} className="text-[8px]">
                       {vendor.name}
                     </SelectItem>
                   ))}
@@ -223,134 +232,139 @@ const CreateItemModal = ({
               </Select>
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="stock">Stock</Label>
+            {/* Stock */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Stock</Label>
               <Input
-                id="stock"
                 name="stock"
                 type="number"
                 value={newItem.stock || ""}
                 onChange={onInputChange}
+                className="h-6 text-[8px] px-1.5 rounded"
               />
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="originalPrice">Original Price</Label>
+            {/* Original Price */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Original Price</Label>
               <Input
-                id="originalPrice"
                 name="originalPrice"
                 type="number"
                 value={newItem.originalPrice || ""}
                 onChange={onInputChange}
+                className="h-6 text-[8px] px-1.5 rounded"
               />
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="discountPrice">Discount Price</Label>
+            {/* Discount Price */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Discount Price</Label>
               <Input
-                id="discountPrice"
                 name="discountPrice"
                 type="number"
                 value={newItem.discountPrice || ""}
                 onChange={onInputChange}
+                className="h-6 text-[8px] px-1.5 rounded"
               />
             </div>
 
+            {/* Attributes */}
             {categoryAttributes[newItem.mainCategory]?.map((attribute) => (
-              <div key={attribute} className="grid gap-2">
-                <Label htmlFor={attribute}>
+              <div key={attribute} className="grid gap-0.5">
+                <Label className="text-[8px] font-medium">
                   {attribute.charAt(0).toUpperCase() + attribute.slice(1)}
                 </Label>
                 <Input
-                  id={attribute}
                   name={attribute}
                   value={newItem.attributes?.[attribute] || ""}
                   onChange={onAttributeChange}
+                  className="h-6 text-[8px] px-1.5 rounded"
                 />
               </div>
             ))}
 
-            <div className="grid gap-2">
-              <Label htmlFor="images">Images</Label>
+            {/* Images */}
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Images</Label>
               <Input
-                id="images"
                 type="file"
                 name="images"
                 multiple
                 accept="image/*"
                 onChange={handleFileChange}
+                className="h-6 text-[8px] px-1.5 rounded file:mr-1 file:py-0.5 file:px-1 file:text-[7px] file:rounded"
               />
             </div>
 
+            {/* Sale fields */}
             {isSale && (
               <>
-                <div className="grid gap-2">
-                  <Label htmlFor="saleStart">Sale Start</Label>
+                <div className="grid gap-0.5">
+                  <Label className="text-[8px] font-medium">Sale Start</Label>
                   <Input
-                    id="saleStart"
-                    name="saleStart"
                     type="date"
+                    name="saleStart"
                     value={newItem.saleStart || ""}
                     onChange={onInputChange}
+                    className="h-6 text-[8px] px-1.5 rounded"
                   />
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="saleEnd">Sale End</Label>
+                <div className="grid gap-0.5">
+                  <Label className="text-[8px] font-medium">Sale End</Label>
                   <Input
-                    id="saleEnd"
-                    name="saleEnd"
                     type="date"
+                    name="saleEnd"
                     value={newItem.saleEnd || ""}
                     onChange={onInputChange}
+                    className="h-6 text-[8px] px-1.5 rounded"
                   />
                 </div>
               </>
             )}
           </div>
-          
-          <DialogFooter>
-            <Button variant="secondary" onClick={onClose}>
+
+          <DialogFooter className="p-0 pt-1 gap-1">
+            <Button variant="secondary" size="sm" className="h-6 text-[8px] px-2" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={onSave}>
-              {isSale ? "Create Sale Product" : "Create Product"}
+            <Button size="sm" className="h-6 text-[8px] px-2" onClick={onSave}>
+              {isSale ? "Create Sale" : "Create"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* Brand Modal – compact */}
       <Dialog open={brandModalOpen} onOpenChange={setBrandModalOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Add New Brand</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">Add New Brand</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="newBrandName">Brand Name <span className="text-destructive">*</span></Label>
+          <div className="grid gap-1.5 py-1">
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Brand Name <span className="text-destructive">*</span></Label>
               <Input
-                id="newBrandName"
                 required
                 value={newBrand.name}
                 onChange={(e) => setNewBrand((prev) => ({ ...prev, name: e.target.value }))}
+                className="h-6 text-[8px] px-1.5 rounded"
               />
             </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="newBrandDesc">Description (Optional)</Label>
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Description (Optional)</Label>
               <Textarea
-                id="newBrandDesc"
-                rows={3}
+                rows={2}
                 value={newBrand.description}
                 onChange={(e) => setNewBrand((prev) => ({ ...prev, description: e.target.value }))}
+                className="h-12 text-[8px] px-1.5 py-1 rounded resize-none"
               />
             </div>
-            
-            <div className="grid gap-2">
-              <Label>Brand Logo (Optional)</Label>
-              <div className="flex items-center gap-4">
-                <Button variant="outline" type="button" className="relative">
-                  <AiOutlineUpload className="mr-2 h-4 w-4" />
-                  Upload Logo
+            <div className="grid gap-0.5">
+              <Label className="text-[8px] font-medium">Logo (Optional)</Label>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" type="button" className="relative h-6 text-[8px] px-1.5">
+                  <AiOutlineUpload className="mr-0.5 h-3 w-3" />
+                  Upload
                   <input
                     type="file"
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
@@ -362,21 +376,18 @@ const CreateItemModal = ({
                   <img
                     src={newBrand.logo}
                     alt="Brand Logo Preview"
-                    className="w-16 h-16 object-contain rounded-md border"
+                    className="w-10 h-10 object-contain rounded border"
                   />
                 )}
               </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="secondary" onClick={() => setBrandModalOpen(false)} disabled={newBrandLoading}>
+          <DialogFooter className="p-0 pt-1 gap-1">
+            <Button variant="secondary" size="sm" className="h-6 text-[8px] px-2" onClick={() => setBrandModalOpen(false)} disabled={newBrandLoading}>
               Cancel
             </Button>
-            <Button 
-              onClick={handleCreateBrand} 
-              disabled={newBrandLoading || !newBrand.name.trim()}
-            >
-              {newBrandLoading ? "Creating..." : "Create Brand"}
+            <Button size="sm" className="h-6 text-[8px] px-2" onClick={handleCreateBrand} disabled={newBrandLoading || !newBrand.name.trim()}>
+              {newBrandLoading ? "..." : "Create"}
             </Button>
           </DialogFooter>
         </DialogContent>

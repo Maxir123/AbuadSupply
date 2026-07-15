@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector }from "react-redux";
 import { toast } from "react-toastify";
 import { format } from "date-fns";
 import { Edit, Trash2, Eye, Search, Users, Loader2 } from "lucide-react";
@@ -24,7 +24,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-// Nigerian Naira formatter
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -53,14 +52,12 @@ const AllCustomersTable = () => {
   const [openOrdersModal, setOpenOrdersModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch users on mount
   useEffect(() => {
     if (adminInfo) {
       dispatch(fetchAllUsers());
     }
   }, [dispatch, adminInfo]);
 
-  // Filter users based on search
   useEffect(() => {
     const lower = searchQuery.toLowerCase();
     const filtered = (users || []).filter(
@@ -74,7 +71,6 @@ const AllCustomersTable = () => {
 
   const handleSearchChange = (e) => setSearchQuery(e.target.value);
 
-  // Edit handlers
   const handleEditModalOpen = (user) => {
     setSelectedUser(user);
     setUpdatedUser({
@@ -108,7 +104,6 @@ const AllCustomersTable = () => {
     setIsSubmitting(false);
   };
 
-  // Delete handlers
   const handleDeleteClick = (userId) => {
     setSelectedUser(userId);
     setOpenDeleteDialog(true);
@@ -127,22 +122,21 @@ const AllCustomersTable = () => {
     setIsSubmitting(false);
   };
 
-  // View orders
   const handleViewOrders = (userId) => {
     dispatch(fetchUserOrders(userId));
     setOpenOrdersModal(true);
   };
 
-  // DataGrid columns (desktop)
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "ID",
-      cell: ({ row }) => `...${String(row.original.id).slice(-6)}`,
+      cell: ({ row }) => `…${String(row.original.id).slice(-6)}`,
     },
     {
       accessorKey: "joiningDate",
-      header: "Joining Date",
+      header: "Joined",
       cell: ({ row }) =>
         row.original.joiningDate
           ? format(new Date(row.original.joiningDate), "MMM dd, yyyy")
@@ -155,7 +149,7 @@ const AllCustomersTable = () => {
       accessorKey: "addresses",
       header: "Address",
       cell: ({ row }) => (
-        <span title={row.original.fullAddress}>
+        <span className="text-[8px]" title={row.original.fullAddress}>
           {row.original.mainAddress || "No address"}
         </span>
       ),
@@ -164,27 +158,27 @@ const AllCustomersTable = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-2">
+        <div className="flex gap-0.5">
           <button
             title="Edit"
-            className="p-1 text-blue-600 hover:bg-blue-100 rounded"
+            className="p-0.5 text-blue-600 hover:bg-blue-100 rounded"
             onClick={() => handleEditModalOpen(row.original)}
           >
-            <Edit size={18} />
+            <Edit size={12} />
           </button>
           <button
             title="Delete"
-            className="p-1 text-red-600 hover:bg-red-100 rounded"
+            className="p-0.5 text-red-600 hover:bg-red-100 rounded"
             onClick={() => handleDeleteClick(row.original.id)}
           >
-            <Trash2 size={18} />
+            <Trash2 size={12} />
           </button>
           <button
             title="View Orders"
-            className="p-1 text-teal-600 hover:bg-teal-100 rounded"
+            className="p-0.5 text-teal-600 hover:bg-teal-100 rounded"
             onClick={() => handleViewOrders(row.original.id)}
           >
-            <Eye size={18} />
+            <Eye size={12} />
           </button>
         </div>
       ),
@@ -207,7 +201,7 @@ const AllCustomersTable = () => {
         .join("; ") || "No address",
   }));
 
-  // Orders modal columns (desktop)
+  // ─── Orders modal columns ──────────────────────────────────────
   const ordersColumns = [
     { accessorKey: "orderId", header: "Order ID" },
     {
@@ -236,8 +230,8 @@ const AllCustomersTable = () => {
 
   if (error) {
     return (
-      <div className="p-6">
-        <div className="bg-red-100 text-red-700 p-4 rounded-md">
+      <div className="p-1">
+        <div className="bg-red-100 text-red-700 p-1.5 rounded text-[8px]">
           {error}
         </div>
       </div>
@@ -247,28 +241,28 @@ const AllCustomersTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-4 md:p-8 bg-gray-50 min-h-screen">
-      {/* Header */}
-      <div className="bg-white p-6 mb-6 rounded-xl border border-gray-100 flex flex-wrap justify-between items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-            <Users size={20} />
+    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="bg-white p-1 rounded border border-gray-100 flex flex-wrap items-center justify-between gap-1">
+        <div className="flex items-center gap-1">
+          <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center text-blue-600">
+            <Users size={12} />
           </div>
-          <h2 className="text-xl font-bold">Customers List</h2>
-          <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+          <h2 className="text-[9px] font-bold">Customers</h2>
+          <span className="bg-blue-100 text-blue-800 text-[8px] font-medium px-1.5 py-0 rounded-full">
             {users?.length || 0}
           </span>
         </div>
       </div>
 
-      {/* Search */}
-      <div className="bg-white p-4 mb-6 rounded-xl border border-gray-100">
+      {/* ── Search – compact ── */}
+      <div className="bg-white p-0.5 rounded border border-gray-100">
         <div className="relative w-full">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <Search className="text-gray-400" size={20} />
+          <div className="absolute inset-y-0 left-0 flex items-center pl-1.5 pointer-events-none">
+            <Search className="text-gray-400" size={12} />
           </div>
           <Input
-            className="pl-10 w-full rounded-lg"
+            className="pl-6 w-full rounded h-6 text-[8px] px-1.5 border-0 focus-visible:ring-0"
             placeholder="Search by name, email, or ID..."
             value={searchQuery}
             onChange={handleSearchChange}
@@ -276,12 +270,12 @@ const AllCustomersTable = () => {
         </div>
       </div>
 
-      {/* Content: DataTable */}
-      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+      {/* ── DataTable – micro cells ── */}
+      <div className="bg-white rounded border border-gray-100 overflow-hidden">
         <DataTable columns={columns} data={rows} searchKey="name" />
       </div>
 
-      {/* Edit User Modal */}
+      {/* ── Edit Modal (reuses EditProductModal, but we can pass compact props if needed) ── */}
       <EditProductModal
         open={openEditModal}
         onClose={handleEditModalClose}
@@ -291,52 +285,55 @@ const AllCustomersTable = () => {
         isCustomerEdit={true}
       />
 
-      {/* Delete Confirmation Dialog */}
+      {/* ── Delete Dialog – compact ── */}
       <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">Delete User?</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <p className="text-gray-700">
-              Are you sure you want to delete this user? This action cannot be undone.
-            </p>
+          <div className="py-1">
+            <p className="text-[8px] text-gray-600">This action cannot be undone.</p>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenDeleteDialog(false)}>
+          <DialogFooter className="gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-6 text-[8px] px-2"
+              onClick={() => setOpenDeleteDialog(false)}
+            >
               Cancel
             </Button>
             <Button
               variant="destructive"
+              size="sm"
+              className="h-6 text-[8px] px-2"
               onClick={handleDeleteConfirm}
               disabled={isSubmitting}
             >
-              {isSubmitting ? (
-                <Loader2 className="animate-spin mr-2" size={16} />
-              ) : null}
+              {isSubmitting && <Loader2 className="mr-0.5 h-3 w-3 animate-spin" />}
               Delete
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Orders Modal */}
+      {/* ── Orders Modal – compact ── */}
       <Dialog open={openOrdersModal} onOpenChange={setOpenOrdersModal}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-2xl p-2">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">
               Orders by{" "}
               {userOrders?.[0]?.user?.name || selectedUser?.name || "Customer"}
             </DialogTitle>
           </DialogHeader>
-          <div className="py-4 overflow-x-auto">
+          <div className="py-1 overflow-x-auto">
             {!userOrders ? (
-              <div className="flex justify-center p-6">
-                <Loader2 className="animate-spin text-gray-500" size={32} />
+              <div className="flex justify-center p-2">
+                <Loader2 className="animate-spin text-gray-400" size={16} />
               </div>
             ) : userOrders.length === 0 ? (
-              <p className="text-center text-gray-500 py-8">
-                No orders found for this customer.
+              <p className="text-center text-[8px] text-gray-500 py-4">
+                No orders found.
               </p>
             ) : (
               <DataTable
@@ -347,7 +344,13 @@ const AllCustomersTable = () => {
             )}
           </div>
           <DialogFooter>
-            <Button onClick={() => setOpenOrdersModal(false)}>Close</Button>
+            <Button
+              size="sm"
+              className="h-6 text-[8px] px-2"
+              onClick={() => setOpenOrdersModal(false)}
+            >
+              Close
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

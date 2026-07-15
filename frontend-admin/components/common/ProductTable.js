@@ -3,23 +3,26 @@ import { DataGrid } from "@mui/x-data-grid";
 
 const ProductTable = ({ rows, columns }) => {
   return (
-    <div style={{ height: "calc(100vh - 200px)", width: "100%" }}>
+    <div style={{ height: "calc(100vh - 120px)", width: "100%" }}>
       <DataGrid
         rows={rows}
         columns={columns}
-        rowHeight={60}
-        disableSelectionOnClick
-        pageSizeOptions={[5, 10, 20, 100]}
-        rowsPerPageOptions={[5, 10, 20]}
-        className="data-grid"
-        style={{ overflowX: "auto" }} 
+        rowHeight={32}
+        pageSizeOptions={[5, 10]}
         sx={{
           "& .MuiDataGrid-columnHeaders": {
-            backgroundColor: "#ADD8E6", 
+            backgroundColor: "#e0e0e0",
           },
           "& .MuiDataGrid-columnHeaderTitle": {
-            fontWeight: "bold",
-            fontSize: ".9rem", 
+            fontWeight: "600",
+            fontSize: "0.65rem",
+          },
+          "& .MuiDataGrid-cell": {
+            fontSize: "0.6rem",
+            padding: "0 2px",
+          },
+          "& .MuiDataGrid-row": {
+            minHeight: "32px !important",
           },
         }}
       />

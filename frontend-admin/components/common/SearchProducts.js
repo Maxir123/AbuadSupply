@@ -1,22 +1,15 @@
 import React from "react";
 
 const SearchProducts = ({ searchQuery, handleSearchChange }) => (
-  <div className="flex items-center w-full md:w-1/2 mb-2 md:mb-0">
-    <div className="relative w-full">
-      <input
-        className="w-full p-2 border border-gray-300 rounded pr-10"
-        placeholder="Search by Product Name"
-        type="text"
-        value={searchQuery}
-        onChange={handleSearchChange}
-      />
-      <span className="absolute inset-y-0 right-0 flex items-center pr-3">
-        <i className="fas fa-search text-gray-500"></i>
-      </span>
-    </div>
-    <button className="bg-blue-500 text-white px-4 py-2 rounded ml-2">
-      Search
-    </button>
+  <div className="relative w-full max-w-xs">
+    <input
+      className="w-full h-6 text-[8px] px-1.5 pl-5 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-400 outline-none bg-gray-50/50"
+      placeholder="Search…"
+      type="text"
+      value={searchQuery}
+      onChange={handleSearchChange}
+    />
+    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-[8px]">🔍</span>
   </div>
 );
 

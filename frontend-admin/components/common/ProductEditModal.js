@@ -18,14 +18,15 @@ import {
 } from "@/components/ui/select";
 
 const FormInput = ({ label, name, value, onChange, type = "text", ...props }) => (
-  <div className="grid gap-2 mt-4">
-    <Label htmlFor={name}>{label}</Label>
+  <div className="grid gap-0.5">
+    <Label htmlFor={name} className="text-[8px] font-medium text-gray-700">{label}</Label>
     <Input
       id={name}
       name={name}
       type={type}
       value={value}
       onChange={onChange}
+      className="h-6 text-[8px] px-1.5 rounded"
       {...props}
     />
   </div>
@@ -45,18 +46,16 @@ const EditProductModal = ({
   subcategories,
   subSubcategories,
   brands,
-  handleCategoryChange,  
-  handleSubCategoryChange,  
+  handleCategoryChange,
+  handleSubCategoryChange,
   handleSubSubCategoryChange,
   handleBrandChange,
-
   isOrderEdit,
   isVendorEdit,
   isCustomerEdit,
   isCategoryEdit,
   isCouponEdit,
 }) => {
-
   const getTitle = () => {
     if (isOrderEdit) return "Edit Order";
     if (isCustomerEdit) return "Edit Customer";
@@ -68,35 +67,33 @@ const EditProductModal = ({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-semibold">{getTitle()}</DialogTitle>
+      <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="p-0">
+          <DialogTitle className="text-[10px] font-bold">{getTitle()}</DialogTitle>
         </DialogHeader>
 
-        <div className="py-4">
-          {/* Customer */}
+        <div className="py-1 grid gap-1.5">
+          {/* ── Customer Edit ── */}
           {isCustomerEdit && (
             <>
               <FormInput label="Name" name="name" value={data.name || ""} onChange={onInputChange} />
               <FormInput label="Email" name="email" value={data.email || ""} onChange={onInputChange} />
-              <FormInput label="Phone Number" name="phoneNumber" value={data.phoneNumber || ""} onChange={onInputChange} />
+              <FormInput label="Phone" name="phoneNumber" value={data.phoneNumber || ""} onChange={onInputChange} />
 
-              {/* Dropdown for selecting an address */}
               {data.addresses && data.addresses.length > 0 && (
-                <div className="grid gap-2 mt-4">
-                  <Label htmlFor="selectedAddress">Select Address</Label>
+                <div className="grid gap-0.5">
+                  <Label className="text-[8px] font-medium text-gray-700">Select Address</Label>
                   <Select
                     value={data.selectedAddress || data.addresses[0]._id}
                     onValueChange={(value) => onInputChange({ target: { name: "selectedAddress", value } })}
                   >
-                    <SelectTrigger id="selectedAddress">
-                      <SelectValue placeholder="Select Address" />
+                    <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                      <SelectValue placeholder="Select" />
                     </SelectTrigger>
                     <SelectContent>
                       {data.addresses.map((address) => (
-                        <SelectItem key={address._id} value={address._id}>
-                          {address.addressType || "No Type"} - {address.street},{" "}
-                          {address.city}, {address.zipCode}, {address.country}
+                        <SelectItem key={address._id} value={address._id} className="text-[8px]">
+                          {address.addressType || "No Type"} - {address.street}, {address.city}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -104,226 +101,221 @@ const EditProductModal = ({
                 </div>
               )}
 
-              {data.selectedAddress && (
-                <div>
-                  {data.addresses.map((address, index) =>
-                    address._id === data.selectedAddress ? (
-                      <div key={address._id} className="mt-4 p-4 border rounded-md space-y-4">
-                        <FormInput label="Address Type" name={`addressType_${index}`} value={address.addressType || ""} onChange={onInputChange} />
-                        <FormInput label="Street" name={`street_${index}`} value={address.street || ""} onChange={onInputChange} />
-                        <FormInput label="City" name={`city_${index}`} value={address.city || ""} onChange={onInputChange} />
-                        <FormInput label="Postal Code" name={`postalCode_${index}`} value={address.zipCode || ""} onChange={onInputChange} />
-                        <FormInput label="Country" name={`country_${index}`} value={address.country || ""} onChange={onInputChange} />
-                      </div>
-                    ) : null
-                  )}
+              {data.selectedAddress && data.addresses.find(a => a._id === data.selectedAddress) && (
+                <div className="grid grid-cols-2 gap-1 p-1 border border-gray-100 rounded">
+                  {["addressType", "street", "city", "zipCode", "country"].map((field) => (
+                    <div key={field} className="col-span-1">
+                      <Label className="text-[7px] font-medium text-gray-500">{field === "zipCode" ? "Postal" : field}</Label>
+                      <Input
+                        value={data.addresses.find(a => a._id === data.selectedAddress)?.[field] || ""}
+                        onChange={(e) => {
+                          const idx = data.addresses.findIndex(a => a._id === data.selectedAddress);
+                          const updated = [...data.addresses];
+                          updated[idx] = { ...updated[idx], [field]: e.target.value };
+                          onInputChange({ target: { name: "addresses", value: updated } });
+                        }}
+                        className="h-6 text-[8px] px-1.5 rounded"
+                      />
+                    </div>
+                  ))}
                 </div>
               )}
             </>
           )}
 
-          {/* Order */}
+          {/* ── Order Edit ── */}
           {isOrderEdit && (
             <>
-              <FormInput label="Customer Full Name" name="shippingAddress.fullName" value={data.shippingAddress?.fullName || ""} onChange={onInputChange} />
-              <FormInput label="Shipping Address" name="shippingAddress.address" value={data.shippingAddress?.address || ""} onChange={onInputChange} />
+              <FormInput label="Full Name" name="shippingAddress.fullName" value={data.shippingAddress?.fullName || ""} onChange={onInputChange} />
+              <FormInput label="Address" name="shippingAddress.address" value={data.shippingAddress?.address || ""} onChange={onInputChange} />
               <FormInput label="City" name="shippingAddress.city" value={data.shippingAddress?.city || ""} onChange={onInputChange} />
-              <FormInput label="Postal Code" name="shippingAddress.postalCode" value={data.shippingAddress?.postalCode || ""} onChange={onInputChange} />
+              <FormInput label="Postal" name="shippingAddress.postalCode" value={data.shippingAddress?.postalCode || ""} onChange={onInputChange} />
               <FormInput label="Country" name="shippingAddress.country" value={data.shippingAddress?.country || ""} onChange={onInputChange} />
-              <FormInput label="Total Amount" name="totalAmount" type="number" value={data.totalAmount || ""} onChange={onInputChange} />
+              <FormInput label="Total" name="totalAmount" type="number" value={data.totalAmount || ""} onChange={onInputChange} />
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="paymentInfo.method">Payment Method</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Payment Method</Label>
                 <Select
-                  value={data.paymentInfo?.method || undefined}
+                  value={data.paymentInfo?.method || ""}
                   onValueChange={(value) => onInputChange({ target: { name: "paymentInfo.method", value } })}
                 >
-                  <SelectTrigger id="paymentInfo.method">
-                    <SelectValue placeholder="Payment Method" />
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                    <SelectValue placeholder="Method" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cash-on-delivery">Cash on Delivery</SelectItem>
-                    <SelectItem value="credit-card">Credit Card</SelectItem>
+                    <SelectItem value="cash-on-delivery" className="text-[8px]">COD</SelectItem>
+                    <SelectItem value="credit-card" className="text-[8px]">Card</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="paymentInfo.status">Payment Status</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Payment Status</Label>
                 <Select
-                  value={data.paymentInfo?.status || undefined}
+                  value={data.paymentInfo?.status || ""}
                   onValueChange={(value) => onInputChange({ target: { name: "paymentInfo.status", value } })}
                 >
-                  <SelectTrigger id="paymentInfo.status">
-                    <SelectValue placeholder="Payment Status" />
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                    <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Pending">Pending</SelectItem>
-                    <SelectItem value="Completed">Completed</SelectItem>
-                    <SelectItem value="Failed">Failed</SelectItem>
+                    <SelectItem value="Pending" className="text-[8px]">Pending</SelectItem>
+                    <SelectItem value="Completed" className="text-[8px]">Done</SelectItem>
+                    <SelectItem value="Failed" className="text-[8px]">Failed</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="status">Order Status</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Order Status</Label>
                 <Select
-                  value={data.status || undefined}
+                  value={data.status || ""}
                   onValueChange={(value) => onInputChange({ target: { name: "status", value } })}
                 >
-                  <SelectTrigger id="status">
-                    <SelectValue placeholder="Order Status" />
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                    <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="processing">Processing</SelectItem>
-                    <SelectItem value="shipped">Shipped</SelectItem>
-                    <SelectItem value="delivered">Delivered</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                    <SelectItem value="processing" className="text-[8px]">Processing</SelectItem>
+                    <SelectItem value="shipped" className="text-[8px]">Shipped</SelectItem>
+                    <SelectItem value="delivered" className="text-[8px]">Delivered</SelectItem>
+                    <SelectItem value="cancelled" className="text-[8px]">Cancelled</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </>
           )}
 
-          {/* Vendor */}
+          {/* ── Vendor Edit ── */}
           {isVendorEdit && (
             <>
               <FormInput label="Vendor Name" name="name" value={data.name || ""} onChange={onInputChange} />
               <FormInput label="Email" name="email" value={data.email || ""} onChange={onInputChange} />
-              <FormInput label="Contact Number" name="phoneNumber" value={data.phoneNumber || ""} onChange={onInputChange} />
+              <FormInput label="Phone" name="phoneNumber" value={data.phoneNumber || ""} onChange={onInputChange} />
             </>
           )}
 
-          {/* Category */}
+          {/* ── Category Edit ── */}
           {isCategoryEdit && (
             <>
               <FormInput label="Category Name" name="name" value={data.name || ""} onChange={onInputChange} />
-              <FormInput label="Category Slug" name="slug" value={data.slug || ""} onChange={onInputChange} />
+              <FormInput label="Slug" name="slug" value={data.slug || ""} onChange={onInputChange} />
               <FormInput label="Image URL" name="imageUrl" value={data.imageUrl || ""} onChange={onInputChange} />
             </>
           )}
 
-          {/* Coupon */}
+          {/* ── Coupon Edit ── */}
           {isCouponEdit && (
             <>
-              <FormInput label="Coupon Name" name="name" value={data.name || ""} onChange={onInputChange} />
+              <FormInput label="Coupon Code" name="name" value={data.name || ""} onChange={onInputChange} />
               <FormInput label="Discount" name="value" type="number" value={data.value || ""} onChange={onInputChange} />
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="type">Type</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Type</Label>
                 <Select
-                  value={data.type || undefined}
+                  value={data.type || ""}
                   onValueChange={(value) => onInputChange({ target: { name: "type", value } })}
                 >
-                  <SelectTrigger id="type">
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                     <SelectValue placeholder="Type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Purchase">Purchase</SelectItem>
-                    <SelectItem value="Delivery">Delivery</SelectItem>
+                    <SelectItem value="Purchase" className="text-[8px]">Purchase</SelectItem>
+                    <SelectItem value="Delivery" className="text-[8px]">Delivery</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <FormInput label="Validity Start" name="validityStart" type="date" value={data.validityStart || ""} onChange={onInputChange} />
-              <FormInput label="Validity End" name="validityEnd" type="date" value={data.validityEnd || ""} onChange={onInputChange} />
+              <FormInput label="Valid From" name="validityStart" type="date" value={data.validityStart || ""} onChange={onInputChange} />
+              <FormInput label="Valid To" name="validityEnd" type="date" value={data.validityEnd || ""} onChange={onInputChange} />
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="status">Status</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Status</Label>
                 <Select
-                  value={data.status || undefined}
+                  value={data.status || ""}
                   onValueChange={(value) => onInputChange({ target: { name: "status", value } })}
                 >
-                  <SelectTrigger id="status">
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
+                    <SelectItem value="active" className="text-[8px]">Active</SelectItem>
+                    <SelectItem value="inactive" className="text-[8px]">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </>
           )}
 
-          {/* Product Data */}
+          {/* ── Product Edit (default) ── */}
           {!isOrderEdit && !isCustomerEdit && !isVendorEdit && !isCategoryEdit && !isCouponEdit && (
             <>
               <FormInput label="Name" name="name" value={data?.name || ""} onChange={onInputChange} />
-              <FormInput label="Original Price" name="originalPrice" type="number" value={data?.originalPrice || ""} onChange={onInputChange} />
-              <FormInput label="Discount Price" name="discountPrice" type="number" value={data?.discountPrice || ""} onChange={onInputChange} />
+              <FormInput label="Orig. Price" name="originalPrice" type="number" value={data?.originalPrice || ""} onChange={onInputChange} />
+              <FormInput label="Disc. Price" name="discountPrice" type="number" value={data?.discountPrice || ""} onChange={onInputChange} />
               <FormInput label="Stock" name="stock" type="number" value={data?.stock || ""} onChange={onInputChange} />
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="brand">Brand (Optional)</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Brand (Optional)</Label>
                 <Input
-                  id="brand"
-                  name="brand"
                   list="brand-options"
                   value={selectedBrand || ""}
                   onChange={(e) => handleBrandChange({ target: { name: "brand", value: e.target.value || "" } })}
+                  className="h-6 text-[8px] px-1.5 rounded"
                 />
                 <datalist id="brand-options">
-                  {brands?.map((b) => (
-                    <option key={b.name} value={b.name} />
-                  ))}
+                  {brands?.map((b) => <option key={b.name} value={b.name} />)}
                 </datalist>
               </div>
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="mainCategory">Main Category</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Main Category</Label>
                 <Select
-                  value={mainCategory || undefined}
+                  value={mainCategory || ""}
                   onValueChange={(value) => handleCategoryChange({ target: { name: "mainCategory", value } })}
                 >
-                  <SelectTrigger id="mainCategory">
-                    <SelectValue placeholder="Main Category" />
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                    <SelectValue placeholder="Main" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories && categories.map((category) => (
-                      <SelectItem key={category._id} value={category._id}>
-                        {category.name}
-                      </SelectItem>
+                    {categories?.map((cat) => (
+                      <SelectItem key={cat._id} value={cat._id} className="text-[8px]">{cat.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="subCategory">Sub Category</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Sub Category</Label>
                 <Select
                   disabled={!mainCategory}
-                  value={subCategory || undefined}
+                  value={subCategory || ""}
                   onValueChange={(value) => handleSubCategoryChange({ target: { name: "subCategory", value } })}
                 >
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Sub Category" />
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                    <SelectValue placeholder="Sub" />
                   </SelectTrigger>
                   <SelectContent>
-                    {subcategories && subcategories.map((subcategory) => (
-                      <SelectItem key={subcategory._id} value={subcategory._id}>
-                        {subcategory.name}
-                      </SelectItem>
+                    {subcategories?.map((sub) => (
+                      <SelectItem key={sub._id} value={sub._id} className="text-[8px]">{sub.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="grid gap-2 mt-4">
-                <Label htmlFor="subSubCategory">Sub Sub Category</Label>
+              <div className="grid gap-0.5">
+                <Label className="text-[8px] font-medium text-gray-700">Sub-Sub Category</Label>
                 <Select
                   disabled={!subCategory}
-                  value={subSubCategory || undefined}
+                  value={subSubCategory || ""}
                   onValueChange={(value) => handleSubSubCategoryChange({ target: { name: "subSubCategory", value } })}
                 >
-                  <SelectTrigger id="subSubCategory">
-                    <SelectValue placeholder="Sub Sub Category" />
+                  <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                    <SelectValue placeholder="Sub-Sub" />
                   </SelectTrigger>
                   <SelectContent>
-                    {subSubcategories && subSubcategories.map((subSubcategory) => (
-                      <SelectItem key={subSubcategory._id} value={subSubcategory._id}>
-                        {subSubcategory.name}
-                      </SelectItem>
+                    {subSubcategories?.map((subSub) => (
+                      <SelectItem key={subSub._id} value={subSub._id} className="text-[8px]">{subSub.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -332,12 +324,12 @@ const EditProductModal = ({
           )}
         </div>
 
-        <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
+        <DialogFooter className="p-0 pt-1 gap-1">
+          <Button variant="secondary" size="sm" className="h-6 text-[8px] px-2" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={onSave} variant="default">
-            Save Changes
+          <Button size="sm" className="h-6 text-[8px] px-2" onClick={onSave}>
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>

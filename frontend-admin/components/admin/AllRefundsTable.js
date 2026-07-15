@@ -23,7 +23,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-// Nigerian Naira formatter
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -34,7 +33,6 @@ const formatNaira = (amount) => {
 
 const AllRefundsTable = () => {
   const dispatch = useDispatch();
-
   const { orders, singleOrder, isLoading } = useSelector((state) => state.admin);
 
   const [filteredOrders, setFilteredOrders] = useState([]);
@@ -97,20 +95,22 @@ const AllRefundsTable = () => {
     }
   };
 
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "Order ID",
-      cell: ({ row }) => <span className="font-medium">{row.original.id}</span>,
+      cell: ({ row }) => <span className="text-[8px] font-mono font-medium">{row.original.id}</span>,
     },
     {
       accessorKey: "customerName",
-      header: "Customer Name",
+      header: "Customer",
+      cell: ({ row }) => <span className="text-[8px]">{row.original.customerName}</span>,
     },
     {
       accessorKey: "totalAmount",
-      header: "Total Amount",
-      cell: ({ row }) => formatNaira(row.original.totalAmount),
+      header: "Total",
+      cell: ({ row }) => <span className="text-[8px] font-semibold text-emerald-600">{formatNaira(row.original.totalAmount)}</span>,
     },
     {
       accessorKey: "status",
@@ -124,21 +124,21 @@ const AllRefundsTable = () => {
           : ["processing", "shipped", "delivered", "cancelled", "Processing refund"];
 
         return (
-          <div className="w-full min-w-[150px]">
+          <div className="min-w-[100px]">
             <Select
               value={status}
               onValueChange={(value) => handleStatusChange(id, value)}
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select Status" />
+              <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
                 {selectOptions.map((opt) => (
-                  <SelectItem key={opt} value={opt}>
+                  <SelectItem key={opt} value={opt} className="text-[8px]">
                     {opt === "refund_approved"
-                      ? "Approve Refund"
+                      ? "Approve"
                       : opt === "refund_rejected"
-                      ? "Reject Refund"
+                      ? "Reject"
                       : opt}
                   </SelectItem>
                 ))}
@@ -155,10 +155,11 @@ const AllRefundsTable = () => {
         <Button
           variant="ghost"
           size="icon"
+          className="h-6 w-6 text-blue-500"
           onClick={() => handleViewOrder(row.original.id)}
           title="View Order"
         >
-          <Eye className="w-4 h-4 text-blue-500" />
+          <Eye className="w-3 h-3" />
         </Button>
       ),
     },
@@ -174,88 +175,85 @@ const AllRefundsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
-      {/* Header */}
-      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
-        <div className="flex justify-between items-center flex-wrap gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
-              <Undo2 className="w-5 h-5 text-orange-600" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-800">Refund Orders</h2>
-            <div className="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-sm font-medium">
-              {orders?.length || 0}
-            </div>
+    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-1">
+          <div className="w-5 h-5 rounded bg-orange-100 flex items-center justify-center">
+            <Undo2 className="w-3 h-3 text-orange-600" />
           </div>
+          <h2 className="text-[9px] font-bold text-gray-800">Refund Orders</h2>
+          <span className="text-[8px] bg-orange-100 text-orange-700 px-1.5 py-0 rounded-full">
+            {orders?.length || 0}
+          </span>
         </div>
       </div>
 
-      {/* Search */}
-      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm flex items-center gap-3">
-        <Search className="w-5 h-5 text-gray-400" />
+      {/* ── Search – compact ── */}
+      <div className="flex items-center gap-0.5 p-0.5 bg-white rounded border border-gray-100 shadow-sm">
+        <Search className="w-3 h-3 text-gray-400 ml-0.5" />
         <Input
-          placeholder="Search by order ID, customer name, or status..."
+          placeholder="Search by ID, customer, or status..."
           value={searchQuery}
           onChange={handleSearchChange}
-          className="border-none shadow-none focus-visible:ring-0 text-base flex-1"
+          className="border-none shadow-none focus-visible:ring-0 h-6 text-[8px] px-1 flex-1"
         />
       </div>
 
-      {/* Content: DataTable */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      {/* ── DataTable – micro cells ── */}
+      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={rows} searchKey="id" />
       </div>
 
-      {/* View Order Modal */}
+      {/* ── View Order Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="sm:max-w-[600px] bg-white rounded-xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-gray-900">Order Details</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold text-gray-900">Order Details</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
+          <div className="py-1">
             {isLoading ? (
-              <div className="flex justify-center p-6">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+              <div className="flex justify-center p-2">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
               </div>
             ) : singleOrder ? (
-              <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
-                <div className="p-5">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Order #{singleOrder._id}</h3>
-                  <hr className="mb-4 border-gray-100" />
-                  
-                  <div className="space-y-3">
-                    <p className="text-sm text-gray-700">
-                      <span className="font-semibold text-gray-900 mr-2">Status:</span> 
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                        {singleOrder.status}
-                      </span>
-                    </p>
-                    <p className="text-sm text-gray-700">
-                      <span className="font-semibold text-gray-900 mr-2">Total:</span> 
-                      {formatNaira(singleOrder.totalPrice)}
-                    </p>
-                    
-                    <div className="mt-6">
-                      <h4 className="font-semibold text-gray-900 mb-2">Items:</h4>
-                      <ul className="space-y-2">
-                        {singleOrder.items?.map((item) => (
-                          <li key={item._id} className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                            <span className="font-medium text-gray-900">{item.name}</span> (x{item.quantity}) – {formatNaira(item.price)}
+              <div className="border border-gray-200 rounded p-1.5 bg-white">
+                <div className="space-y-1">
+                  <h4 className="text-[8px] font-semibold text-gray-900">#{singleOrder._id}</h4>
+                  <div className="flex items-center gap-1">
+                    <span className="text-[7px] font-medium text-gray-600">Status:</span>
+                    <span className="text-[7px] px-1.5 py-0 rounded-full bg-gray-100 text-gray-800">
+                      {singleOrder.status}
+                    </span>
+                  </div>
+                  <p className="text-[7px] text-gray-600">
+                    <span className="font-medium">Total:</span> {formatNaira(singleOrder.totalPrice)}
+                  </p>
+                  {singleOrder.items?.length > 0 && (
+                    <div className="mt-1">
+                      <p className="text-[7px] font-medium text-gray-700 mb-0.5">Items:</p>
+                      <ul className="space-y-0.5">
+                        {singleOrder.items.map((item) => (
+                          <li key={item._id} className="text-[7px] text-gray-600 bg-gray-50 p-1 rounded border border-gray-100 flex justify-between">
+                            <span>{item.name} (x{item.quantity})</span>
+                            <span>{formatNaira(item.price)}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-500 text-center py-6">
-                Order details are not available.
-              </p>
+              <p className="text-[8px] text-gray-400 text-center py-2">No details.</p>
             )}
           </div>
-          <div className="flex justify-end pt-4 border-t border-gray-100">
-            <Button onClick={handleCloseViewModal}>
+          <div className="flex justify-end pt-1 border-t border-gray-100">
+            <Button
+              size="sm"
+              className="h-6 text-[8px] px-2"
+              onClick={handleCloseViewModal}
+            >
               Close
             </Button>
           </div>

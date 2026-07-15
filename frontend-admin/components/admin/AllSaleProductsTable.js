@@ -4,19 +4,16 @@ import { Edit, Trash2, Eye, Search, Percent } from "lucide-react";
 import { toast } from "react-toastify";
 import Image from "next/image";
 
-// Redux thunks and selectors (adjust the paths as needed)
 import { fetchAllSales, fetchSingleSale, updateSale, deleteSale, createSale, fetchAllVendors } from "@/redux/adminSlice";
 import { fetchCategories, fetchSubcategories, fetchSubSubcategories } from "@/redux/categorySlice";
 import { fetchAllBrands } from "@/redux/brandSlice";
 
-// Local component imports
 import EditProductModal from "../common/ProductEditModal";
 import FilterProducts from "../common/FilterProducts";
 import Loader from "../admin/layout/Loader";
 import ConfirmationModal from "../common/ConfirmationModal";
 import CreateItemModal from "../common/CreateItemModal";
 
-// Shadcn component imports
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +23,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// Nigerian Naira formatter
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -38,19 +34,16 @@ const formatNaira = (amount) => {
 const AllSaleProductsTable = () => {
   const dispatch = useDispatch();
 
-  // Redux state
   const { sales, singleSale, vendors, isLoading } = useSelector((state) => state.admin);
   const { brands } = useSelector((state) => state.brands);
   const { categories, subcategories, subSubcategories } = useSelector((state) => state.categories);
 
-  // Filtering state
   const [searchQuery, setSearchQuery] = useState("");
   const [mainCategory, setMainCategory] = useState("");
   const [subCategory, setSubCategory] = useState("");
   const [subSubCategory, setSubSubCategory] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
 
-  // Modal states
   const [openEditModal, setOpenEditModal] = useState(false);
   const [openViewModal, setOpenViewModal] = useState(false);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
@@ -59,7 +52,6 @@ const AllSaleProductsTable = () => {
   const [selectedSale, setSelectedSale] = useState(null);
   const [saleToDelete, setSaleToDelete] = useState(null);
 
-  // Updated sale data for editing
   const [updatedSale, setUpdatedSale] = useState({
     id: "",
     name: "",
@@ -73,7 +65,6 @@ const AllSaleProductsTable = () => {
     stock: "",
   });
 
-  // New sale data
   const [newSale, setNewSale] = useState({
     name: "",
     description: "",
@@ -92,7 +83,6 @@ const AllSaleProductsTable = () => {
     saleEnd: "",
   });
 
-  // Fetch initial data
   useEffect(() => {
     dispatch(fetchAllSales());
     dispatch(fetchCategories());
@@ -100,7 +90,6 @@ const AllSaleProductsTable = () => {
     dispatch(fetchAllVendors());
   }, [dispatch]);
 
-  // Subcategory / sub‑subcategory dependencies
   useEffect(() => {
     if (mainCategory) dispatch(fetchSubcategories(mainCategory));
   }, [dispatch, mainCategory]);
@@ -109,7 +98,6 @@ const AllSaleProductsTable = () => {
     if (subCategory) dispatch(fetchSubSubcategories(subCategory));
   }, [dispatch, subCategory]);
 
-  // Filter sales
   const filteredSales = useMemo(() => {
     let list = Array.isArray(sales) ? [...sales] : [];
     if (mainCategory) list = list.filter((s) => s.mainCategory === mainCategory);
@@ -128,7 +116,6 @@ const AllSaleProductsTable = () => {
     return list;
   }, [sales, mainCategory, subCategory, subSubCategory, selectedBrand, searchQuery]);
 
-  // Filter handlers
   const handleSearchChange = (e) => setSearchQuery(e.target.value);
   const handleFilterReset = () => {
     setMainCategory("");
@@ -153,7 +140,6 @@ const AllSaleProductsTable = () => {
   };
   const handleSubSubCategoryChange = (e) => setSubSubCategory(e.target.value);
 
-  // Edit handlers
   const handleSaleEdit = (sale) => {
     setSelectedSale(sale);
     setUpdatedSale({
@@ -215,7 +201,6 @@ const AllSaleProductsTable = () => {
     }
   };
 
-  // Delete handlers
   const handleDeleteClick = (saleId) => {
     setSaleToDelete(saleId);
     setOpenDeleteModal(true);
@@ -235,13 +220,11 @@ const AllSaleProductsTable = () => {
     setOpenDeleteModal(false);
   };
 
-  // View handler
   const handleViewSale = async (saleId) => {
     await dispatch(fetchSingleSale(saleId));
     setOpenViewModal(true);
   };
 
-  // Create handlers
   const handleNewProductInputChange = (e) => {
     const { name, value } = e.target;
     setNewSale((prev) => ({ ...prev, [name]: value }));
@@ -285,25 +268,27 @@ const AllSaleProductsTable = () => {
     }
   };
 
-  // DataTable columns
+  // ─── Desktop columns (minimised) ──────────────────────────────
   const columns = [
-    { 
-      accessorKey: "id", 
-      header: "ID", 
-      cell: ({ row }) => `...${String(row.original.id).slice(-6)}` 
+    {
+      accessorKey: "id",
+      header: "ID",
+      cell: ({ row }) => <span className="text-[8px] font-mono">…{String(row.original.id).slice(-6)}</span>
     },
-    { 
-      accessorKey: "name", 
-      header: "Name" 
+    {
+      accessorKey: "name",
+      header: "Name",
+      cell: ({ row }) => <span className="text-[8px]">{row.original.name}</span>
     },
-    { 
-      accessorKey: "brand", 
-      header: "Brand" 
+    {
+      accessorKey: "brand",
+      header: "Brand",
+      cell: ({ row }) => <span className="text-[8px]">{row.original.brand}</span>
     },
     {
       accessorKey: "discountPrice",
       header: "Sale Price",
-      cell: ({ row }) => formatNaira(row.original.discountPrice),
+      cell: ({ row }) => <span className="text-[8px] font-semibold text-emerald-600">{formatNaira(row.original.discountPrice)}</span>,
     },
     {
       accessorKey: "stock",
@@ -317,7 +302,7 @@ const AllSaleProductsTable = () => {
           colorClass = "text-yellow-700 bg-yellow-50 border-yellow-200";
         }
         return (
-          <span className={`px-2 py-1 text-xs rounded-full border ${colorClass}`}>
+          <span className={`px-1 py-0 text-[7px] rounded-full border ${colorClass}`}>
             {value}
           </span>
         );
@@ -326,32 +311,33 @@ const AllSaleProductsTable = () => {
     {
       accessorKey: "mainCategory",
       header: "Category",
+      cell: ({ row }) => <span className="text-[8px]">{row.original.mainCategory}</span>,
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-2">
-          <button 
-            title="Edit" 
-            className="p-1 text-blue-600 hover:bg-blue-50 rounded" 
+        <div className="flex gap-0.5">
+          <button
+            title="Edit"
+            className="p-0.5 text-blue-600 hover:bg-blue-50 rounded"
             onClick={() => handleSaleEdit(row.original)}
           >
-            <Edit size={18} />
+            <Edit size={12} />
           </button>
-          <button 
-            title="Delete" 
-            className="p-1 text-red-600 hover:bg-red-50 rounded" 
+          <button
+            title="Delete"
+            className="p-0.5 text-red-600 hover:bg-red-50 rounded"
             onClick={() => handleDeleteClick(row.original.id)}
           >
-            <Trash2 size={18} />
+            <Trash2 size={12} />
           </button>
-          <button 
-            title="View" 
-            className="p-1 text-cyan-600 hover:bg-cyan-50 rounded" 
+          <button
+            title="View"
+            className="p-0.5 text-cyan-600 hover:bg-cyan-50 rounded"
             onClick={() => handleViewSale(row.original.id)}
           >
-            <Eye size={18} />
+            <Eye size={12} />
           </button>
         </div>
       ),
@@ -371,30 +357,29 @@ const AllSaleProductsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
-      {/* Header */}
-      <div className="p-6 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
-        <div className="flex justify-between items-center flex-wrap gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
-              <Percent className="w-5 h-5 text-purple-600" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
-              Sale Products
-            </h2>
-            <span className="px-2.5 py-0.5 text-sm font-medium rounded-full bg-purple-100 text-purple-800">
-              {sales?.length || 0}
-            </span>
+    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
+      {/* ── Header – ultra compact ── */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-1">
+          <div className="w-5 h-5 rounded bg-purple-100 flex items-center justify-center">
+            <Percent className="w-3 h-3 text-purple-600" />
           </div>
-          <Button onClick={() => setOpenCreateModal(true)} className="rounded-lg">
-            <Edit className="w-4 h-4 mr-2" />
-            Create Sale Product
-          </Button>
+          <h2 className="text-[9px] font-bold text-gray-800">Sale Products</h2>
+          <span className="text-[8px] bg-purple-100 text-purple-800 px-1.5 py-0 rounded-full">
+            {sales?.length || 0}
+          </span>
         </div>
+        <Button
+          size="sm"
+          className="h-6 text-[8px] px-1.5 rounded"
+          onClick={() => setOpenCreateModal(true)}
+        >
+          <Edit className="w-2.5 h-2.5 mr-0.5" /> Create
+        </Button>
       </div>
 
-      {/* Filters */}
-      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm">
+      {/* ── Filters – compact ── */}
+      <div className="p-0.5 bg-white rounded border border-gray-100 shadow-sm">
         <FilterProducts
           mainCategory={mainCategory}
           subCategory={subCategory}
@@ -412,26 +397,24 @@ const AllSaleProductsTable = () => {
         />
       </div>
 
-      {/* Search */}
-      <div className="p-4 mb-6 rounded-xl bg-white border border-gray-100 shadow-sm relative">
-        <div className="absolute inset-y-0 left-4 pl-3 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-gray-400" />
-        </div>
+      {/* ── Search – compact ── */}
+      <div className="flex items-center gap-0.5 p-0.5 bg-white rounded border border-gray-100 shadow-sm">
+        <Search className="h-3 w-3 text-gray-400 ml-0.5" />
         <input
           type="text"
-          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          className="flex-1 h-6 text-[8px] px-1 bg-transparent border-none focus:outline-none focus:ring-0"
           placeholder="Search by name, brand, or ID..."
           value={searchQuery}
           onChange={handleSearchChange}
         />
       </div>
 
-      {/* Content: DataTable */}
-      <div className="rounded-xl border border-gray-100 bg-white overflow-hidden shadow-sm">
-         <DataTable columns={columns} data={rows} searchKey="name" />
+      {/* ── DataTable – micro cells ── */}
+      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+        <DataTable columns={columns} data={rows} searchKey="name" />
       </div>
 
-      {/* Edit Sale Modal */}
+      {/* ── Modals (reuse minimised components) ── */}
       <EditProductModal
         open={openEditModal}
         onClose={closeEditModal}
@@ -452,7 +435,6 @@ const AllSaleProductsTable = () => {
         subSubcategories={subSubcategories}
       />
 
-      {/* Create Sale Modal */}
       <CreateItemModal
         open={openCreateModal}
         onClose={() => setOpenCreateModal(false)}
@@ -474,80 +456,88 @@ const AllSaleProductsTable = () => {
         isSale={true}
       />
 
-      {/* View Sale Modal */}
+      {/* ── View Sale Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl">
+        <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-bold text-xl">Sale Details</DialogTitle>
+            <DialogTitle className="text-[10px] font-bold">Sale Details</DialogTitle>
           </DialogHeader>
-          <div className="mt-4">
+          <div className="mt-1">
             {isLoading ? (
-              <div className="flex justify-center p-6">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <div className="flex justify-center p-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600" />
               </div>
             ) : singleSale ? (
-              <div className="space-y-4">
-                <div className="border border-gray-200 rounded-lg p-4">
-                  <h3 className="text-lg font-semibold text-gray-800">{singleSale.name}</h3>
-                  <hr className="my-2 border-gray-200" />
-                  <p className="text-sm text-gray-600 mb-1"><strong>Brand:</strong> {singleSale.brand}</p>
-                  <p className="text-sm text-gray-600 mb-1"><strong>Category:</strong> {singleSale.mainCategory}</p>
-                  <p className="text-sm text-gray-600 mb-1"><strong>Subcategory:</strong> {singleSale.subCategory}</p>
-                  <p className="text-sm text-gray-600"><strong>Sub‑subcategory:</strong> {singleSale.subSubCategory}</p>
+              <div className="space-y-1.5">
+                <div className="border border-gray-200 rounded p-1.5">
+                  <h3 className="text-[9px] font-semibold text-gray-800">{singleSale.name}</h3>
+                  <div className="space-y-0.5 mt-0.5 text-[8px] text-gray-600">
+                    <p><strong>Brand:</strong> {singleSale.brand}</p>
+                    <p><strong>Category:</strong> {singleSale.mainCategory}</p>
+                    <p><strong>Sub:</strong> {singleSale.subCategory}</p>
+                    <p><strong>Sub-Sub:</strong> {singleSale.subSubCategory}</p>
+                  </div>
                 </div>
 
-                <div className="border border-gray-200 rounded-lg p-4">
-                  <h3 className="text-lg font-semibold text-gray-800">Vendor Information</h3>
-                  <hr className="my-2 border-gray-200" />
-                  <p className="text-sm text-gray-600 mb-1"><strong>Name:</strong> {singleSale.vendor?.name}</p>
-                  <p className="text-sm text-gray-600"><strong>Address:</strong> {singleSale.vendor?.address}</p>
-                  {singleSale.vendor?.avatar?.url && (
-                    <Image
-                      src={singleSale.vendor.avatar.url}
-                      alt="Vendor Avatar"
-                      width={50}
-                      height={50}
-                      className="rounded-full mt-3 border border-gray-200"
-                    />
-                  )}
+                <div className="border border-gray-200 rounded p-1.5">
+                  <h3 className="text-[9px] font-semibold text-gray-800">Vendor</h3>
+                  <div className="text-[8px] text-gray-600 mt-0.5">
+                    <p><strong>Name:</strong> {singleSale.vendor?.name}</p>
+                    <p><strong>Address:</strong> {singleSale.vendor?.address}</p>
+                    {singleSale.vendor?.avatar?.url && (
+                      <Image
+                        src={singleSale.vendor.avatar.url}
+                        alt="Vendor Avatar"
+                        width={24}
+                        height={24}
+                        className="rounded-full mt-1 border border-gray-200"
+                      />
+                    )}
+                  </div>
                 </div>
 
-                <div className="border border-gray-200 rounded-lg p-4">
-                  <h3 className="text-lg font-semibold text-gray-800">Pricing & Stock</h3>
-                  <hr className="my-2 border-gray-200" />
-                  <p className="text-sm text-gray-600 mb-1"><strong>Original Price:</strong> {formatNaira(singleSale.originalPrice)}</p>
-                  <p className="text-sm text-gray-600 mb-1"><strong>Sale Price:</strong> {formatNaira(singleSale.discountPrice)}</p>
-                  <p className="text-sm text-gray-600"><strong>Stock:</strong> {singleSale.stock}</p>
+                <div className="border border-gray-200 rounded p-1.5">
+                  <h3 className="text-[9px] font-semibold text-gray-800">Pricing & Stock</h3>
+                  <div className="text-[8px] text-gray-600 mt-0.5">
+                    <p><strong>Original:</strong> {formatNaira(singleSale.originalPrice)}</p>
+                    <p><strong>Sale:</strong> {formatNaira(singleSale.discountPrice)}</p>
+                    <p><strong>Stock:</strong> {singleSale.stock}</p>
+                  </div>
                 </div>
 
-                <div className="border border-gray-200 rounded-lg p-4">
-                  <h3 className="text-lg font-semibold text-gray-800">Images</h3>
-                  <hr className="my-2 border-gray-200" />
-                  <div className="flex gap-3 flex-wrap mt-2">
+                <div className="border border-gray-200 rounded p-1.5">
+                  <h3 className="text-[9px] font-semibold text-gray-800">Images</h3>
+                  <div className="flex gap-1 flex-wrap mt-1">
                     {singleSale.images?.map((img, idx) => (
                       <Image
                         key={img._id || idx}
                         src={img.url}
                         alt={`Sale ${idx + 1}`}
-                        width={100}
-                        height={100}
-                        className="object-cover rounded-lg border border-gray-200"
+                        width={40}
+                        height={40}
+                        className="object-cover rounded border border-gray-200"
                       />
                     ))}
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-500">Sale details are not available.</p>
+              <p className="text-[8px] text-gray-400 text-center py-2">No details.</p>
             )}
           </div>
-          <div className="mt-6 flex justify-end">
-            <Button onClick={() => setOpenViewModal(false)}>Close</Button>
+          <div className="mt-2 flex justify-end">
+            <Button
+              size="sm"
+              className="h-6 text-[8px] px-2"
+              onClick={() => setOpenViewModal(false)}
+            >
+              Close
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Modal */}
+      {/* ── Delete Confirmation (reuses minimised component) ── */}
       <ConfirmationModal
         open={openDeleteModal}
         onClose={() => setOpenDeleteModal(false)}

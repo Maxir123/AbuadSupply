@@ -27,58 +27,61 @@ const EditSubSubCategoryModal = ({
 }) => {
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
+      <DialogContent className="max-w-xs p-2">
+        <DialogHeader className="p-0">
+          <DialogTitle className="text-[10px] font-bold">
             {data._id ? 'Edit Sub-Subcategory' : 'Create Sub-Subcategory'}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label htmlFor="name">Name</Label>
+        <div className="grid gap-1.5 py-1">
+          <div className="grid gap-0.5">
+            <Label htmlFor="name" className="text-[8px] font-medium">Name</Label>
             <Input
               id="name"
               name="name"
               value={data.name || ''}
               onChange={onInputChange}
+              className="h-6 text-[8px] px-1.5 rounded"
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="slug">Slug</Label>
+          <div className="grid gap-0.5">
+            <Label htmlFor="slug" className="text-[8px] font-medium">Slug</Label>
             <Input
               id="slug"
               name="slug"
               value={data.slug || ''}
               onChange={onInputChange}
+              className="h-6 text-[8px] px-1.5 rounded"
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="imageUrl">Image URL</Label>
+          <div className="grid gap-0.5">
+            <Label htmlFor="imageUrl" className="text-[8px] font-medium">Image URL</Label>
             <Input
               id="imageUrl"
               name="imageUrl"
               value={data.imageUrl || ''}
               onChange={onInputChange}
+              className="h-6 text-[8px] px-1.5 rounded"
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="subCategory">Parent Subcategory</Label>
+          <div className="grid gap-0.5">
+            <Label htmlFor="subCategory" className="text-[8px] font-medium">Parent Subcategory</Label>
             <Select
               value={data.subCategory || ''}
               onValueChange={(value) =>
                 onInputChange({ target: { name: 'subCategory', value } })
               }
             >
-              <SelectTrigger id="subCategory">
-                <SelectValue placeholder="Select a parent subcategory" />
+              <SelectTrigger id="subCategory" className="h-6 text-[8px] px-1.5 rounded">
+                <SelectValue placeholder="Select parent" />
               </SelectTrigger>
               <SelectContent>
                 {subcategories.map((subcat) => (
-                  <SelectItem key={subcat._id} value={subcat._id}>
+                  <SelectItem key={subcat._id} value={subcat._id} className="text-[8px]">
                     {subcat.name}
                   </SelectItem>
                 ))}
@@ -87,12 +90,12 @@ const EditSubSubCategoryModal = ({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter className="p-0 pt-1 gap-1">
+          <Button variant="outline" size="sm" className="h-6 text-[8px] px-2" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={onSave}>
-            Save Changes
+          <Button size="sm" className="h-6 text-[8px] px-2" onClick={onSave}>
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>

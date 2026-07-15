@@ -85,11 +85,9 @@ const AllVendorApplicationsTable = () => {
   const dispatch = useDispatch();
   const { isLoading, error, vendorApplications, adminInfo } = useSelector((state) => state.admin);
 
-  // UI state
   const [activeTab, setActiveTab] = useState('all');
   const [filteredVendors, setFilteredVendors] = useState([]);
 
-  // Modal states
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -101,12 +99,10 @@ const AllVendorApplicationsTable = () => {
   const [editData, setEditData] = useState({ name: '', email: '', phoneNumber: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch
   useEffect(() => {
     if (adminInfo) dispatch(fetchVendorApplications());
   }, [dispatch, adminInfo]);
 
-  // Filter
   useEffect(() => {
     let list = vendorApplications || [];
     if (activeTab !== 'all') {
@@ -115,7 +111,6 @@ const AllVendorApplicationsTable = () => {
     setFilteredVendors(list);
   }, [vendorApplications, activeTab]);
 
-  // Counts
   const countByStatus = (s) =>
     (vendorApplications || []).filter((v) => (v.status || v.isApproved || 'pending') === s).length;
 
@@ -123,7 +118,6 @@ const AllVendorApplicationsTable = () => {
   const approvedCount = countByStatus('approved');
   const rejectedCount = countByStatus('rejected');
 
-  // ── Action Handlers ──
   const handleAction = async (action, id) => {
     setIsSubmitting(true);
     let result;
@@ -179,7 +173,6 @@ const AllVendorApplicationsTable = () => {
     setIsSubmitting(false);
   };
 
-  // Confirm actions
   const confirmReject = async () => {
     if (!rejectReason.trim()) {
       toast.error('Please provide a reason.');
@@ -240,7 +233,7 @@ const AllVendorApplicationsTable = () => {
     setIsSubmitting(false);
   };
 
-  // DataTable columns
+  // ─── DataTable columns (minimised) ──────────────────────────────
   const columns = useMemo(
     () => [
       {
@@ -250,14 +243,14 @@ const AllVendorApplicationsTable = () => {
           const app = row.original;
           const name = app.fullName || app.businessName || app.user?.name || app.name || 'Unnamed';
           return (
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
+            <div className="flex items-center gap-1.5">
+              <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-[8px]">
                 {name.charAt(0).toUpperCase()}
               </div>
               <div>
-                <p className="font-medium text-sm">{name}</p>
+                <p className="text-[8px] font-medium truncate max-w-[100px]">{name}</p>
                 {row.original.isBlocked && (
-                  <Badge variant="destructive" className="text-[10px] mt-1">
+                  <Badge variant="destructive" className="text-[6px] mt-0.5 px-1 py-0">
                     Blocked
                   </Badge>
                 )}
@@ -271,16 +264,18 @@ const AllVendorApplicationsTable = () => {
         header: 'Email',
         cell: ({ row }) => {
           const app = row.original;
-          return app.email || app.user?.email || 'N/A';
+          return <span className="text-[8px] truncate max-w-[100px]">{app.email || app.user?.email || 'N/A'}</span>;
         }
       },
       {
         accessorKey: 'phoneNumber',
         header: 'Phone',
+        cell: ({ row }) => <span className="text-[8px]">{row.original.phoneNumber || 'N/A'}</span>,
       },
       {
         accessorKey: 'matricNumber',
-        header: 'Matric No',
+        header: 'Matric',
+        cell: ({ row }) => <span className="text-[8px]">{row.original.matricNumber || 'N/A'}</span>,
       },
       {
         accessorKey: 'status',
@@ -288,7 +283,7 @@ const AllVendorApplicationsTable = () => {
         cell: ({ row }) => {
           const status = row.original.status || 'pending';
           return (
-            <Badge variant={statusBadgeVariant(status)}>
+            <Badge variant={statusBadgeVariant(status)} className="text-[7px] px-1.5 py-0">
               {statusLabel(status)}
             </Badge>
           );
@@ -296,8 +291,8 @@ const AllVendorApplicationsTable = () => {
       },
       {
         accessorKey: 'createdAt',
-        header: 'Applied Date',
-        cell: ({ row }) => formatDate(row.original.createdAt),
+        header: 'Date',
+        cell: ({ row }) => <span className="text-[7px]">{formatDate(row.original.createdAt)}</span>,
       },
       {
         id: 'actions',
@@ -312,33 +307,33 @@ const AllVendorApplicationsTable = () => {
           return (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <MoreVertical className="h-4 w-4" />
+                <Button variant="ghost" size="sm" className="h-5 w-5 p-0">
+                  <MoreVertical className="h-3 w-3" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleAction('view', vendor._id)}>
-                  <Eye className="mr-2 h-4 w-4" /> View
+              <DropdownMenuContent align="end" className="min-w-[120px]">
+                <DropdownMenuItem onClick={() => handleAction('view', vendor._id)} className="text-[8px] px-1.5 py-1">
+                  <Eye className="mr-1 h-3 w-3" /> View
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleAction('edit', vendor._id)}>
-                  <Edit className="mr-2 h-4 w-4" /> Edit
+                <DropdownMenuItem onClick={() => handleAction('edit', vendor._id)} className="text-[8px] px-1.5 py-1">
+                  <Edit className="mr-1 h-3 w-3" /> Edit
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => handleAction('delete', vendor._id)}
-                  className="text-destructive"
+                  className="text-[8px] px-1.5 py-1 text-destructive"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" /> Delete
+                  <Trash2 className="mr-1 h-3 w-3" /> Delete
                 </DropdownMenuItem>
                 {canQuickApprove && (
                   <>
-                    <DropdownMenuItem onClick={() => handleAction('approve', vendor._id)}>
-                      <CheckCircle className="mr-2 h-4 w-4" /> Approve
+                    <DropdownMenuItem onClick={() => handleAction('approve', vendor._id)} className="text-[8px] px-1.5 py-1">
+                      <CheckCircle className="mr-1 h-3 w-3" /> Approve
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleAction('reject', vendor._id)}>
-                      <XCircle className="mr-2 h-4 w-4 text-destructive" /> Reject
+                    <DropdownMenuItem onClick={() => handleAction('reject', vendor._id)} className="text-[8px] px-1.5 py-1">
+                      <XCircle className="mr-1 h-3 w-3 text-destructive" /> Reject
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleAction('moreInfo', vendor._id)}>
-                      <Mail className="mr-2 h-4 w-4" /> More Info
+                    <DropdownMenuItem onClick={() => handleAction('moreInfo', vendor._id)} className="text-[8px] px-1.5 py-1">
+                      <Mail className="mr-1 h-3 w-3" /> More Info
                     </DropdownMenuItem>
                   </>
                 )}
@@ -353,229 +348,141 @@ const AllVendorApplicationsTable = () => {
   );
 
   if (isLoading) return <Loader />;
-  if (error) return <Alert variant="destructive"><AlertDescription>{String(error)}</AlertDescription></Alert>;
+  if (error) return <Alert variant="destructive"><AlertDescription className="text-[8px]">{String(error)}</AlertDescription></Alert>;
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-0.5 p-0.5 sm:p-1">
+      {/* Header – ultra compact */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Vendor Applications</h2>
-          <p className="text-muted-foreground text-sm">
-            Review and manage pending applications
-          </p>
+          <h2 className="text-[9px] font-bold tracking-tight">Vendor Applications</h2>
+          <p className="text-[6px] text-gray-400">Review pending apps</p>
         </div>
-        <Badge variant="outline" className="text-sm px-3 py-1">
-          Total {vendorApplications?.length || 0}
+        <Badge variant="outline" className="text-[7px] px-1.5 py-0">
+          {vendorApplications?.length || 0}
         </Badge>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="w-full sm:w-auto"
-        >
-          <TabsList>
-            <TabsTrigger value="all">All ({vendorApplications?.length || 0})</TabsTrigger>
-            <TabsTrigger value="pending">
-              Pending ({pendingCount})
-            </TabsTrigger>
-            <TabsTrigger value="approved">
-              Approved ({approvedCount})
-            </TabsTrigger>
-            <TabsTrigger value="rejected">
-              Rejected ({rejectedCount})
-            </TabsTrigger>
+      {/* Tabs – compressed */}
+      <div className="flex items-center gap-1">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="h-5 bg-transparent gap-0.5">
+            <TabsTrigger value="all" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">All ({vendorApplications?.length || 0})</TabsTrigger>
+            <TabsTrigger value="pending" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">Pending ({pendingCount})</TabsTrigger>
+            <TabsTrigger value="approved" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">Approved ({approvedCount})</TabsTrigger>
+            <TabsTrigger value="rejected" className="text-[7px] px-1.5 py-0 h-5 data-[state=active]:bg-gray-100 rounded">Rejected ({rejectedCount})</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
-      {/* DataTable */}
-      <div className="bg-background rounded-lg border shadow-sm">
+      {/* DataTable – micro cells */}
+      <div className="bg-background rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={filteredVendors} searchKey="name" />
       </div>
 
-      {/* ─── Modals ────────────── */}
+      {/* ─── Modals (compressed) ────────────── */}
 
       {/* View Dialog */}
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Application Details</DialogTitle>
-            <DialogDescription>
-              Review the vendor&apos;s application information.
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Application Details</DialogTitle>
           </DialogHeader>
           {selectedVendor && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xl">
+            <div className="space-y-1.5 text-[8px]">
+              <div className="flex items-center gap-1.5">
+                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-[10px]">
                   {selectedVendor.name?.charAt(0).toUpperCase() || 'V'}
                 </div>
                 <div>
-                  <p className="font-medium">{selectedVendor.name || 'Unnamed'}</p>
-                  <p className="text-sm text-muted-foreground">{selectedVendor.email}</p>
+                  <p className="font-medium text-[8px]">{selectedVendor.name || 'Unnamed'}</p>
+                  <p className="text-[7px] text-muted-foreground">{selectedVendor.email}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div>
-                  <span className="text-muted-foreground">Phone</span>
-                  <p>{selectedVendor.phoneNumber || 'N/A'}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Matric</span>
-                  <p>{selectedVendor.matricNumber || 'N/A'}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Status</span>
-                  <div>
-                    <Badge variant={statusBadgeVariant(selectedVendor.status)}>
-                      {statusLabel(selectedVendor.status)}
-                    </Badge>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Fee Paid</span>
-                  <p>{selectedVendor.registrationFeePaid ? 'Yes' : 'No'}</p>
-                </div>
+              <div className="grid grid-cols-2 gap-1 text-[8px]">
+                <div><span className="text-[7px] text-muted-foreground">Phone</span><p>{selectedVendor.phoneNumber || 'N/A'}</p></div>
+                <div><span className="text-[7px] text-muted-foreground">Matric</span><p>{selectedVendor.matricNumber || 'N/A'}</p></div>
+                <div><span className="text-[7px] text-muted-foreground">Status</span><Badge variant={statusBadgeVariant(selectedVendor.status)} className="text-[6px] px-1 py-0">{statusLabel(selectedVendor.status)}</Badge></div>
+                <div><span className="text-[7px] text-muted-foreground">Fee Paid</span><p>{selectedVendor.registrationFeePaid ? 'Yes' : 'No'}</p></div>
               </div>
               {selectedVendor.studentIdCard?.url && (
                 <div>
-                  <p className="text-sm text-muted-foreground">Student ID</p>
-                  <img
-                    src={selectedVendor.studentIdCard.url}
-                    alt="ID"
-                    className="max-h-32 object-contain border rounded-md mt-2"
-                  />
+                  <p className="text-[7px] text-muted-foreground">Student ID</p>
+                  <img src={selectedVendor.studentIdCard.url} alt="ID" className="max-h-20 object-contain border rounded-md mt-1" />
                 </div>
               )}
             </div>
           )}
-          <DialogFooter>
-            <Button onClick={() => setViewOpen(false)}>Close</Button>
+          <DialogFooter className="mt-1">
+            <Button size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setViewOpen(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Edit Vendor</DialogTitle>
-            <DialogDescription>
-              Update the vendor&apos;s basic information.
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Edit Vendor</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>Name</Label>
-              <Input
-                value={editData.name}
-                onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Email</Label>
-              <Input
-                value={editData.email}
-                onChange={(e) => setEditData({ ...editData, email: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Phone</Label>
-              <Input
-                value={editData.phoneNumber}
-                onChange={(e) => setEditData({ ...editData, phoneNumber: e.target.value })}
-              />
-            </div>
+          <div className="space-y-1.5">
+            <div><Label className="text-[7px]">Name</Label><Input value={editData.name} onChange={(e) => setEditData({ ...editData, name: e.target.value })} className="h-6 text-[8px] px-1.5 rounded" /></div>
+            <div><Label className="text-[7px]">Email</Label><Input value={editData.email} onChange={(e) => setEditData({ ...editData, email: e.target.value })} className="h-6 text-[8px] px-1.5 rounded" /></div>
+            <div><Label className="text-[7px]">Phone</Label><Input value={editData.phoneNumber} onChange={(e) => setEditData({ ...editData, phoneNumber: e.target.value })} className="h-6 text-[8px] px-1.5 rounded" /></div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleEditSave} disabled={isSubmitting}>
-              Save
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button size="sm" className="h-5 text-[7px] px-1.5" onClick={handleEditSave} disabled={isSubmitting}>Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Delete Dialog */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Confirm Delete</DialogTitle>
-            <DialogDescription>
-              This action cannot be undone. Are you sure you want to delete this application?
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Confirm Delete</DialogTitle>
+            <DialogDescription className="text-[7px]">This action cannot be undone.</DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={confirmDelete} disabled={isSubmitting}>
-              Delete
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={confirmDelete} disabled={isSubmitting}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Reject Dialog */}
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Reject Application</DialogTitle>
-            <DialogDescription>
-              Provide a reason for rejection. This will be emailed to the vendor.
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Reject Application</DialogTitle>
+            <DialogDescription className="text-[7px]">Reason will be emailed.</DialogDescription>
           </DialogHeader>
           <div>
-            <Label>Reason *</Label>
-            <Input
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Unclear student ID"
-              className="mt-2"
-            />
+            <Label className="text-[7px]">Reason *</Label>
+            <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="e.g. Unclear ID" className="h-6 text-[8px] px-1.5 rounded mt-1" />
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={confirmReject} disabled={isSubmitting}>
-              Reject
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setRejectOpen(false)}>Cancel</Button>
+            <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={confirmReject} disabled={isSubmitting}>Reject</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* More Info Dialog */}
       <Dialog open={moreInfoOpen} onOpenChange={setMoreInfoOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-xs p-2">
           <DialogHeader>
-            <DialogTitle>Request More Info</DialogTitle>
-            <DialogDescription>
-              Tell the vendor what additional information is needed.
-            </DialogDescription>
+            <DialogTitle className="text-[10px] font-bold">Request More Info</DialogTitle>
+            <DialogDescription className="text-[7px]">Tell vendor what's needed.</DialogDescription>
           </DialogHeader>
           <div>
-            <Label>Note *</Label>
-            <Input
-              value={moreInfoReason}
-              onChange={(e) => setMoreInfoReason(e.target.value)}
-              placeholder="e.g. Please upload a clearer photo of your ID."
-              className="mt-2"
-            />
+            <Label className="text-[7px]">Note *</Label>
+            <Input value={moreInfoReason} onChange={(e) => setMoreInfoReason(e.target.value)} placeholder="e.g. Upload clearer photo" className="h-6 text-[8px] px-1.5 rounded mt-1" />
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setMoreInfoOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={confirmMoreInfo} disabled={isSubmitting}>
-              Send Request
-            </Button>
+          <DialogFooter className="mt-1 gap-1">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setMoreInfoOpen(false)}>Cancel</Button>
+            <Button size="sm" className="h-5 text-[7px] px-1.5" onClick={confirmMoreInfo} disabled={isSubmitting}>Send</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,6 +1,6 @@
 // components/admin/AdminProfileSettings.js
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector }from "react-redux";
 import { fetchAdminProfile, updateAdminProfile } from "@/redux/adminSlice";
 import { toast } from "react-toastify";
 import Image from "next/image";
@@ -51,8 +51,6 @@ const ProfileSettings = () => {
   const handleAvatarChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    // Validate file type and size
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       toast.error("Only JPEG, PNG, or WEBP images are allowed");
       return;
@@ -61,7 +59,6 @@ const ProfileSettings = () => {
       toast.error("Avatar must be less than 2MB");
       return;
     }
-
     const reader = new FileReader();
     reader.onload = () => {
       if (reader.readyState === 2) {
@@ -78,150 +75,122 @@ const ProfileSettings = () => {
     if (!updatedProfile.password) delete updatedProfile.password;
     try {
       await dispatch(updateAdminProfile(updatedProfile)).unwrap();
-      // After successful update, fetch the latest profile to refresh avatar
       dispatch(fetchAdminProfile());
-    } catch (err) {
-      // Error already handled by slice
-    } finally {
-      setSaving(false);
-    }
+    } catch {} finally { setSaving(false); }
   };
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[300px]">
-        <Loader2 className="animate-spin h-8 w-8 text-gray-500" />
+      <div className="flex justify-center items-center h-40">
+        <Loader2 className="animate-spin h-5 w-5 text-gray-400" />
       </div>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 rounded-xl border border-gray-100 bg-white">
-      <h2 className="text-xl font-bold mb-1">Profile Settings</h2>
-      <p className="text-sm text-gray-500 mb-6">Manage your personal information and avatar</p>
+    <div className="p-1 sm:p-1.5 rounded-lg border border-gray-100 bg-white shadow-sm">
+      <h2 className="text-[9px] sm:text-xs font-bold text-gray-800">Profile Settings</h2>
+      <p className="text-[7px] sm:text-[8px] text-gray-400 mb-1">Manage your personal info</p>
+      <hr className="mb-1.5 border-gray-100" />
 
-      <hr className="mb-6 border-gray-200" />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-            Full Name
-          </label>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        <div className="space-y-0.5">
+          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Full Name</label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <User className="h-4 w-4 text-gray-500" />
-            </div>
+            <User className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
             <Input
-              className="pl-10"
+              className="pl-5 h-6 text-[8px] px-1.5 rounded"
               name="name"
               value={profile.name}
               onChange={handleChange}
             />
           </div>
         </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-            Email Address
-          </label>
+        <div className="space-y-0.5">
+          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Email</label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Mail className="h-4 w-4 text-gray-500" />
-            </div>
+            <Mail className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
             <Input
               type="email"
-              className="pl-10"
+              className="pl-5 h-6 text-[8px] px-1.5 rounded"
               name="email"
               value={profile.email}
               onChange={handleChange}
             />
           </div>
         </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-            Phone Number
-          </label>
+        <div className="space-y-0.5">
+          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Phone</label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Phone className="h-4 w-4 text-gray-500" />
-            </div>
+            <Phone className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
             <Input
-              className="pl-10"
+              className="pl-5 h-6 text-[8px] px-1.5 rounded"
               name="phoneNumber"
               value={profile.phoneNumber}
               onChange={handleChange}
             />
           </div>
         </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-            Password
-          </label>
+        <div className="space-y-0.5">
+          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Password</label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Lock className="h-4 w-4 text-gray-500" />
-            </div>
+            <Lock className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
             <Input
               type="password"
-              className="pl-10"
+              className="pl-5 h-6 text-[8px] px-1.5 rounded"
               name="password"
               value={profile.password}
               onChange={handleChange}
             />
           </div>
-          <p className="text-xs text-gray-500">Leave blank to keep current password</p>
+          <p className="text-[6px] text-gray-400">Leave blank to keep current</p>
         </div>
       </div>
 
-      {/* Avatar Upload Section */}
-      <div className="mt-8">
-        <h3 className="text-base font-medium mb-2">Avatar</h3>
-        <div className="flex flex-col sm:flex-row items-center gap-6 p-4 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+      {/* Avatar – compact */}
+      <div className="mt-2">
+        <h3 className="text-[8px] font-medium text-gray-700 mb-0.5">Avatar</h3>
+        <div className="flex items-center gap-1.5 p-1 bg-gray-50 rounded border border-dashed border-gray-200">
           {avatarPreview && (
-            <div className="relative w-20 h-20 shrink-0">
+            <div className="relative w-10 h-10 shrink-0">
               <Image
                 src={avatarPreview}
-                alt="Avatar Preview"
+                alt="Avatar"
                 fill
-                sizes="80px"
+                sizes="40px"
                 className="rounded-full object-cover"
                 unoptimized
               />
             </div>
           )}
-          <div className="flex-1 text-center sm:text-left">
-            <Button
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={() => document.getElementById('avatar-upload').click()}
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Avatar
-            </Button>
-            <input
-              id="avatar-upload"
-              type="file"
-              className="hidden"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleAvatarChange}
-            />
-            <span className="block mt-2 text-xs text-gray-500">
-              Recommended size: 200x200px. Max 2MB. JPEG, PNG, WEBP.
-            </span>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-6 text-[8px] px-1.5"
+            onClick={() => document.getElementById('avatar-upload').click()}
+          >
+            <Upload className="h-3 w-3 mr-0.5" />
+            Upload
+          </Button>
+          <input id="avatar-upload" type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarChange} />
+          <span className="text-[6px] text-gray-400">Max 2MB</span>
         </div>
       </div>
 
-      <div className="mt-8 flex justify-end">
+      <div className="flex justify-end pt-1.5">
         <Button
           onClick={handleUpdate}
           disabled={saving}
-          className="w-full sm:w-auto"
+          className="w-full sm:w-auto h-6 text-[8px] px-2 rounded"
         >
-          {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-          {saving ? "Updating..." : "Update Profile"}
+          {saving ? (
+            <>
+              <Loader2 className="mr-0.5 h-3 w-3 animate-spin" />
+              Updating...
+            </>
+          ) : (
+            "Update"
+          )}
         </Button>
       </div>
     </div>

@@ -40,31 +40,23 @@ const ApplicationDetail = () => {
   const { vendorApplications, isLoading } = useSelector((state) => state.admin);
   const [application, setApplication] = useState(null);
 
-  // Modal states
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [infoNotes, setInfoNotes] = useState("");
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-
-  // Full screen image view
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
 
   useEffect(() => {
     if (id) {
-      // First check if it's already in state
       const existing = vendorApplications.find((app) => app._id === id || app.id === id);
       if (existing) {
         setApplication(existing);
       } else {
-        // Fetch it
         dispatch(fetchVendorApplicationById(id)).then((res) => {
-          if (res.payload) {
-            setApplication(res.payload);
-          } else {
-            toast.error("Failed to load application details.");
-          }
+          if (res.payload) setApplication(res.payload);
+          else toast.error("Failed to load application details.");
         });
       }
     }
@@ -133,7 +125,7 @@ const ApplicationDetail = () => {
           </div>
           <div className="flex-1 overflow-y-auto">
             <div className="flex justify-center mt-10">
-              <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
+              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
             </div>
           </div>
         </div>
@@ -153,11 +145,11 @@ const ApplicationDetail = () => {
   const DocumentCard = ({ title, doc }) => {
     if (!doc || !doc.url) return null;
     return (
-      <Card className="mb-4 shadow-sm border-gray-200">
-        <div className="p-3 flex justify-between items-center border-b border-gray-100">
-          <h3 className="text-sm font-bold">{title}</h3>
-          <Button variant="ghost" size="icon" onClick={() => window.open(doc.url, "_blank")} className="h-8 w-8">
-            <Download className="w-4 h-4" />
+      <Card className="mb-1 shadow-sm border-gray-200">
+        <div className="flex justify-between items-center p-1 border-b border-gray-100">
+          <h3 className="text-[8px] font-bold">{title}</h3>
+          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => window.open(doc.url, "_blank")}>
+            <Download className="w-3 h-3" />
           </Button>
         </div>
         {doc.url.match(/\.(jpeg|jpg|gif|png)$/i) ? (
@@ -165,12 +157,12 @@ const ApplicationDetail = () => {
             src={doc.url}
             alt={title}
             onClick={() => openImage(doc.url)}
-            className="w-full h-36 object-cover cursor-pointer rounded-b-lg"
+            className="w-full h-16 object-cover cursor-pointer rounded-b"
           />
         ) : (
-          <div className="p-4 text-center bg-gray-50 rounded-b-lg">
-            <Button variant="outline" size="sm" onClick={() => window.open(doc.url, "_blank")}>
-              View Document
+          <div className="p-1 text-center bg-gray-50 rounded-b">
+            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => window.open(doc.url, "_blank")}>
+              View
             </Button>
           </div>
         )}
@@ -189,273 +181,144 @@ const ApplicationDetail = () => {
           <DashboardSideBar active={3} />
         </div>
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-6xl mx-auto p-4 md:p-8">
+          <div className="max-w-6xl mx-auto p-0.5 sm:p-1">
             
             {/* Header */}
-            <div className="flex items-center mb-6">
-              <Button variant="ghost" size="icon" onClick={() => router.back()} className="mr-2">
-                <ArrowLeft className="w-5 h-5" />
+            <div className="flex items-center mb-1">
+              <Button variant="ghost" size="icon" className="h-6 w-6 mr-1" onClick={() => router.back()}>
+                <ArrowLeft className="w-4 h-4" />
               </Button>
-              <h1 className="text-2xl font-bold">Application Details</h1>
+              <h1 className="text-[10px] font-bold">Application Details</h1>
             </div>
 
             {/* Quick Actions & Status */}
-            <div className="p-6 mb-8 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-wrap justify-between items-center gap-4">
+            <div className="p-1 mb-1 bg-white rounded border border-gray-100 shadow-sm flex flex-wrap justify-between items-center gap-1">
               <div>
-                <h2 className="text-xl font-bold mb-2">
+                <h2 className="text-[9px] font-bold mb-0.5 truncate max-w-[140px]">
                   {application.businessName || application.fullName || application.user?.name || application.name || 'Application'}
                 </h2>
-                <div className="flex gap-2">
-                  <Badge variant={application.vendorType === "student" ? "default" : "secondary"} className="uppercase text-xs">
+                <div className="flex gap-1">
+                  <Badge variant={application.vendorType === "student" ? "default" : "secondary"} className="text-[6px] px-1 py-0 uppercase">
                     {application.vendorType || "Unknown"}
                   </Badge>
-                  <Badge className={`uppercase text-xs ${statusColors[application.status] || "bg-gray-100 text-gray-800 border-gray-200"}`} variant="outline">
+                  <Badge className={`text-[6px] px-1 py-0 uppercase ${statusColors[application.status] || "bg-gray-100 text-gray-800 border-gray-200"}`} variant="outline">
                     {application.status ? application.status.replace("_", " ") : "UNKNOWN"}
                   </Badge>
                 </div>
               </div>
-              
-              <div className="flex gap-2 flex-wrap">
-                <Button 
-                  className="bg-green-600 hover:bg-green-700 text-white" 
-                  onClick={handleApprove}
-                  disabled={isLoading || application.status === "approved"}
-                >
-                  <CheckCircle className="w-4 h-4 mr-2" />
-                  Approve
+              <div className="flex gap-0.5 flex-wrap">
+                <Button size="sm" className="h-5 text-[7px] px-1.5 bg-green-600 hover:bg-green-700 text-white" onClick={handleApprove} disabled={isLoading || application.status === "approved"}>
+                  <CheckCircle className="w-3 h-3 mr-0.5" /> App
                 </Button>
-                <Button 
-                  variant="destructive"
-                  onClick={() => setRejectModalOpen(true)}
-                  disabled={isLoading || application.status === "rejected"}
-                >
-                  <XCircle className="w-4 h-4 mr-2" />
-                  Reject
+                <Button size="sm" variant="destructive" className="h-5 text-[7px] px-1.5" onClick={() => setRejectModalOpen(true)} disabled={isLoading || application.status === "rejected"}>
+                  <XCircle className="w-3 h-3 mr-0.5" /> Rej
                 </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setInfoModalOpen(true)}
-                  disabled={isLoading}
-                >
-                  <Info className="w-4 h-4 mr-2" />
-                  Request Info
+                <Button size="sm" variant="outline" className="h-5 text-[7px] px-1.5" onClick={() => setInfoModalOpen(true)} disabled={isLoading}>
+                  <Info className="w-3 h-3 mr-0.5" /> Info
                 </Button>
-                <Button 
-                  variant="ghost" 
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                  onClick={() => setDeleteModalOpen(true)}
-                  disabled={isLoading}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Delete
+                <Button size="sm" variant="ghost" className="h-5 text-[7px] px-1.5 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setDeleteModalOpen(true)} disabled={isLoading}>
+                  <Trash2 className="w-3 h-3 mr-0.5" /> Del
                 </Button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              
-              {/* Left Column: Data Fields */}
-              <div className="lg:col-span-7 space-y-6">
-                
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-1">
+              {/* Left Column */}
+              <div className="lg:col-span-7 space-y-1">
                 <Card className="shadow-sm border-gray-200">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">Basic Information</CardTitle>
+                  <CardHeader className="p-1 pb-0">
+                    <CardTitle className="text-[8px] font-bold">Basic Info</CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Full Name</div>
-                        <div className="text-sm font-medium">{application.fullName || application.businessName || application.user?.name || application.name || "N/A"}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Phone Number</div>
-                        <div className="text-sm font-medium">{application.phoneNumber || application.user?.phoneNumber || "N/A"}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Email</div>
-                        <div className="text-sm font-medium">{application.email || application.user?.email || application.userEmail || "N/A"}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Vendor Type</div>
-                        <div className="text-sm font-medium capitalize">{application.vendorType || "N/A"}</div>
-                      </div>
-                    </div>
+                  <CardContent className="p-1 grid grid-cols-2 gap-0.5 text-[8px]">
+                    <div><span className="text-gray-400">Name</span><br /><span className="font-medium">{application.fullName || application.businessName || application.user?.name || application.name || "N/A"}</span></div>
+                    <div><span className="text-gray-400">Phone</span><br /><span className="font-medium">{application.phoneNumber || application.user?.phoneNumber || "N/A"}</span></div>
+                    <div><span className="text-gray-400">Email</span><br /><span className="font-medium">{application.email || application.user?.email || application.userEmail || "N/A"}</span></div>
+                    <div><span className="text-gray-400">Type</span><br /><span className="font-medium capitalize">{application.vendorType || "N/A"}</span></div>
                   </CardContent>
                 </Card>
 
                 {application.vendorType === "student" && (
                   <Card className="shadow-sm border-gray-200">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-lg">Student Details</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">Matric Number</div>
-                          <div className="text-sm font-medium">{application.matricNumber || "N/A"}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">Level</div>
-                          <div className="text-sm font-medium">{application.level || "N/A"}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">Department</div>
-                          <div className="text-sm font-medium">{application.department || "N/A"}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">Faculty</div>
-                          <div className="text-sm font-medium">{application.faculty || "N/A"}</div>
-                        </div>
-                      </div>
+                    <CardHeader className="p-1 pb-0"><CardTitle className="text-[8px] font-bold">Student Details</CardTitle></CardHeader>
+                    <CardContent className="p-1 grid grid-cols-2 gap-0.5 text-[8px]">
+                      <div><span className="text-gray-400">Matric</span><br /><span className="font-medium">{application.matricNumber || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Level</span><br /><span className="font-medium">{application.level || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Dept</span><br /><span className="font-medium">{application.department || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Faculty</span><br /><span className="font-medium">{application.faculty || "N/A"}</span></div>
                     </CardContent>
                   </Card>
                 )}
 
                 {application.vendorType === "external" && (
                   <Card className="shadow-sm border-gray-200">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-lg">Business Details</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">Business Name</div>
-                          <div className="text-sm font-medium">{application.businessName || "N/A"}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">Business Type</div>
-                          <div className="text-sm font-medium">{application.businessType || "N/A"}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">CAC Number</div>
-                          <div className="text-sm font-medium">{application.cacNumber || "N/A"}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">Social Media URL</div>
-                          <div className="text-sm font-medium">
-                            {application.socialMediaUrl ? (
-                              <a href={application.socialMediaUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">{application.socialMediaUrl}</a>
-                            ) : "N/A"}
-                          </div>
-                        </div>
-                      </div>
+                    <CardHeader className="p-1 pb-0"><CardTitle className="text-[8px] font-bold">Business Details</CardTitle></CardHeader>
+                    <CardContent className="p-1 grid grid-cols-2 gap-0.5 text-[8px]">
+                      <div><span className="text-gray-400">Business</span><br /><span className="font-medium">{application.businessName || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Type</span><br /><span className="font-medium">{application.businessType || "N/A"}</span></div>
+                      <div><span className="text-gray-400">CAC</span><br /><span className="font-medium">{application.cacNumber || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Social</span><br /><span className="font-medium">{application.socialMediaUrl ? <a href={application.socialMediaUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-[7px]">Link</a> : "N/A"}</span></div>
                     </CardContent>
                   </Card>
                 )}
 
                 <Card className="shadow-sm border-gray-200">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">Financial & Payment</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Registration Fee</div>
-                        <div className="text-sm font-bold">
-                          {application.registrationFee?.currency || "NGN"} {(application.registrationFee?.amount || 0).toLocaleString()}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Payment Status</div>
-                        <div className="text-sm font-medium capitalize">
-                          {application.registrationFee?.status || "pending"}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Paystack Reference</div>
-                        <div className="text-sm font-medium">{application.registrationFee?.paystackReference || "N/A"}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Paid At</div>
-                        <div className="text-sm font-medium">
-                          {application.registrationFee?.paidAt ? moment(application.registrationFee.paidAt).format("lll") : "N/A"}
-                        </div>
-                      </div>
-                    </div>
+                  <CardHeader className="p-1 pb-0"><CardTitle className="text-[8px] font-bold">Financial</CardTitle></CardHeader>
+                  <CardContent className="p-1 grid grid-cols-2 gap-0.5 text-[8px]">
+                    <div><span className="text-gray-400">Fee</span><br /><span className="font-bold">{(application.registrationFee?.amount || 0).toLocaleString()}</span></div>
+                    <div><span className="text-gray-400">Status</span><br /><span className="font-medium capitalize">{application.registrationFee?.status || "pending"}</span></div>
+                    <div><span className="text-gray-400">Ref</span><br /><span className="font-medium text-[7px]">{application.registrationFee?.paystackReference || "N/A"}</span></div>
+                    <div><span className="text-gray-400">Paid</span><br /><span className="font-medium">{application.registrationFee?.paidAt ? moment(application.registrationFee.paidAt).format("ll") : "N/A"}</span></div>
                   </CardContent>
                 </Card>
 
                 <Card className="shadow-sm border-gray-200">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">Timeline & Notes</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Submitted At</div>
-                        <div className="text-sm font-medium">{application.submittedAt ? moment(application.submittedAt).format("lll") : moment(application.createdAt).format("lll")}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-500 mb-1">Last Reviewed</div>
-                        <div className="text-sm font-medium">{application.reviewedAt ? moment(application.reviewedAt).format("lll") : "Not reviewed yet"}</div>
-                      </div>
+                  <CardHeader className="p-1 pb-0"><CardTitle className="text-[8px] font-bold">Timeline & Notes</CardTitle></CardHeader>
+                  <CardContent className="p-1 text-[8px]">
+                    <div className="grid grid-cols-2 gap-0.5 mb-1">
+                      <div><span className="text-gray-400">Submitted</span><br /><span className="font-medium">{moment(application.submittedAt || application.createdAt).format("lll")}</span></div>
+                      <div><span className="text-gray-400">Reviewed</span><br /><span className="font-medium">{application.reviewedAt ? moment(application.reviewedAt).format("lll") : "Not yet"}</span></div>
                     </div>
-                    
-                    {application.verificationNotes && (
-                      <div className="mb-4 p-4 bg-orange-50 rounded-lg border border-orange-100">
-                        <div className="text-xs font-bold text-orange-800 mb-1">Verification Notes (More info requested)</div>
-                        <div className="text-sm text-orange-900">{application.verificationNotes}</div>
-                      </div>
-                    )}
-
-                    {application.rejectionReason && (
-                      <div className="mb-4 p-4 bg-red-50 rounded-lg border border-red-100">
-                        <div className="text-xs font-bold text-red-800 mb-1">Rejection Reason</div>
-                        <div className="text-sm text-red-900">{application.rejectionReason}</div>
-                      </div>
-                    )}
-
-                    {application.adminNotes && (
-                      <div className="mb-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                        <div className="text-xs font-bold text-gray-600 mb-1">Internal Admin Notes</div>
-                        <div className="text-sm text-gray-800">{application.adminNotes}</div>
-                      </div>
-                    )}
-
-                    <div className="mt-6 mb-2 text-sm font-bold text-gray-800">Status History</div>
+                    {application.verificationNotes && <div className="mb-1 p-1 bg-orange-50 rounded border border-orange-100 text-[8px]"><span className="font-bold text-orange-800">More info:</span> {application.verificationNotes}</div>}
+                    {application.rejectionReason && <div className="mb-1 p-1 bg-red-50 rounded border border-red-100 text-[8px]"><span className="font-bold text-red-800">Rejected:</span> {application.rejectionReason}</div>}
+                    {application.adminNotes && <div className="mb-1 p-1 bg-gray-50 rounded border border-gray-200 text-[8px]"><span className="font-bold text-gray-600">Admin:</span> {application.adminNotes}</div>}
+                    <div className="text-[8px] font-bold mt-1">Status History</div>
                     {application.statusHistory && application.statusHistory.length > 0 ? (
-                      <div className="pl-4 border-l-2 border-gray-200 ml-2 space-y-4">
+                      <div className="pl-2 border-l border-gray-200 ml-1 space-y-1">
                         {application.statusHistory.map((hist, idx) => (
                           <div key={idx} className="relative">
-                            <div className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-blue-600" />
-                            <div className="text-sm font-bold">{hist?.status ? hist.status.replace("_", " ").toUpperCase() : "UNKNOWN"}</div>
-                            <div className="text-xs text-gray-500">{moment(hist.changedAt).format("lll")}</div>
-                            {hist.note && <div className="mt-1 text-sm italic text-gray-600">&quot;{hist.note}&quot;</div>}
+                            <div className="absolute -left-[9px] top-1 w-1.5 h-1.5 rounded-full bg-blue-600" />
+                            <div className="text-[7px] font-bold">{hist?.status?.replace("_", " ").toUpperCase()}</div>
+                            <div className="text-[6px] text-gray-400">{moment(hist.changedAt).format("lll")}</div>
+                            {hist.note && <div className="text-[7px] italic text-gray-600">"{hist.note}"</div>}
                           </div>
                         ))}
                       </div>
-                    ) : (
-                      <div className="text-sm text-gray-500">No history available.</div>
-                    )}
+                    ) : <div className="text-[7px] text-gray-400">No history.</div>}
                   </CardContent>
                 </Card>
-
               </div>
 
-              {/* Right Column: Documents */}
+              {/* Right Column */}
               <div className="lg:col-span-5">
                 <Card className="shadow-sm border-gray-200 bg-gray-50">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">Uploaded Documents</CardTitle>
-                  </CardHeader>
-                  <CardContent>
+                  <CardHeader className="p-1 pb-0"><CardTitle className="text-[8px] font-bold">Documents</CardTitle></CardHeader>
+                  <CardContent className="p-1 space-y-1">
                     {application.vendorType === "student" && (
                       <>
-                        <DocumentCard title="Student ID Card" doc={application.studentIdCard} />
-                        <DocumentCard title="Selfie Holding ID" doc={application.selfieHoldingId} />
+                        <DocumentCard title="Student ID" doc={application.studentIdCard} />
+                        <DocumentCard title="Selfie ID" doc={application.selfieHoldingId} />
                         {!application.studentIdCard?.url && !application.selfieHoldingId?.url && (
-                          <div className="text-sm text-gray-500">No documents uploaded.</div>
+                          <div className="text-[7px] text-gray-400">No documents.</div>
                         )}
                       </>
                     )}
-
                     {application.vendorType === "external" && (
                       <>
-                        <DocumentCard title="Government ID" doc={application.governmentId} />
+                        <DocumentCard title="Govt. ID" doc={application.governmentId} />
                         <DocumentCard title="Utility Bill" doc={application.utilityBill} />
-                        <DocumentCard title="CAC Certificate" doc={application.cacCertificate} />
+                        <DocumentCard title="CAC Cert" doc={application.cacCertificate} />
                         {!application.governmentId?.url && !application.utilityBill?.url && !application.cacCertificate?.url && (
-                          <div className="text-sm text-gray-500">No documents uploaded.</div>
+                          <div className="text-[7px] text-gray-400">No documents.</div>
                         )}
                       </>
                     )}
@@ -467,7 +330,7 @@ const ApplicationDetail = () => {
 
           {/* Full Image Modal */}
           <Dialog open={imageModalOpen} onOpenChange={setImageModalOpen}>
-            <DialogContent className="max-w-4xl p-1 bg-black border-none">
+            <DialogContent className="max-w-4xl p-0.5 bg-black border-none">
               <div className="relative flex justify-center">
                 <img src={selectedImage} alt="Full Screen" className="max-w-full max-h-[85vh] object-contain" />
               </div>
@@ -476,72 +339,44 @@ const ApplicationDetail = () => {
 
           {/* Reject Dialog */}
           <Dialog open={rejectModalOpen} onOpenChange={setRejectModalOpen}>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>Reject Application</DialogTitle>
-              </DialogHeader>
-              <div className="py-2">
-                <p className="text-sm text-gray-500 mb-4">Please provide a reason for rejecting this vendor.</p>
-                <div className="grid w-full items-center gap-1.5">
-                  <Label htmlFor="rejectReason">Rejection Reason</Label>
-                  <Textarea
-                    id="rejectReason"
-                    rows={4}
-                    value={rejectReason}
-                    onChange={(e) => setRejectReason(e.target.value)}
-                  />
-                </div>
+            <DialogContent className="max-w-xs p-2">
+              <DialogHeader><DialogTitle className="text-[10px] font-bold">Reject Application</DialogTitle></DialogHeader>
+              <div className="py-1">
+                <p className="text-[8px] text-gray-500 mb-1">Provide a reason.</p>
+                <Label htmlFor="rejectReason" className="text-[7px]">Reason</Label>
+                <Textarea id="rejectReason" rows={3} className="text-[8px] p-1 h-12 resize-none" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setRejectModalOpen(false)}>Cancel</Button>
-                <Button variant="destructive" onClick={handleReject} disabled={isLoading}>
-                  Confirm Reject
-                </Button>
+              <DialogFooter className="gap-1">
+                <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setRejectModalOpen(false)}>Cancel</Button>
+                <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={handleReject} disabled={isLoading}>Reject</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
 
           {/* Request Info Dialog */}
           <Dialog open={infoModalOpen} onOpenChange={setInfoModalOpen}>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>Request More Information</DialogTitle>
-              </DialogHeader>
-              <div className="py-2">
-                <p className="text-sm text-gray-500 mb-4">What information is missing or needs clarification?</p>
-                <div className="grid w-full items-center gap-1.5">
-                  <Label htmlFor="infoNotes">Information Requested</Label>
-                  <Textarea
-                    id="infoNotes"
-                    rows={4}
-                    value={infoNotes}
-                    onChange={(e) => setInfoNotes(e.target.value)}
-                  />
-                </div>
+            <DialogContent className="max-w-xs p-2">
+              <DialogHeader><DialogTitle className="text-[10px] font-bold">Request More Info</DialogTitle></DialogHeader>
+              <div className="py-1">
+                <p className="text-[8px] text-gray-500 mb-1">What's missing?</p>
+                <Label htmlFor="infoNotes" className="text-[7px]">Notes</Label>
+                <Textarea id="infoNotes" rows={3} className="text-[8px] p-1 h-12 resize-none" value={infoNotes} onChange={(e) => setInfoNotes(e.target.value)} />
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setInfoModalOpen(false)}>Cancel</Button>
-                <Button onClick={handleRequestInfo} disabled={isLoading}>
-                  Send Request
-                </Button>
+              <DialogFooter className="gap-1">
+                <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setInfoModalOpen(false)}>Cancel</Button>
+                <Button size="sm" className="h-5 text-[7px] px-1.5" onClick={handleRequestInfo} disabled={isLoading}>Send</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
 
           {/* Delete Dialog */}
           <Dialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen}>
-            <DialogContent className="sm:max-w-xs">
-              <DialogHeader>
-                <DialogTitle className="text-red-600">Delete Application?</DialogTitle>
-              </DialogHeader>
-              <div className="py-2 text-sm text-gray-700">
-                Are you sure you want to permanently delete this application? This action cannot be undone.
-              </div>
-              <DialogFooter className="mt-2">
-                <Button variant="outline" onClick={() => setDeleteModalOpen(false)}>Cancel</Button>
-                <Button variant="destructive" onClick={handleDelete} disabled={isLoading}>
-                  Delete Permanently
-                </Button>
+            <DialogContent className="max-w-xs p-2">
+              <DialogHeader><DialogTitle className="text-[10px] font-bold text-red-600">Delete?</DialogTitle></DialogHeader>
+              <div className="py-1 text-[8px] text-gray-600">This action cannot be undone.</div>
+              <DialogFooter className="gap-1">
+                <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setDeleteModalOpen(false)}>Cancel</Button>
+                <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={handleDelete} disabled={isLoading}>Delete</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>

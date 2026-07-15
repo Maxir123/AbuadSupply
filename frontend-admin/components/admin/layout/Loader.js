@@ -22,23 +22,17 @@ const Loader = ({ text = "Loading..." }) => {
   };
 
   return (
-    <div className="w-full h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
-      
-      {/* Animation */}
-      <div className="bg-white p-6 rounded-2xl shadow-md">
-        <Lottie options={defaultOptions} width={180} height={180} />
+    <div className="h-64 w-full flex flex-col items-center justify-center bg-gray-50/80">
+      <div className="bg-white p-3 rounded-lg shadow-sm">
+        <Lottie options={defaultOptions} width={100} height={100} />
       </div>
-
-      {/* Text */}
-      <p className="mt-4 text-sm text-gray-600 font-medium animate-pulse">
+      <p className="mt-2 text-[10px] text-gray-500 font-medium animate-pulse">
         {text}
       </p>
-
-      {/* Optional subtle dots */}
-      <div className="flex gap-1 mt-2">
-        <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></span>
-        <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
-        <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+      <div className="flex gap-0.5 mt-1">
+        <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" />
+        <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.2s]" />
+        <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.4s]" />
       </div>
     </div>
   );

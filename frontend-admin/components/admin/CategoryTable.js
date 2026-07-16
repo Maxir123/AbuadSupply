@@ -7,13 +7,21 @@ import EditProductModal from '../common/ProductEditModal';
 import Image from 'next/image';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const getSafeImageUrl = (url) => {
   if (!url) return "/fallback.jpg";
   try {
     const parsed = new URL(url);
-    if (parsed.hostname === "images.unsplash.com" || parsed.hostname === "res.cloudinary.com") {
+    const allowedHosts = [
+      "images.unsplash.com",
+      "res.cloudinary.com",
+      "unsplash.com",
+      "img.icons8.com",
+    ];
+
+    if (allowedHosts.includes(parsed.hostname)) {
       return url;
     }
     return "/fallback.jpg";
@@ -95,9 +103,10 @@ const CategoryTable = () => {
     setDeleteDialogOpen(true);
   };
 
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
-    { accessorKey: 'name', header: 'Name', cell: ({ row }) => <span className="text-[8px]">{row.original.name}</span> },
-    { accessorKey: 'slug', header: 'Slug', cell: ({ row }) => <span className="text-[8px]">{row.original.slug}</span> },
+    { accessorKey: 'name', header: 'Name', cell: ({ row }) => <span className="text-sm font-medium">{row.original.name}</span> },
+    { accessorKey: 'slug', header: 'Slug', cell: ({ row }) => <span className="text-sm">{row.original.slug}</span> },
     {
       accessorKey: 'imageUrl',
       header: 'Image',
@@ -107,12 +116,12 @@ const CategoryTable = () => {
           <Image
             src={getSafeImageUrl(value)}
             alt="Category"
-            width={24}
-            height={24}
+            width={32}
+            height={32}
             className="rounded object-cover"
           />
         ) : (
-          <span className="text-[7px] text-gray-400">No image</span>
+          <span className="text-xs text-gray-400">No image</span>
         );
       },
     },
@@ -120,20 +129,20 @@ const CategoryTable = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-0.5">
+        <div className="flex gap-1">
           <button
             onClick={() => handleOpenForm(row.original)}
-            className="p-0.5 text-blue-600 hover:bg-blue-100 rounded transition"
+            className="p-1 text-blue-600 hover:bg-blue-100 rounded transition"
             title="Edit"
           >
-            <Edit size={12} />
+            <Edit size={14} />
           </button>
           <button
             onClick={() => openDeleteConfirmation(row.original._id)}
-            className="p-0.5 text-red-600 hover:bg-red-100 rounded transition"
+            className="p-1 text-red-600 hover:bg-red-100 rounded transition"
             title="Delete"
           >
-            <Trash2 size={12} />
+            <Trash2 size={14} />
           </button>
         </div>
       ),
@@ -151,40 +160,40 @@ const CategoryTable = () => {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[200px]">
-        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
   return (
-    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-1">
-          <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center text-blue-600">
-            <Tags size={12} />
+    <div className="p-1 sm:p-2 md:p-3 bg-gray-50 min-h-screen space-y-1 sm:space-y-2">
+      {/* ── Header ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded bg-blue-100 flex items-center justify-center text-blue-600">
+            <Tags size={14} />
           </div>
-          <h2 className="text-[9px] font-bold text-gray-800">Main Categories</h2>
-          <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0 rounded-full">
+          <h2 className="text-sm font-bold text-gray-800">Main Categories</h2>
+          <Badge variant="secondary" className="text-xs">
             {categories?.length || 0}
-          </span>
+          </Badge>
         </div>
         <Button
           size="sm"
-          className="h-6 text-[8px] px-1.5 rounded"
+          className="h-7 text-xs px-3 rounded"
           onClick={() => handleOpenForm()}
         >
           Create
         </Button>
       </div>
 
-      {/* ── Search – compact ── */}
-      <div className="p-0.5 bg-white rounded border border-gray-100 shadow-sm">
+      {/* ── Search ── */}
+      <div className="p-1 bg-white rounded border border-gray-100 shadow-sm">
         <div className="relative w-full">
-          <Search size={12} className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            className="w-full pl-6 pr-2 py-0.5 h-6 text-[8px] border-0 focus:outline-none focus:ring-0 rounded"
+            className="w-full pl-7 pr-2 py-1 h-7 text-sm border-0 focus:outline-none focus:ring-0 rounded"
             placeholder="Search by name..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -192,12 +201,59 @@ const CategoryTable = () => {
         </div>
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+      {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
+        {data.length === 0 ? (
+          <div className="p-4 bg-white rounded border border-gray-100 text-center text-sm text-gray-400">
+            No categories found.
+          </div>
+        ) : (
+          data.map((cat) => (
+            <div key={cat.id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="font-semibold text-sm">{cat.name}</p>
+                  <p className="text-xs text-gray-500">Slug: {cat.slug}</p>
+                </div>
+                {cat.imageUrl ? (
+                  <Image
+                    src={getSafeImageUrl(cat.imageUrl)}
+                    alt={cat.name}
+                    width={40}
+                    height={40}
+                    className="rounded object-cover"
+                  />
+                ) : (
+                  <span className="text-xs text-gray-400">No image</span>
+                )}
+              </div>
+              <div className="flex justify-end gap-1 pt-1 border-t border-gray-50">
+                <button
+                  onClick={() => handleOpenForm(cat)}
+                  className="p-1 text-blue-600 hover:bg-blue-100 rounded transition"
+                  title="Edit"
+                >
+                  <Edit size={14} />
+                </button>
+                <button
+                  onClick={() => openDeleteConfirmation(cat.id)}
+                  className="p-1 text-red-600 hover:bg-red-100 rounded transition"
+                  title="Delete"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* ─── DESKTOP TABLE (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={data} searchKey="name" />
       </div>
 
-      {/* ── Create/Edit Modal (reuses EditProductModal, which is already minimised) ── */}
+      {/* ─── Create/Edit Modal ─── */}
       <EditProductModal
         open={openFormModal}
         onClose={handleCloseForm}
@@ -209,20 +265,20 @@ const CategoryTable = () => {
         isCategoryEdit={true}
       />
 
-      {/* ── Delete Confirmation Dialog – compact ── */}
+      {/* ─── Delete Confirmation Dialog – responsive ─── */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="max-w-xs p-2">
+        <DialogContent className="max-w-sm p-3 md:p-4">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Confirm Deletion</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Confirm Deletion</DialogTitle>
           </DialogHeader>
-          <div className="py-1">
-            <p className="text-[8px] text-gray-600">This action cannot be undone.</p>
+          <div className="py-2">
+            <p className="text-sm text-gray-600">This action cannot be undone.</p>
           </div>
-          <div className="flex justify-end gap-1 mt-1">
-            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setDeleteDialogOpen(false)}>
+          <div className="flex justify-end gap-2 mt-1">
+            <Button variant="outline" size="sm" className="h-7 text-sm px-3" onClick={() => setDeleteDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" size="sm" className="h-5 text-[7px] px-1.5" onClick={handleDeleteCategory}>
+            <Button variant="destructive" size="sm" className="h-7 text-sm px-3" onClick={handleDeleteCategory}>
               Delete
             </Button>
           </div>

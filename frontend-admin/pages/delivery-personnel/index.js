@@ -11,7 +11,7 @@ import {
 } from '../../redux/slices/deliverySlice';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { toast } from 'react-toastify';
-import { Plus, Edit, Trash2, Truck, RefreshCw, Loader2, User } from 'lucide-react';
+import { Plus, Edit, Trash2, Truck, RefreshCw, Loader2, User, Phone, Mail } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -123,130 +123,184 @@ const DeliveryPersonnel = () => {
         <title>Delivery Personnel | AbuadSupply Admin</title>
       </Head>
 
-      <div className="flex flex-col gap-6 w-full px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="max-w-7xl mx-auto p-2 md:p-6 lg:p-8 space-y-3 md:space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Delivery Personnel</h1>
-            <p className="text-muted-foreground mt-1">Manage riders and drivers</p>
+            <h1 className="text-lg md:text-3xl font-bold tracking-tight">Delivery Personnel</h1>
+            <p className="text-xs md:text-sm text-muted-foreground mt-0.5 md:mt-1">Manage riders and drivers</p>
           </div>
-          <Button onClick={() => handleOpenModal()} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Delivery Person
+          <Button onClick={() => handleOpenModal()} className="gap-1.5 md:gap-2 text-xs md:text-sm px-3 py-2 md:px-4 md:py-2.5 h-auto">
+            <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" /> Add Delivery Person
           </Button>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>All Delivery Personnel</CardTitle>
-            <CardDescription>
+        <Card className="border border-gray-100 shadow-sm">
+          <CardHeader className="p-3 md:p-6">
+            <CardTitle className="text-sm md:text-xl">All Delivery Personnel</CardTitle>
+            <CardDescription className="text-xs md:text-sm">
               A list of all registered delivery staff for your platform.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3 md:p-6 pt-0 md:pt-0">
             {loading && !isModalOpen ? (
-              <div className="flex justify-center p-8">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+              <div className="flex justify-center p-6 md:p-8">
+                <Loader2 className="w-6 h-6 md:w-8 md:h-8 animate-spin text-blue-600" />
               </div>
             ) : error ? (
-              <div className="bg-red-50 text-red-500 p-4 rounded-md border border-red-100">
+              <div className="bg-red-50 text-red-500 p-3 md:p-4 rounded-md border border-red-100 text-xs md:text-sm">
                 {error}
               </div>
             ) : (
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Contact</TableHead>
-                      <TableHead>Vehicle</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {deliveryPersonnel && deliveryPersonnel.length > 0 ? (
-                      deliveryPersonnel.map((person) => (
-                        <TableRow key={person._id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
-                                <User className="w-5 h-5 text-slate-500" />
+              <>
+                {/* ─── Mobile card view (hidden on md+) ─── */}
+                <div className="block md:hidden space-y-2">
+                  {deliveryPersonnel && deliveryPersonnel.length > 0 ? (
+                    deliveryPersonnel.map((person) => (
+                      <div key={person._id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
+                              <User className="w-4 h-4 text-slate-500" />
+                            </div>
+                            <span className="font-semibold text-sm text-gray-900">{person.name}</span>
+                          </div>
+                          <Badge variant={person.status === 'Active' ? 'default' : 'secondary'} className={`text-[10px] px-2 py-0.5 ${person.status === 'Active' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : ''}`}>
+                            {person.status}
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
+                          <div className="flex items-center gap-1">
+                            <Phone size={12} className="text-gray-400" />
+                            <span>{person.phoneNumber}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Mail size={12} className="text-gray-400" />
+                            <span className="truncate">{person.email}</span>
+                          </div>
+                          <div>
+                            <span className="font-medium">Vehicle:</span> {person.vehicleType}
+                          </div>
+                          {person.licensePlate && (
+                            <div>
+                              <span className="font-medium">Plate:</span> {person.licensePlate}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex justify-end gap-1.5 pt-1 border-t border-gray-50">
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenModal(person)}>
+                            <Edit className="w-3.5 h-3.5 text-blue-600" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDelete(person._id)}>
+                            <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-xs text-muted-foreground">No delivery personnel found.</div>
+                  )}
+                </div>
+
+                {/* ─── Desktop table (hidden on mobile) ─── */}
+                <div className="hidden md:block rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-xs">Name</TableHead>
+                        <TableHead className="text-xs">Contact</TableHead>
+                        <TableHead className="text-xs">Vehicle</TableHead>
+                        <TableHead className="text-xs">Status</TableHead>
+                        <TableHead className="text-right text-xs">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {deliveryPersonnel && deliveryPersonnel.length > 0 ? (
+                        deliveryPersonnel.map((person) => (
+                          <TableRow key={person._id}>
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                                  <User className="w-5 h-5 text-slate-500" />
+                                </div>
+                                <div className="font-medium text-sm">{person.name}</div>
                               </div>
-                              <div className="font-medium">{person.name}</div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col text-sm">
-                              <span className="text-slate-900">{person.phoneNumber}</span>
-                              <span className="text-slate-500">{person.email}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col">
-                              <span className="font-medium">{person.vehicleType}</span>
-                              {person.licensePlate && (
-                                <span className="text-xs text-slate-500">{person.licensePlate}</span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={person.status === 'Active' ? 'default' : 'secondary'} className={person.status === 'Active' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : ''}>
-                              {person.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button variant="ghost" size="icon" onClick={() => handleOpenModal(person)}>
-                                <Edit className="w-4 h-4 text-blue-600" />
-                              </Button>
-                              <Button variant="ghost" size="icon" onClick={() => handleDelete(person._id)}>
-                                <Trash2 className="w-4 h-4 text-red-600" />
-                              </Button>
-                            </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col text-sm">
+                                <span className="text-slate-900">{person.phoneNumber}</span>
+                                <span className="text-slate-500 text-xs">{person.email}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <span className="font-medium text-sm">{person.vehicleType}</span>
+                                {person.licensePlate && (
+                                  <span className="text-xs text-slate-500">{person.licensePlate}</span>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={person.status === 'Active' ? 'default' : 'secondary'} className={person.status === 'Active' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : ''}>
+                                {person.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button variant="ghost" size="icon" onClick={() => handleOpenModal(person)}>
+                                  <Edit className="w-4 h-4 text-blue-600" />
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => handleDelete(person._id)}>
+                                  <Trash2 className="w-4 h-4 text-red-600" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                            No delivery personnel found.
                           </TableCell>
                         </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                          No delivery personnel found.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
       </div>
 
+      {/* ─── Modal – responsive ─── */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="max-w-sm md:max-w-[425px] p-4 md:p-6">
           <DialogHeader>
-            <DialogTitle>{isEditMode ? 'Edit Delivery Person' : 'Add Delivery Person'}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-sm md:text-lg">{isEditMode ? 'Edit Delivery Person' : 'Add Delivery Person'}</DialogTitle>
+            <DialogDescription className="text-xs md:text-sm">
               {isEditMode ? "Update the details for this delivery person." : "Enter the details for the new delivery person."}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-            <div className="grid gap-2">
-              <Label htmlFor="name">Name <span className="text-red-500">*</span></Label>
-              <Input id="name" name="name" value={formData.name} onChange={handleInputChange} required placeholder="John Doe" />
+          <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4 pt-2 md:pt-4">
+            <div className="grid gap-1.5 md:gap-2">
+              <Label htmlFor="name" className="text-xs md:text-sm">Name <span className="text-red-500">*</span></Label>
+              <Input id="name" name="name" value={formData.name} onChange={handleInputChange} required placeholder="John Doe" className="text-sm h-8 md:h-10" />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
-              <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} required placeholder="john@example.com" />
+            <div className="grid gap-1.5 md:gap-2">
+              <Label htmlFor="email" className="text-xs md:text-sm">Email <span className="text-red-500">*</span></Label>
+              <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} required placeholder="john@example.com" className="text-sm h-8 md:h-10" />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="phoneNumber">Phone Number <span className="text-red-500">*</span></Label>
-              <Input id="phoneNumber" name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange} required placeholder="+234..." />
+            <div className="grid gap-1.5 md:gap-2">
+              <Label htmlFor="phoneNumber" className="text-xs md:text-sm">Phone Number <span className="text-red-500">*</span></Label>
+              <Input id="phoneNumber" name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange} required placeholder="+234..." className="text-sm h-8 md:h-10" />
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="vehicleType">Vehicle Type</Label>
+            <div className="grid grid-cols-2 gap-3 md:gap-4">
+              <div className="grid gap-1.5 md:gap-2">
+                <Label htmlFor="vehicleType" className="text-xs md:text-sm">Vehicle Type</Label>
                 <Select value={formData.vehicleType} onValueChange={(val) => handleSelectChange('vehicleType', val)}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8 md:h-10 text-sm">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -258,16 +312,16 @@ const DeliveryPersonnel = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="licensePlate">License Plate</Label>
-                <Input id="licensePlate" name="licensePlate" value={formData.licensePlate} onChange={handleInputChange} placeholder="ABC-123" />
+              <div className="grid gap-1.5 md:gap-2">
+                <Label htmlFor="licensePlate" className="text-xs md:text-sm">License Plate</Label>
+                <Input id="licensePlate" name="licensePlate" value={formData.licensePlate} onChange={handleInputChange} placeholder="ABC-123" className="text-sm h-8 md:h-10" />
               </div>
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="status">Status</Label>
+            <div className="grid gap-1.5 md:gap-2">
+              <Label htmlFor="status" className="text-xs md:text-sm">Status</Label>
               <Select value={formData.status} onValueChange={(val) => handleSelectChange('status', val)}>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 md:h-10 text-sm">
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -277,12 +331,12 @@ const DeliveryPersonnel = () => {
               </Select>
             </div>
 
-            <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={handleCloseModal}>
+            <DialogFooter className="pt-2 md:pt-4 gap-2">
+              <Button type="button" variant="outline" onClick={handleCloseModal} className="text-xs md:text-sm h-8 md:h-10">
                 Cancel
               </Button>
-              <Button type="submit" disabled={loading}>
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" disabled={loading} className="text-xs md:text-sm h-8 md:h-10">
+                {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 md:h-4 md:w-4 animate-spin" />}
                 {isEditMode ? 'Update' : 'Save'}
               </Button>
             </DialogFooter>

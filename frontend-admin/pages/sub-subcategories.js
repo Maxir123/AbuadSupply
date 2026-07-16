@@ -1,7 +1,7 @@
 import React from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
-import SubSubCategoryTable from "@/components/admin/SubSubCategoryTable";
 import withAdminAuth from "@/lib/withAdminAuth";
+import SubSubCategoryTable from "@/components/admin/SubSubcategoryTable";
 
 const SubSubcategories = () => {
   return (

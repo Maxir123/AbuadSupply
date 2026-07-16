@@ -102,26 +102,28 @@ const AdminGeneralSettings = () => {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-40">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
     <Card className="border-0 shadow-sm rounded-lg">
-      <CardHeader className="p-1.5 pb-0">
-        <CardTitle className="text-[10px] sm:text-sm font-bold">General Site Settings</CardTitle>
-        <CardDescription className="text-[8px] sm:text-xs text-gray-400">
+      <CardHeader className="p-1.5 sm:p-2 md:p-3 lg:p-4 pb-0">
+        <CardTitle className="text-[10px] sm:text-sm md:text-base lg:text-lg font-bold">
+          General Site Settings
+        </CardTitle>
+        <CardDescription className="text-[8px] sm:text-xs md:text-sm text-gray-400">
           Configure main info about your store
         </CardDescription>
       </CardHeader>
 
-      <Separator className="mb-1.5" />
+      <Separator className="mb-1.5 sm:mb-2 md:mb-3 lg:mb-4" />
 
-      <CardContent className="p-1.5 space-y-2">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          <div className="space-y-0.5">
-            <Label htmlFor="siteName" className="text-[8px] sm:text-xs">Site Name</Label>
+      <CardContent className="p-1.5 sm:p-2 md:p-3 lg:p-4 space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">
+          <div className="space-y-0.5 sm:space-y-1">
+            <Label htmlFor="siteName" className="text-[8px] sm:text-xs md:text-sm">Site Name</Label>
             <Input
               id="siteName"
               name="siteName"
@@ -129,41 +131,41 @@ const AdminGeneralSettings = () => {
               onChange={handleChange}
               placeholder="ShopQ"
               required
-              className="h-6 text-[8px] px-1.5 rounded"
+              className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
             />
           </div>
-          <div className="space-y-0.5">
-            <Label htmlFor="supportPhone" className="text-[8px] sm:text-xs">Support Phone</Label>
+          <div className="space-y-0.5 sm:space-y-1">
+            <Label htmlFor="supportPhone" className="text-[8px] sm:text-xs md:text-sm">Support Phone</Label>
             <div className="relative">
-              <Phone className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+              <Phone className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4 text-gray-400" />
               <Input
                 id="supportPhone"
                 name="supportPhone"
                 value={settings.supportPhone}
                 onChange={handleChange}
                 placeholder="+234 123 456 7890"
-                className="pl-5 h-6 text-[8px] px-1.5 rounded"
+                className="pl-5 sm:pl-6 md:pl-7 h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
           </div>
 
-          <div className="space-y-0.5 sm:col-span-2">
-            <Label htmlFor="siteDescription" className="text-[8px] sm:text-xs">Site Description</Label>
+          <div className="space-y-0.5 sm:space-y-1 sm:col-span-2">
+            <Label htmlFor="siteDescription" className="text-[8px] sm:text-xs md:text-sm">Site Description</Label>
             <textarea
               id="siteDescription"
               name="siteDescription"
               value={settings.siteDescription}
               onChange={handleChange}
               rows={2}
-              className="w-full rounded border border-input bg-transparent px-1.5 py-1 text-[8px] shadow-sm focus-visible:outline-none focus-visible:ring-1 resize-none"
+              className="w-full rounded border border-input bg-transparent px-1.5 sm:px-2 py-1 sm:py-1.5 text-[8px] sm:text-xs md:text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 resize-none"
               placeholder="Your go-to multivendor marketplace..."
             />
           </div>
 
-          <div className="space-y-0.5">
-            <Label htmlFor="contactEmail" className="text-[8px] sm:text-xs">Contact Email</Label>
+          <div className="space-y-0.5 sm:space-y-1">
+            <Label htmlFor="contactEmail" className="text-[8px] sm:text-xs md:text-sm">Contact Email</Label>
             <div className="relative">
-              <Mail className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+              <Mail className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4 text-gray-400" />
               <Input
                 id="contactEmail"
                 name="contactEmail"
@@ -172,17 +174,19 @@ const AdminGeneralSettings = () => {
                 onChange={handleChange}
                 placeholder="support@shopq.com"
                 required
-                className="pl-5 h-6 text-[8px] px-1.5 rounded"
+                className="pl-5 sm:pl-6 md:pl-7 h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
           </div>
         </div>
 
         <div>
-          <h3 className="text-[9px] font-medium text-gray-700 mb-0.5">Vendor Registration Fees</h3>
-          <div className="grid grid-cols-2 gap-1.5">
-            <div className="space-y-0.5">
-              <Label htmlFor="studentFee" className="text-[8px]">Student Fee (₦)</Label>
+          <h3 className="text-[9px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1 md:mb-1.5">
+            Vendor Registration Fees
+          </h3>
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2 md:gap-3">
+            <div className="space-y-0.5 sm:space-y-1">
+              <Label htmlFor="studentFee" className="text-[8px] sm:text-xs md:text-sm">Student Fee (₦)</Label>
               <Input
                 id="studentFee"
                 name="studentFee"
@@ -190,11 +194,11 @@ const AdminGeneralSettings = () => {
                 value={settings.vendorRegistration?.studentFee || ""}
                 onChange={handleVendorChange}
                 required
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
-            <div className="space-y-0.5">
-              <Label htmlFor="externalFee" className="text-[8px]">External Fee (₦)</Label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <Label htmlFor="externalFee" className="text-[8px] sm:text-xs md:text-sm">External Fee (₦)</Label>
               <Input
                 id="externalFee"
                 name="externalFee"
@@ -202,17 +206,19 @@ const AdminGeneralSettings = () => {
                 value={settings.vendorRegistration?.externalFee || ""}
                 onChange={handleVendorChange}
                 required
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
           </div>
         </div>
 
         <div>
-          <h3 className="text-[9px] font-medium text-gray-700 mb-0.5">Site Logo</h3>
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-muted/30 rounded-lg border border-dashed">
+          <h3 className="text-[9px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1 md:mb-1.5">
+            Site Logo
+          </h3>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 md:p-2 bg-muted/30 rounded-lg border border-dashed">
             {logoPreview && (
-              <div className="relative w-16 h-8 shrink-0">
+              <div className="relative w-16 h-8 sm:w-20 sm:h-10 md:w-24 md:h-12 shrink-0">
                 <Image
                   src={logoPreview}
                   alt="Logo"
@@ -223,26 +229,36 @@ const AdminGeneralSettings = () => {
                 />
               </div>
             )}
-            <Button variant="outline" size="sm" className="h-6 text-[8px] px-1.5" asChild>
-              <label className="cursor-pointer flex items-center gap-0.5">
-                <CloudUpload className="h-3 w-3" />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3"
+              asChild
+            >
+              <label className="cursor-pointer flex items-center gap-0.5 sm:gap-1">
+                <CloudUpload className="h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4" />
                 Upload
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="hidden" />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
               </label>
             </Button>
-            <span className="text-[6px] text-gray-400">Max 2MB</span>
+            <span className="text-[6px] sm:text-[7px] md:text-xs text-gray-400">Max 2MB</span>
           </div>
         </div>
 
-        <div className="flex justify-end pt-1">
+        <div className="flex justify-end pt-1 sm:pt-1.5 md:pt-2">
           <Button
             onClick={handleUpdate}
             disabled={saving}
-            className="w-full sm:w-auto h-6 text-[8px] px-2 rounded"
+            className="w-full sm:w-auto h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3 md:px-4 rounded"
           >
             {saving ? (
               <>
-                <Loader2 className="mr-0.5 h-3 w-3 animate-spin" />
+                <Loader2 className="mr-0.5 sm:mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4 animate-spin" />
                 Saving...
               </>
             ) : (

@@ -177,7 +177,7 @@ const AdminInboxPage = () => {
       socket.emit("typing", {
         conversationId: selectedConversation._id,
         isTyping: value.length > 0,
-        senderName: "Admin", // or your admin name
+        senderName: "Admin",
       });
     }
   };
@@ -244,37 +244,40 @@ const AdminInboxPage = () => {
   // ---------- Conversation List Panel ----------
   const ConversationList = () => (
     <div className="w-full md:w-80 border-r border-gray-200 flex flex-col bg-white h-full">
-      <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-        <h2 className="text-lg font-bold">Conversations</h2>
-        <Button variant="ghost" size="icon" onClick={() => setNewConvoOpen(true)}>
-          <MessageSquarePlus className="w-5 h-5 text-blue-600" />
+      {/* Header */}
+      <div className="p-2 md:p-4 border-b border-gray-200 flex justify-between items-center">
+        <h2 className="text-sm md:text-lg font-bold">Conversations</h2>
+        <Button variant="ghost" size="icon" className="h-7 w-7 md:h-9 md:w-9" onClick={() => setNewConvoOpen(true)}>
+          <MessageSquarePlus className="w-4 h-4 md:w-5 md:h-5 text-blue-600" />
         </Button>
       </div>
-      <div className="px-4 py-2">
+      {/* Search */}
+      <div className="px-2 py-1.5 md:px-4 md:py-2">
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+          <Search className="w-3 h-3 md:w-4 md:h-4 absolute left-2.5 md:left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
           <Input
-            className="pl-9 w-full"
+            className="pl-7 md:pl-9 w-full text-xs md:text-sm h-7 md:h-9"
             placeholder="Search conversations..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
       </div>
+      {/* List */}
       <div className="flex-1 overflow-y-auto p-0">
         {loading ? (
-          <div className="flex justify-center p-8">
-            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+          <div className="flex justify-center p-6 md:p-8">
+            <Loader2 className="w-5 h-5 md:w-8 md:h-8 animate-spin text-blue-600" />
           </div>
         ) : filteredConversations.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="text-sm text-gray-500">No conversations found.</p>
+          <div className="p-4 md:p-8 text-center">
+            <p className="text-xs md:text-sm text-gray-500">No conversations found.</p>
             <Button
               variant="outline"
-              className="mt-4"
+              className="mt-2 md:mt-4 text-xs md:text-sm px-2 py-1 md:px-4 md:py-2 h-auto"
               onClick={() => setNewConvoOpen(true)}
             >
-              <MessageSquarePlus className="w-4 h-4 mr-2" />
+              <MessageSquarePlus className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" />
               Start a new conversation
             </Button>
           </div>
@@ -292,33 +295,33 @@ const AdminInboxPage = () => {
             return (
               <div
                 key={conv._id}
-                className={`px-4 py-3 border-b border-gray-100 cursor-pointer flex items-center gap-3 hover:bg-gray-50 transition-colors ${
+                className={`px-2 md:px-4 py-2 md:py-3 border-b border-gray-100 cursor-pointer flex items-center gap-2 md:gap-3 hover:bg-gray-50 transition-colors ${
                   selectedConversation?._id === conv._id ? "bg-gray-100" : ""
                 }`}
                 onClick={() => handleSelectConversation(conv)}
               >
                 <div className="relative">
-                  <Avatar>
+                  <Avatar className="w-8 h-8 md:w-10 md:h-10">
                     <AvatarImage src={other?.avatar?.url || "/default-avatar.png"} />
-                    <AvatarFallback>{other?.name?.[0] || "U"}</AvatarFallback>
+                    <AvatarFallback className="text-xs md:text-sm">{other?.name?.[0] || "U"}</AvatarFallback>
                   </Avatar>
                   {other?.online && (
-                    <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>
+                    <span className="absolute bottom-0 right-0 w-2 h-2 md:w-3 md:h-3 bg-green-500 border-2 border-white rounded-full"></span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-baseline mb-1">
-                    <p className={`text-sm truncate ${unread ? "font-bold text-gray-900" : "text-gray-900"}`}>
+                  <div className="flex justify-between items-baseline mb-0.5 md:mb-1">
+                    <p className={`text-xs md:text-sm truncate ${unread ? "font-bold text-gray-900" : "text-gray-900"}`}>
                       {other?.name || "User"}
                     </p>
-                    <span className="text-xs text-gray-500">{lastTime}</span>
+                    <span className="text-[10px] md:text-xs text-gray-500">{lastTime}</span>
                   </div>
-                  <p className={`text-sm truncate ${unread ? "text-gray-900 font-medium" : "text-gray-500"}`}>
+                  <p className={`text-[10px] md:text-sm truncate ${unread ? "text-gray-900 font-medium" : "text-gray-500"}`}>
                     {lastMsg}
                   </p>
                 </div>
                 {unread > 0 && (
-                  <Badge variant="default" className="ml-2 bg-blue-600 hover:bg-blue-700">
+                  <Badge variant="default" className="ml-1 md:ml-2 bg-blue-600 hover:bg-blue-700 text-[10px] px-1.5 py-0 md:px-2.5 md:py-0.5">
                     {unread}
                   </Badge>
                 )}
@@ -334,10 +337,10 @@ const AdminInboxPage = () => {
   const ChatArea = () => {
     if (!selectedConversation) {
       return (
-        <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 gap-4">
-          <p className="text-lg text-gray-500">Select a conversation</p>
-          <Button onClick={() => setNewConvoOpen(true)}>
-            <MessageSquarePlus className="w-4 h-4 mr-2" />
+        <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 gap-3 md:gap-4 p-4">
+          <p className="text-sm md:text-lg text-gray-500">Select a conversation</p>
+          <Button onClick={() => setNewConvoOpen(true)} className="text-xs md:text-sm px-3 py-1.5 md:px-4 md:py-2 h-auto">
+            <MessageSquarePlus className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" />
             New conversation
           </Button>
         </div>
@@ -346,19 +349,20 @@ const AdminInboxPage = () => {
     const other = selectedConversation.otherParticipant;
     return (
       <div className="flex-1 flex flex-col bg-gray-50 h-full">
-        <div className="p-4 border-b border-gray-200 bg-white flex items-center gap-3">
+        {/* Chat header */}
+        <div className="p-2 md:p-4 border-b border-gray-200 bg-white flex items-center gap-2 md:gap-3">
           {isMobile && (
-            <Button variant="ghost" size="icon" onClick={handleBackToList} className="mr-2">
-              <ArrowLeft className="w-5 h-5" />
+            <Button variant="ghost" size="icon" className="h-7 w-7 md:h-9 md:w-9" onClick={handleBackToList}>
+              <ArrowLeft className="w-4 h-4 md:w-5 md:h-5" />
             </Button>
           )}
-          <Avatar>
+          <Avatar className="w-8 h-8 md:w-10 md:h-10">
             <AvatarImage src={other?.avatar?.url || "/default-avatar.png"} />
-            <AvatarFallback>{other?.name?.[0] || "U"}</AvatarFallback>
+            <AvatarFallback className="text-xs md:text-sm">{other?.name?.[0] || "U"}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
-            <h3 className="text-base font-bold text-gray-900">{other?.name || "User"}</h3>
-            <p className="text-xs text-gray-500">
+            <h3 className="text-sm md:text-base font-bold text-gray-900">{other?.name || "User"}</h3>
+            <p className="text-[10px] md:text-xs text-gray-500">
               {typingUser
                 ? `${typingUser} is typing...`
                 : other?.online
@@ -366,12 +370,13 @@ const AdminInboxPage = () => {
                 : "Offline"}
             </p>
           </div>
-          <Button variant="ghost" size="icon">
-            <MoreVertical className="w-5 h-5 text-gray-500" />
+          <Button variant="ghost" size="icon" className="h-7 w-7 md:h-9 md:w-9">
+            <MoreVertical className="w-4 h-4 md:w-5 md:h-5 text-gray-500" />
           </Button>
         </div>
         
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto p-2 md:p-4 flex flex-col gap-2 md:gap-3">
           {messages.map((msg) => {
             const isAdmin = msg.sender === other?._id ? false : true;
             return (
@@ -380,15 +385,15 @@ const AdminInboxPage = () => {
                 className={`flex ${isAdmin ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`p-3 max-w-[70%] rounded-2xl ${
+                  className={`p-2 md:p-3 max-w-[80%] md:max-w-[70%] rounded-2xl ${
                     isAdmin
                       ? "bg-blue-600 text-white rounded-br-none"
                       : "bg-white text-gray-900 border border-gray-200 rounded-bl-none"
                   }`}
                 >
-                  <p className="text-sm break-words">{msg.text}</p>
+                  <p className="text-xs md:text-sm break-words">{msg.text}</p>
                   <span
-                    className={`block text-right mt-1 text-[10px] ${
+                    className={`block text-right mt-0.5 md:mt-1 text-[8px] md:text-[10px] ${
                       isAdmin ? "text-blue-100" : "text-gray-400"
                     }`}
                   >
@@ -403,12 +408,13 @@ const AdminInboxPage = () => {
           })}
         </div>
         
-        <div className="p-4 border-t border-gray-200 bg-white flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="shrink-0 text-gray-500">
-            <Paperclip className="w-5 h-5" />
+        {/* Input area */}
+        <div className="p-2 md:p-4 border-t border-gray-200 bg-white flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="h-7 w-7 md:h-9 md:w-9 shrink-0 text-gray-500">
+            <Paperclip className="w-4 h-4 md:w-5 md:h-5" />
           </Button>
           <Input
-            className="flex-1"
+            className="flex-1 text-xs md:text-sm h-7 md:h-9"
             placeholder="Type a message..."
             value={newMessage}
             onChange={handleTyping}
@@ -418,9 +424,9 @@ const AdminInboxPage = () => {
           <Button
             onClick={sendMessage}
             disabled={!newMessage.trim() || sending}
-            className="shrink-0 bg-blue-600 hover:bg-blue-700"
+            className="h-7 w-7 md:h-9 md:w-9 shrink-0 bg-blue-600 hover:bg-blue-700 p-0"
           >
-            {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+            {sending ? <Loader2 className="w-3 h-3 md:w-5 md:h-5 animate-spin" /> : <Send className="w-3 h-3 md:w-5 md:h-5" />}
           </Button>
         </div>
       </div>
@@ -435,16 +441,15 @@ const AdminInboxPage = () => {
         <div className="hidden 800px:block">
           <DashboardSideBar active={12} />
         </div>
-        <div className="flex-1 overflow-hidden p-0 md:p-4">
+        <div className="flex-1 overflow-hidden p-0 md:p-3 lg:p-4">
           <div className="h-full flex flex-col bg-white rounded-none md:rounded-xl overflow-hidden shadow-sm">
-            <div className="border-b border-gray-200 p-3 flex justify-between items-center bg-white">
-              <h1 className="text-lg font-bold ml-4 text-gray-900">Admin Inbox</h1>
-              <Button variant="ghost" size="icon" onClick={() => setNotificationsDrawerOpen(true)}>
-                <Bell className="w-5 h-5 text-gray-600" />
+            <div className="border-b border-gray-200 p-2 md:p-3 flex justify-between items-center bg-white">
+              <h1 className="text-sm md:text-lg font-bold ml-1 md:ml-4 text-gray-900">Admin Inbox</h1>
+              <Button variant="ghost" size="icon" className="h-7 w-7 md:h-9 md:w-9" onClick={() => setNotificationsDrawerOpen(true)}>
+                <Bell className="w-4 h-4 md:w-5 md:h-5 text-gray-600" />
               </Button>
             </div>
             <div className="flex flex-1 min-h-0 overflow-hidden">
-
               {(!isMobile || showConversationList) && <ConversationList />}
               {(!isMobile || !showConversationList) && <ChatArea />}
             </div>
@@ -459,12 +464,12 @@ const AdminInboxPage = () => {
             className="fixed inset-0 bg-black/50" 
             onClick={() => setNotificationsDrawerOpen(false)}
           ></div>
-          <div className="relative w-80 bg-white h-full shadow-xl flex flex-col animate-in slide-in-from-right">
-            <div className="p-4 border-b border-gray-200">
-              <h2 className="text-lg font-semibold">Notifications</h2>
+          <div className="relative w-64 md:w-80 bg-white h-full shadow-xl flex flex-col animate-in slide-in-from-right">
+            <div className="p-3 md:p-4 border-b border-gray-200">
+              <h2 className="text-sm md:text-lg font-semibold">Notifications</h2>
             </div>
-            <div className="p-4">
-              <p className="text-sm text-gray-500">No new notifications</p>
+            <div className="p-3 md:p-4">
+              <p className="text-xs md:text-sm text-gray-500">No new notifications</p>
             </div>
           </div>
         </div>
@@ -472,41 +477,41 @@ const AdminInboxPage = () => {
 
       {/* New Conversation Modal */}
       <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-w-xs md:max-w-md p-3 md:p-6">
           <DialogHeader>
-            <DialogTitle>Start a new conversation</DialogTitle>
+            <DialogTitle className="text-sm md:text-lg">Start a new conversation</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
+          <div className="py-2 md:py-4">
             <Input
               placeholder="Search vendor..."
               value={vendorSearch}
               onChange={(e) => setVendorSearch(e.target.value)}
-              className="mb-4"
+              className="text-xs md:text-sm h-7 md:h-10 mb-3 md:mb-4"
             />
             {vendorsLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+              <div className="flex justify-center py-4 md:py-8">
+                <Loader2 className="w-5 h-5 md:w-6 md:h-6 animate-spin text-blue-600" />
               </div>
             ) : (
-              <div className="max-h-[400px] overflow-y-auto -mx-4 px-4 space-y-1">
+              <div className="max-h-[300px] md:max-h-[400px] overflow-y-auto -mx-2 md:-mx-4 px-2 md:px-4 space-y-1">
                 {filteredVendors.map((vendor) => (
                   <div
                     key={vendor._id}
                     onClick={() => startConversationWithVendor(vendor._id)}
-                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
+                    className="flex items-center gap-2 md:gap-3 p-1.5 md:p-2 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
                   >
-                    <Avatar>
+                    <Avatar className="w-7 h-7 md:w-10 md:h-10">
                       <AvatarImage src={vendor.avatar?.url || "/default-avatar.png"} />
-                      <AvatarFallback>{vendor.name?.[0] || "V"}</AvatarFallback>
+                      <AvatarFallback className="text-xs md:text-sm">{vendor.name?.[0] || "V"}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{vendor.name}</p>
-                      <p className="text-xs text-gray-500 truncate">{vendor.email}</p>
+                      <p className="text-xs md:text-sm font-medium text-gray-900 truncate">{vendor.name}</p>
+                      <p className="text-[10px] md:text-xs text-gray-500 truncate">{vendor.email}</p>
                     </div>
                   </div>
                 ))}
                 {filteredVendors.length === 0 && (
-                  <p className="text-center text-sm text-gray-500 py-4">No vendors found</p>
+                  <p className="text-center text-xs md:text-sm text-gray-500 py-3 md:py-4">No vendors found</p>
                 )}
               </div>
             )}

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import axiosInstance from '@/utils/axiosInstance';
 import { toast } from 'react-toastify';
-import { Star, Trash2, CheckCircle, RefreshCcw } from 'lucide-react';
+import { Star, Trash2, CheckCircle, RefreshCcw, User } from 'lucide-react';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -57,13 +58,13 @@ const AllReviewsTable = () => {
     }
   };
 
-  // ─── Desktop columns (minimised) ──────────────────────────────
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
       accessorKey: "productId",
       header: "Product",
       cell: ({ row }) => (
-        <p className="text-[8px] font-medium text-gray-900 truncate max-w-[120px]">
+        <p className="text-sm font-medium text-gray-900 truncate max-w-[160px]">
           {row.original.productId?.name || 'Unknown'}
         </p>
       )
@@ -73,8 +74,8 @@ const AllReviewsTable = () => {
       header: "Customer",
       cell: ({ row }) => (
         <div>
-          <p className="text-[8px] font-medium text-gray-900">{row.original.user?.name || 'Unknown'}</p>
-          <p className="text-[6px] text-gray-400">{row.original.user?.email}</p>
+          <p className="text-sm font-medium text-gray-900">{row.original.user?.name || 'Unknown'}</p>
+          <p className="text-xs text-gray-400">{row.original.user?.email}</p>
         </div>
       )
     },
@@ -84,7 +85,7 @@ const AllReviewsTable = () => {
       cell: ({ row }) => (
         <div className="flex text-yellow-400">
           {[...Array(5)].map((_, i) => (
-            <Star key={i} className={`w-3 h-3 ${i < row.original.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} />
+            <Star key={i} className={`w-4 h-4 ${i < row.original.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} />
           ))}
         </div>
       )
@@ -93,16 +94,16 @@ const AllReviewsTable = () => {
       accessorKey: "comment",
       header: "Comment",
       cell: ({ row }) => (
-        <p className="text-[8px] text-gray-600 truncate max-w-[140px]">{row.original.comment || 'No comment'}</p>
+        <p className="text-sm text-gray-600 truncate max-w-[180px]">{row.original.comment || 'No comment'}</p>
       )
     },
     {
       accessorKey: "isApproved",
       header: "Status",
       cell: ({ row }) => (
-        <span className={`px-1.5 py-0 rounded-full text-[7px] font-medium ${row.original.isApproved ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+        <Badge variant={row.original.isApproved ? 'default' : 'secondary'} className="text-xs">
           {row.original.isApproved ? 'Approved' : 'Hidden'}
-        </span>
+        </Badge>
       )
     },
     {
@@ -111,22 +112,22 @@ const AllReviewsTable = () => {
       cell: ({ row }) => {
         const review = row.original;
         return (
-          <div className="flex justify-end gap-0.5">
+          <div className="flex justify-end gap-1">
             <button
               onClick={() => handleToggleApproval(review._id, review.isApproved)}
               disabled={actionLoading === review._id}
               title={review.isApproved ? "Hide" : "Approve"}
-              className={`p-0.5 rounded transition-colors ${review.isApproved ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
+              className={`p-1 rounded transition-colors ${review.isApproved ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
             >
-              <CheckCircle className="w-3 h-3" />
+              <CheckCircle className="w-4 h-4" />
             </button>
             <button
               onClick={() => handleDelete(review._id)}
               disabled={actionLoading === review._id}
               title="Delete"
-              className="p-0.5 bg-red-50 text-red-600 hover:bg-red-100 rounded transition-colors"
+              className="p-1 bg-red-50 text-red-600 hover:bg-red-100 rounded transition-colors"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 className="w-4 h-4" />
             </button>
           </div>
         );
@@ -134,34 +135,102 @@ const AllReviewsTable = () => {
     }
   ];
 
+  // Helper to render stars for mobile cards
+  const renderStars = (rating) => {
+    return (
+      <div className="flex text-yellow-400">
+        {[...Array(5)].map((_, i) => (
+          <Star key={i} className={`w-3.5 h-3.5 ${i < rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} />
+        ))}
+      </div>
+    );
+  };
+
   return (
-    <div className="p-0.5 sm:p-1 space-y-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-1">
-          <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
-          <h1 className="text-[9px] font-bold text-gray-800">Reviews</h1>
-          <span className="text-[7px] text-gray-400 hidden sm:inline">Moderation</span>
+    <div className="p-1 sm:p-2 md:p-3 space-y-1 sm:space-y-2">
+      {/* ── Header ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-2">
+          <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+          <h1 className="text-sm font-bold text-gray-800">Reviews</h1>
+          <Badge variant="secondary" className="text-xs">
+            {reviews.length}
+          </Badge>
+          <span className="text-xs text-gray-400 hidden sm:inline">Moderation</span>
         </div>
         <Button
           onClick={fetchReviews}
           variant="outline"
           size="sm"
-          className="h-5 text-[7px] px-1.5 rounded"
+          className="h-7 text-xs px-3"
         >
-          <RefreshCcw className={`w-2.5 h-2.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+          <RefreshCcw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </Button>
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+      {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
         {loading ? (
           <div className="flex justify-center p-4">
-            <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-blue-600" />
+            <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-blue-600" />
           </div>
         ) : reviews.length === 0 ? (
-          <div className="text-center p-4 text-gray-400 text-[8px]">
-            <Star className="w-5 h-5 mx-auto mb-1 text-gray-300" />
+          <div className="text-center p-4 text-gray-400 text-sm">
+            <Star className="w-6 h-6 mx-auto mb-1 text-gray-300" />
+            <p>No reviews found.</p>
+          </div>
+        ) : (
+          reviews.map((review) => {
+            const isApproved = review.isApproved;
+            return (
+              <div key={review._id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-semibold text-sm">{review.productId?.name || 'Unknown Product'}</p>
+                    <p className="text-xs text-gray-500">{review.user?.name || 'Unknown'} · {review.user?.email}</p>
+                  </div>
+                  <Badge variant={isApproved ? 'default' : 'secondary'} className="text-xs">
+                    {isApproved ? 'Approved' : 'Hidden'}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-2">
+                  {renderStars(review.rating)}
+                  <span className="text-xs text-gray-500">({review.rating}/5)</span>
+                </div>
+                <p className="text-sm text-gray-600">{review.comment || 'No comment'}</p>
+                <div className="flex justify-end gap-1 pt-1 border-t border-gray-50">
+                  <button
+                    onClick={() => handleToggleApproval(review._id, isApproved)}
+                    disabled={actionLoading === review._id}
+                    title={isApproved ? "Hide" : "Approve"}
+                    className={`p-1 rounded transition-colors ${isApproved ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
+                  >
+                    <CheckCircle className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(review._id)}
+                    disabled={actionLoading === review._id}
+                    title="Delete"
+                    className="p-1 bg-red-50 text-red-600 hover:bg-red-100 rounded transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* ─── DESKTOP TABLE (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+        {loading ? (
+          <div className="flex justify-center p-6">
+            <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-600" />
+          </div>
+        ) : reviews.length === 0 ? (
+          <div className="text-center p-6 text-gray-400 text-sm">
+            <Star className="w-8 h-8 mx-auto mb-1 text-gray-300" />
             <p>No reviews found.</p>
           </div>
         ) : (

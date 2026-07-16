@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -77,7 +78,7 @@ const AllDisputesTable = () => {
     }
   };
 
-  // ─── Desktop columns (minimised) ──────────────────────────────
+  // ─── Desktop table columns ──────────────────────────────────────
   const columns = [
     {
       accessorKey: "customer",
@@ -86,8 +87,8 @@ const AllDisputesTable = () => {
         const dispute = row.original;
         return (
           <div>
-            <p className="text-[8px] font-medium text-gray-900">{dispute.customerId?.name || 'Unknown'}</p>
-            <p className="text-[6px] text-gray-500">{dispute.customerId?.email}</p>
+            <p className="font-medium text-sm">{dispute.customerId?.name || 'Unknown'}</p>
+            <p className="text-xs text-gray-500">{dispute.customerId?.email}</p>
           </div>
         );
       }
@@ -99,8 +100,8 @@ const AllDisputesTable = () => {
         const dispute = row.original;
         return (
           <div>
-            <p className="text-[8px] font-medium text-gray-900">{dispute.vendorId?.name || 'Unknown'}</p>
-            <p className="text-[6px] text-gray-500">#{dispute.orderId?.substring(0,6)}</p>
+            <p className="font-medium text-sm">{dispute.vendorId?.name || 'Unknown'}</p>
+            <p className="text-xs text-gray-500">#{dispute.orderId?.substring(0,6)}</p>
           </div>
         );
       }
@@ -111,9 +112,7 @@ const AllDisputesTable = () => {
       cell: ({ row }) => {
         const reason = row.original.reason || '';
         return (
-          <span className="text-[8px] capitalize text-gray-700">
-            {reason.replace(/_/g, ' ')}
-          </span>
+          <span className="capitalize text-sm">{reason.replace(/_/g, ' ')}</span>
         );
       }
     },
@@ -123,9 +122,7 @@ const AllDisputesTable = () => {
       cell: ({ row }) => {
         const amount = row.original.claimAmount;
         return (
-          <span className="text-[8px] font-medium">
-            {amount ? formatNaira(amount) : '-'}
-          </span>
+          <span className="font-medium text-sm">{amount ? formatNaira(amount) : '-'}</span>
         );
       }
     },
@@ -135,9 +132,9 @@ const AllDisputesTable = () => {
       cell: ({ row }) => {
         const status = row.original.status;
         return (
-          <span className={`text-[7px] px-1.5 py-0.5 rounded-full font-medium capitalize ${statusColors[status] || 'bg-gray-100'}`}>
+          <Badge className={`capitalize ${statusColors[status] || 'bg-gray-100'}`}>
             {status?.replace(/_/g, ' ')}
-          </span>
+          </Badge>
         );
       }
     },
@@ -150,7 +147,7 @@ const AllDisputesTable = () => {
           <div className="text-right">
             <button 
               onClick={() => setSelectedDispute(dispute)}
-              className="text-[8px] text-blue-600 hover:bg-blue-50 px-1.5 py-0.5 rounded font-medium transition-colors"
+              className="text-sm text-blue-600 hover:bg-blue-50 px-2 py-1 rounded font-medium transition-colors"
             >
               Review
             </button>
@@ -160,131 +157,182 @@ const AllDisputesTable = () => {
     }
   ];
 
+  // Helper to render status badge for mobile cards
+  const getStatusBadge = (status) => (
+    <Badge className={`capitalize ${statusColors[status] || 'bg-gray-100'}`}>
+      {status?.replace(/_/g, ' ')}
+    </Badge>
+  );
+
   return (
-    <div className="p-0.5 sm:p-1 space-y-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="flex items-center justify-between gap-1 bg-white p-1 rounded border border-gray-100">
-        <div className="flex items-center gap-1">
-          <Gavel className="text-blue-600 w-3 h-3" />
-          <h1 className="text-[9px] font-bold text-gray-800">Disputes</h1>
-          <p className="text-[6px] text-gray-400 hidden sm:inline">Manage disputes</p>
+    <div className="p-1 sm:p-2 space-y-1 sm:space-y-2">
+      {/* ── Header ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded border border-gray-100">
+        <div className="flex items-center gap-2">
+          <Gavel className="text-blue-600 w-4 h-4" />
+          <h1 className="text-sm font-bold text-gray-800">Disputes</h1>
+          <Badge variant="secondary" className="text-xs">
+            {disputes.length}
+          </Badge>
         </div>
         <button 
           onClick={fetchDisputes}
-          className="flex items-center gap-0.5 bg-gray-50 border border-gray-200 text-gray-500 px-1.5 py-0.5 rounded text-[7px] hover:bg-gray-100 transition"
+          className="flex items-center gap-1 bg-gray-50 border border-gray-200 text-gray-500 px-2 py-1 rounded text-sm hover:bg-gray-100 transition"
         >
-          <RefreshCcw className={`w-2.5 h-2.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+          <RefreshCcw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} /> Refresh
         </button>
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      <div className="bg-white rounded border border-gray-100 overflow-hidden">
+      {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
         {loading ? (
           <div className="flex justify-center p-4">
-            <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-blue-600" />
+            <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-blue-600" />
           </div>
         ) : disputes.length === 0 ? (
-          <div className="text-center p-4 text-gray-400 text-[8px]">
-            <Gavel className="text-2xl mx-auto mb-1 text-gray-300" />
+          <div className="text-center p-4 text-gray-400 text-sm">
+            <Gavel className="text-3xl mx-auto mb-1 text-gray-300" />
             <p>No disputes found.</p>
           </div>
         ) : (
-          <DataTable columns={columns} data={disputes} searchKey="reason" />
+          disputes.map((dispute) => (
+            <div key={dispute._id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="font-semibold text-sm">{dispute.customerId?.name || 'Unknown'}</p>
+                  <p className="text-xs text-gray-500">{dispute.customerId?.email}</p>
+                </div>
+                {getStatusBadge(dispute.status)}
+              </div>
+              <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
+                <span>Vendor: {dispute.vendorId?.name || 'Unknown'}</span>
+                <span>Order: #{dispute.orderId?.substring(0,6)}</span>
+                <span>Reason: <span className="capitalize">{dispute.reason?.replace(/_/g, ' ')}</span></span>
+                <span>Amount: {dispute.claimAmount ? formatNaira(dispute.claimAmount) : '-'}</span>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setSelectedDispute(dispute)}
+                  className="text-sm text-blue-600 hover:bg-blue-50 px-2 py-1 rounded font-medium transition-colors"
+                >
+                  Review
+                </button>
+              </div>
+            </div>
+          ))
         )}
       </div>
 
-      {/* ── Review Modal – compact ── */}
+      {/* ─── DESKTOP TABLE (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 overflow-hidden">
+        {loading ? (
+          <div className="flex justify-center p-4">
+            <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-blue-600" />
+          </div>
+        ) : disputes.length === 0 ? (
+          <div className="text-center p-4 text-gray-400 text-sm">
+            <Gavel className="text-3xl mx-auto mb-1 text-gray-300" />
+            <p>No disputes found.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <DataTable columns={columns} data={disputes} searchKey="reason" />
+          </div>
+        )}
+      </div>
+
+      {/* ─── Review Modal – responsive ─── */}
       <Dialog open={!!selectedDispute} onOpenChange={(open) => !open && setSelectedDispute(null)}>
-        <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl p-3 md:p-4 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Resolve Dispute</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Resolve Dispute</DialogTitle>
           </DialogHeader>
           
           {selectedDispute && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-1 text-[8px]">
-                <div className="bg-gray-50 p-1.5 rounded border border-gray-100">
-                  <p className="text-gray-500 mb-0.5 text-[7px]">Customer Claim</p>
-                  <p className="font-medium mb-0.5">{selectedDispute.reason?.replace(/_/g, ' ')}</p>
-                  <p className="text-gray-700">{selectedDispute.description}</p>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="bg-gray-50 p-2 rounded border border-gray-100">
+                  <p className="text-gray-500 text-xs mb-1">Customer Claim</p>
+                  <p className="font-medium text-sm capitalize">{selectedDispute.reason?.replace(/_/g, ' ')}</p>
+                  <p className="text-sm text-gray-700">{selectedDispute.description}</p>
                 </div>
-                <div className="bg-blue-50 p-1.5 rounded border border-blue-100">
-                  <p className="text-gray-500 mb-0.5 text-[7px]">Vendor Response</p>
-                  <p className="font-medium text-gray-800">{selectedDispute.vendorResponse || 'None'}</p>
+                <div className="bg-blue-50 p-2 rounded border border-blue-100">
+                  <p className="text-gray-500 text-xs mb-1">Vendor Response</p>
+                  <p className="font-medium text-sm">{selectedDispute.vendorResponse || 'None'}</p>
                 </div>
               </div>
 
               {!['resolved_customer', 'resolved_vendor', 'closed'].includes(selectedDispute.status) ? (
-                <form onSubmit={handleResolve} className="space-y-2 border-t border-gray-100 pt-2">
-                  <h3 className="text-[8px] font-bold text-gray-900">Admin Decision</h3>
+                <form onSubmit={handleResolve} className="space-y-3 border-t border-gray-100 pt-3">
+                  <h3 className="text-xs font-bold text-gray-900">Admin Decision</h3>
                   
                   <div>
-                    <label className="block text-[7px] font-medium text-gray-600 mb-0.5">Outcome</label>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Outcome</label>
                     <Select value={actionDecision} onValueChange={setActionDecision}>
-                      <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue placeholder="Select" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="favor_customer" className="text-[8px]">Favor Customer</SelectItem>
-                        <SelectItem value="favor_vendor" className="text-[8px]">Favor Vendor</SelectItem>
-                        <SelectItem value="split" className="text-[8px]">Split / Partial</SelectItem>
-                        <SelectItem value="no_action" className="text-[8px]">Dismiss</SelectItem>
+                        <SelectItem value="favor_customer">Favor Customer</SelectItem>
+                        <SelectItem value="favor_vendor">Favor Vendor</SelectItem>
+                        <SelectItem value="split">Split / Partial</SelectItem>
+                        <SelectItem value="no_action">Dismiss</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {(actionDecision === 'favor_customer' || actionDecision === 'split') && (
                     <div>
-                      <label className="block text-[7px] font-medium text-gray-600 mb-0.5">Refund Amount (₦)</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Refund Amount (₦)</label>
                       <input 
                         type="number"
                         value={refundAmount}
                         onChange={(e) => setRefundAmount(e.target.value)}
                         placeholder="Amount"
                         required
-                        className="w-full border border-gray-300 rounded px-1.5 py-0.5 text-[8px]"
+                        className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
                       />
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-[7px] font-medium text-gray-600 mb-0.5">Reasoning</label>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Reasoning</label>
                     <textarea 
                       value={actionReason}
                       onChange={(e) => setActionReason(e.target.value)}
                       required
                       rows={2}
-                      className="w-full border border-gray-300 rounded p-1.5 text-[8px] resize-none"
+                      className="w-full border border-gray-300 rounded p-2 text-sm resize-none"
                     />
                   </div>
 
-                  <div className="flex justify-end gap-1 pt-1">
+                  <div className="flex justify-end gap-2">
                     <button 
                       type="button"
                       onClick={() => setSelectedDispute(null)}
-                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-[8px] font-medium"
+                      className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-sm font-medium"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
                       disabled={submitting}
-                      className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[8px] font-medium flex items-center gap-0.5"
+                      className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium flex items-center gap-1"
                     >
-                      {submitting ? '...' : <><CheckCircle className="w-3 h-3" /> Resolve</>}
+                      {submitting ? '...' : <><CheckCircle className="w-4 h-4" /> Resolve</>}
                     </button>
                   </div>
                 </form>
               ) : (
-                <div className="border-t border-gray-100 pt-2">
-                  <div className="bg-green-50 text-green-800 p-1.5 rounded flex items-start gap-1 text-[8px]">
-                    <CheckCircle className="w-3.5 h-3.5 mt-0.5" />
+                <div className="border-t border-gray-100 pt-3">
+                  <div className="bg-green-50 text-green-800 p-2 rounded flex items-start gap-2 text-sm">
+                    <CheckCircle className="w-4 h-4 mt-0.5" />
                     <div>
-                      <h4 className="font-bold text-[8px]">Resolved</h4>
-                      <p className="mt-0.5">Decision: {selectedDispute.adminDecision?.decision}</p>
+                      <h4 className="font-bold">Resolved</h4>
+                      <p>Decision: {selectedDispute.adminDecision?.decision}</p>
                       <p>Reasoning: {selectedDispute.adminDecision?.reasoning}</p>
                       {selectedDispute.adminDecision?.refundAmount > 0 && (
-                        <p className="font-medium mt-0.5">Refund: {formatNaira(selectedDispute.adminDecision.refundAmount)}</p>
+                        <p className="font-medium mt-1">Refund: {formatNaira(selectedDispute.adminDecision.refundAmount)}</p>
                       )}
                     </div>
                   </div>

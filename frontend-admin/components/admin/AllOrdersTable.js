@@ -152,27 +152,27 @@ const AllOrdersTable = () => {
     }
   };
 
-  // ─── Desktop columns (minimised) ──────────────────────────────
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "ID",
-      cell: ({ row }) => <span className="font-mono text-[8px]">{row.original.id.slice(-8)}</span>,
+      cell: ({ row }) => <span className="font-mono text-xs">{row.original.id.slice(-8)}</span>,
     },
     {
       accessorKey: "customerName",
       header: "Customer",
-      cell: ({ row }) => <span className="text-[8px] font-medium">{row.original.customerName}</span>,
+      cell: ({ row }) => <span className="font-medium text-sm">{row.original.customerName}</span>,
     },
     {
       accessorKey: "totalAmount",
       header: "Total",
-      cell: ({ row }) => <span className="text-[8px] font-semibold text-emerald-600">{formatNaira(row.original.totalAmount)}</span>,
+      cell: ({ row }) => <span className="font-semibold text-emerald-600">{formatNaira(row.original.totalAmount)}</span>,
     },
     {
       accessorKey: "paymentMethod",
       header: "Payment",
-      cell: ({ row }) => <span className="text-[7px] uppercase font-bold text-muted-foreground">{row.original.paymentMethod}</span>,
+      cell: ({ row }) => <span className="uppercase font-bold text-muted-foreground text-xs">{row.original.paymentMethod}</span>,
     },
     {
       accessorKey: "status",
@@ -183,7 +183,7 @@ const AllOrdersTable = () => {
             value={row.original.status}
             onValueChange={(val) => handleStatusChange(row.original.id, val)}
           >
-            <SelectTrigger className="w-[100px] h-6 text-[8px] px-1.5 rounded">
+            <SelectTrigger className="w-[110px] h-7 text-xs">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -197,7 +197,7 @@ const AllOrdersTable = () => {
                 "refund_approved",
                 "refund_rejected",
               ].map((s) => (
-                <SelectItem key={s} value={s} className="text-[8px]">
+                <SelectItem key={s} value={s} className="text-xs">
                   <span className="capitalize">{s.replace("_", " ")}</span>
                 </SelectItem>
               ))}
@@ -210,15 +210,15 @@ const AllOrdersTable = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex items-center gap-0.5">
-          <Button variant="outline" size="icon" className="h-6 w-6 text-blue-500" onClick={() => handleOrderEdit(row.original)}>
-            <Edit className="h-3 w-3" />
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="icon" className="h-7 w-7 text-blue-500" onClick={() => handleOrderEdit(row.original)}>
+            <Edit className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="outline" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteConfirmation(row.original.id)}>
-            <Trash2 className="h-3 w-3" />
+          <Button variant="outline" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteConfirmation(row.original.id)}>
+            <Trash2 className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="outline" size="icon" className="h-6 w-6 text-emerald-500" onClick={() => handleViewOrder(row.original.id)}>
-            <Eye className="h-3 w-3" />
+          <Button variant="outline" size="icon" className="h-7 w-7 text-emerald-500" onClick={() => handleViewOrder(row.original.id)}>
+            <Eye className="h-3.5 w-3.5" />
           </Button>
         </div>
       ),
@@ -238,15 +238,77 @@ const AllOrdersTable = () => {
   if (isLoading && data.length === 0) return <Loader />;
 
   return (
-    <div className="flex-1 space-y-0.5 p-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="flex items-center justify-between p-1 bg-white rounded border border-gray-100">
-        <h2 className="text-[9px] font-bold tracking-tight">Orders</h2>
-        <span className="text-[7px] text-gray-400">{data.length}</span>
+    <div className="flex-1 space-y-1 p-1 sm:p-2">
+      {/* ── Header ── */}
+      <div className="flex items-center justify-between p-2 bg-white rounded border border-gray-100">
+        <div className="flex items-center gap-2">
+          <ShoppingCart className="w-4 h-4 text-blue-600" />
+          <h2 className="text-sm font-bold tracking-tight">Orders</h2>
+          <Badge variant="secondary" className="text-xs">{data.length}</Badge>
+        </div>
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      <div className="bg-white rounded border border-gray-100 shadow-sm p-0.5">
+      {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
+        {data.length === 0 ? (
+          <p className="text-center text-sm text-gray-400 py-4">No orders found.</p>
+        ) : (
+          data.map((order) => (
+            <div key={order.id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="font-semibold text-sm">{order.customerName}</p>
+                  <p className="text-xs text-gray-500">#{order.id.slice(-8)}</p>
+                </div>
+                <span className="font-bold text-emerald-600 text-sm">{formatNaira(order.totalAmount)}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
+                <span>Payment: <span className="uppercase font-medium">{order.paymentMethod}</span></span>
+                <span>Status: 
+                  <Select
+                    value={order.status}
+                    onValueChange={(val) => handleStatusChange(order.id, val)}
+                  >
+                    <SelectTrigger className="h-6 text-xs inline-flex w-auto border-0 p-0 focus:ring-0">
+                      <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[
+                        "pending",
+                        "processing",
+                        "shipped",
+                        "delivered",
+                        "cancelled",
+                        "Processing refund",
+                        "refund_approved",
+                        "refund_rejected",
+                      ].map((s) => (
+                        <SelectItem key={s} value={s} className="text-xs">
+                          <span className="capitalize">{s.replace("_", " ")}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </span>
+              </div>
+              <div className="flex justify-end gap-1 pt-1 border-t border-gray-50">
+                <Button variant="outline" size="icon" className="h-6 w-6 text-blue-500" onClick={() => handleOrderEdit(order)}>
+                  <Edit className="h-3 w-3" />
+                </Button>
+                <Button variant="outline" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteConfirmation(order.id)}>
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+                <Button variant="outline" size="icon" className="h-6 w-6 text-emerald-500" onClick={() => handleViewOrder(order.id)}>
+                  <Eye className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* ─── DESKTOP TABLE (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable
           columns={columns}
           data={data}
@@ -255,52 +317,52 @@ const AllOrdersTable = () => {
         />
       </div>
 
-      {/* ── View Order Modal – compact ── */}
+      {/* ─── View Order Modal – responsive ─── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-sm sm:max-w-md md:max-w-lg p-3 md:p-4 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Order Details</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Order Details</DialogTitle>
           </DialogHeader>
 
           {!singleOrder ? (
-            <div className="p-4 text-center text-[8px] text-muted-foreground">Loading...</div>
+            <div className="p-4 text-center text-sm text-muted-foreground">Loading...</div>
           ) : (
-            <div className="space-y-2">
-              <div className="flex justify-between items-center bg-muted p-1.5 rounded">
+            <div className="space-y-3">
+              <div className="flex justify-between items-center bg-muted p-2 rounded">
                 <div>
-                  <p className="text-[6px] text-muted-foreground">Order ID</p>
-                  <p className="font-mono font-semibold text-[8px]">{singleOrder._id}</p>
+                  <p className="text-xs text-muted-foreground">Order ID</p>
+                  <p className="font-mono font-semibold text-sm">{singleOrder._id}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[6px] text-muted-foreground">Date</p>
-                  <p className="text-[7px] font-medium">
+                  <p className="text-xs text-muted-foreground">Date</p>
+                  <p className="text-sm font-medium">
                     {new Date(singleOrder.createdAt).toLocaleDateString()}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Card className="border-0 shadow-none">
-                  <CardContent className="p-1.5">
-                    <h4 className="text-[7px] font-semibold mb-0.5">Customer</h4>
-                    <Separator className="mb-0.5" />
-                    <p className="text-[7px] font-medium">
+                  <CardContent className="p-2">
+                    <h4 className="text-xs font-semibold mb-1">Customer</h4>
+                    <Separator className="mb-1" />
+                    <p className="text-sm font-medium">
                       {singleOrder.shippingAddress?.fullName || singleOrder.user?.name}
                     </p>
-                    <p className="text-[6px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {singleOrder.shippingAddress?.address}, {singleOrder.shippingAddress?.city}
                     </p>
                   </CardContent>
                 </Card>
                 <Card className="border-0 shadow-none">
-                  <CardContent className="p-1.5">
-                    <h4 className="text-[7px] font-semibold mb-0.5">Payment</h4>
-                    <Separator className="mb-0.5" />
-                    <div className="flex items-center gap-1">
-                      <span className="text-[6px] font-semibold uppercase px-1 py-0 bg-primary/10 text-primary rounded">
+                  <CardContent className="p-2">
+                    <h4 className="text-xs font-semibold mb-1">Payment</h4>
+                    <Separator className="mb-1" />
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="text-xs font-semibold uppercase px-2 py-0.5 bg-primary/10 text-primary rounded">
                         {singleOrder.paymentInfo?.method || "N/A"}
                       </span>
-                      <Badge variant={singleOrder.paymentStatus === "Paid" ? "default" : "secondary"} className="text-[6px] px-1 py-0">
+                      <Badge variant={singleOrder.paymentStatus === "Paid" ? "default" : "secondary"} className="text-xs">
                         {singleOrder.paymentStatus || singleOrder.paymentInfo?.status || "Pending"}
                       </Badge>
                     </div>
@@ -309,21 +371,21 @@ const AllOrdersTable = () => {
               </div>
 
               <Card className="border-0 shadow-none">
-                <CardContent className="p-1.5">
-                  <h4 className="text-[7px] font-semibold mb-0.5">Items</h4>
+                <CardContent className="p-2">
+                  <h4 className="text-xs font-semibold mb-1">Items</h4>
                   <Separator className="mb-1" />
                   {singleOrder.subOrders?.length > 0 ? (
                     singleOrder.subOrders.map((sub, i) => (
-                      <div key={i} className="mb-1 last:mb-0">
-                        <p className="text-[6px] font-bold text-primary mb-0.5">
+                      <div key={i} className="mb-2 last:mb-0">
+                        <p className="text-xs font-bold text-primary mb-0.5">
                           {sub.vendorId?.name || sub.vendorName}
                         </p>
                         {sub.items.map((item, idx) => (
-                          <div key={idx} className="flex justify-between items-center mb-0.5 pl-1">
-                            <span className="text-[7px]">
+                          <div key={idx} className="flex justify-between items-center mb-0.5 pl-2">
+                            <span className="text-sm">
                               {item.name} <span className="text-muted-foreground">x{item.quantity}</span>
                             </span>
-                            <span className="text-[7px] font-medium">{formatNaira(item.price)}</span>
+                            <span className="text-sm font-medium">{formatNaira(item.price)}</span>
                           </div>
                         ))}
                       </div>
@@ -331,17 +393,17 @@ const AllOrdersTable = () => {
                   ) : (
                     singleOrder.items?.map((item, idx) => (
                       <div key={idx} className="flex justify-between items-center mb-0.5">
-                        <span className="text-[7px]">
+                        <span className="text-sm">
                           {item.name} <span className="text-muted-foreground">x{item.quantity}</span>
                         </span>
-                        <span className="text-[7px] font-medium">{formatNaira(item.price)}</span>
+                        <span className="text-sm font-medium">{formatNaira(item.price)}</span>
                       </div>
                     ))
                   )}
                   <Separator className="my-1" />
                   <div className="flex justify-between items-center">
-                    <span className="text-[8px] font-bold">Total</span>
-                    <span className="text-[8px] font-bold text-emerald-600">
+                    <span className="text-sm font-bold">Total</span>
+                    <span className="text-sm font-bold text-emerald-600">
                       {formatNaira(singleOrder.totalPrice)}
                     </span>
                   </div>
@@ -352,23 +414,23 @@ const AllOrdersTable = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── Delete Dialog – compact ── */}
+      {/* ─── Delete Dialog – responsive ─── */}
       <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
-        <DialogContent className="max-w-xs p-2">
+        <DialogContent className="max-w-sm p-3">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Delete Order?</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Delete Order?</DialogTitle>
           </DialogHeader>
-          <div className="py-1">
-            <p className="text-[8px] text-gray-600">This action cannot be undone.</p>
+          <div className="py-2">
+            <p className="text-sm text-gray-600">This action cannot be undone.</p>
           </div>
-          <DialogFooter className="gap-1">
-            <Button variant="outline" size="sm" className="h-6 text-[8px] px-2" onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
-            <Button variant="destructive" size="sm" className="h-6 text-[8px] px-2" onClick={handleDeleteOrder}>Delete</Button>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
+            <Button variant="destructive" size="sm" onClick={handleDeleteOrder}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ── Edit Order Modal (reuses EditProductModal) ── */}
+      {/* ─── Edit Order Modal ─── */}
       <EditProductModal
         open={openEditModal}
         onClose={() => setOpenEditModal(false)}

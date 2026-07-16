@@ -19,11 +19,14 @@ const WeeklyTrendsChart = ({ trends }) => {
   };
 
   return (
-    <ChartContainer config={chartConfig} className="h-[180px] sm:h-[200px] w-full">
+    <ChartContainer 
+      config={chartConfig} 
+      className="h-[160px] sm:h-[200px] md:h-[250px] lg:h-[300px] w-full px-0.5 sm:px-1 md:px-2"
+    >
       <AreaChart
         accessibilityLayer
         data={trends}
-        margin={{ left: 4, right: 4, top: 4, bottom: 4 }}
+        margin={{ left: 2, right: 2, top: 4, bottom: 4 }}
       >
         <CartesianGrid vertical={false} strokeOpacity={0.3} />
         <XAxis
@@ -50,7 +53,7 @@ const WeeklyTrendsChart = ({ trends }) => {
         />
         <ChartTooltip
           cursor={false}
-          content={<ChartTooltipContent indicator="line" className="text-[10px]" />}
+          content={<ChartTooltipContent indicator="line" className="text-[10px] sm:text-xs" />}
         />
         <Area
           yAxisId="left"

@@ -16,6 +16,7 @@ import CreateItemModal from "../common/CreateItemModal";
 
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -268,76 +269,67 @@ const AllSaleProductsTable = () => {
     }
   };
 
-  // ─── Desktop columns (minimised) ──────────────────────────────
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "ID",
-      cell: ({ row }) => <span className="text-[8px] font-mono">…{String(row.original.id).slice(-6)}</span>
+      cell: ({ row }) => <span className="font-mono text-xs">…{String(row.original.id).slice(-6)}</span>
     },
     {
       accessorKey: "name",
       header: "Name",
-      cell: ({ row }) => <span className="text-[8px]">{row.original.name}</span>
+      cell: ({ row }) => <span className="text-sm">{row.original.name}</span>
     },
     {
       accessorKey: "brand",
       header: "Brand",
-      cell: ({ row }) => <span className="text-[8px]">{row.original.brand}</span>
+      cell: ({ row }) => <span className="text-sm">{row.original.brand}</span>
     },
     {
       accessorKey: "discountPrice",
       header: "Sale Price",
-      cell: ({ row }) => <span className="text-[8px] font-semibold text-emerald-600">{formatNaira(row.original.discountPrice)}</span>,
+      cell: ({ row }) => <span className="font-semibold text-emerald-600 text-sm">{formatNaira(row.original.discountPrice)}</span>,
     },
     {
       accessorKey: "stock",
       header: "Stock",
       cell: ({ row }) => {
         const value = row.original.stock;
-        let colorClass = "text-red-700 bg-red-50 border-red-200";
-        if (value > 10) {
-          colorClass = "text-green-700 bg-green-50 border-green-200";
-        } else if (value > 0) {
-          colorClass = "text-yellow-700 bg-yellow-50 border-yellow-200";
-        }
-        return (
-          <span className={`px-1 py-0 text-[7px] rounded-full border ${colorClass}`}>
-            {value}
-          </span>
-        );
+        let variant = value > 10 ? "default" : value > 0 ? "secondary" : "destructive";
+        return <Badge variant={variant}>{value}</Badge>;
       },
     },
     {
       accessorKey: "mainCategory",
       header: "Category",
-      cell: ({ row }) => <span className="text-[8px]">{row.original.mainCategory}</span>,
+      cell: ({ row }) => <span className="text-sm">{row.original.mainCategory}</span>,
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-0.5">
+        <div className="flex gap-1">
           <button
             title="Edit"
-            className="p-0.5 text-blue-600 hover:bg-blue-50 rounded"
+            className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
             onClick={() => handleSaleEdit(row.original)}
           >
-            <Edit size={12} />
+            <Edit size={14} />
           </button>
           <button
             title="Delete"
-            className="p-0.5 text-red-600 hover:bg-red-50 rounded"
+            className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
             onClick={() => handleDeleteClick(row.original.id)}
           >
-            <Trash2 size={12} />
+            <Trash2 size={14} />
           </button>
           <button
             title="View"
-            className="p-0.5 text-cyan-600 hover:bg-cyan-50 rounded"
+            className="p-1 text-cyan-600 hover:bg-cyan-50 rounded transition-colors"
             onClick={() => handleViewSale(row.original.id)}
           >
-            <Eye size={12} />
+            <Eye size={14} />
           </button>
         </div>
       ),
@@ -357,29 +349,29 @@ const AllSaleProductsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-1">
-          <div className="w-5 h-5 rounded bg-purple-100 flex items-center justify-center">
-            <Percent className="w-3 h-3 text-purple-600" />
+    <div className="p-1 sm:p-2 md:p-3 bg-gray-50 min-h-screen space-y-1 sm:space-y-2">
+      {/* ── Header ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded bg-purple-100 flex items-center justify-center">
+            <Percent className="w-4 h-4 text-purple-600" />
           </div>
-          <h2 className="text-[9px] font-bold text-gray-800">Sale Products</h2>
-          <span className="text-[8px] bg-purple-100 text-purple-800 px-1.5 py-0 rounded-full">
+          <h2 className="text-sm font-bold text-gray-800">Sale Products</h2>
+          <Badge variant="secondary" className="text-xs">
             {sales?.length || 0}
-          </span>
+          </Badge>
         </div>
         <Button
           size="sm"
-          className="h-6 text-[8px] px-1.5 rounded"
+          className="h-7 text-xs px-3 rounded"
           onClick={() => setOpenCreateModal(true)}
         >
-          <Edit className="w-2.5 h-2.5 mr-0.5" /> Create
+          <Edit className="w-3.5 h-3.5 mr-1" /> Create
         </Button>
       </div>
 
-      {/* ── Filters – compact ── */}
-      <div className="p-0.5 bg-white rounded border border-gray-100 shadow-sm">
+      {/* ── Filters ── */}
+      <div className="p-1 bg-white rounded border border-gray-100 shadow-sm">
         <FilterProducts
           mainCategory={mainCategory}
           subCategory={subCategory}
@@ -397,24 +389,76 @@ const AllSaleProductsTable = () => {
         />
       </div>
 
-      {/* ── Search – compact ── */}
-      <div className="flex items-center gap-0.5 p-0.5 bg-white rounded border border-gray-100 shadow-sm">
-        <Search className="h-3 w-3 text-gray-400 ml-0.5" />
+      {/* ── Search ── */}
+      <div className="flex items-center gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <Search className="h-3.5 w-3.5 text-gray-400 ml-1" />
         <input
           type="text"
-          className="flex-1 h-6 text-[8px] px-1 bg-transparent border-none focus:outline-none focus:ring-0"
+          className="flex-1 h-7 text-sm px-2 bg-transparent border-none focus:outline-none focus:ring-0"
           placeholder="Search by name, brand, or ID..."
           value={searchQuery}
           onChange={handleSearchChange}
         />
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+      {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
+        {rows.length === 0 ? (
+          <div className="p-4 bg-white rounded border border-gray-100 text-center">
+            <Percent className="w-6 h-6 text-gray-300 mx-auto mb-1" />
+            <p className="text-sm text-gray-400">No sale products found.</p>
+          </div>
+        ) : (
+          rows.map((sale) => {
+            const stockVariant = sale.stock > 10 ? "default" : sale.stock > 0 ? "secondary" : "destructive";
+            return (
+              <div key={sale.id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-semibold text-sm">{sale.name}</p>
+                    <p className="text-xs text-gray-500">{sale.brand || "No brand"} · …{sale.id.slice(-6)}</p>
+                  </div>
+                  <span className="font-bold text-emerald-600 text-sm">{formatNaira(sale.discountPrice)}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
+                  <span>Stock: <Badge variant={stockVariant} className="text-[10px]">{sale.stock}</Badge></span>
+                  <span>Category: {sale.mainCategory}</span>
+                </div>
+                <div className="flex justify-end gap-1 pt-1 border-t border-gray-50">
+                  <button
+                    title="Edit"
+                    className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                    onClick={() => handleSaleEdit(sale)}
+                  >
+                    <Edit size={14} />
+                  </button>
+                  <button
+                    title="Delete"
+                    className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
+                    onClick={() => handleDeleteClick(sale.id)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                  <button
+                    title="View"
+                    className="p-1 text-cyan-600 hover:bg-cyan-50 rounded transition-colors"
+                    onClick={() => handleViewSale(sale.id)}
+                  >
+                    <Eye size={14} />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* ─── DESKTOP TABLE (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={rows} searchKey="name" />
       </div>
 
-      {/* ── Modals (reuse minimised components) ── */}
+      {/* ─── Modals (reuse minimised components) ─── */}
       <EditProductModal
         open={openEditModal}
         onClose={closeEditModal}
@@ -456,22 +500,22 @@ const AllSaleProductsTable = () => {
         isSale={true}
       />
 
-      {/* ── View Sale Modal – compact ── */}
+      {/* ── View Sale Modal – responsive ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-sm p-2 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-sm sm:max-w-md md:max-w-lg p-3 md:p-4 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Sale Details</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Sale Details</DialogTitle>
           </DialogHeader>
           <div className="mt-1">
             {isLoading ? (
-              <div className="flex justify-center p-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600" />
+              <div className="flex justify-center p-4">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600" />
               </div>
             ) : singleSale ? (
-              <div className="space-y-1.5">
-                <div className="border border-gray-200 rounded p-1.5">
-                  <h3 className="text-[9px] font-semibold text-gray-800">{singleSale.name}</h3>
-                  <div className="space-y-0.5 mt-0.5 text-[8px] text-gray-600">
+              <div className="space-y-3">
+                <div className="border border-gray-200 rounded p-3">
+                  <h3 className="text-sm font-semibold text-gray-800">{singleSale.name}</h3>
+                  <div className="grid grid-cols-2 gap-1 mt-1 text-sm text-gray-600">
                     <p><strong>Brand:</strong> {singleSale.brand}</p>
                     <p><strong>Category:</strong> {singleSale.mainCategory}</p>
                     <p><strong>Sub:</strong> {singleSale.subCategory}</p>
@@ -479,56 +523,58 @@ const AllSaleProductsTable = () => {
                   </div>
                 </div>
 
-                <div className="border border-gray-200 rounded p-1.5">
-                  <h3 className="text-[9px] font-semibold text-gray-800">Vendor</h3>
-                  <div className="text-[8px] text-gray-600 mt-0.5">
+                <div className="border border-gray-200 rounded p-3">
+                  <h3 className="text-sm font-semibold text-gray-800">Vendor</h3>
+                  <div className="text-sm text-gray-600 mt-1">
                     <p><strong>Name:</strong> {singleSale.vendor?.name}</p>
                     <p><strong>Address:</strong> {singleSale.vendor?.address}</p>
                     {singleSale.vendor?.avatar?.url && (
                       <Image
                         src={singleSale.vendor.avatar.url}
                         alt="Vendor Avatar"
-                        width={24}
-                        height={24}
+                        width={32}
+                        height={32}
                         className="rounded-full mt-1 border border-gray-200"
                       />
                     )}
                   </div>
                 </div>
 
-                <div className="border border-gray-200 rounded p-1.5">
-                  <h3 className="text-[9px] font-semibold text-gray-800">Pricing & Stock</h3>
-                  <div className="text-[8px] text-gray-600 mt-0.5">
+                <div className="border border-gray-200 rounded p-3">
+                  <h3 className="text-sm font-semibold text-gray-800">Pricing & Stock</h3>
+                  <div className="grid grid-cols-2 gap-1 mt-1 text-sm text-gray-600">
                     <p><strong>Original:</strong> {formatNaira(singleSale.originalPrice)}</p>
-                    <p><strong>Sale:</strong> {formatNaira(singleSale.discountPrice)}</p>
+                    <p><strong>Sale:</strong> <span className="font-bold text-emerald-600">{formatNaira(singleSale.discountPrice)}</span></p>
                     <p><strong>Stock:</strong> {singleSale.stock}</p>
                   </div>
                 </div>
 
-                <div className="border border-gray-200 rounded p-1.5">
-                  <h3 className="text-[9px] font-semibold text-gray-800">Images</h3>
-                  <div className="flex gap-1 flex-wrap mt-1">
-                    {singleSale.images?.map((img, idx) => (
-                      <Image
-                        key={img._id || idx}
-                        src={img.url}
-                        alt={`Sale ${idx + 1}`}
-                        width={40}
-                        height={40}
-                        className="object-cover rounded border border-gray-200"
-                      />
-                    ))}
+                {singleSale.images?.length > 0 && (
+                  <div className="border border-gray-200 rounded p-3">
+                    <h3 className="text-sm font-semibold text-gray-800">Images</h3>
+                    <div className="flex gap-2 flex-wrap mt-1">
+                      {singleSale.images.map((img, idx) => (
+                        <Image
+                          key={img._id || idx}
+                          src={img.url}
+                          alt={`Sale ${idx + 1}`}
+                          width={48}
+                          height={48}
+                          className="object-cover rounded border border-gray-200"
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             ) : (
-              <p className="text-[8px] text-gray-400 text-center py-2">No details.</p>
+              <p className="text-sm text-gray-400 text-center py-4">No details.</p>
             )}
           </div>
-          <div className="mt-2 flex justify-end">
+          <div className="mt-3 flex justify-end">
             <Button
               size="sm"
-              className="h-6 text-[8px] px-2"
+              className="h-7 text-sm px-3"
               onClick={() => setOpenViewModal(false)}
             >
               Close
@@ -537,7 +583,7 @@ const AllSaleProductsTable = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── Delete Confirmation (reuses minimised component) ── */}
+      {/* ── Delete Confirmation ── */}
       <ConfirmationModal
         open={openDeleteModal}
         onClose={() => setOpenDeleteModal(false)}

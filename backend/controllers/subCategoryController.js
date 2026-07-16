@@ -5,7 +5,7 @@ const slugify = require('slugify');
 const expressAsyncHandler = require("express-async-handler");
 
 // Create SubCategory with Slug
-const createSubCategory = expressAsyncHandler (async (req, res) => {
+const createSubCategory = expressAsyncHandler(async (req, res) => {
     try {
         const { name, imageUrl, mainCategory, subsubcategories } = req.body;
 
@@ -45,7 +45,7 @@ const createSubCategory = expressAsyncHandler (async (req, res) => {
 });
 
 // Get SubCategories by Main Category Slug
-const getSubCategories = expressAsyncHandler (async (req, res) => {
+const getSubCategories = expressAsyncHandler(async (req, res) => {
     try {
         const { categorySlug } = req.query;
         let subcategories = [];
@@ -57,12 +57,17 @@ const getSubCategories = expressAsyncHandler (async (req, res) => {
                 return res.status(404).json({ error: 'Main category not found' });
             }
 
+            // ✅ ADDED: .populate('mainCategory', 'name slug')
             subcategories = await SubCategory.find({ mainCategory: mainCategory._id })
+                .populate('mainCategory', 'name slug')
                 .populate('subsubcategories');
         } else {
-            subcategories = await SubCategory.find().populate('subsubcategories');
+            // ✅ ADDED: .populate('mainCategory', 'name slug')
+            subcategories = await SubCategory.find()
+                .populate('mainCategory', 'name slug')
+                .populate('subsubcategories');
         }
-        res.status(200).json({subcategories, message: "Sub categories Fetched Successfully"});
+        res.status(200).json({ subcategories, message: "Sub categories Fetched Successfully" });
     } catch (error) {
         console.error('Error fetching subcategories:', error);
         res.status(500).json({ msg: 'Internal Server Error' });
@@ -70,10 +75,13 @@ const getSubCategories = expressAsyncHandler (async (req, res) => {
 });
 
 // Get SubCategory by Slug
-const getSubCategoryBySlug = expressAsyncHandler (async (req, res) => {
+const getSubCategoryBySlug = expressAsyncHandler(async (req, res) => {
     try {
         const { slug } = req.params;
-        const subcategory = await SubCategory.findOne({ slug }).populate('subsubcategories');
+        // ✅ ADDED: .populate('mainCategory', 'name slug')
+        const subcategory = await SubCategory.findOne({ slug })
+            .populate('mainCategory', 'name slug')
+            .populate('subsubcategories');
 
         if (!subcategory) {
             return res.status(404).json({ error: 'Subcategory not found' });
@@ -86,18 +94,19 @@ const getSubCategoryBySlug = expressAsyncHandler (async (req, res) => {
 });
 
 // Update SubCategory with Slug
-const updateSubCategory = expressAsyncHandler (async (req, res) => {
+const updateSubCategory = expressAsyncHandler(async (req, res) => {
     try {
         const { slug } = req.params;
         const { name, imageUrl, mainCategory, subsubcategories } = req.body;
 
         const newSlug = slugify(name, { lower: true });
 
+        // ✅ ADDED: .populate('mainCategory', 'name slug') so UI updates immediately after edit
         const updatedSubCategory = await SubCategory.findOneAndUpdate(
             { slug },
             { name, slug: newSlug, imageUrl, mainCategory, subsubcategories },
             { new: true }
-        );
+        ).populate('mainCategory', 'name slug');
 
         if (!updatedSubCategory) {
             return res.status(404).json({ error: 'Subcategory not found' });
@@ -113,7 +122,7 @@ const updateSubCategory = expressAsyncHandler (async (req, res) => {
 });
 
 // Delete SubCategory by Slug
-const deleteSubCategory = expressAsyncHandler (async (req, res) => {
+const deleteSubCategory = expressAsyncHandler(async (req, res) => {
     try {
         const { slug } = req.params;
         const deletedSubCategory = await SubCategory.findOneAndDelete({ slug });

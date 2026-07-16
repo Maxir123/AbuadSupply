@@ -1,9 +1,11 @@
 /** @type {import('next').NextConfig} */
-const NEXT_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://backend:8000";
+const NEXT_API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://backend:8000";
 
 const nextConfig = {
-  output: 'standalone',
+  output: "standalone",
   reactStrictMode: true,
+
   images: {
     remotePatterns: [
       {
@@ -21,15 +23,24 @@ const nextConfig = {
         hostname: "unsplash.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "img.icons8.com",
+        pathname: "/**",
+      },
     ],
   },
+
   async rewrites() {
     return [
-      { source: "/api/:path((?!auth).*)", destination: `${NEXT_API_URL}/api/:path*` },
+      {
+        source: "/api/:path((?!auth).*)",
+        destination: `${NEXT_API_URL}/api/:path*`,
+      },
     ];
   },
+
   compress: true,
 };
-
 
 export default nextConfig;

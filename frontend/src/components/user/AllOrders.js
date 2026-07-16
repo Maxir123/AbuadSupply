@@ -105,10 +105,11 @@ const AllOrders = () => {
           const addr = getAddressDisplay(order.shippingAddress);
           const meta = getItemMeta(order.items?.[0]);
           const orderNum = (order._id || order.id || '00000000').slice(-8).toUpperCase();
+          const orderHref = `/user/orders/${order._id || order.id}`;
 
           return (
-            <Link href={`/user/orders/${order._id || order.id}`} key={order._id || order.id}>
-              <a className="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 px-3 sm:px-4 md:px-5 lg:px-6 py-2.5 sm:py-3 md:py-4 lg:py-5 hover:bg-gray-50 transition">
+            <Link key={order._id || order.id} href={orderHref}>
+              <div className="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 px-3 sm:px-4 md:px-5 lg:px-6 py-2.5 sm:py-3 md:py-4 lg:py-5 hover:bg-gray-50 transition cursor-pointer">
                 {/* image – larger on desktop */}
                 <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 shrink-0 overflow-hidden bg-gray-100 rounded-lg border border-gray-200">
                   <img
@@ -142,7 +143,7 @@ const AllOrders = () => {
                   {meta && <p className="text-[9px] sm:text-[10px] md:text-xs lg:text-sm text-gray-400 truncate max-w-[180px] sm:max-w-[240px] md:max-w-[320px]">{meta}</p>}
                 </div>
                 <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-300 shrink-0" />
-              </a>
+              </div>
             </Link>
           );
         })}

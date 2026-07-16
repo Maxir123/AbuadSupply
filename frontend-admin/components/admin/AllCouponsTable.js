@@ -151,16 +151,17 @@ const AllCouponsTable = () => {
     setIsSubmitting(false);
   };
 
+  // Column definitions with responsive cell styling
   const columns = [
-    { accessorKey: "name", header: "Name" },
-    { accessorKey: "value", header: "Value" },
+    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="text-[8px] sm:text-xs md:text-sm font-medium">{row.getValue("name")}</span> },
+    { accessorKey: "value", header: "Value", cell: ({ row }) => <span className="text-[8px] sm:text-xs md:text-sm">{row.getValue("value")}</span> },
     {
       accessorKey: "type",
       header: "Type",
       cell: ({ row }) => {
         const type = row.getValue("type");
         return (
-          <Badge variant={type === "Purchase" ? "default" : "secondary"} className="text-[8px] px-1.5 py-0">
+          <Badge variant={type === "Purchase" ? "default" : "secondary"} className="text-[6px] sm:text-[8px] md:text-xs px-1 sm:px-1.5 py-0">
             {type}
           </Badge>
         );
@@ -169,12 +170,12 @@ const AllCouponsTable = () => {
     {
       accessorKey: "validityStart",
       header: "Start",
-      cell: ({ row }) => formatDate(row.getValue("validityStart")),
+      cell: ({ row }) => <span className="text-[8px] sm:text-xs md:text-sm">{formatDate(row.getValue("validityStart"))}</span>,
     },
     {
       accessorKey: "validityEnd",
       header: "End",
-      cell: ({ row }) => formatDate(row.getValue("validityEnd")),
+      cell: ({ row }) => <span className="text-[8px] sm:text-xs md:text-sm">{formatDate(row.getValue("validityEnd"))}</span>,
     },
     {
       accessorKey: "status",
@@ -186,7 +187,7 @@ const AllCouponsTable = () => {
           <Switch
             checked={status === "active"}
             onCheckedChange={() => handleStatusChange(id, status)}
-            className="h-4 w-8"
+            className="h-4 w-8 sm:h-5 sm:w-10 md:h-6 md:w-12"
           />
         );
       },
@@ -195,12 +196,12 @@ const AllCouponsTable = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-0.5">
-          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleEditModalOpen(row.original)}>
-            <Edit className="w-3.5 h-3.5 text-blue-500" />
+        <div className="flex gap-0.5 sm:gap-1">
+          <Button variant="ghost" size="icon" className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8" onClick={() => handleEditModalOpen(row.original)}>
+            <Edit className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-4.5 md:h-4.5 text-blue-500" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDeleteClick(row.original.id)}>
-            <Trash2 className="w-3.5 h-3.5 text-red-500" />
+          <Button variant="ghost" size="icon" className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8" onClick={() => handleDeleteClick(row.original.id)}>
+            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-4.5 md:h-4.5 text-red-500" />
           </Button>
         </div>
       ),
@@ -220,206 +221,208 @@ const AllCouponsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
-      {/* Header – ultra compact */}
-      <div className="p-1 bg-white border border-gray-100 shadow-sm rounded flex flex-wrap items-center justify-between gap-1">
-        <div className="flex items-center gap-1">
-          <div className="w-5 h-5 rounded bg-blue-50 flex items-center justify-center">
-            <Tag className="w-3 h-3 text-blue-600" />
+    <div className="p-0.5 sm:p-1 md:p-2 lg:p-3 bg-gray-50 min-h-screen space-y-0.5 sm:space-y-1 md:space-y-2">
+      {/* Header */}
+      <div className="p-1 sm:p-1.5 md:p-2 bg-white border border-gray-100 shadow-sm rounded flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5">
+          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-blue-50 flex items-center justify-center">
+            <Tag className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600" />
           </div>
-          <h2 className="text-[9px] font-bold text-gray-800">Coupons</h2>
-          <Badge variant="secondary" className="text-[8px] px-1 py-0">{coupons?.length || 0}</Badge>
+          <h2 className="text-[9px] sm:text-xs md:text-sm font-bold text-gray-800">Coupons</h2>
+          <Badge variant="secondary" className="text-[8px] sm:text-xs px-1 sm:px-1.5 py-0">{coupons?.length || 0}</Badge>
         </div>
-        <Button size="sm" className="h-6 text-[8px] px-1.5 rounded" onClick={() => setOpenCreateModal(true)}>
-          <Plus className="w-3 h-3 mr-0.5" /> Add
+        <Button size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded" onClick={() => setOpenCreateModal(true)}>
+          <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 mr-0.5 sm:mr-1" /> Add
         </Button>
       </div>
 
-      {/* Search – compact */}
-      <div className="p-0.5 bg-white border border-gray-100 shadow-sm rounded flex items-center gap-0.5">
-        <Search className="w-3 h-3 text-gray-400 ml-0.5" />
+      {/* Search */}
+      <div className="p-0.5 sm:p-1 bg-white border border-gray-100 shadow-sm rounded flex items-center gap-0.5 sm:gap-1">
+        <Search className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-gray-400 ml-0.5 sm:ml-1" />
         <Input
           placeholder="Search by name or ID..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="border-none shadow-none focus-visible:ring-0 h-6 text-[8px] px-1"
+          className="border-none shadow-none focus-visible:ring-0 h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1 sm:px-2"
         />
       </div>
 
-      {/* DataTable – already minimal, but we pass compact classes */}
+      {/* DataTable – responsive wrapper */}
       <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         {filteredCoupons.length === 0 ? (
-          <p className="text-[8px] text-gray-400 text-center py-4">No coupons found.</p>
+          <p className="text-[8px] sm:text-xs md:text-sm text-gray-400 text-center py-4 sm:py-6">No coupons found.</p>
         ) : (
-          <DataTable columns={columns} data={rows} searchKey="name" />
+          <div className="overflow-x-auto">
+            <DataTable columns={columns} data={rows} searchKey="name" />
+          </div>
         )}
       </div>
 
-      {/* Edit Modal – compact */}
+      {/* Edit Modal – responsive */}
       <Dialog open={openEditModal} onOpenChange={setOpenEditModal}>
-        <DialogContent className="max-w-sm p-2">
+        <DialogContent className="max-w-sm md:max-w-md lg:max-w-lg p-2 sm:p-3 md:p-4">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Edit Coupon</DialogTitle>
+            <DialogTitle className="text-[10px] sm:text-sm md:text-base font-bold">Edit Coupon</DialogTitle>
           </DialogHeader>
-          <div className="space-y-1.5 py-1">
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Coupon Name</label>
+          <div className="space-y-1.5 sm:space-y-2 md:space-y-3 py-1">
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Coupon Name</label>
               <Input
                 name="name"
                 value={updatedCoupon.name}
                 onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, name: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Discount (%)</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Discount (%)</label>
               <Input
                 name="value"
                 type="number"
                 value={updatedCoupon.value}
                 onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, value: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Type</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Type</label>
               <Select
                 value={updatedCoupon.type}
                 onValueChange={(value) => setUpdatedCoupon({ ...updatedCoupon, type: value })}
               >
-                <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                <SelectTrigger className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Purchase" className="text-[8px]">Purchase</SelectItem>
-                  <SelectItem value="Delivery" className="text-[8px]">Delivery</SelectItem>
+                  <SelectItem value="Purchase" className="text-[8px] sm:text-xs md:text-sm">Purchase</SelectItem>
+                  <SelectItem value="Delivery" className="text-[8px] sm:text-xs md:text-sm">Delivery</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Status</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Status</label>
               <Select
                 value={updatedCoupon.status}
                 onValueChange={(value) => setUpdatedCoupon({ ...updatedCoupon, status: value })}
               >
-                <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                <SelectTrigger className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded">
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="active" className="text-[8px]">Active</SelectItem>
-                  <SelectItem value="inactive" className="text-[8px]">Inactive</SelectItem>
+                  <SelectItem value="active" className="text-[8px] sm:text-xs md:text-sm">Active</SelectItem>
+                  <SelectItem value="inactive" className="text-[8px] sm:text-xs md:text-sm">Inactive</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Validity Start</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Validity Start</label>
               <Input
                 type="date"
                 value={updatedCoupon.validityStart}
                 onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, validityStart: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Validity End</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Validity End</label>
               <Input
                 type="date"
                 value={updatedCoupon.validityEnd}
                 onChange={(e) => setUpdatedCoupon({ ...updatedCoupon, validityEnd: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
           </div>
-          <DialogFooter className="gap-1">
-            <Button variant="outline" size="sm" className="h-6 text-[8px] px-2" onClick={() => setOpenEditModal(false)}>Cancel</Button>
-            <Button size="sm" className="h-6 text-[8px] px-2" onClick={handleEditSubmit} disabled={isSubmitting}>
+          <DialogFooter className="gap-1 sm:gap-2">
+            <Button variant="outline" size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3" onClick={() => setOpenEditModal(false)}>Cancel</Button>
+            <Button size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3" onClick={handleEditSubmit} disabled={isSubmitting}>
               {isSubmitting ? "Saving..." : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Create Modal – compact */}
+      {/* Create Modal – responsive */}
       <Dialog open={openCreateModal} onOpenChange={setOpenCreateModal}>
-        <DialogContent className="max-w-sm p-2">
+        <DialogContent className="max-w-sm md:max-w-md lg:max-w-lg p-2 sm:p-3 md:p-4">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Create Coupon</DialogTitle>
+            <DialogTitle className="text-[10px] sm:text-sm md:text-base font-bold">Create Coupon</DialogTitle>
           </DialogHeader>
-          <div className="space-y-1.5 py-1">
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Coupon Name</label>
+          <div className="space-y-1.5 sm:space-y-2 md:space-y-3 py-1">
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Coupon Name</label>
               <Input
                 name="code"
                 value={newCoupon.code}
                 onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Discount (%)</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Discount (%)</label>
               <Input
                 name="discount"
                 type="number"
                 value={newCoupon.discount}
                 onChange={(e) => setNewCoupon({ ...newCoupon, discount: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Type</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Type</label>
               <Select
                 value={newCoupon.type}
                 onValueChange={(value) => setNewCoupon({ ...newCoupon, type: value })}
               >
-                <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
+                <SelectTrigger className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Purchase" className="text-[8px]">Purchase</SelectItem>
-                  <SelectItem value="Delivery" className="text-[8px]">Delivery</SelectItem>
+                  <SelectItem value="Purchase" className="text-[8px] sm:text-xs md:text-sm">Purchase</SelectItem>
+                  <SelectItem value="Delivery" className="text-[8px] sm:text-xs md:text-sm">Delivery</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Validity Start</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Validity Start</label>
               <Input
                 type="date"
                 value={newCoupon.validityStart}
                 onChange={(e) => setNewCoupon({ ...newCoupon, validityStart: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
-            <div className="space-y-0.5">
-              <label className="text-[8px] font-medium">Validity End</label>
+            <div className="space-y-0.5 sm:space-y-1">
+              <label className="text-[8px] sm:text-xs md:text-sm font-medium">Validity End</label>
               <Input
                 type="date"
                 value={newCoupon.validityEnd}
                 onChange={(e) => setNewCoupon({ ...newCoupon, validityEnd: e.target.value })}
-                className="h-6 text-[8px] px-1.5 rounded"
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
           </div>
-          <DialogFooter className="gap-1">
-            <Button variant="outline" size="sm" className="h-6 text-[8px] px-2" onClick={() => setOpenCreateModal(false)}>Cancel</Button>
-            <Button size="sm" className="h-6 text-[8px] px-2" onClick={handleCreateSubmit} disabled={isSubmitting}>
+          <DialogFooter className="gap-1 sm:gap-2">
+            <Button variant="outline" size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3" onClick={() => setOpenCreateModal(false)}>Cancel</Button>
+            <Button size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3" onClick={handleCreateSubmit} disabled={isSubmitting}>
               {isSubmitting ? "Creating..." : "Create"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Dialog – compact */}
+      {/* Delete Dialog – responsive */}
       <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
-        <DialogContent className="max-w-xs p-2">
+        <DialogContent className="max-w-xs sm:max-w-sm md:max-w-md p-2 sm:p-3 md:p-4">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Delete Coupon?</DialogTitle>
+            <DialogTitle className="text-[10px] sm:text-sm md:text-base font-bold">Delete Coupon?</DialogTitle>
           </DialogHeader>
-          <div className="py-1">
-            <p className="text-[8px] text-gray-600">This cannot be undone.</p>
+          <div className="py-1 sm:py-2">
+            <p className="text-[8px] sm:text-xs md:text-sm text-gray-600">This cannot be undone.</p>
           </div>
-          <DialogFooter className="gap-1">
-            <Button variant="outline" size="sm" className="h-6 text-[8px] px-2" onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
-            <Button variant="destructive" size="sm" className="h-6 text-[8px] px-2" onClick={handleDeleteConfirm} disabled={isSubmitting}>
+          <DialogFooter className="gap-1 sm:gap-2">
+            <Button variant="outline" size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3" onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
+            <Button variant="destructive" size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3" onClick={handleDeleteConfirm} disabled={isSubmitting}>
               {isSubmitting ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>

@@ -1,6 +1,5 @@
-// components/admin/AdminProfileSettings.js
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector }from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { fetchAdminProfile, updateAdminProfile } from "@/redux/adminSlice";
 import { toast } from "react-toastify";
 import Image from "next/image";
@@ -76,120 +75,169 @@ const ProfileSettings = () => {
     try {
       await dispatch(updateAdminProfile(updatedProfile)).unwrap();
       dispatch(fetchAdminProfile());
-    } catch {} finally { setSaving(false); }
+    } catch {} finally { 
+      setSaving(false); 
+    }
   };
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-40">
-        <Loader2 className="animate-spin h-5 w-5 text-gray-400" />
+      <div className="flex justify-center items-center h-64 bg-card rounded-xl border border-border">
+        <Loader2 className="animate-spin h-8 w-8 text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="p-1 sm:p-1.5 rounded-lg border border-gray-100 bg-white shadow-sm">
-      <h2 className="text-[9px] sm:text-xs font-bold text-gray-800">Profile Settings</h2>
-      <p className="text-[7px] sm:text-[8px] text-gray-400 mb-1">Manage your personal info</p>
-      <hr className="mb-1.5 border-gray-100" />
+    <div className="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-xs space-y-5 select-none">
+      {/* ── Header ── */}
+      <div>
+        <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
+          Profile Settings
+        </h2>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          Manage your personal account information and security credentials
+        </p>
+      </div>
+      <hr className="border-border" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-        <div className="space-y-0.5">
-          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Full Name</label>
+      {/* ── Form Fields Grid ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Full Name */}
+        <div className="space-y-1.5">
+          <label className="text-xs sm:text-sm font-semibold text-foreground">
+            Full Name
+          </label>
           <div className="relative">
-            <User className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              className="pl-5 h-6 text-[8px] px-1.5 rounded"
+              className="pl-9 h-9 sm:h-10 text-xs sm:text-sm rounded-lg"
               name="name"
+              placeholder="Enter your full name"
               value={profile.name}
               onChange={handleChange}
             />
           </div>
         </div>
-        <div className="space-y-0.5">
-          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Email</label>
+
+        {/* Email */}
+        <div className="space-y-1.5">
+          <label className="text-xs sm:text-sm font-semibold text-foreground">
+            Email Address
+          </label>
           <div className="relative">
-            <Mail className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="email"
-              className="pl-5 h-6 text-[8px] px-1.5 rounded"
+              className="pl-9 h-9 sm:h-10 text-xs sm:text-sm rounded-lg"
               name="email"
+              placeholder="admin@abuadsupply.com"
               value={profile.email}
               onChange={handleChange}
             />
           </div>
         </div>
-        <div className="space-y-0.5">
-          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Phone</label>
+
+        {/* Phone */}
+        <div className="space-y-1.5">
+          <label className="text-xs sm:text-sm font-semibold text-foreground">
+            Phone Number
+          </label>
           <div className="relative">
-            <Phone className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              className="pl-5 h-6 text-[8px] px-1.5 rounded"
+              className="pl-9 h-9 sm:h-10 text-xs sm:text-sm rounded-lg"
               name="phoneNumber"
+              placeholder="+234..."
               value={profile.phoneNumber}
               onChange={handleChange}
             />
           </div>
         </div>
-        <div className="space-y-0.5">
-          <label className="text-[8px] sm:text-[9px] font-medium text-gray-700">Password</label>
+
+        {/* Password */}
+        <div className="space-y-1.5">
+          <label className="text-xs sm:text-sm font-semibold text-foreground">
+            New Password
+          </label>
           <div className="relative">
-            <Lock className="absolute left-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="password"
-              className="pl-5 h-6 text-[8px] px-1.5 rounded"
+              className="pl-9 h-9 sm:h-10 text-xs sm:text-sm rounded-lg"
               name="password"
+              placeholder="••••••••"
               value={profile.password}
               onChange={handleChange}
             />
           </div>
-          <p className="text-[6px] text-gray-400">Leave blank to keep current</p>
+          <p className="text-[11px] sm:text-xs text-muted-foreground">
+            Leave blank if you don't want to change your password
+          </p>
         </div>
       </div>
 
-      {/* Avatar – compact */}
-      <div className="mt-2">
-        <h3 className="text-[8px] font-medium text-gray-700 mb-0.5">Avatar</h3>
-        <div className="flex items-center gap-1.5 p-1 bg-gray-50 rounded border border-dashed border-gray-200">
-          {avatarPreview && (
-            <div className="relative w-10 h-10 shrink-0">
+      {/* ── Avatar Upload Section ── */}
+      <div className="pt-2">
+        <label className="text-xs sm:text-sm font-semibold text-foreground block mb-2">
+          Profile Avatar
+        </label>
+        <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-muted/30 rounded-xl border border-dashed border-border">
+          {avatarPreview ? (
+            <div className="relative w-16 h-16 sm:w-18 sm:h-18 shrink-0 rounded-full overflow-hidden border-2 border-border shadow-xs">
               <Image
                 src={avatarPreview}
-                alt="Avatar"
+                alt="Avatar preview"
                 fill
-                sizes="40px"
-                className="rounded-full object-cover"
+                sizes="72px"
+                className="object-cover"
                 unoptimized
               />
             </div>
+          ) : (
+            <div className="w-16 h-16 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg border border-border">
+              {profile.name?.charAt(0).toUpperCase() || "A"}
+            </div>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-6 text-[8px] px-1.5"
-            onClick={() => document.getElementById('avatar-upload').click()}
-          >
-            <Upload className="h-3 w-3 mr-0.5" />
-            Upload
-          </Button>
-          <input id="avatar-upload" type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarChange} />
-          <span className="text-[6px] text-gray-400">Max 2MB</span>
+
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto text-center sm:text-left">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm px-4 font-medium"
+              onClick={() => document.getElementById("avatar-upload").click()}
+            >
+              <Upload className="h-4 w-4 mr-2 text-muted-foreground" />
+              Upload New Image
+            </Button>
+            <input
+              id="avatar-upload"
+              type="file"
+              className="hidden"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatarChange}
+            />
+            <span className="text-xs text-muted-foreground">
+              JPEG, PNG, or WEBP (Max 2MB)
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="flex justify-end pt-1.5">
+      {/* ── Submit Button ── */}
+      <div className="flex justify-end pt-3 border-t border-border">
         <Button
           onClick={handleUpdate}
           disabled={saving}
-          className="w-full sm:w-auto h-6 text-[8px] px-2 rounded"
+          className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm px-6 font-semibold rounded-lg"
         >
           {saving ? (
             <>
-              <Loader2 className="mr-0.5 h-3 w-3 animate-spin" />
-              Updating...
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Saving Changes...
             </>
           ) : (
-            "Update"
+            "Save Changes"
           )}
         </Button>
       </div>

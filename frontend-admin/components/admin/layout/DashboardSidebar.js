@@ -31,26 +31,36 @@ import {
   Truck
 } from "lucide-react";
 
-const NavItem = ({ item, isActive }) => {
+// ─── NavItem upgraded to handle mobile touch-target sizes ───
+const NavItem = ({ item, isActive, isMobile }) => {
   const Icon = item.icon;
+  
   return (
     <Link
       href={item.href}
       className={`
-        flex items-center gap-1.5 px-1.5 py-1 rounded transition-all duration-200 text-[9px] font-medium
+        flex items-center transition-all duration-200 rounded font-medium
+        ${isMobile 
+          ? "gap-2.5 px-3 py-2 text-xs sm:text-sm" // Larger touch targets for mobile screens
+          : "gap-1.5 md:gap-2 lg:gap-2.5 px-1.5 md:px-2.5 lg:px-3 py-1 md:py-1.5 lg:py-2 text-[9px] md:text-xs lg:text-sm"
+        }
         ${isActive
-          ? "bg-primary/10 text-primary"
+          ? "bg-primary/10 text-primary font-semibold"
           : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }
       `}
     >
-      <Icon size={12} className={`shrink-0 transition-colors ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+      <Icon 
+        size={isMobile ? 16 : 12} 
+        className={`shrink-0 transition-colors ${isMobile ? "w-4 h-4" : "md:w-4 md:h-4 lg:w-4.5 lg:h-4.5"} ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} 
+      />
       <span className="truncate">{item.label}</span>
     </Link>
   );
 };
 
-const DashboardSideBar = ({ active }) => {
+// ─── Added optional isMobile prop (defaults to false for desktop) ───
+const DashboardSideBar = ({ active, isMobile = false }) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const [collapsedGroups, setCollapsedGroups] = useState({});
@@ -128,35 +138,57 @@ const DashboardSideBar = ({ active }) => {
   ];
 
   return (
-    <aside className="hidden md:flex flex-col w-48 h-screen bg-card border-r border-border overflow-y-auto">
-      {/* ── Brand Area – ultra compact ── */}
-      <div className="p-2 sticky top-0 bg-card/95 backdrop-blur z-10 border-b border-border">
-        <div className="flex items-center gap-1.5">
-          <div className="w-5 h-5 rounded bg-primary flex items-center justify-center text-[8px] text-primary-foreground font-bold shadow">
+    <aside 
+      className={`flex flex-col bg-card overflow-y-auto select-none ${
+        isMobile 
+          ? "w-full h-full border-none" // When in mobile drawer: take 100% width/height and NEVER hide!
+          : "hidden md:flex w-48 md:w-56 lg:w-64 h-screen border-r border-border" // Desktop: fixed width & hide on mobile
+      }`}
+    >
+      {/* ── Brand Area ── */}
+      <div className={`sticky top-0 bg-card/95 backdrop-blur z-10 border-b border-border ${isMobile ? "p-3 sm:p-4" : "p-2 md:p-2.5 lg:p-3"}`}>
+        <div className="flex items-center gap-2 md:gap-2.5">
+          <div className={`rounded bg-primary flex items-center justify-center text-primary-foreground font-bold shadow ${isMobile ? "w-7 h-7 text-xs" : "w-5 h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 text-[8px] md:text-[10px] lg:text-xs"}`}>
             AS
           </div>
           <div>
-            <h3 className="font-semibold text-foreground text-[9px] tracking-tight leading-none">AbuadSupply</h3>
-            <p className="text-[7px] text-muted-foreground leading-none">Admin</p>
+            <h3 className={`font-semibold text-foreground tracking-tight leading-none ${isMobile ? "text-sm sm:text-base" : "text-[9px] md:text-sm lg:text-base"}`}>
+              AbuadSupply
+            </h3>
+            <p className={`text-muted-foreground leading-none mt-0.5 ${isMobile ? "text-xs" : "text-[7px] md:text-[10px] lg:text-xs"}`}>
+              Admin
+            </p>
           </div>
         </div>
       </div>
 
-      {/* ── Navigation – dense ── */}
-      <div className="flex-1 px-1.5 py-2 overflow-y-auto">
+      {/* ── Navigation ── */}
+      <div className={`flex-1 overflow-y-auto ${isMobile ? "px-3 py-3 space-y-3" : "px-1.5 md:px-2.5 lg:px-3 py-2 md:py-3 lg:py-4"}`}>
         {menuGroups.map((group) => (
-          <div key={group.title} className="mb-2">
+          <div key={group.title} className={isMobile ? "mb-3" : "mb-2 md:mb-2.5 lg:mb-3"}>
             <button
               onClick={() => toggleGroup(group.title)}
-              className="w-full flex items-center justify-between px-1 py-0.5 text-[8px] font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+              className={`w-full flex items-center justify-between font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors ${
+                isMobile ? "px-2 py-1.5 text-xs" : "px-1 md:px-2 py-0.5 md:py-1 text-[8px] md:text-[10px] lg:text-xs"
+              }`}
             >
-              {group.title}
-              {collapsedGroups[group.title] ? <ChevronRight size={10} /> : <ChevronDown size={10} />}
+              <span>{group.title}</span>
+              {collapsedGroups[group.title] ? (
+                <ChevronRight size={isMobile ? 14 : 10} className={isMobile ? "w-3.5 h-3.5" : "md:w-3.5 md:h-3.5 lg:w-4 lg:h-4"} />
+              ) : (
+                <ChevronDown size={isMobile ? 14 : 10} className={isMobile ? "w-3.5 h-3.5" : "md:w-3.5 md:h-3.5 lg:w-4 lg:h-4"} />
+              )}
             </button>
+            
             {!collapsedGroups[group.title] && (
-              <div className="mt-0.5 space-y-0.5">
+              <div className={isMobile ? "mt-1 space-y-1" : "mt-0.5 md:mt-1 lg:mt-1.5 space-y-0.5 md:space-y-1 lg:space-y-1.5"}>
                 {group.items.map((item) => (
-                  <NavItem key={item.id} item={item} isActive={active === item.id} />
+                  <NavItem 
+                    key={item.id} 
+                    item={item} 
+                    isActive={active === item.id} 
+                    isMobile={isMobile} 
+                  />
                 ))}
               </div>
             )}
@@ -164,13 +196,15 @@ const DashboardSideBar = ({ active }) => {
         ))}
       </div>
 
-      {/* ── Logout – micro ── */}
-      <div className="p-1.5 border-t border-border mt-auto">
+      {/* ── Logout ── */}
+      <div className={`border-t border-border mt-auto ${isMobile ? "p-3 sm:p-4" : "p-1.5 md:p-2.5 lg:p-3"}`}>
         <button
           onClick={handleAdminLogout}
-          className="w-full flex items-center gap-1.5 px-1.5 py-1 rounded text-[9px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors group"
+          className={`w-full flex items-center rounded font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors group ${
+            isMobile ? "gap-2.5 px-3 py-2.5 text-xs sm:text-sm" : "gap-1.5 md:gap-2 lg:gap-2.5 px-1.5 md:px-2.5 lg:px-3 py-1 md:py-1.5 lg:py-2 text-[9px] md:text-xs lg:text-sm"
+          }`}
         >
-          <LogOut size={12} className="group-hover:text-destructive transition-colors" />
+          <LogOut size={isMobile ? 16 : 12} className={`group-hover:text-destructive transition-colors shrink-0 ${isMobile ? "w-4 h-4" : "md:w-4 md:h-4 lg:w-4.5 lg:h-4.5"}`} />
           <span>Logout</span>
         </button>
       </div>

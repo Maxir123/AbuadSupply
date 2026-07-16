@@ -7,6 +7,7 @@ import Loader from "./layout/Loader";
 
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +36,7 @@ const STATUS_CONFIG = {
 const StatusBadge = ({ status }) => {
   const cfg = STATUS_CONFIG[status] || { label: status || "Unknown", color: "text-gray-700 bg-gray-50 border-gray-200" };
   return (
-    <span className={`px-1.5 py-0 text-[7px] font-medium rounded-full border ${cfg.color}`}>
+    <span className={`px-1.5 py-0 text-[7px] sm:text-xs font-medium rounded-full border ${cfg.color}`}>
       {cfg.label}
     </span>
   );
@@ -125,21 +126,22 @@ const AllReturnsTable = () => {
     _raw: r,
   }));
 
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "Return ID",
-      cell: ({ row }) => <span className="text-[7px] font-mono text-gray-400">…{row.original.id?.slice(-6)}</span>,
+      cell: ({ row }) => <span className="font-mono text-xs text-gray-400">…{row.original.id?.slice(-6)}</span>,
     },
-    { accessorKey: "orderNumber", header: "Order", cell: ({ row }) => <span className="text-[8px]">{row.original.orderNumber}</span> },
-    { accessorKey: "customer", header: "Customer", cell: ({ row }) => <span className="text-[8px]">{row.original.customer}</span> },
-    { accessorKey: "vendor", header: "Vendor", cell: ({ row }) => <span className="text-[8px]">{row.original.vendor}</span> },
-    { accessorKey: "itemsCount", header: "Items", cell: ({ row }) => <span className="text-[8px]">{row.original.itemsCount}</span> },
-    { accessorKey: "reason", header: "Reason", cell: ({ row }) => <span className="text-[8px] truncate max-w-[80px]">{row.original.reason}</span> },
+    { accessorKey: "orderNumber", header: "Order", cell: ({ row }) => <span className="text-sm">{row.original.orderNumber}</span> },
+    { accessorKey: "customer", header: "Customer", cell: ({ row }) => <span className="text-sm">{row.original.customer}</span> },
+    { accessorKey: "vendor", header: "Vendor", cell: ({ row }) => <span className="text-sm">{row.original.vendor}</span> },
+    { accessorKey: "itemsCount", header: "Items", cell: ({ row }) => <span className="text-sm">{row.original.itemsCount}</span> },
+    { accessorKey: "reason", header: "Reason", cell: ({ row }) => <span className="text-sm truncate max-w-[120px]">{row.original.reason}</span> },
     {
       accessorKey: "refundAmount",
       header: "Refund",
-      cell: ({ row }) => <span className="text-[8px] font-semibold text-emerald-600">{formatNaira(row.original.refundAmount)}</span>,
+      cell: ({ row }) => <span className="font-semibold text-emerald-600 text-sm">{formatNaira(row.original.refundAmount)}</span>,
     },
     {
       accessorKey: "status",
@@ -149,36 +151,36 @@ const AllReturnsTable = () => {
     {
       accessorKey: "createdAt",
       header: "Date",
-      cell: ({ row }) => <span className="text-[7px]">{formatDate(row.original.createdAt)}</span>,
+      cell: ({ row }) => <span className="text-xs">{formatDate(row.original.createdAt)}</span>,
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
           <button
             title="View Details"
-            className="p-0.5 text-blue-600 hover:bg-blue-50 rounded"
+            className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
             onClick={() => { setViewReturn(row.original._raw); setViewOpen(true); }}
           >
-            <Eye size={12} />
+            <Eye size={14} />
           </button>
           {(row.original.status === "pending" || row.original.status === "vendor_review") && (
             <>
               <Button
                 size="sm"
-                className="h-5 text-[7px] px-1 bg-green-600 hover:bg-green-700 text-white rounded flex items-center gap-0.5"
+                className="h-7 text-xs px-2 bg-green-600 hover:bg-green-700 text-white rounded flex items-center gap-1"
                 onClick={() => openDecision(row.original._raw, "approve")}
               >
-                <CheckCircle size={9} /> Approve
+                <CheckCircle size={13} /> Approve
               </Button>
               <Button
                 size="sm"
                 variant="outline"
-                className="h-5 text-[7px] px-1 text-red-600 border-red-200 hover:bg-red-50 rounded flex items-center gap-0.5"
+                className="h-7 text-xs px-2 text-red-600 border-red-200 hover:bg-red-50 rounded flex items-center gap-1"
                 onClick={() => openDecision(row.original._raw, "reject")}
               >
-                <XCircle size={9} /> Reject
+                <XCircle size={13} /> Reject
               </Button>
             </>
           )}
@@ -189,23 +191,23 @@ const AllReturnsTable = () => {
 
   if (isLoading) return <Loader />;
   if (error) return (
-    <div className="p-1">
-      <p className="text-[8px] text-red-500 mb-0.5">{error}</p>
-      <Button onClick={fetchReturns} variant="outline" size="sm" className="h-5 text-[7px] px-1.5">Retry</Button>
+    <div className="p-2">
+      <p className="text-sm text-red-500 mb-1">{error}</p>
+      <Button onClick={fetchReturns} variant="outline" size="sm" className="h-7 text-xs px-3">Retry</Button>
     </div>
   );
 
   return (
-    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-1">
-          <RefreshCcw size={12} className="text-blue-500" />
-          <h2 className="text-[9px] font-bold">Returns</h2>
-          <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0 rounded-full">{returns.length}</span>
+    <div className="p-1 sm:p-2 md:p-3 bg-gray-50 min-h-screen space-y-1 sm:space-y-2">
+      {/* ── Header ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-2">
+          <RefreshCcw size={16} className="text-blue-500" />
+          <h2 className="text-sm font-bold">Returns</h2>
+          <Badge variant="secondary" className="text-xs">{returns.length}</Badge>
           {countByStatus("pending") > 0 && (
             <span
-              className="text-[7px] bg-amber-100 text-amber-700 px-1.5 py-0 rounded-full cursor-pointer hover:bg-amber-200 transition-colors"
+              className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full cursor-pointer hover:bg-amber-200 transition-colors"
               onClick={() => setTab(1)}
             >
               {countByStatus("pending")} pending
@@ -214,9 +216,9 @@ const AllReturnsTable = () => {
         </div>
       </div>
 
-      {/* ── Tabs + Search – compressed ── */}
+      {/* ── Tabs + Search ── */}
       <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
-        <div className="flex overflow-x-auto border-b border-gray-100 px-1 pt-0.5 gap-0.5">
+        <div className="flex overflow-x-auto border-b border-gray-100 px-2 pt-1.5 gap-1">
           {[
             { label: `All (${returns.length})` },
             { label: `Pending (${countByStatus("pending")})` },
@@ -228,7 +230,7 @@ const AllReturnsTable = () => {
             <button
               key={i}
               onClick={() => setTab(i)}
-              className={`whitespace-nowrap px-1.5 py-0.5 text-[7px] font-medium border-b-2 transition-colors ${
+              className={`whitespace-nowrap px-2 py-1 text-xs font-medium border-b-2 transition-colors ${
                 tab === i
                   ? "border-blue-600 text-blue-600"
                   : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
@@ -238,12 +240,12 @@ const AllReturnsTable = () => {
             </button>
           ))}
         </div>
-        <div className="p-0.5 relative">
-          <div className="relative">
-            <Search className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400" size={12} />
+        <div className="p-1.5">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
             <input
               type="text"
-              className="w-full pl-6 pr-2 py-0.5 h-6 text-[8px] border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full pl-7 pr-2 py-1 h-7 text-sm border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -252,51 +254,113 @@ const AllReturnsTable = () => {
         </div>
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      {filtered.length === 0 ? (
-        <div className="p-4 rounded bg-white border border-gray-100 text-center">
-          <RefreshCcw size={20} className="text-gray-300 mx-auto mb-1" />
-          <p className="text-[7px] text-gray-400">No returns found.</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
-          <DataTable columns={columns} data={rows} searchKey="reason" />
-        </div>
-      )}
+      {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
+        {filtered.length === 0 ? (
+          <div className="p-4 bg-white rounded border border-gray-100 text-center">
+            <RefreshCcw size={24} className="text-gray-300 mx-auto mb-1" />
+            <p className="text-xs text-gray-400">No returns found.</p>
+          </div>
+        ) : (
+          filtered.map((ret) => {
+            const status = ret.status || "pending";
+            const isActionable = status === "pending" || status === "vendor_review";
+            return (
+              <div key={ret._id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-semibold text-sm">#{ret._id.slice(-6)}</p>
+                    <p className="text-xs text-gray-500">Order: {ret.orderId?.orderNumber || ret.orderId?.slice?.(-6) || "N/A"}</p>
+                  </div>
+                  <StatusBadge status={status} />
+                </div>
+                <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
+                  <span>Customer: {ret.customerId?.name || "N/A"}</span>
+                  <span>Vendor: {ret.vendorId?.name || "N/A"}</span>
+                  <span>Items: {ret.items?.length || 0}</span>
+                  <span>Refund: <span className="font-semibold text-emerald-600">{formatNaira(ret.refundAmount)}</span></span>
+                  <span className="col-span-2">Reason: <span className="font-medium">{ret.reason || "N/A"}</span></span>
+                  <span className="col-span-2">Date: {formatDate(ret.createdAt)}</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-1 pt-1 border-t border-gray-50">
+                  <button
+                    title="View Details"
+                    className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                    onClick={() => { setViewReturn(ret); setViewOpen(true); }}
+                  >
+                    <Eye size={14} />
+                  </button>
+                  {isActionable && (
+                    <>
+                      <Button
+                        size="sm"
+                        className="h-6 text-[10px] px-1.5 bg-green-600 hover:bg-green-700 text-white rounded flex items-center gap-0.5"
+                        onClick={() => openDecision(ret, "approve")}
+                      >
+                        <CheckCircle size={11} /> Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 text-[10px] px-1.5 text-red-600 border-red-200 hover:bg-red-50 rounded flex items-center gap-0.5"
+                        onClick={() => openDecision(ret, "reject")}
+                      >
+                        <XCircle size={11} /> Reject
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
 
-      {/* ── Decision Dialog – compact ── */}
+      {/* ─── DESKTOP TABLE (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+        {filtered.length === 0 ? (
+          <div className="p-6 text-center">
+            <RefreshCcw size={28} className="text-gray-300 mx-auto mb-1" />
+            <p className="text-sm text-gray-400">No returns found.</p>
+          </div>
+        ) : (
+          <DataTable columns={columns} data={rows} searchKey="reason" />
+        )}
+      </div>
+
+      {/* ── Decision Dialog – responsive ── */}
       <Dialog open={decisionOpen} onOpenChange={setDecisionOpen}>
-        <DialogContent className="max-w-xs p-2">
+        <DialogContent className="max-w-sm sm:max-w-md p-3 md:p-4">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">
+            <DialogTitle className="text-sm font-bold">
               {pendingDecision === "approve" ? "Approve Return" : "Reject Return"}
             </DialogTitle>
           </DialogHeader>
-          <div className="py-1">
-            <p className="text-[7px] text-gray-500 mb-1">
+          <div className="py-2">
+            <p className="text-xs text-gray-500 mb-1">
               {pendingDecision === "approve"
                 ? "Approve and initiate refund."
                 : "Reject and provide a reason."}
             </p>
             <div className="space-y-1">
-              <label className="text-[7px] font-medium">
+              <label className="text-xs font-medium">
                 {pendingDecision === "approve" ? "Admin Note (optional)" : "Rejection Reason (required)"}
               </label>
               <textarea
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
-                className="w-full p-1 h-12 text-[8px] border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                className="w-full p-2 h-14 text-sm border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
                 placeholder={pendingDecision === "approve" ? "Note..." : "Reason..."}
               />
             </div>
           </div>
-          <div className="flex justify-end gap-1 mt-1">
-            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setDecisionOpen(false)}>
+          <div className="flex justify-end gap-2 mt-1">
+            <Button variant="outline" size="sm" onClick={() => setDecisionOpen(false)}>
               Cancel
             </Button>
             <Button
               size="sm"
-              className={`h-5 text-[7px] px-1.5 ${pendingDecision === "approve" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-red-600 hover:bg-red-700 text-white"}`}
+              className={pendingDecision === "approve" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-red-600 hover:bg-red-700 text-white"}
               onClick={handleConfirmDecision}
               disabled={isSubmitting || (pendingDecision === "reject" && !adminNote.trim())}
             >
@@ -306,14 +370,14 @@ const AllReturnsTable = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── View Dialog – compact ── */}
+      {/* ── View Dialog – responsive ── */}
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="max-w-xs p-2">
+        <DialogContent className="max-w-sm sm:max-w-md p-3 md:p-4">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Return Details</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Return Details</DialogTitle>
           </DialogHeader>
           {viewReturn && (
-            <div className="flex flex-col gap-1 py-1 max-h-[70vh] overflow-y-auto pr-1">
+            <div className="flex flex-col gap-1.5 py-1 max-h-[70vh] overflow-y-auto pr-1">
               {[
                 { label: "Return ID", value: viewReturn._id },
                 { label: "Order #", value: viewReturn.orderId?.orderNumber || viewReturn.orderId?.slice?.(-6) },
@@ -327,14 +391,14 @@ const AllReturnsTable = () => {
                 { label: "Date", value: formatDate(viewReturn.createdAt) },
               ].map(({ label, value }) => (
                 <div key={label}>
-                  <p className="text-[6px] text-gray-400 uppercase tracking-wider font-semibold">{label}</p>
-                  <p className="text-[8px] font-medium mt-0.5">{value || "N/A"}</p>
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{label}</p>
+                  <p className="text-sm font-medium mt-0.5">{value || "N/A"}</p>
                 </div>
               ))}
             </div>
           )}
-          <div className="flex justify-end mt-1">
-            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={() => setViewOpen(false)}>Close</Button>
+          <div className="flex justify-end mt-2">
+            <Button variant="outline" size="sm" onClick={() => setViewOpen(false)}>Close</Button>
           </div>
         </DialogContent>
       </Dialog>

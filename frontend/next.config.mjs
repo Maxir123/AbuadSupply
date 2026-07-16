@@ -1,23 +1,80 @@
 /** @type {import('next').NextConfig} */
-const NEXT_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+const NEXT_API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const nextConfig = {
-  output: 'standalone',
+  output: "standalone",
+  reactStrictMode: true,
+  compress: true,
+
   images: {
     formats: ["image/avif", "image/webp"],
+
     remotePatterns: [
-      { protocol: "https", hostname: "res.cloudinary.com", pathname: "/**" },
-      { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/**" },
-      { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" }, // valid CDN URL (not page URL)
-      // Clerk profile images
-      { protocol: "https", hostname: "img.clerk.com", pathname: "/**" },
-      { protocol: "https", hostname: "images.clerk.dev", pathname: "/**" },
-      // General image CDNs
-      { protocol: "https", hostname: "avatars.githubusercontent.com", pathname: "/**" },
-      { protocol: "https", hostname: "*.googleusercontent.com", pathname: "/**" },
+      // Cloudinary
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/**",
+      },
+
+      // Unsplash CDN
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/**",
+      },
+
+      // Unsplash Website
+      {
+        protocol: "https",
+        hostname: "unsplash.com",
+        pathname: "/**",
+      },
+
+      // Icons8
+      {
+        protocol: "https",
+        hostname: "img.icons8.com",
+        pathname: "/**",
+      },
+
+      // Clerk
+      {
+        protocol: "https",
+        hostname: "img.clerk.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "images.clerk.dev",
+        pathname: "/**",
+      },
+
+      // Google
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "**.googleusercontent.com",
+        pathname: "/**",
+      },
+
+      // GitHub Avatars
+      {
+        protocol: "https",
+        hostname: "avatars.githubusercontent.com",
+        pathname: "/**",
+      },
     ],
+
     minimumCacheTTL: 60,
   },
+
   async rewrites() {
     return [
       {
@@ -26,7 +83,6 @@ const nextConfig = {
       },
     ];
   },
-  compress: true,
 };
 
 export default nextConfig;

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { Trash2, Eye, Edit, Search, Package } from "lucide-react";
+import { Trash2, Eye, Edit, Search, Package, Plus } from "lucide-react";
 
 import {
   fetchAllProducts,
@@ -23,6 +23,7 @@ import ViewProductModal from "../common/ViewproductModal";
 
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -263,19 +264,19 @@ const AllProductsTable = () => {
     }
   };
 
-  // ─── Desktop columns (minimised) ──────────────────────────────
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "ID",
-      cell: ({ row }) => <span className="text-[8px] font-mono">…{row.original.id.slice(-6)}</span>,
+      cell: ({ row }) => <span className="font-mono text-xs">…{row.original.id.slice(-6)}</span>,
     },
-    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="text-[8px]">{row.original.name}</span> },
-    { accessorKey: "brand", header: "Brand", cell: ({ row }) => <span className="text-[8px]">{row.original.brand}</span> },
+    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="text-sm">{row.original.name}</span> },
+    { accessorKey: "brand", header: "Brand", cell: ({ row }) => <span className="text-sm">{row.original.brand}</span> },
     {
       accessorKey: "price",
       header: "Price",
-      cell: ({ row }) => <span className="text-[8px] font-semibold">{formatNaira(row.original.discountPrice || row.original.originalPrice)}</span>,
+      cell: ({ row }) => <span className="font-semibold text-sm">{formatNaira(row.original.discountPrice || row.original.originalPrice)}</span>,
     },
     {
       accessorKey: "stock",
@@ -283,32 +284,32 @@ const AllProductsTable = () => {
       cell: ({ row }) => {
         const value = row.original.stock;
         const colorClass = value > 10 ? "bg-green-100 text-green-800" : value > 0 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800";
-        return <span className={`text-[7px] px-1 py-0 rounded font-medium ${colorClass}`}>{value}</span>;
+        return <Badge className={`${colorClass} text-xs`}>{value}</Badge>;
       },
     },
     {
       accessorKey: "mainCategory",
       header: "Category",
-      cell: ({ row }) => <span className="text-[8px]">{row.original.mainCategory}</span>,
+      cell: ({ row }) => <span className="text-sm">{row.original.mainCategory}</span>,
     },
     {
       accessorKey: "vendorName",
       header: "Vendor",
-      cell: ({ row }) => <span className="text-[8px] truncate max-w-[80px]">{row.original.vendorName}</span>,
+      cell: ({ row }) => <span className="text-sm truncate max-w-[120px]">{row.original.vendorName}</span>,
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-0.5">
-          <button title="Edit" className="p-0.5 text-blue-600 hover:bg-blue-50 rounded" onClick={() => handleProductEdit(row.original)}>
-            <Edit size={12} />
+        <div className="flex gap-1">
+          <button title="Edit" className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors" onClick={() => handleProductEdit(row.original)}>
+            <Edit size={14} />
           </button>
-          <button title="Delete" className="p-0.5 text-red-600 hover:bg-red-50 rounded" onClick={() => handleDeleteClick(row.original.id)}>
-            <Trash2 size={12} />
+          <button title="Delete" className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors" onClick={() => handleDeleteClick(row.original.id)}>
+            <Trash2 size={14} />
           </button>
-          <button title="View" className="p-0.5 text-cyan-600 hover:bg-cyan-50 rounded" onClick={() => handleViewProduct(row.original.id)}>
-            <Eye size={12} />
+          <button title="View" className="p-1 text-cyan-600 hover:bg-cyan-50 rounded transition-colors" onClick={() => handleViewProduct(row.original.id)}>
+            <Eye size={14} />
           </button>
         </div>
       ),
@@ -333,29 +334,29 @@ const AllProductsTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="flex items-center justify-between gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-1">
-          <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center text-blue-600">
-            <Package size={12} />
+    <div className="p-1 sm:p-2 md:p-3 bg-gray-50 min-h-screen space-y-1 sm:space-y-2">
+      {/* ── Header ── */}
+      <div className="flex items-center justify-between gap-2 p-2 bg-white rounded border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded bg-blue-100 flex items-center justify-center text-blue-600">
+            <Package size={14} />
           </div>
-          <h2 className="text-[9px] font-bold">Products</h2>
-          <span className="text-[8px] bg-blue-100 text-blue-800 px-1.5 py-0 rounded-full">
+          <h2 className="text-sm font-bold">Products</h2>
+          <Badge variant="secondary" className="text-xs">
             {products?.length || 0}
-          </span>
+          </Badge>
         </div>
         <Button
           size="sm"
-          className="h-6 text-[8px] px-1.5 rounded"
+          className="h-7 text-xs px-3 rounded"
           onClick={() => setOpenCreateModal(true)}
         >
-          <Edit size={10} className="mr-0.5" /> Create
+          <Plus size={14} className="mr-1" /> Create
         </Button>
       </div>
 
-      {/* ── Filters – compact wrapper ── */}
-      <div className="p-0.5 bg-white rounded border border-gray-100 shadow-sm">
+      {/* ── Filters ── */}
+      <div className="p-1 bg-white rounded border border-gray-100 shadow-sm">
         <FilterProducts
           mainCategory={mainCategory}
           subCategory={subCategory}
@@ -373,24 +374,62 @@ const AllProductsTable = () => {
         />
       </div>
 
-      {/* ── Search – compact ── */}
-      <div className="flex items-center gap-0.5 p-0.5 bg-white rounded border border-gray-100 shadow-sm">
-        <Search size={12} className="text-gray-400 ml-0.5" />
+      {/* ── Search ── */}
+      <div className="flex items-center gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+        <Search size={14} className="text-gray-400 ml-1" />
         <input
           type="text"
-          className="flex-1 h-6 text-[8px] px-1 bg-transparent border-none focus:outline-none focus:ring-0"
+          className="flex-1 h-7 text-sm px-2 bg-transparent border-none focus:outline-none focus:ring-0"
           placeholder="Search by name, brand, or ID..."
           value={searchQuery}
           onChange={handleSearchChange}
         />
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
+      {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
+        {data.length === 0 ? (
+          <p className="text-center text-sm text-gray-400 py-4">No products found.</p>
+        ) : (
+          data.map((product) => {
+            const stockColor = product.stock > 10 ? "bg-green-100 text-green-800" : product.stock > 0 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800";
+            return (
+              <div key={product.id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-semibold text-sm">{product.name}</p>
+                    <p className="text-xs text-gray-500">{product.brand || "No brand"} · …{product.id.slice(-6)}</p>
+                  </div>
+                  <span className="font-bold text-emerald-600 text-sm">{formatNaira(product.discountPrice || product.originalPrice)}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
+                  <span>Stock: <Badge className={`${stockColor} text-[10px]`}>{product.stock}</Badge></span>
+                  <span>Category: {product.mainCategory}</span>
+                  <span className="col-span-2">Vendor: {product.vendorName}</span>
+                </div>
+                <div className="flex justify-end gap-1 pt-1 border-t border-gray-50">
+                  <button title="Edit" className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors" onClick={() => handleProductEdit(product)}>
+                    <Edit size={14} />
+                  </button>
+                  <button title="Delete" className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors" onClick={() => handleDeleteClick(product.id)}>
+                    <Trash2 size={14} />
+                  </button>
+                  <button title="View" className="p-1 text-cyan-600 hover:bg-cyan-50 rounded transition-colors" onClick={() => handleViewProduct(product.id)}>
+                    <Eye size={14} />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* ─── DESKTOP TABLE (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable columns={columns} data={data} searchKey="name" />
       </div>
 
-      {/* ── Modals (already minimised elsewhere, we keep them as is) ── */}
+      {/* ─── Modals (unchanged) ──────────────────────────────────── */}
       <EditProductModal
         open={openEditModal}
         onClose={closeEditModal}

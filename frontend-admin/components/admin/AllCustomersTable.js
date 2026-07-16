@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector }from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { format } from "date-fns";
 import { Edit, Trash2, Eye, Search, Users, Loader2 } from "lucide-react";
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -127,12 +128,14 @@ const AllCustomersTable = () => {
     setOpenOrdersModal(true);
   };
 
-  // ─── Desktop columns (minimised) ──────────────────────────────
+  // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "ID",
-      cell: ({ row }) => `…${String(row.original.id).slice(-6)}`,
+      cell: ({ row }) => (
+        <span className="text-xs font-mono">…{String(row.original.id).slice(-6)}</span>
+      ),
     },
     {
       accessorKey: "joiningDate",
@@ -149,7 +152,7 @@ const AllCustomersTable = () => {
       accessorKey: "addresses",
       header: "Address",
       cell: ({ row }) => (
-        <span className="text-[8px]" title={row.original.fullAddress}>
+        <span className="text-xs" title={row.original.fullAddress}>
           {row.original.mainAddress || "No address"}
         </span>
       ),
@@ -158,27 +161,27 @@ const AllCustomersTable = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-0.5">
+        <div className="flex gap-1">
           <button
             title="Edit"
-            className="p-0.5 text-blue-600 hover:bg-blue-100 rounded"
+            className="p-1 text-blue-600 hover:bg-blue-100 rounded"
             onClick={() => handleEditModalOpen(row.original)}
           >
-            <Edit size={12} />
+            <Edit size={14} />
           </button>
           <button
             title="Delete"
-            className="p-0.5 text-red-600 hover:bg-red-100 rounded"
+            className="p-1 text-red-600 hover:bg-red-100 rounded"
             onClick={() => handleDeleteClick(row.original.id)}
           >
-            <Trash2 size={12} />
+            <Trash2 size={14} />
           </button>
           <button
             title="View Orders"
-            className="p-0.5 text-teal-600 hover:bg-teal-100 rounded"
+            className="p-1 text-teal-600 hover:bg-teal-100 rounded"
             onClick={() => handleViewOrders(row.original.id)}
           >
-            <Eye size={12} />
+            <Eye size={14} />
           </button>
         </div>
       ),
@@ -230,10 +233,8 @@ const AllCustomersTable = () => {
 
   if (error) {
     return (
-      <div className="p-1">
-        <div className="bg-red-100 text-red-700 p-1.5 rounded text-[8px]">
-          {error}
-        </div>
+      <div className="p-2">
+        <div className="bg-red-100 text-red-700 p-2 rounded text-sm">{error}</div>
       </div>
     );
   }
@@ -241,28 +242,28 @@ const AllCustomersTable = () => {
   if (isLoading) return <Loader />;
 
   return (
-    <div className="p-0.5 sm:p-1 bg-gray-50 min-h-screen space-y-0.5">
-      {/* ── Header – ultra compact ── */}
-      <div className="bg-white p-1 rounded border border-gray-100 flex flex-wrap items-center justify-between gap-1">
-        <div className="flex items-center gap-1">
-          <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center text-blue-600">
-            <Users size={12} />
+    <div className="p-1 sm:p-2 bg-gray-50 min-h-screen space-y-1 sm:space-y-2">
+      {/* ── Header ── */}
+      <div className="bg-white p-2 rounded border border-gray-100 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded bg-blue-100 flex items-center justify-center text-blue-600">
+            <Users size={14} />
           </div>
-          <h2 className="text-[9px] font-bold">Customers</h2>
-          <span className="bg-blue-100 text-blue-800 text-[8px] font-medium px-1.5 py-0 rounded-full">
+          <h2 className="text-sm font-bold">Customers</h2>
+          <Badge variant="secondary" className="text-xs">
             {users?.length || 0}
-          </span>
+          </Badge>
         </div>
       </div>
 
-      {/* ── Search – compact ── */}
-      <div className="bg-white p-0.5 rounded border border-gray-100">
+      {/* ── Search ── */}
+      <div className="bg-white p-1 rounded border border-gray-100">
         <div className="relative w-full">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-1.5 pointer-events-none">
-            <Search className="text-gray-400" size={12} />
+          <div className="absolute inset-y-0 left-0 flex items-center pl-2 pointer-events-none">
+            <Search className="text-gray-400" size={14} />
           </div>
           <Input
-            className="pl-6 w-full rounded h-6 text-[8px] px-1.5 border-0 focus-visible:ring-0"
+            className="pl-7 w-full rounded h-8 text-sm border-0 focus-visible:ring-0"
             placeholder="Search by name, email, or ID..."
             value={searchQuery}
             onChange={handleSearchChange}
@@ -270,12 +271,56 @@ const AllCustomersTable = () => {
         </div>
       </div>
 
-      {/* ── DataTable – micro cells ── */}
-      <div className="bg-white rounded border border-gray-100 overflow-hidden">
+      {/* ─── Mobile card view (hidden on md+) ─── */}
+      <div className="block md:hidden space-y-2">
+        {rows.length === 0 ? (
+          <p className="text-center text-sm text-gray-400 py-4">No customers found.</p>
+        ) : (
+          rows.map((user) => (
+            <div key={user.id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="font-semibold text-sm">{user.name}</p>
+                  <p className="text-xs text-gray-500">{user.email}</p>
+                </div>
+                <div className="flex gap-1">
+                  <button
+                    className="p-1 text-blue-600 hover:bg-blue-50 rounded"
+                    onClick={() => handleEditModalOpen(user)}
+                  >
+                    <Edit size={14} />
+                  </button>
+                  <button
+                    className="p-1 text-red-600 hover:bg-red-50 rounded"
+                    onClick={() => handleDeleteClick(user.id)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                  <button
+                    className="p-1 text-teal-600 hover:bg-teal-50 rounded"
+                    onClick={() => handleViewOrders(user.id)}
+                  >
+                    <Eye size={14} />
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
+                <span>ID: …{String(user.id).slice(-6)}</span>
+                <span>Joined: {user.joiningDate ? format(new Date(user.joiningDate), "MMM dd, yyyy") : "N/A"}</span>
+                <span>Phone: {user.phone || "—"}</span>
+                <span>Address: {user.mainAddress || "No address"}</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* ─── Desktop table (hidden on mobile) ─── */}
+      <div className="hidden md:block bg-white rounded border border-gray-100 overflow-hidden">
         <DataTable columns={columns} data={rows} searchKey="name" />
       </div>
 
-      {/* ── Edit Modal (reuses EditProductModal, but we can pass compact props if needed) ── */}
+      {/* ─── Modals (unchanged) ──────────────────────────────────── */}
       <EditProductModal
         open={openEditModal}
         onClose={handleEditModalClose}
@@ -285,72 +330,47 @@ const AllCustomersTable = () => {
         isCustomerEdit={true}
       />
 
-      {/* ── Delete Dialog – compact ── */}
       <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
-        <DialogContent className="max-w-xs p-2">
+        <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">Delete User?</DialogTitle>
+            <DialogTitle className="text-sm font-bold">Delete User?</DialogTitle>
           </DialogHeader>
-          <div className="py-1">
-            <p className="text-[8px] text-gray-600">This action cannot be undone.</p>
+          <div className="py-2">
+            <p className="text-sm text-gray-600">This action cannot be undone.</p>
           </div>
-          <DialogFooter className="gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-6 text-[8px] px-2"
-              onClick={() => setOpenDeleteDialog(false)}
-            >
+          <DialogFooter className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => setOpenDeleteDialog(false)}>
               Cancel
             </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="h-6 text-[8px] px-2"
-              onClick={handleDeleteConfirm}
-              disabled={isSubmitting}
-            >
-              {isSubmitting && <Loader2 className="mr-0.5 h-3 w-3 animate-spin" />}
+            <Button variant="destructive" size="sm" onClick={handleDeleteConfirm} disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
               Delete
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ── Orders Modal – compact ── */}
       <Dialog open={openOrdersModal} onOpenChange={setOpenOrdersModal}>
-        <DialogContent className="max-w-2xl p-2">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-[10px] font-bold">
+            <DialogTitle className="text-sm font-bold">
               Orders by{" "}
               {userOrders?.[0]?.user?.name || selectedUser?.name || "Customer"}
             </DialogTitle>
           </DialogHeader>
-          <div className="py-1 overflow-x-auto">
+          <div className="py-2 overflow-x-auto">
             {!userOrders ? (
-              <div className="flex justify-center p-2">
-                <Loader2 className="animate-spin text-gray-400" size={16} />
+              <div className="flex justify-center p-4">
+                <Loader2 className="animate-spin text-gray-400 h-5 w-5" />
               </div>
             ) : userOrders.length === 0 ? (
-              <p className="text-center text-[8px] text-gray-500 py-4">
-                No orders found.
-              </p>
+              <p className="text-center text-sm text-gray-500 py-4">No orders found.</p>
             ) : (
-              <DataTable
-                columns={ordersColumns}
-                data={ordersRows}
-                searchKey="orderId"
-              />
+              <DataTable columns={ordersColumns} data={ordersRows} searchKey="orderId" />
             )}
           </div>
           <DialogFooter>
-            <Button
-              size="sm"
-              className="h-6 text-[8px] px-2"
-              onClick={() => setOpenOrdersModal(false)}
-            >
-              Close
-            </Button>
+            <Button size="sm" onClick={() => setOpenOrdersModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

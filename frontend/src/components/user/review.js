@@ -104,29 +104,35 @@ const ReviewsPage = () => {
     } catch (err) { alert(err.message || 'Something went wrong.'); } finally { setIsSubmitting(false); }
   };
 
-  if (!isClient || !userInfo) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 animate-spin text-blue-600" /></div>;
-  if (isLoading) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 animate-spin text-blue-600" /></div>;
+  if (!isClient || !userInfo) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" /></div>;
+  if (isLoading) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" /></div>;
 
   return (
-    <div className="max-w-5xl mx-auto px-0.5 py-1 sm:px-3 sm:py-2 space-y-1.5">
+    <div className="max-w-5xl sm:max-w-6xl md:max-w-7xl mx-auto px-0.5 sm:px-3 md:px-4 lg:px-6 py-1 sm:py-2 md:py-4 lg:py-6 space-y-1.5 sm:space-y-2 md:space-y-3 lg:space-y-4">
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <MessageSquare className="h-3.5 w-3.5 text-blue-600" />
-          <h1 className="text-xs font-bold text-gray-900">Reviews</h1>
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
+          <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 lg:h-6 lg:w-6 text-blue-600" />
+          <h1 className="text-xs sm:text-sm md:text-lg lg:text-xl font-bold text-gray-900">Reviews</h1>
         </div>
-        <span className="text-[8px] text-gray-400">{pending.length} pending</span>
+        <span className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-gray-400">{pending.length} pending</span>
       </div>
 
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 p-1.5 rounded-lg text-[8px]">{error}</div>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 p-1.5 sm:p-2 md:p-3 rounded-lg text-[8px] sm:text-xs md:text-sm">{error}</div>}
 
       {/* ── Tabs ── */}
       <Tabs defaultValue="pending" className="w-full">
-        <TabsList className="h-6 bg-transparent border-b border-gray-200 rounded-none p-0 w-full justify-start gap-4">
-          <TabsTrigger value="pending" className="data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 border-b-2 border-transparent rounded-none h-full px-1 text-[8px] font-medium text-gray-500">
+        <TabsList className="h-6 sm:h-7 md:h-8 lg:h-9 bg-transparent border-b border-gray-200 rounded-none p-0 w-full justify-start gap-2 sm:gap-3 md:gap-4 lg:gap-6">
+          <TabsTrigger
+            value="pending"
+            className="data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 border-b-2 border-transparent rounded-none h-full px-1 sm:px-2 md:px-3 lg:px-4 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-500"
+          >
             Pending ({pending.length})
           </TabsTrigger>
-          <TabsTrigger value="reviewed" className="data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 border-b-2 border-transparent rounded-none h-full px-1 text-[8px] font-medium text-gray-500">
+          <TabsTrigger
+            value="reviewed"
+            className="data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 border-b-2 border-transparent rounded-none h-full px-1 sm:px-2 md:px-3 lg:px-4 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-500"
+          >
             Done ({reviewed.length})
           </TabsTrigger>
         </TabsList>
@@ -138,28 +144,45 @@ const ReviewsPage = () => {
               {pending.length > 0 ? (
                 <div className="divide-y divide-gray-100">
                   {pending.map(({ order, item }, i) => (
-                    <div key={`${order._id||i}-${item._id||i}`} className="py-1.5 px-2 flex items-center gap-2 hover:bg-gray-50">
-                      <div className="w-10 h-10 shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                        <img src={item.image || 'https://placehold.co/80x80?text=P'} alt={item.name} className="w-full h-full object-cover" />
+                    <div
+                      key={`${order._id||i}-${item._id||i}`}
+                      className="py-1.5 sm:py-2 md:py-3 lg:py-4 px-2 sm:px-3 md:px-4 lg:px-6 flex items-center gap-2 sm:gap-3 md:gap-4 hover:bg-gray-50 transition"
+                    >
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                        <img
+                          src={item.image || 'https://placehold.co/80x80?text=P'}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1">
-                          <span className="text-[9px] font-medium text-gray-900 truncate flex-1">{item.name}</span>
-                          <span className="text-[7px] text-gray-400 bg-gray-100 px-1 rounded">#{formatOrder(order)}</span>
+                        <div className="flex items-center gap-1 sm:gap-2">
+                          <span className="text-[9px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-900 truncate flex-1">
+                            {item.name}
+                          </span>
+                          <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400 bg-gray-100 px-1 sm:px-1.5 md:px-2 rounded whitespace-nowrap">
+                            #{formatOrder(order)}
+                          </span>
                         </div>
-                        <span className="text-[7px] text-gray-400">Delivered {formatDate(order)}</span>
+                        <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400">
+                          Delivered {formatDate(order)}
+                        </span>
                       </div>
-                      <Button onClick={() => handleOpen(order, item)} variant="secondary" className="h-5 text-[7px] px-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg">
+                      <Button
+                        onClick={() => handleOpen(order, item)}
+                        variant="secondary"
+                        className="h-5 sm:h-6 md:h-7 lg:h-8 text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs px-1.5 sm:px-2 md:px-3 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg"
+                      >
                         Review
                       </Button>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="py-6 text-center">
-                  <MessageSquare className="h-6 w-6 text-gray-300 mx-auto mb-0.5" />
-                  <p className="text-[10px] font-medium text-gray-600">All caught up</p>
-                  <p className="text-[7px] text-gray-400">No pending reviews</p>
+                <div className="py-6 sm:py-8 md:py-12 lg:py-16 text-center">
+                  <MessageSquare className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 text-gray-300 mx-auto mb-0.5 sm:mb-1 md:mb-2" />
+                  <p className="text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-600">All caught up</p>
+                  <p className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400">No pending reviews</p>
                 </div>
               )}
             </CardContent>
@@ -173,27 +196,40 @@ const ReviewsPage = () => {
               {reviewed.length > 0 ? (
                 <div className="divide-y divide-gray-100">
                   {reviewed.map(({ order, item }, i) => (
-                    <div key={`rev-${order._id||i}-${item._id||i}`} className="py-1.5 px-2 flex items-center gap-2 hover:bg-gray-50">
-                      <div className="w-10 h-10 shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                        <img src={item.image || 'https://placehold.co/80x80?text=P'} alt={item.name} className="w-full h-full object-cover" />
+                    <div
+                      key={`rev-${order._id||i}-${item._id||i}`}
+                      className="py-1.5 sm:py-2 md:py-3 lg:py-4 px-2 sm:px-3 md:px-4 lg:px-6 flex items-center gap-2 sm:gap-3 md:gap-4 hover:bg-gray-50 transition"
+                    >
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                        <img
+                          src={item.image || 'https://placehold.co/80x80?text=P'}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1">
-                          <span className="text-[9px] font-medium text-gray-900 truncate flex-1">{item.name}</span>
-                          <span className="text-[7px] text-gray-400 bg-gray-100 px-1 rounded">#{formatOrder(order)}</span>
+                        <div className="flex items-center gap-1 sm:gap-2">
+                          <span className="text-[9px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-900 truncate flex-1">
+                            {item.name}
+                          </span>
+                          <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400 bg-gray-100 px-1 sm:px-1.5 md:px-2 rounded whitespace-nowrap">
+                            #{formatOrder(order)}
+                          </span>
                         </div>
-                        <span className="text-[7px] text-gray-400">Delivered {formatDate(order)}</span>
+                        <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400">
+                          Delivered {formatDate(order)}
+                        </span>
                       </div>
-                      <Badge className="text-[6px] px-1 py-0 bg-emerald-50 text-emerald-700 border-emerald-200">
-                        <CheckCircle className="w-2.5 h-2.5 mr-0.5" /> Reviewed
+                      <Badge className="text-[6px] sm:text-[7px] md:text-[8px] lg:text-[10px] px-1 sm:px-1.5 md:px-2 py-0 bg-emerald-50 text-emerald-700 border-emerald-200 whitespace-nowrap">
+                        <CheckCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 mr-0.5" /> Reviewed
                       </Badge>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="py-6 text-center">
-                  <CheckCircle className="h-6 w-6 text-gray-300 mx-auto mb-0.5" />
-                  <p className="text-[10px] font-medium text-gray-600">No reviewed items</p>
+                <div className="py-6 sm:py-8 md:py-12 lg:py-16 text-center">
+                  <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 text-gray-300 mx-auto mb-0.5 sm:mb-1 md:mb-2" />
+                  <p className="text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-600">No reviewed items</p>
                 </div>
               )}
             </CardContent>
@@ -203,27 +239,37 @@ const ReviewsPage = () => {
 
       {/* ── Review Modal ── */}
       <Dialog open={openModal} onOpenChange={setOpenModal}>
-        <DialogContent className="max-w-[95vw] sm:max-w-md p-0 bg-white rounded-xl">
+        <DialogContent className="max-w-[95vw] sm:max-w-md md:max-w-lg lg:max-w-xl p-0 bg-white rounded-xl">
           <form onSubmit={handleSubmit} className="flex flex-col">
-            <DialogHeader className="p-3 pb-1 border-b border-gray-100">
-              <DialogTitle className="text-xs font-bold">Write Review</DialogTitle>
-              <DialogDescription className="text-[8px] text-gray-500 truncate">{selectedItem?.name}</DialogDescription>
+            <DialogHeader className="p-3 sm:p-4 md:p-5 lg:p-6 pb-1 border-b border-gray-100">
+              <DialogTitle className="text-xs sm:text-sm md:text-base lg:text-lg font-bold">Write Review</DialogTitle>
+              <DialogDescription className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-gray-500 truncate">
+                {selectedItem?.name}
+              </DialogDescription>
             </DialogHeader>
 
-            <div className="p-3 space-y-2 max-h-[60vh] overflow-y-auto">
+            <div className="p-3 sm:p-4 md:p-5 lg:p-6 space-y-2 sm:space-y-3 md:space-y-4 max-h-[60vh] overflow-y-auto">
               {/* Product preview */}
-              <div className="flex items-center gap-2 p-1.5 rounded-lg bg-gray-50/50 border border-gray-100">
-                <img src={selectedItem?.image || 'https://placehold.co/40x40?text=P'} alt="" className="w-8 h-8 object-cover rounded border" />
-                <span className="text-[8px] font-medium text-gray-700 truncate">{selectedItem?.name}</span>
+              <div className="flex items-center gap-2 sm:gap-3 p-1.5 sm:p-2 md:p-3 rounded-lg bg-gray-50/50 border border-gray-100">
+                <img
+                  src={selectedItem?.image || 'https://placehold.co/40x40?text=P'}
+                  alt=""
+                  className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-cover rounded border"
+                />
+                <span className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700 truncate">
+                  {selectedItem?.name}
+                </span>
               </div>
 
               {/* Stars */}
               <div>
-                <label className="text-[8px] font-medium text-gray-700">Rating <span className="text-red-500">*</span></label>
-                <div className="flex gap-0.5 mt-0.5">
+                <label className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700">
+                  Rating <span className="text-red-500">*</span>
+                </label>
+                <div className="flex gap-0.5 sm:gap-1 mt-0.5 sm:mt-1">
                   {[1,2,3,4,5].map(s => (
                     <button key={s} type="button" onClick={() => setRating(s)} className="focus:outline-none">
-                      <Star className={`w-6 h-6 ${s <= rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                      <Star className={`w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 ${s <= rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
                     </button>
                   ))}
                 </div>
@@ -231,28 +277,38 @@ const ReviewsPage = () => {
 
               {/* Comment */}
               <div>
-                <label className="text-[8px] font-medium text-gray-700">Review</label>
-                <Textarea rows={3} placeholder="What did you think?" value={comment} onChange={e => setComment(e.target.value)} className="text-[8px] p-1.5 h-12 bg-gray-50/50 rounded-lg resize-none" />
+                <label className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700">Review</label>
+                <Textarea
+                  rows={3}
+                  placeholder="What did you think?"
+                  value={comment}
+                  onChange={e => setComment(e.target.value)}
+                  className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm p-1.5 sm:p-2 md:p-3 h-12 sm:h-14 md:h-16 bg-gray-50/50 rounded-lg resize-none"
+                />
               </div>
 
               {/* Images */}
               <div>
                 <div className="flex items-center justify-between">
-                  <label className="text-[8px] font-medium text-gray-700">Photos</label>
-                  <span className="text-[6px] text-gray-400">Max 5</span>
+                  <label className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700">Photos</label>
+                  <span className="text-[6px] sm:text-[7px] md:text-[8px] lg:text-[10px] text-gray-400">Max 5</span>
                 </div>
-                <label className="flex items-center justify-center w-full p-2 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 cursor-pointer">
-                  <Upload className="w-3 h-3 text-gray-400 mr-1" />
-                  <span className="text-[7px] text-gray-500">Upload</span>
+                <label className="flex items-center justify-center w-full p-2 sm:p-3 md:p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 cursor-pointer transition">
+                  <Upload className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400 mr-1" />
+                  <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-500">Upload</span>
                   <input hidden type="file" accept="image/*" multiple onChange={handleImageChange} />
                 </label>
                 {previews.length > 0 && (
-                  <div className="flex gap-1.5 mt-1.5 flex-wrap">
+                  <div className="flex gap-1.5 sm:gap-2 mt-1.5 sm:mt-2 flex-wrap">
                     {previews.map((src, i) => (
-                      <div key={i} className="relative w-10 h-10 rounded border border-gray-200 overflow-hidden group">
+                      <div key={i} className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded border border-gray-200 overflow-hidden group">
                         <img src={src} alt="" className="w-full h-full object-cover" />
-                        <button type="button" onClick={() => handleRemoveImage(i)} className="absolute top-0 right-0 bg-white/80 hover:bg-red-50 w-4 h-4 rounded-full flex items-center justify-center">
-                          <Trash2 className="w-2.5 h-2.5 text-gray-500" />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(i)}
+                          className="absolute top-0 right-0 bg-white/80 hover:bg-red-50 w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 rounded-full flex items-center justify-center"
+                        >
+                          <Trash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 text-gray-500" />
                         </button>
                       </div>
                     ))}
@@ -261,10 +317,22 @@ const ReviewsPage = () => {
               </div>
             </div>
 
-            <DialogFooter className="p-2 border-t border-gray-100 bg-gray-50/50 flex gap-1">
-              <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting} className="h-6 text-[7px] px-2">Cancel</Button>
-              <Button type="submit" disabled={isSubmitting} className="h-6 text-[7px] px-2 bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1">
-                {isSubmitting && <Loader2 className="h-3 w-3 animate-spin" />}
+            <DialogFooter className="p-2 sm:p-3 md:p-4 lg:p-5 border-t border-gray-100 bg-gray-50/50 flex gap-1 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleClose}
+                disabled={isSubmitting}
+                className="h-6 sm:h-7 md:h-8 lg:h-9 text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs px-2 sm:px-3 md:px-4"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="h-6 sm:h-7 md:h-8 lg:h-9 text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs px-2 sm:px-3 md:px-4 bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1"
+              >
+                {isSubmitting && <Loader2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4 animate-spin" />}
                 {isSubmitting ? 'Sending...' : 'Submit'}
               </Button>
             </DialogFooter>

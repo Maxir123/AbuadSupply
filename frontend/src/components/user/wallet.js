@@ -80,16 +80,20 @@ const Wallet = () => {
   };
 
   if (loading) {
-    return <div className="flex justify-center items-center h-40"><Loader2 className="h-6 w-6 animate-spin text-blue-600" /></div>;
+    return (
+      <div className="flex justify-center items-center h-40">
+        <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div className="max-w-4xl mx-auto px-1 py-1">
-        <div className="bg-red-50 border border-red-200 text-red-700 p-1.5 rounded-lg flex items-center justify-between text-[8px]">
+      <div className="max-w-4xl mx-auto px-1 py-1 md:px-4 md:py-4">
+        <div className="bg-red-50 border border-red-200 text-red-700 p-1.5 rounded-lg flex items-center justify-between text-[8px] md:text-sm">
           <span>{error}</span>
-          <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5" onClick={fetchWallet}>
-            <RefreshCw className="w-2.5 h-2.5 mr-0.5" /> Retry
+          <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5 md:h-auto md:text-xs md:px-3" onClick={fetchWallet}>
+            <RefreshCw className="w-2.5 h-2.5 mr-0.5 md:w-4 md:h-4" /> Retry
           </Button>
         </div>
       </div>
@@ -97,96 +101,137 @@ const Wallet = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-0.5 py-0.5 sm:px-3 sm:py-3 space-y-1">
+    <div className="max-w-4xl mx-auto px-0.5 py-0.5 space-y-1 md:px-4 md:py-3 md:space-y-3 lg:max-w-6xl lg:px-6 lg:py-4 xl:max-w-7xl">
+
       {/* ── Header ── */}
-      <div className="flex items-center gap-1 pb-0.5 mb-0.5">
-        <WalletIcon className="w-3 h-3 text-blue-600" />
-        <h1 className="text-[9px] font-bold text-gray-900">Wallet</h1>
-        <span className="text-[7px] text-gray-400 ml-auto">{wallet?.balance ? formatNaira(wallet.balance) : '₦0'}</span>
+      <div className="flex items-center gap-1 pb-0.5 mb-0.5 md:gap-2 md:pb-1 md:mb-1">
+        <WalletIcon className="w-3 h-3 text-blue-600 md:w-5 md:h-5" />
+        <h1 className="text-[9px] font-bold text-gray-900 md:text-base lg:text-lg">Wallet</h1>
+        <span className="text-[7px] text-gray-400 ml-auto md:text-xs lg:text-sm">
+          {wallet?.balance ? formatNaira(wallet.balance) : '₦0'}
+        </span>
       </div>
 
       {/* ── Main Balance ── */}
       <Card className="border-transparent bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 text-white shadow-sm overflow-hidden">
-        <CardContent className="p-1.5 sm:p-3">
-          <span className="text-[7px] text-blue-200 font-semibold uppercase tracking-wider">Available</span>
-          <div className="text-lg sm:text-2xl font-bold">{formatNaira(wallet?.balance || 0)}</div>
+        <CardContent className="p-1.5 md:p-4 lg:p-6">
+          <span className="text-[7px] text-blue-200 font-semibold uppercase tracking-wider md:text-xs lg:text-sm">
+            Available
+          </span>
+          <div className="text-lg font-bold md:text-2xl lg:text-4xl xl:text-5xl">
+            {formatNaira(wallet?.balance || 0)}
+          </div>
         </CardContent>
       </Card>
 
       {/* ── Pending ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-1.5 sm:p-3 flex items-center justify-between">
+        <CardContent className="p-1.5 flex items-center justify-between md:p-4 lg:p-5">
           <div>
-            <span className="text-[7px] text-gray-400 font-semibold uppercase tracking-wider flex items-center gap-1">
-              <Clock className="w-2.5 h-2.5" /> Pending
+            <span className="text-[7px] text-gray-400 font-semibold uppercase tracking-wider flex items-center gap-1 md:text-xs lg:text-sm">
+              <Clock className="w-2.5 h-2.5 md:w-4 md:h-4" /> Pending
             </span>
-            <div className="text-sm sm:text-lg font-bold text-gray-900">{formatNaira(wallet?.pendingBalance || 0)}</div>
+            <div className="text-sm font-bold text-gray-900 md:text-lg lg:text-2xl xl:text-3xl">
+              {formatNaira(wallet?.pendingBalance || 0)}
+            </div>
           </div>
-          <span className="text-[6px] text-gray-400">Releases 3–7 days</span>
+          <span className="text-[6px] text-gray-400 md:text-xs">Releases 3–7 days</span>
         </CardContent>
       </Card>
 
       {/* ── Stats ── */}
-      <div className="grid grid-cols-2 gap-1">
+      <div className="grid grid-cols-2 gap-1 md:gap-3 lg:gap-4">
         <Card className="shadow-sm border-green-100 bg-green-50/50">
-          <CardContent className="p-1 flex items-center justify-between">
-            <span className="text-[7px] font-semibold text-green-800">In</span>
-            <span className="text-[9px] font-bold text-green-800">{formatNaira(wallet?.totalCredited || 0)}</span>
+          <CardContent className="p-1 flex items-center justify-between md:p-3 lg:p-4">
+            <span className="text-[7px] font-semibold text-green-800 md:text-xs lg:text-sm">In</span>
+            <span className="text-[9px] font-bold text-green-800 md:text-base lg:text-lg">
+              {formatNaira(wallet?.totalCredited || 0)}
+            </span>
           </CardContent>
         </Card>
         <Card className="shadow-sm border-red-100 bg-red-50/50">
-          <CardContent className="p-1 flex items-center justify-between">
-            <span className="text-[7px] font-semibold text-red-800">Out</span>
-            <span className="text-[9px] font-bold text-red-800">{formatNaira(wallet?.totalDebited || 0)}</span>
+          <CardContent className="p-1 flex items-center justify-between md:p-3 lg:p-4">
+            <span className="text-[7px] font-semibold text-red-800 md:text-xs lg:text-sm">Out</span>
+            <span className="text-[9px] font-bold text-red-800 md:text-base lg:text-lg">
+              {formatNaira(wallet?.totalDebited || 0)}
+            </span>
           </CardContent>
         </Card>
       </div>
 
       {/* ── Transactions ── */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-1 py-0.5 bg-gray-50/60 border-b border-gray-100">
-          <span className="text-[7px] font-semibold text-gray-500 uppercase tracking-wider">History</span>
-          <Badge className="text-[6px] px-1 py-0 bg-gray-200/50">{transactions.length}</Badge>
+        <div className="flex items-center justify-between px-1 py-0.5 bg-gray-50/60 border-b border-gray-100 md:px-4 md:py-2">
+          <span className="text-[7px] font-semibold text-gray-500 uppercase tracking-wider md:text-xs lg:text-sm">
+            History
+          </span>
+          <Badge className="text-[6px] px-1 py-0 bg-gray-200/50 md:text-xs md:px-2 md:py-0.5">
+            {transactions.length}
+          </Badge>
         </div>
 
-        <div className="divide-y divide-gray-100 max-h-[300px] overflow-y-auto">
+        <div className="divide-y divide-gray-100 max-h-[300px] overflow-y-auto md:max-h-[400px]">
           {transactions.length === 0 && !txLoading ? (
-            <div className="text-center py-6 flex flex-col items-center">
-              <WalletIcon className="w-6 h-6 text-gray-300 mb-0.5" />
-              <p className="text-[8px] font-medium text-gray-600">No transactions</p>
+            <div className="text-center py-6 flex flex-col items-center md:py-10">
+              <WalletIcon className="w-6 h-6 text-gray-300 mb-0.5 md:w-10 md:h-10 md:mb-2" />
+              <p className="text-[8px] font-medium text-gray-600 md:text-sm">No transactions</p>
             </div>
           ) : (
             transactions.map((tx) => (
-              <div key={tx._id} className="flex items-center justify-between py-1 px-1 hover:bg-gray-50/50">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <div className={`rounded-full p-1 flex-shrink-0 ${tx.type === 'credit' ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600'}`}>
-                    {tx.type === 'credit' ? <ArrowDownLeft className="w-2.5 h-2.5" /> : <ArrowUpRight className="w-2.5 h-2.5" />}
+              <div
+                key={tx._id}
+                className="flex items-center justify-between py-1 px-1 hover:bg-gray-50/50 md:py-2 md:px-4"
+              >
+                <div className="flex items-center gap-1.5 min-w-0 md:gap-3">
+                  <div
+                    className={`rounded-full p-1 flex-shrink-0 ${
+                      tx.type === 'credit' ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600'
+                    } md:p-1.5`}
+                  >
+                    {tx.type === 'credit' ? (
+                      <ArrowDownLeft className="w-2.5 h-2.5 md:w-3.5 md:h-3.5" />
+                    ) : (
+                      <ArrowUpRight className="w-2.5 h-2.5 md:w-3.5 md:h-3.5" />
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[8px] font-medium text-gray-900 truncate leading-tight">{tx.description || sourceLabels[tx.source] || tx.source}</p>
-                    <p className="text-[6px] text-gray-400">{formatDate(tx.createdAt)}</p>
+                    <p className="text-[8px] font-medium text-gray-900 truncate leading-tight md:text-sm">
+                      {tx.description || sourceLabels[tx.source] || tx.source}
+                    </p>
+                    <p className="text-[6px] text-gray-400 md:text-xs">{formatDate(tx.createdAt)}</p>
                   </div>
                 </div>
                 <div className="text-right flex-shrink-0 pl-1">
-                  <p className={`text-[8px] font-bold ${tx.type === 'credit' ? 'text-green-600' : 'text-gray-700'}`}>
-                    {tx.type === 'credit' ? '+' : '-'}{formatNaira(tx.amount)}
+                  <p
+                    className={`text-[8px] font-bold ${
+                      tx.type === 'credit' ? 'text-green-600' : 'text-gray-700'
+                    } md:text-sm`}
+                  >
+                    {tx.type === 'credit' ? '+' : '-'}
+                    {formatNaira(tx.amount)}
                   </p>
-                  {tx.balance != null && <p className="text-[5px] text-gray-400">Bal: {formatNaira(tx.balance)}</p>}
+                  {tx.balance != null && (
+                    <p className="text-[5px] text-gray-400 md:text-xs">Bal: {formatNaira(tx.balance)}</p>
+                  )}
                 </div>
               </div>
             ))
           )}
           {txLoading && (
-            <div className="text-center py-2">
-              <Loader2 className="h-3 w-3 animate-spin text-blue-600 mx-auto" />
+            <div className="text-center py-2 md:py-4">
+              <Loader2 className="h-3 w-3 animate-spin text-blue-600 mx-auto md:h-5 md:w-5" />
             </div>
           )}
         </div>
 
         {hasMore && !txLoading && (
-          <div className="px-1 py-1 border-t border-gray-100 bg-gray-50/30">
-            <Button variant="outline" className="w-full h-5 text-[7px] bg-white shadow-sm rounded-lg" onClick={loadMore}>
-              <RefreshCw className="w-2.5 h-2.5 mr-1" /> Load more
+          <div className="px-1 py-1 border-t border-gray-100 bg-gray-50/30 md:px-4 md:py-3">
+            <Button
+              variant="outline"
+              className="w-full h-5 text-[7px] bg-white shadow-sm rounded-lg md:h-8 md:text-sm"
+              onClick={loadMore}
+            >
+              <RefreshCw className="w-2.5 h-2.5 mr-1 md:w-4 md:h-4" /> Load more
             </Button>
           </div>
         )}

@@ -74,7 +74,9 @@ const getOrderItemName = (order) => {
 };
 
 const LoadingSpinner = () => (
-  <div className="flex items-center justify-center min-h-[40vh]"><Loader2 className="h-6 w-6 animate-spin text-blue-600" /></div>
+  <div className="flex items-center justify-center min-h-[40vh]">
+    <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" />
+  </div>
 );
 
 const ErrorSnackbar = ({ open, message, onClose }) => {
@@ -85,11 +87,13 @@ const ErrorSnackbar = ({ open, message, onClose }) => {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div role="alert" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-2">
-      <div className="bg-white border-l-4 border-red-500 text-red-700 p-2 rounded-xl shadow flex items-start gap-2">
-        <X className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-        <p className="text-[10px] font-medium flex-1">{message}</p>
-        <button onClick={onClose} className="text-gray-400"><X className="h-3 w-3" /></button>
+    <div role="alert" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm sm:max-w-md px-2">
+      <div className="bg-white border-l-4 border-red-500 text-red-700 p-2 sm:p-3 rounded-xl shadow flex items-start gap-2 sm:gap-3">
+        <X className="h-4 w-4 sm:h-5 sm:w-5 text-red-500 shrink-0 mt-0.5" />
+        <p className="text-[10px] sm:text-xs md:text-sm font-medium flex-1">{message}</p>
+        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <X className="h-3 w-3 sm:h-4 sm:w-4" />
+        </button>
       </div>
     </div>
   );
@@ -106,19 +110,19 @@ const TrackingProgress = ({ status }) => {
   const isDelivered = step === 2;
 
   return (
-    <div className="flex items-center gap-0.5 max-w-[150px]">
+    <div className="flex items-center gap-0.5 sm:gap-1 max-w-[150px] sm:max-w-[180px] md:max-w-[200px]">
       {steps.map((label, index) => {
         const active = index <= step;
         const last = index === steps.length - 1;
         return (
           <React.Fragment key={index}>
             <div className="flex flex-col items-center">
-              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${active ? (isDelivered && index === 2 ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-blue-500 border-blue-500 text-white') : 'bg-white border-gray-300'}`}>
-                {active && <Check className="w-2.5 h-2.5" />}
+              <div className={`w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 rounded-full border-2 flex items-center justify-center ${active ? (isDelivered && index === 2 ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-blue-500 border-blue-500 text-white') : 'bg-white border-gray-300'}`}>
+                {active && <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5" />}
               </div>
-              <span className={`text-[7px] mt-0.5 ${active ? 'text-blue-600' : 'text-gray-400'}`}>{label}</span>
+              <span className={`text-[7px] sm:text-[8px] md:text-[10px] mt-0.5 ${active ? 'text-blue-600' : 'text-gray-400'}`}>{label}</span>
             </div>
-            {!last && <div className={`w-4 h-0.5 ${index < step ? 'bg-blue-500' : 'bg-gray-200'}`} />}
+            {!last && <div className={`w-4 h-0.5 sm:w-5 sm:h-0.5 md:w-6 ${index < step ? 'bg-blue-500' : 'bg-gray-200'}`} />}
           </React.Fragment>
         );
       })}
@@ -149,27 +153,27 @@ const OrderTracker = () => {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Header – ultra compact */}
+      {/* Header – responsive */}
       <div className="bg-white border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-2 pt-2 pb-0">
-          <div className="flex items-center gap-1.5 mb-1">
-            <button onClick={() => router.back()} className="p-0.5 hover:bg-slate-100 rounded-full transition">
-              <ArrowLeft className="w-4 h-4 text-slate-700" />
+        <div className="max-w-5xl sm:max-w-6xl md:max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 pt-2 sm:pt-3 md:pt-4 pb-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 mb-1 sm:mb-2">
+            <button onClick={() => router.back()} className="p-0.5 sm:p-1 hover:bg-slate-100 rounded-full transition">
+              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-slate-700" />
             </button>
-            <Route className="text-blue-600 w-4 h-4" />
-            <h1 className="text-xs font-semibold text-slate-900">Track Orders</h1>
+            <Route className="text-blue-600 w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
+            <h1 className="text-xs sm:text-sm md:text-base lg:text-lg font-semibold text-slate-900">Track Orders</h1>
           </div>
-          <div className="flex gap-4 overflow-x-auto hide-scrollbar">
+          <div className="flex gap-4 sm:gap-6 md:gap-8 overflow-x-auto hide-scrollbar">
             {TABS.map((tab) => {
               const active = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`relative pb-1.5 text-[9px] font-medium transition ${active ? 'text-blue-600' : 'text-slate-500'} whitespace-nowrap`}
+                  className={`relative pb-1.5 sm:pb-2 md:pb-3 text-[9px] sm:text-xs md:text-sm lg:text-base font-medium transition ${active ? 'text-blue-600' : 'text-slate-500'} whitespace-nowrap`}
                 >
                   {tab.label}
-                  <span className={`absolute left-0 right-0 -bottom-[1px] h-0.5 rounded-full ${active ? 'bg-blue-600' : 'bg-transparent'}`} />
+                  <span className={`absolute left-0 right-0 -bottom-[1px] h-0.5 sm:h-0.5 md:h-1 rounded-full ${active ? 'bg-blue-600' : 'bg-transparent'}`} />
                 </button>
               );
             })}
@@ -178,9 +182,11 @@ const OrderTracker = () => {
       </div>
 
       {/* Order List */}
-      <div className="max-w-5xl mx-auto bg-white border-t border-slate-200">
+      <div className="max-w-5xl sm:max-w-6xl md:max-w-7xl mx-auto bg-white border-t border-slate-200">
         {filteredOrders.length === 0 ? (
-          <div className="py-12 text-center text-[10px] text-slate-500">No orders to track.</div>
+          <div className="py-8 sm:py-12 md:py-16 lg:py-20 text-center text-[10px] sm:text-xs md:text-sm lg:text-base text-slate-500">
+            No orders to track.
+          </div>
         ) : (
           <div className="divide-y divide-slate-200">
             {filteredOrders.map((order) => {
@@ -196,54 +202,63 @@ const OrderTracker = () => {
               const step = getTrackingStep(order.status);
 
               return (
-                <div key={id} className="px-2 py-1.5 hover:bg-slate-50/50 transition">
-                  <div className="flex items-start gap-1.5">
-                    {/* Image */}
-                    <div className="w-12 h-12 shrink-0 overflow-hidden bg-slate-100 rounded-lg border border-slate-200">
-                      <img src={thumb} alt={name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.src = 'https://placehold.co/80x80?text=No+Image'; }} />
+                <div key={id} className="px-2 sm:px-3 md:px-4 lg:px-6 py-1.5 sm:py-2 md:py-3 lg:py-4 hover:bg-slate-50/50 transition">
+                  <div className="flex items-start gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">
+                    {/* Image – larger on desktop */}
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-20 md:h-20 lg:w-24 lg:h-24 shrink-0 overflow-hidden bg-slate-100 rounded-lg border border-slate-200">
+                      <img
+                        src={thumb}
+                        alt={name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { e.currentTarget.src = 'https://placehold.co/80x80?text=No+Image'; }}
+                      />
                     </div>
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-1">
-                        <h3 className="text-[10px] font-medium text-slate-900 truncate leading-4">
+                      <div className="flex items-start justify-between gap-1 sm:gap-2">
+                        <h3 className="text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-slate-900 truncate leading-4 sm:leading-5 md:leading-6">
                           {name}
                           {extra > 0 && <span className="text-slate-400 font-normal"> +{extra}</span>}
                         </h3>
-                        <span className={`text-[7px] px-1 py-0 rounded-full border ${ui.badge} font-semibold whitespace-nowrap`}>{ui.label}</span>
+                        <span className={`text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs px-1 sm:px-1.5 md:px-2 lg:px-2.5 py-0 sm:py-0.5 rounded-full border ${ui.badge} font-semibold whitespace-nowrap`}>
+                          {ui.label}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-1 text-[8px] text-slate-400 mt-0.5">
+                      <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-slate-400 mt-0.5">
                         <span>#{orderNum}</span>
                         <span>•</span>
                         <span>{format(new Date(order.createdAt), 'dd MMM yy')}</span>
                       </div>
 
-                      {meta && <p className="text-[7px] text-slate-400 truncate mt-0.5">{meta}</p>}
+                      {meta && <p className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-slate-400 truncate mt-0.5">{meta}</p>}
 
                       {/* Tracking progress */}
-                      <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                      <div className="mt-1 sm:mt-1.5 flex items-center gap-1.5 sm:gap-2 flex-wrap">
                         <TrackingProgress status={order.status} />
-                        <span className="text-[7px] text-slate-400">{step === 2 ? 'Delivered' : step === 1 ? 'In transit' : 'Processing'}</span>
+                        <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-slate-400">
+                          {step === 2 ? 'Delivered' : step === 1 ? 'In transit' : 'Processing'}
+                        </span>
                       </div>
 
                       {/* Mobile: address */}
-                      <div className="text-[7px] text-slate-400 truncate mt-0.5 block md:hidden">
+                      <div className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-slate-400 truncate mt-0.5 block md:hidden">
                         <span className="font-medium text-slate-500">Deliver:</span> {addr}
                       </div>
                     </div>
 
                     {/* Action */}
-                    <div className="shrink-0 flex flex-col items-end gap-0.5">
-                      <Link href={`/user/orders/track/${id}`} className="text-blue-600 hover:text-blue-800 text-[8px] font-medium flex items-center gap-0.5">
-                        Track <Route className="w-3 h-3" />
+                    <div className="shrink-0 flex flex-col items-end gap-0.5 sm:gap-1">
+                      <Link href={`/user/orders/track/${id}`} className="text-blue-600 hover:text-blue-800 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium flex items-center gap-0.5">
+                        Track <Route className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                       </Link>
-                      <span className="text-[6px] text-slate-400 hidden sm:block">{pay}</span>
+                      <span className="text-[6px] sm:text-[7px] md:text-[8px] lg:text-[10px] text-slate-400 hidden sm:block">{pay}</span>
                     </div>
                   </div>
 
                   {/* Desktop address */}
-                  <div className="hidden md:block mt-0.5 text-[7px] text-slate-400 truncate pl-[52px]">
+                  <div className="hidden md:block mt-0.5 sm:mt-1 text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-slate-400 truncate pl-[52px] sm:pl-[60px] md:pl-[84px] lg:pl-[100px]">
                     <span className="font-medium text-slate-500">Delivery:</span> {addr}
                   </div>
                 </div>

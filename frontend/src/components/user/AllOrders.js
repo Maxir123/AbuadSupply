@@ -78,15 +78,19 @@ const AllOrders = () => {
       .filter((o) => getUiState(o.status).cat === cat)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  if (isLoading) return <div className="flex justify-center items-center min-h-[300px]"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
+  if (isLoading) return (
+    <div className="flex justify-center items-center min-h-[300px]">
+      <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" />
+    </div>
+  );
 
   const renderOrders = (list) => {
     if (!list.length) {
       return (
-        <div className="text-center py-8 sm:py-12 bg-gray-50/50 rounded-xl border border-dashed border-gray-200 m-3">
-          <PackageOpen className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-          <h3 className="text-sm font-medium text-gray-900">No orders</h3>
-          <p className="text-xs text-gray-500">Nothing in this category yet.</p>
+        <div className="text-center py-6 sm:py-8 md:py-12 lg:py-16 bg-gray-50/50 rounded-xl border border-dashed border-gray-200 m-2 sm:m-3 md:m-4">
+          <PackageOpen className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-gray-400 mx-auto mb-2" />
+          <h3 className="text-sm sm:text-base md:text-lg font-medium text-gray-900">No orders</h3>
+          <p className="text-xs sm:text-sm md:text-base text-gray-500">Nothing in this category yet.</p>
         </div>
       );
     }
@@ -104,33 +108,40 @@ const AllOrders = () => {
 
           return (
             <Link href={`/user/orders/${order._id || order.id}`} key={order._id || order.id}>
-              <a className="flex items-center gap-2 sm:gap-3 px-3 py-2.5 hover:bg-gray-50 transition">
-                {/* image */}
-                <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 overflow-hidden bg-gray-100 rounded-lg border border-gray-200">
-                  <img src={thumb} alt={name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.src = 'https://placehold.co/80x80?text=No+Image'; }} />
+              <a className="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 px-3 sm:px-4 md:px-5 lg:px-6 py-2.5 sm:py-3 md:py-4 lg:py-5 hover:bg-gray-50 transition">
+                {/* image – larger on desktop */}
+                <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 shrink-0 overflow-hidden bg-gray-100 rounded-lg border border-gray-200">
+                  <img
+                    src={thumb}
+                    alt={name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => { e.currentTarget.src = 'https://placehold.co/80x80?text=No+Image'; }}
+                  />
                 </div>
                 {/* content */}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h4 className="text-xs sm:text-sm font-medium text-gray-900 truncate max-w-[160px] sm:max-w-[240px]">
+                  <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <h4 className="text-xs sm:text-sm md:text-base lg:text-lg font-medium text-gray-900 truncate max-w-[160px] sm:max-w-[240px] md:max-w-[320px] lg:max-w-[400px]">
                       {name}
                       {extra > 0 && <span className="text-gray-500 font-normal"> +{extra}</span>}
                     </h4>
-                    <Badge className={`text-[8px] sm:text-[10px] px-1.5 py-0 ${ui.className}`}>{ui.label}</Badge>
+                    <Badge className={`text-[8px] sm:text-[10px] md:text-xs lg:text-sm px-1.5 sm:px-2 md:px-2.5 lg:px-3 py-0 sm:py-0.5 ${ui.className}`}>
+                      {ui.label}
+                    </Badge>
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] sm:text-xs text-gray-500 mt-0.5">
+                  <div className="flex items-center gap-2 text-[10px] sm:text-xs md:text-sm lg:text-base text-gray-500 mt-0.5">
                     <span>#{orderNum}</span>
                     <span>•</span>
                     <span>{format(new Date(order.createdAt), 'dd MMM yyyy')}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[9px] sm:text-xs text-gray-400 mt-0.5 truncate">
-                    <span className="truncate max-w-[100px] sm:max-w-none">{pay}</span>
+                  <div className="flex items-center gap-2 text-[9px] sm:text-[10px] md:text-xs lg:text-sm text-gray-400 mt-0.5 truncate">
+                    <span className="truncate max-w-[100px] sm:max-w-[140px] md:max-w-[180px] lg:max-w-[220px]">{pay}</span>
                     <span className="hidden xs:inline">•</span>
-                    <span className="hidden xs:inline truncate max-w-[120px] sm:max-w-[200px]">{addr}</span>
+                    <span className="hidden xs:inline truncate max-w-[120px] sm:max-w-[160px] md:max-w-[200px] lg:max-w-[260px]">{addr}</span>
                   </div>
-                  {meta && <p className="text-[9px] text-gray-400 truncate max-w-[180px]">{meta}</p>}
+                  {meta && <p className="text-[9px] sm:text-[10px] md:text-xs lg:text-sm text-gray-400 truncate max-w-[180px] sm:max-w-[240px] md:max-w-[320px]">{meta}</p>}
                 </div>
-                <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-300 shrink-0" />
               </a>
             </Link>
           );
@@ -140,33 +151,41 @@ const AllOrders = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-1 sm:px-3 py-1 sm:py-2">
+    <div className="w-full max-w-4xl sm:max-w-5xl md:max-w-6xl mx-auto px-1 sm:px-3 md:px-4 lg:px-6 py-1 sm:py-2 md:py-4 lg:py-6">
       {error && (
-        <Alert variant="destructive" className="mb-2 text-xs">
-          <AlertTitle className="text-xs">Error</AlertTitle>
-          <AlertDescription className="text-xs">{error?.message || 'Failed to load orders.'}</AlertDescription>
+        <Alert variant="destructive" className="mb-2 sm:mb-3 md:mb-4 text-xs sm:text-sm md:text-base">
+          <AlertTitle className="text-xs sm:text-sm md:text-base">Error</AlertTitle>
+          <AlertDescription className="text-xs sm:text-sm md:text-base">{error?.message || 'Failed to load orders.'}</AlertDescription>
         </Alert>
       )}
       <Card className="shadow-sm border-gray-200 overflow-hidden">
-        {/* ── header – minimal ── */}
-        <div className="flex items-center justify-between px-3 py-2 bg-gray-50/60 border-b border-gray-100">
-          <div className="flex items-center gap-2">
-            <button onClick={() => router.back()} className="p-0.5 hover:bg-gray-200/50 rounded-full transition" aria-label="Back">
-              <ArrowLeft className="w-4 h-4 text-gray-600" />
+        {/* ── header – responsive ── */}
+        <div className="flex items-center justify-between px-3 sm:px-4 md:px-6 lg:px-8 py-2 sm:py-3 md:py-4 bg-gray-50/60 border-b border-gray-100">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button onClick={() => router.back()} className="p-0.5 sm:p-1 hover:bg-gray-200/50 rounded-full transition" aria-label="Back">
+              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-600" />
             </button>
-            <h2 className="text-sm font-semibold text-gray-900">Orders</h2>
+            <h2 className="text-sm sm:text-base md:text-lg lg:text-xl font-semibold text-gray-900">Orders</h2>
           </div>
-          <span className="text-[9px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{orders?.length || 0}</span>
+          <span className="text-[9px] sm:text-xs md:text-sm text-gray-400 bg-gray-100 px-2 sm:px-3 md:px-4 py-0.5 sm:py-1 rounded-full">
+            {orders?.length || 0}
+          </span>
         </div>
 
         <CardContent className="p-0">
           <Tabs defaultValue="ongoing-delivered" className="w-full">
-            <div className="border-b border-gray-100 px-3 pt-1">
-              <TabsList className="bg-transparent h-auto p-0 gap-3 sm:gap-6 w-full justify-start overflow-x-auto hide-scrollbar">
-                <TabsTrigger value="ongoing-delivered" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none border-b-2 border-transparent px-0 pb-1.5 pt-1 text-[9px] sm:text-xs font-medium text-gray-500 data-[state=active]:text-blue-600">
+            <div className="border-b border-gray-100 px-3 sm:px-4 md:px-6 pt-1 sm:pt-2">
+              <TabsList className="bg-transparent h-auto p-0 gap-3 sm:gap-4 md:gap-6 lg:gap-8 w-full justify-start overflow-x-auto hide-scrollbar">
+                <TabsTrigger
+                  value="ongoing-delivered"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none border-b-2 border-transparent px-0 pb-1.5 sm:pb-2 md:pb-3 pt-1 sm:pt-1.5 md:pt-2 text-[9px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-500 data-[state=active]:text-blue-600"
+                >
                   Ongoing
                 </TabsTrigger>
-                <TabsTrigger value="canceled-returned" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none border-b-2 border-transparent px-0 pb-1.5 pt-1 text-[9px] sm:text-xs font-medium text-gray-500 data-[state=active]:text-blue-600">
+                <TabsTrigger
+                  value="canceled-returned"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none border-b-2 border-transparent px-0 pb-1.5 sm:pb-2 md:pb-3 pt-1 sm:pt-1.5 md:pt-2 text-[9px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-500 data-[state=active]:text-blue-600"
+                >
                   Canceled
                 </TabsTrigger>
               </TabsList>

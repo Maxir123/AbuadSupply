@@ -5,17 +5,25 @@ import withVendorAuth from "@/lib/withVendorAuth";
 
 const VendorCreateFlashSale = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
-      <DashboardHeader active={6} />
+    <div className="flex flex-col h-screen bg-gray-50 overflow-hidden">
+      {/* Header */}
+      <div className="flex-shrink-0 z-10 bg-white border-b border-gray-200">
+        <DashboardHeader active={6} />
+      </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      {/* Main Body */}
+      <div className="flex flex-1 min-h-0 relative">
         {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:block">
-          <DashboardSideBar active={10} />
+        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">
+          <DashboardSideBar active={6} />
         </div>
-        <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
-          <CreateFlashSale />
-        </div>
+
+        {/* Content Scroll Area */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-gray-50">
+          <div className="w-full py-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+            <CreateFlashSale />
+          </div>
+        </main>
       </div>
     </div>
   );

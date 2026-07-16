@@ -6,9 +6,10 @@ import ReferralsDashboard from '@/components/user/referrals';
 
 const PaymentMethodPage = () => {
   return (
-         <div className="flex flex-col min-h-screen bg-gray-50">
+          <div className="flex flex-col h-screen bg-gray-50">
       <Header />
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+
         {/* Sidebar – hidden on mobile, visible on md+ */}
         <div className="hidden md:block w-[100px] lg:w-[280px] bg-white shrink-0 border-r border-gray-200">
           <ProfileSideBar active={5} />

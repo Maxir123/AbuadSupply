@@ -174,20 +174,25 @@ const DisputesContent = () => {
 
 const VendorDisputes = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
+     <div className="flex flex-col h-screen bg-gray-50">
       <Head>
         <title>Disputes | Vendor Dashboard</title>
       </Head>
-      <DashboardHeader active={13} />
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex-shrink-0">
+        <DashboardHeader active={13} /></div>
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+
         {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:block">
+        <div className="hidden md:flex flex-shrink-0">
           <DashboardSideBar active={13} />
         </div>
-        <div className="flex-1 overflow-y-auto">
+         <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="px-3 sm:px-4 py-4 sm:py-6 md:py-8">
+
           <DisputesContent />
         </div>
       </div>
+    </div>
     </div>
   );
 };

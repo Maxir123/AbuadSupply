@@ -27,11 +27,11 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-// Section header – micro
+// Section header – responsive sizing
 const SectionHeader = ({ icon: Icon, title }) => (
-  <div className="flex items-center gap-1 mb-1.5">
-    <Icon className="w-3.5 h-3.5 text-blue-600" />
-    <h3 className="text-[10px] font-semibold text-gray-800">{title}</h3>
+  <div className="flex items-center gap-2 mb-3 sm:mb-4">
+    <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+    <h3 className="text-xs sm:text-sm font-semibold text-gray-800">{title}</h3>
   </div>
 );
 
@@ -67,11 +67,11 @@ const VendorBankInfo = () => {
     if (!bankDetails.bankAccountNumber.trim())
       newErrors.bankAccountNumber = "Required";
     else if (!/^\d{10,}$/.test(bankDetails.bankAccountNumber))
-      newErrors.bankAccountNumber = "≥10 digits";
+      newErrors.bankAccountNumber = "≥10 digits required";
     if (!bankDetails.iban.trim())
       newErrors.iban = "Required";
     else if (bankDetails.iban.length < 8)
-      newErrors.iban = "≥8 chars";
+      newErrors.iban = "≥8 characters required";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -118,11 +118,11 @@ const VendorBankInfo = () => {
 
   if (!vendorInfo && !isLoading) {
     return (
-      <div className="p-2 text-center max-w-xs mx-auto">
-        <Alert variant="destructive" className="p-2 text-[9px]">
-          <AlertCircle className="h-3 w-3" />
-          <AlertTitle className="text-[9px]">Error</AlertTitle>
-          <AlertDescription className="text-[8px]">Vendor info not found.</AlertDescription>
+      <div className="p-4 text-center max-w-sm mx-auto">
+        <Alert variant="destructive" className="p-3 text-xs sm:text-sm">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="text-xs sm:text-sm font-bold">Error</AlertTitle>
+          <AlertDescription className="text-xs">Vendor info not found.</AlertDescription>
         </Alert>
       </div>
     );
@@ -131,64 +131,75 @@ const VendorBankInfo = () => {
   const isEditMode = !!vendorInfo?.vendorBankInfo;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-1 sm:p-2">
-      <Card className="w-full max-w-xl shadow-sm border-0 overflow-hidden">
-        {/* Header – compact */}
-        <div className="bg-blue-600 text-white p-2 flex items-center gap-1.5">
-          <Landmark className="w-4 h-4" />
+    /* Removed min-h-screen vertical trapping; uses natural container padding */
+    <div className="w-full max-w-2xl mx-auto p-3 sm:p-6 lg:p-8">
+      <Card className="w-full shadow-sm border border-gray-100 rounded-lg overflow-hidden">
+        {/* Header – comfortably sized */}
+        <div className="bg-blue-600 text-white p-4 sm:p-6 flex items-center gap-3">
+          <Landmark className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
           <div>
-            <h2 className="text-xs font-bold">
+            <h2 className="text-base sm:text-lg font-bold">
               {isEditMode ? "Update Bank Info" : "Add Bank Info"}
             </h2>
-            <p className="text-[8px] text-blue-100">Manage payout account</p>
+            <p className="text-xs sm:text-sm text-blue-100 mt-0.5">Manage your payout account details</p>
           </div>
         </div>
 
-        <CardContent className="p-2">
-          <form onSubmit={handleSubmit} className="space-y-2">
+        <CardContent className="p-4 sm:p-6">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             <SectionHeader icon={Landmark} title="Bank Account Details" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              <div className="space-y-0.5">
-                <Label htmlFor="accountHolderName" className="text-[8px] font-medium">Holder Name</Label>
+            
+            {/* Grid layout: 1 column on phone, 2 columns on desktop with comfortable gap */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
+              <div className="space-y-1 sm:space-y-1.5">
+                <Label htmlFor="accountHolderName" className="text-xs sm:text-sm font-medium text-gray-700">
+                  Holder Name
+                </Label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-1.5 flex items-center pointer-events-none">
-                    <User className="h-3 w-3 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                    <User className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input
                     id="accountHolderName"
                     name="accountHolderName"
                     value={bankDetails.accountHolderName}
                     onChange={handleChange}
-                    className={`pl-6 h-7 text-[9px] ${errors.accountHolderName ? "border-red-500" : ""}`}
+                    className={`pl-9 h-9 sm:h-10 text-xs sm:text-sm ${errors.accountHolderName ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                    placeholder="e.g. John Doe"
                     required
                   />
                 </div>
-                {errors.accountHolderName && <p className="text-[8px] text-red-500">{errors.accountHolderName}</p>}
+                {errors.accountHolderName && <p className="text-[11px] sm:text-xs text-red-500">{errors.accountHolderName}</p>}
               </div>
 
-              <div className="space-y-0.5">
-                <Label htmlFor="bankName" className="text-[8px] font-medium">Bank Name</Label>
+              <div className="space-y-1 sm:space-y-1.5">
+                <Label htmlFor="bankName" className="text-xs sm:text-sm font-medium text-gray-700">
+                  Bank Name
+                </Label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-1.5 flex items-center pointer-events-none">
-                    <Landmark className="h-3 w-3 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                    <Landmark className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input
                     id="bankName"
                     name="bankName"
                     value={bankDetails.bankName}
                     onChange={handleChange}
-                    className={`pl-6 h-7 text-[9px] ${errors.bankName ? "border-red-500" : ""}`}
+                    className={`pl-9 h-9 sm:h-10 text-xs sm:text-sm ${errors.bankName ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                    placeholder="e.g. Chase Bank"
                     required
                   />
                 </div>
-                {errors.bankName && <p className="text-[8px] text-red-500">{errors.bankName}</p>}
+                {errors.bankName && <p className="text-[11px] sm:text-xs text-red-500">{errors.bankName}</p>}
               </div>
 
-              <div className="space-y-0.5">
-                <Label htmlFor="bankAccountNumber" className="text-[8px] font-medium">Account Number</Label>
+              <div className="space-y-1 sm:space-y-1.5">
+                <Label htmlFor="bankAccountNumber" className="text-xs sm:text-sm font-medium text-gray-700">
+                  Account Number
+                </Label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-1.5 flex items-center pointer-events-none">
-                    <Hash className="h-3 w-3 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                    <Hash className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input
                     id="bankAccountNumber"
@@ -196,54 +207,57 @@ const VendorBankInfo = () => {
                     type="text"
                     value={bankDetails.bankAccountNumber}
                     onChange={handleChange}
-                    className={`pl-6 h-7 text-[9px] ${errors.bankAccountNumber ? "border-red-500" : ""}`}
+                    className={`pl-9 h-9 sm:h-10 text-xs sm:text-sm ${errors.bankAccountNumber ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                    placeholder="0123456789"
                     required
                   />
                 </div>
-                {errors.bankAccountNumber && <p className="text-[8px] text-red-500">{errors.bankAccountNumber}</p>}
+                {errors.bankAccountNumber && <p className="text-[11px] sm:text-xs text-red-500">{errors.bankAccountNumber}</p>}
               </div>
 
-              <div className="space-y-0.5">
-                <Label htmlFor="iban" className="text-[8px] font-medium">IBAN</Label>
+              <div className="space-y-1 sm:space-y-1.5">
+                <Label htmlFor="iban" className="text-xs sm:text-sm font-medium text-gray-700">
+                  IBAN / Routing Number
+                </Label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-1.5 flex items-center pointer-events-none">
-                    <Receipt className="h-3 w-3 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                    <Receipt className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input
                     id="iban"
                     name="iban"
                     value={bankDetails.iban}
                     onChange={handleChange}
-                    className={`pl-6 h-7 text-[9px] ${errors.iban ? "border-red-500" : ""}`}
+                    className={`pl-9 h-9 sm:h-10 text-xs sm:text-sm ${errors.iban ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                    placeholder="US0000000000000"
                     required
                   />
                 </div>
-                {errors.iban && <p className="text-[8px] text-red-500">{errors.iban}</p>}
+                {errors.iban && <p className="text-[11px] sm:text-xs text-red-500">{errors.iban}</p>}
               </div>
             </div>
 
-            <hr className="border-gray-200" />
+            <hr className="border-gray-100 my-2 sm:my-4" />
 
             <Button
               type="submit"
-              size="sm"
-              className="w-full h-7 text-[9px] font-semibold"
+              className="w-full h-9 sm:h-10 text-xs sm:text-sm font-semibold transition-all"
               disabled={isSubmitting || isLoading}
             >
               {isSubmitting || isLoading ? (
                 <>
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                  Saving...
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving Changes...
                 </>
               ) : isEditMode ? (
                 <>
-                  <Edit className="mr-1 h-3 w-3" />
-                  Update
+                  <Edit className="mr-2 h-4 w-4" />
+                  Update Bank Details
                 </>
               ) : (
                 <>
-                  <Save className="mr-1 h-3 w-3" />
-                  Save
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Bank Details
                 </>
               )}
             </Button>

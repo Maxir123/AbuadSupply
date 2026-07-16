@@ -430,7 +430,8 @@ const AdminInboxPage = () => {
   return (
     <div className="flex flex-col h-screen bg-gray-100">
       <DashboardHeader />
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+
         <div className="hidden 800px:block">
           <DashboardSideBar active={12} />
         </div>
@@ -442,7 +443,8 @@ const AdminInboxPage = () => {
                 <Bell className="w-5 h-5 text-gray-600" />
               </Button>
             </div>
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex flex-1 min-h-0 overflow-hidden">
+
               {(!isMobile || showConversationList) && <ConversationList />}
               {(!isMobile || !showConversationList) && <ChatArea />}
             </div>

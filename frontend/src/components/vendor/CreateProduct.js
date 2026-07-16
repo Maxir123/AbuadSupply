@@ -51,11 +51,13 @@ const categoryAttributes = {
   jobs: ["jobType", "location", "salary", "experienceLevel", "industry"],
 };
 
-// Section header component – micro
+// Section header component – responsive
 const SectionHeader = ({ icon: Icon, title }) => (
-  <div className="flex items-center gap-1.5 mb-1.5">
-    <Icon className="w-3.5 h-3.5 text-blue-600" />
-    <h3 className="text-[10px] font-bold text-gray-800">{title}</h3>
+  <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 mb-1.5 sm:mb-2 md:mb-3">
+    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-blue-600" />
+    <h3 className="text-[10px] sm:text-xs md:text-sm lg:text-base font-bold text-gray-800">
+      {title}
+    </h3>
   </div>
 );
 
@@ -243,107 +245,123 @@ const CreateProduct = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-1 sm:p-2">
-      {/* Header – ultra compact */}
-      <div className="p-1.5 mb-1.5 rounded-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 bg-white border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-1.5">
-          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center">
-            <Plus className="w-3.5 h-3.5 text-blue-600" />
+    <div className="max-w-6xl mx-auto p-1 sm:p-2 md:p-4 lg:p-6">
+      {/* ── Header – responsive ── */}
+      <div className="p-1.5 sm:p-2 md:p-3 lg:p-4 mb-1.5 sm:mb-2 md:mb-3 lg:mb-4 rounded-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 sm:gap-2 md:gap-3 bg-white border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
+          <div className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-blue-600" />
           </div>
-          <h2 className="text-xs font-bold text-gray-900">Create Product</h2>
-          <span className="px-1.5 py-0 text-[8px] font-medium text-blue-700 bg-blue-100 rounded-full">New</span>
+          <h2 className="text-xs sm:text-sm md:text-lg lg:text-xl font-bold text-gray-900">Create Product</h2>
+          <span className="px-1.5 sm:px-2 md:px-3 py-0 sm:py-0.5 text-[8px] sm:text-[10px] md:text-xs font-medium text-blue-700 bg-blue-100 rounded-full">New</span>
         </div>
-        <p className="text-[8px] text-gray-500">Fill in details</p>
+        <p className="text-[8px] sm:text-xs md:text-sm text-gray-500">Fill in details</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-1.5">
-        {/* Product Information */}
+      <form onSubmit={handleSubmit} className="space-y-1.5 sm:space-y-2 md:space-y-3 lg:space-y-4">
+        {/* ── Product Information ── */}
         <Card className="border-gray-100 shadow-sm rounded-lg">
-          <CardContent className="p-2">
+          <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
             <SectionHeader icon={Tag} title="Product Information" />
-            <hr className="mb-1.5 border-gray-100" />
+            <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
 
-            <div className="mb-1.5">
-              <Label htmlFor="name" className="text-[8px] font-medium block mb-0.5">Name <span className="text-red-500">*</span></Label>
+            <div className="mb-1.5 sm:mb-2 md:mb-3">
+              <Label htmlFor="name" className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">
+                Name <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="name"
                 name="name"
                 value={productData.name}
                 onChange={handleInputChange}
                 required
-                className={`h-7 text-[9px] ${errors.name ? "border-red-500" : ""}`}
+                className={`h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm ${
+                  errors.name ? "border-red-500" : ""
+                }`}
               />
-              {errors.name && <p className="text-[8px] text-red-500 mt-0.5">{errors.name}</p>}
+              {errors.name && <p className="text-[8px] sm:text-xs text-red-500 mt-0.5">{errors.name}</p>}
             </div>
 
             <div>
-              <Label className="text-[8px] font-medium block mb-0.5">Description</Label>
+              <Label className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">Description</Label>
               <RichTextEditor as="text" value={productData.description} onChange={handleDescriptionChange} />
             </div>
           </CardContent>
         </Card>
 
-        {/* Category & Brand */}
+        {/* ── Category & Brand ── */}
         <Card className="border-gray-100 shadow-sm rounded-lg">
-          <CardContent className="p-2">
+          <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
             <SectionHeader icon={ShoppingCart} title="Category & Brand" />
-            <hr className="mb-1.5 border-gray-100" />
+            <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">
               <div>
-                <Label className="text-[8px] font-medium block mb-0.5">Main Category <span className="text-red-500">*</span></Label>
+                <Label className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">
+                  Main Category <span className="text-red-500">*</span>
+                </Label>
                 <Select
                   value={productData.mainCategory}
                   onValueChange={(val) => handleCategoryChange({ target: { value: val } })}
                 >
-                  <SelectTrigger className={`h-7 text-[9px] ${errors.mainCategory ? "border-red-500" : ""}`}>
+                  <SelectTrigger
+                    className={`h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm ${
+                      errors.mainCategory ? "border-red-500" : ""
+                    }`}
+                  >
                     <SelectValue placeholder="Choose" />
                   </SelectTrigger>
                   <SelectContent>
                     {categories?.map((cat) => (
-                      <SelectItem key={cat.slug} value={cat.slug} className="text-[9px]">
+                      <SelectItem key={cat.slug} value={cat.slug} className="text-[9px] sm:text-xs md:text-sm">
                         {cat.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {errors.mainCategory && <p className="text-[8px] text-red-500 mt-0.5">{errors.mainCategory}</p>}
+                {errors.mainCategory && <p className="text-[8px] sm:text-xs text-red-500 mt-0.5">{errors.mainCategory}</p>}
               </div>
 
               <div>
-                <Label className="text-[8px] font-medium block mb-0.5">Subcategory <span className="text-red-500">*</span></Label>
+                <Label className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">
+                  Subcategory <span className="text-red-500">*</span>
+                </Label>
                 <Select
                   value={productData.subCategory}
                   onValueChange={(val) => handleInputChange({ target: { name: "subCategory", value: val } })}
                   disabled={!productData.mainCategory}
                 >
-                  <SelectTrigger className={`h-7 text-[9px] ${errors.subCategory ? "border-red-500" : ""}`}>
+                  <SelectTrigger
+                    className={`h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm ${
+                      errors.subCategory ? "border-red-500" : ""
+                    }`}
+                  >
                     <SelectValue placeholder="Choose" />
                   </SelectTrigger>
                   <SelectContent>
                     {subcategories.map((sub) => (
-                      <SelectItem key={sub.slug} value={sub.slug} className="text-[9px]">
+                      <SelectItem key={sub.slug} value={sub.slug} className="text-[9px] sm:text-xs md:text-sm">
                         {sub.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {errors.subCategory && <p className="text-[8px] text-red-500 mt-0.5">{errors.subCategory}</p>}
+                {errors.subCategory && <p className="text-[8px] sm:text-xs text-red-500 mt-0.5">{errors.subCategory}</p>}
               </div>
 
               <div>
-                <Label className="text-[8px] font-medium block mb-0.5">Sub-Subcategory</Label>
+                <Label className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">Sub-Subcategory</Label>
                 <Select
                   value={productData.subSubCategory}
                   onValueChange={(val) => handleInputChange({ target: { name: "subSubCategory", value: val } })}
                   disabled={!productData.subCategory}
                 >
-                  <SelectTrigger className="h-7 text-[9px]">
+                  <SelectTrigger className="h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm">
                     <SelectValue placeholder="Choose" />
                   </SelectTrigger>
                   <SelectContent>
                     {subSubcategories.map((ssc) => (
-                      <SelectItem key={ssc.slug} value={ssc.slug} className="text-[9px]">
+                      <SelectItem key={ssc.slug} value={ssc.slug} className="text-[9px] sm:text-xs md:text-sm">
                         {ssc.name}
                       </SelectItem>
                     ))}
@@ -352,15 +370,17 @@ const CreateProduct = () => {
               </div>
 
               <div>
-                <Label className="text-[8px] font-medium block mb-0.5">Brand (Optional)</Label>
-                <div className="flex items-center gap-1">
+                <Label className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">Brand (Optional)</Label>
+                <div className="flex items-center gap-1 sm:gap-2">
                   <Input
                     list="brands-list"
                     name="brand"
                     value={productData.brand}
                     onChange={handleInputChange}
                     placeholder="Type or select"
-                    className={`h-7 text-[9px] flex-1 ${errors.brand ? "border-red-500" : ""}`}
+                    className={`h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm flex-1 ${
+                      errors.brand ? "border-red-500" : ""
+                    }`}
                   />
                   <datalist id="brands-list">
                     {brands?.map((b) => <option key={b._id} value={b.name} />)}
@@ -369,28 +389,30 @@ const CreateProduct = () => {
                     type="button"
                     title="Add New Brand"
                     onClick={() => setBrandModalOpen(true)}
-                    className="h-7 w-7 border border-gray-200 rounded-md text-blue-600 hover:bg-blue-50 flex items-center justify-center shrink-0"
+                    className="h-7 w-7 sm:h-8 sm:w-8 md:h-9 md:w-9 lg:h-10 lg:w-10 border border-gray-200 rounded-md text-blue-600 hover:bg-blue-50 flex items-center justify-center shrink-0"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
                   </button>
                 </div>
-                {errors.brand && <p className="text-[8px] text-red-500 mt-0.5">{errors.brand}</p>}
+                {errors.brand && <p className="text-[8px] sm:text-xs text-red-500 mt-0.5">{errors.brand}</p>}
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Price & Stock */}
+        {/* ── Price & Stock ── */}
         <Card className="border-gray-100 shadow-sm rounded-lg">
-          <CardContent className="p-2">
+          <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
             <SectionHeader icon={DollarSign} title="Pricing & Stock" />
-            <hr className="mb-1.5 border-gray-100" />
+            <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">
               <div>
-                <Label htmlFor="originalPrice" className="text-[8px] font-medium block mb-0.5">Original (₦) <span className="text-red-500">*</span></Label>
+                <Label htmlFor="originalPrice" className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">
+                  Original (₦) <span className="text-red-500">*</span>
+                </Label>
                 <div className="relative">
-                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-500 text-[8px]">₦</span>
+                  <span className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-gray-500 text-[8px] sm:text-xs md:text-sm">₦</span>
                   <Input
                     id="originalPrice"
                     name="originalPrice"
@@ -398,30 +420,38 @@ const CreateProduct = () => {
                     value={productData.originalPrice}
                     onChange={handleInputChange}
                     required
-                    className={`pl-5 h-7 text-[9px] ${errors.originalPrice ? "border-red-500" : ""}`}
+                    className={`pl-5 sm:pl-7 md:pl-8 h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm ${
+                      errors.originalPrice ? "border-red-500" : ""
+                    }`}
                   />
                 </div>
-                {errors.originalPrice && <p className="text-[8px] text-red-500 mt-0.5">{errors.originalPrice}</p>}
+                {errors.originalPrice && <p className="text-[8px] sm:text-xs text-red-500 mt-0.5">{errors.originalPrice}</p>}
               </div>
 
               <div>
-                <Label htmlFor="discountPrice" className="text-[8px] font-medium block mb-0.5">Discount (₦)</Label>
+                <Label htmlFor="discountPrice" className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">
+                  Discount (₦)
+                </Label>
                 <div className="relative">
-                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-500 text-[8px]">₦</span>
+                  <span className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-gray-500 text-[8px] sm:text-xs md:text-sm">₦</span>
                   <Input
                     id="discountPrice"
                     name="discountPrice"
                     type="number"
                     value={productData.discountPrice}
                     onChange={handleInputChange}
-                    className={`pl-5 h-7 text-[9px] ${errors.discountPrice ? "border-red-500" : ""}`}
+                    className={`pl-5 sm:pl-7 md:pl-8 h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm ${
+                      errors.discountPrice ? "border-red-500" : ""
+                    }`}
                   />
                 </div>
-                {errors.discountPrice && <p className="text-[8px] text-red-500 mt-0.5">{errors.discountPrice}</p>}
+                {errors.discountPrice && <p className="text-[8px] sm:text-xs text-red-500 mt-0.5">{errors.discountPrice}</p>}
               </div>
 
               <div>
-                <Label htmlFor="stock" className="text-[8px] font-medium block mb-0.5">Stock <span className="text-red-500">*</span></Label>
+                <Label htmlFor="stock" className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">
+                  Stock <span className="text-red-500">*</span>
+                </Label>
                 <Input
                   id="stock"
                   name="stock"
@@ -429,24 +459,26 @@ const CreateProduct = () => {
                   value={productData.stock}
                   onChange={handleInputChange}
                   required
-                  className={`h-7 text-[9px] ${errors.stock ? "border-red-500" : ""}`}
+                  className={`h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm ${
+                    errors.stock ? "border-red-500" : ""
+                  }`}
                 />
-                {errors.stock && <p className="text-[8px] text-red-500 mt-0.5">{errors.stock}</p>}
+                {errors.stock && <p className="text-[8px] sm:text-xs text-red-500 mt-0.5">{errors.stock}</p>}
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Attributes */}
+        {/* ── Attributes ── */}
         {categoryAttributes[productData.mainCategory]?.length > 0 && (
           <Card className="border-gray-100 shadow-sm rounded-lg">
-            <CardContent className="p-2">
+            <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
               <SectionHeader icon={Tag} title="Product Attributes" />
-              <hr className="mb-1.5 border-gray-100" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5">
+              <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">
                 {categoryAttributes[productData.mainCategory].map((attr) => (
                   <div key={attr}>
-                    <Label htmlFor={attr} className="text-[8px] font-medium block mb-0.5">
+                    <Label htmlFor={attr} className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5 sm:mb-1">
                       {attr.charAt(0).toUpperCase() + attr.slice(1)}
                     </Label>
                     <Input
@@ -454,7 +486,7 @@ const CreateProduct = () => {
                       name={attr}
                       value={productData.attributes[attr] || ""}
                       onChange={handleAttributeChange}
-                      className="h-7 text-[9px]"
+                      className="h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm"
                     />
                   </div>
                 ))}
@@ -463,14 +495,14 @@ const CreateProduct = () => {
           </Card>
         )}
 
-        {/* Images */}
+        {/* ── Images ── */}
         <Card className="border-gray-100 shadow-sm rounded-lg">
-          <CardContent className="p-2">
+          <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
             <SectionHeader icon={ImageIcon} title="Product Images" />
-            <hr className="mb-1.5 border-gray-100" />
+            <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
 
             <div
-              className={`border-2 border-dashed rounded-lg p-2 mb-1.5 text-center ${
+              className={`border-2 border-dashed rounded-lg p-2 sm:p-3 md:p-4 mb-1.5 sm:mb-2 md:mb-3 text-center ${
                 errors.images ? "border-red-500 bg-red-50" : "border-gray-300 bg-gray-50"
               }`}
             >
@@ -482,16 +514,19 @@ const CreateProduct = () => {
                 className="hidden"
                 id="image-upload"
               />
-              <label htmlFor="image-upload" className="cursor-pointer inline-flex items-center justify-center px-2 py-1 border border-gray-300 shadow-sm text-[8px] font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                <Upload className="w-3 h-3 mr-1" />
+              <label
+                htmlFor="image-upload"
+                className="cursor-pointer inline-flex items-center justify-center px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 border border-gray-300 shadow-sm text-[8px] sm:text-xs md:text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+              >
+                <Upload className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-1 sm:mr-2" />
                 Upload Images
               </label>
-              {errors.images && <p className="text-[8px] text-red-500 mt-1">{errors.images}</p>}
-              <p className="text-[7px] text-gray-400 mt-0.5">Max 10 images (JPEG, PNG, WEBP)</p>
+              {errors.images && <p className="text-[8px] sm:text-xs text-red-500 mt-1">{errors.images}</p>}
+              <p className="text-[7px] sm:text-[10px] md:text-xs text-gray-400 mt-0.5">Max 10 images (JPEG, PNG, WEBP)</p>
             </div>
 
             {imagePreviews.length > 0 && (
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2 md:gap-3">
                 {imagePreviews.map((src, idx) => (
                   <div key={idx} className="relative aspect-square">
                     <NextImage
@@ -505,10 +540,10 @@ const CreateProduct = () => {
                       type="button"
                       variant="destructive"
                       size="icon"
-                      className="absolute -top-1 -right-1 h-4 w-4 rounded-full"
+                      className="absolute -top-1 -right-1 h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 rounded-full"
                       onClick={() => removeImage(idx)}
                     >
-                      <Trash2 className="w-2.5 h-2.5" />
+                      <Trash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-4 md:h-4" />
                     </Button>
                   </div>
                 ))}
@@ -517,46 +552,50 @@ const CreateProduct = () => {
           </CardContent>
         </Card>
 
-        {/* Featured Product Switch */}
+        {/* ── Featured Product Switch ── */}
         <Card className="border-gray-100 shadow-sm rounded-lg">
-          <CardContent className="p-2">
+          <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
             <SectionHeader icon={Star} title="Featured" />
-            <hr className="mb-1.5 border-gray-100" />
+            <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="isFeatured" className="text-[9px] font-medium">Feature this product</Label>
-                <p className="text-[7px] text-gray-400">Appears prominently in your store</p>
+                <Label htmlFor="isFeatured" className="text-[9px] sm:text-xs md:text-sm font-medium">
+                  Feature this product
+                </Label>
+                <p className="text-[7px] sm:text-[10px] md:text-xs text-gray-400">
+                  Appears prominently in your store
+                </p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
-                <input 
-                  type="checkbox" 
+                <input
+                  type="checkbox"
                   id="isFeatured"
-                  className="sr-only peer" 
+                  className="sr-only peer"
                   checked={productData.isFeatured}
                   onChange={handleIsFeaturedChange}
                 />
-                <div className="w-8 h-4 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
+                <div className="w-8 h-4 sm:w-10 sm:h-5 md:w-11 md:h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-4 sm:peer-checked:after:translate-x-5 md:peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] sm:after:top-[2px] sm:after:left-[2px] md:after:top-[2px] md:after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 sm:after:h-4 sm:after:w-4 md:after:h-5 md:after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
               </label>
             </div>
           </CardContent>
         </Card>
 
-        {/* Submit Button */}
+        {/* ── Submit Button ── */}
         <div className="flex justify-center pb-2">
           <Button
             type="submit"
-            size="sm"
+            size="default"
             disabled={loading}
-            className="w-full sm:w-auto h-7 text-[9px] px-3"
+            className="w-full sm:w-auto h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm px-3 sm:px-4 md:px-5 lg:px-6"
           >
             {loading ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-1 sm:mr-2 animate-spin" />
                 Creating...
               </>
             ) : (
               <>
-                <Plus className="w-3.5 h-3.5 mr-1" />
+                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-1 sm:mr-2" />
                 Create Product
               </>
             )}
@@ -564,38 +603,44 @@ const CreateProduct = () => {
         </div>
       </form>
 
-      {/* Create Brand Modal – micro */}
+      {/* ── Create Brand Modal ── */}
       <Dialog open={brandModalOpen} onOpenChange={setBrandModalOpen}>
-        <DialogContent className="max-w-sm p-3">
+        <DialogContent className="max-w-sm sm:max-w-md p-2 sm:p-3 md:p-4">
           <DialogHeader>
-            <DialogTitle className="text-sm">Add New Brand</DialogTitle>
+            <DialogTitle className="text-sm sm:text-base md:text-lg font-semibold">Add New Brand</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-2 py-2">
+          <div className="grid gap-2 sm:gap-3 py-2">
             <div>
-              <Label htmlFor="brandName" className="text-[8px] font-medium block mb-0.5">Brand Name <span className="text-red-500">*</span></Label>
+              <Label htmlFor="brandName" className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5">
+                Brand Name <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="brandName"
                 required
                 value={newBrand.name}
                 onChange={(e) => setNewBrand((prev) => ({ ...prev, name: e.target.value }))}
-                className="h-7 text-[9px]"
+                className="h-7 sm:h-8 md:h-9 text-[9px] sm:text-xs md:text-sm"
               />
             </div>
             <div>
-              <Label htmlFor="brandDesc" className="text-[8px] font-medium block mb-0.5">Description (Optional)</Label>
+              <Label htmlFor="brandDesc" className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5">
+                Description (Optional)
+              </Label>
               <Textarea
                 id="brandDesc"
                 rows={2}
                 value={newBrand.description}
                 onChange={(e) => setNewBrand((prev) => ({ ...prev, description: e.target.value }))}
-                className="text-[9px] resize-none"
+                className="text-[9px] sm:text-xs md:text-sm resize-none"
               />
             </div>
             <div>
-              <Label className="text-[8px] font-medium block mb-0.5">Brand Logo (Optional)</Label>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" className="relative h-6 text-[8px] px-2">
-                  <Upload className="w-3 h-3 mr-1" />
+              <Label className="text-[8px] sm:text-xs md:text-sm font-medium block mb-0.5">
+                Brand Logo (Optional)
+              </Label>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <Button variant="outline" className="relative h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <Upload className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                   Upload
                   <input
                     type="file"
@@ -605,21 +650,21 @@ const CreateProduct = () => {
                   />
                 </Button>
                 {newBrand.logo && (
-                  <div className="relative w-10 h-10 border border-gray-200 rounded-md overflow-hidden">
+                  <div className="relative w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 border border-gray-200 rounded-md overflow-hidden">
                     <NextImage src={newBrand.logo} alt="Preview" fill className="object-contain" unoptimized />
                   </div>
                 )}
               </div>
             </div>
           </div>
-          <DialogFooter className="gap-1">
+          <DialogFooter className="gap-1 sm:gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setBrandModalOpen(false)}
               disabled={newBrandLoading}
-              className="h-6 text-[8px] px-2"
+              className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3"
             >
               Cancel
             </Button>
@@ -628,7 +673,7 @@ const CreateProduct = () => {
               size="sm"
               onClick={handleCreateBrand}
               disabled={newBrandLoading || !newBrand.name.trim()}
-              className="h-6 text-[8px] px-2"
+              className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3"
             >
               {newBrandLoading ? "Creating..." : "Create"}
             </Button>

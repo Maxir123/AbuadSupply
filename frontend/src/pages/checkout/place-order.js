@@ -305,7 +305,7 @@ const PlaceOrder = ({ categories }) => {
   if (!isMounted) return null;
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
+     <div className="flex flex-col h-screen bg-gray-50">
       <Header categories={categories} />
 
       {/* ── Stepper – compact ── */}

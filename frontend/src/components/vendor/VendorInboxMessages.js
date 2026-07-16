@@ -9,7 +9,6 @@ import {
   Bell,
   Trash2,
   CheckCircle,
-  X,
   Loader2,
   MessageSquare,
 } from "lucide-react";
@@ -25,7 +24,6 @@ import { useSocket } from "../../../contexts/SocketContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
   SheetContent,
@@ -92,23 +90,33 @@ const VendorInboxMessages = () => {
 
   useEffect(() => {
     if (!socket) return;
-    socket.on("new-message", (message) => {
+
+    const handleNewMessage = (message) => {
       if (selectedConversation?._id === message.conversationId) {
         setMessages((prev) => [...prev, message]);
       }
       fetchConversations();
-    });
-    socket.on("message-notification", ({ conversationId, senderName, text }) => {
+    };
+
+    const handleMessageNotification = ({ conversationId, senderName, text }) => {
       toast.info(`${senderName}: ${text}`);
       fetchConversations();
-    });
-    socket.on("user-typing", ({ senderName, isTyping }) => {
-      setTypingUser(isTyping ? senderName : null);
-    });
+    };
+
+    const handleUserTyping = ({ conversationId, senderName, isTyping }) => {
+      if (selectedConversation?._id === conversationId) {
+        setTypingUser(isTyping ? senderName : null);
+      }
+    };
+
+    socket.on("new-message", handleNewMessage);
+    socket.on("message-notification", handleMessageNotification);
+    socket.on("user-typing", handleUserTyping);
+
     return () => {
-      socket.off("new-message");
-      socket.off("message-notification");
-      socket.off("user-typing");
+      socket.off("new-message", handleNewMessage);
+      socket.off("message-notification", handleMessageNotification);
+      socket.off("user-typing", handleUserTyping);
     };
   }, [socket, selectedConversation, fetchConversations]);
 
@@ -124,6 +132,7 @@ const VendorInboxMessages = () => {
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
@@ -186,9 +195,11 @@ const VendorInboxMessages = () => {
 
   const handleSelectConversation = (conv) => {
     setSelectedConversation(conv);
+    setTypingUser(null);
     fetchMessages(conv._id);
     if (isMobile) setShowConversationList(false);
   };
+
   const handleBackToList = () => setShowConversationList(true);
 
   const filteredConversations = conversations.filter((conv) =>
@@ -202,15 +213,15 @@ const VendorInboxMessages = () => {
     dispatch(deleteVendorNotification(id));
   };
 
-  // ── Conversation list (left) – ultra compact ──
+  // ── Conversation list – responsive ──
   const renderConversationList = () => (
-    <div className={`flex-col w-full md:w-64 border-r border-gray-200 bg-white flex-shrink-0 h-full ${!isMobile || showConversationList ? 'flex' : 'hidden'}`}>
-      <div className="p-1.5 border-b border-gray-100">
-        <h2 className="text-[10px] font-semibold text-gray-800 mb-1">Messages</h2>
+    <div className={`flex-col w-full md:w-72 lg:w-80 border-r border-gray-200 bg-white flex-shrink-0 h-full ${!isMobile || showConversationList ? 'flex' : 'hidden'}`}>
+      <div className="p-2 sm:p-3 md:p-4 border-b border-gray-100">
+        <h2 className="text-[10px] sm:text-xs md:text-sm font-semibold text-gray-800 mb-1 sm:mb-2">Messages</h2>
         <div className="relative">
-          <Search className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 w-2.5 h-2.5" />
+          <Search className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
           <Input
-            className="pl-5 h-6 text-[8px] bg-gray-50/50 rounded-lg"
+            className="pl-6 sm:pl-8 h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm bg-gray-50/50 rounded-lg"
             placeholder="Search..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -218,71 +229,73 @@ const VendorInboxMessages = () => {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        {loadingConversations ? (
-          <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 animate-spin text-blue-500" /></div>
-        ) : filteredConversations.length === 0 ? (
-          <div className="p-4 text-center text-[8px] text-gray-400">No conversations.</div>
-        ) : (
-          filteredConversations.map((conv) => {
-            const other = conv.otherParticipant;
-            const lastMsg = conv.lastMessage || "No messages";
-            const lastTime = conv.lastMessageTime
-              ? new Date(conv.lastMessageTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-              : "";
-            const unreadCount = conv.unreadCount || 0;
-            const isSelected = selectedConversation?._id === conv._id;
-            return (
-              <button
-                key={conv._id}
-                onClick={() => handleSelectConversation(conv)}
-                className={`w-full flex items-center px-1.5 py-1.5 border-b border-gray-50 hover:bg-gray-50 transition-colors text-left ${isSelected ? 'bg-blue-50/50' : ''}`}
-              >
-                <div className="relative flex-shrink-0">
-                  <img
-                    src={other?.avatar?.url || "/default-avatar.png"}
-                    alt={other?.name || "User"}
-                    className="w-8 h-8 rounded-full object-cover border border-gray-200"
-                  />
-                  {other?.online && (
-                    <span className="absolute bottom-0 right-0 w-2 h-2 bg-green-500 border border-white rounded-full"></span>
-                  )}
-                </div>
-                <div className="ml-1.5 flex-1 overflow-hidden">
-                  <div className="flex justify-between items-baseline mb-0.5">
-                    <span className={`text-[8px] truncate ${unreadCount > 0 ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
-                      {other?.name || "User"}
-                    </span>
-                    <span className="text-[7px] text-gray-400 flex-shrink-0 ml-1">{lastTime}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <p className={`text-[7px] truncate ${unreadCount > 0 ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
-                      {lastMsg}
-                    </p>
-                    {unreadCount > 0 && (
-                      <span className="ml-1 bg-blue-600 text-white text-[7px] font-medium px-1 py-0.5 rounded-full">
-                        {unreadCount}
-                      </span>
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="px-3 sm:px-4 py-4 sm:py-6 md:py-8">
+          {loadingConversations ? (
+            <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 animate-spin text-blue-500" /></div>
+          ) : filteredConversations.length === 0 ? (
+            <div className="p-4 text-center text-[9px] sm:text-xs text-gray-400">No conversations.</div>
+          ) : (
+            filteredConversations.map((conv) => {
+              const other = conv.otherParticipant;
+              const lastMsg = conv.lastMessage || "No messages";
+              const lastTime = conv.lastMessageTime
+                ? new Date(conv.lastMessageTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                : "";
+              const unreadCount = conv.unreadCount || 0;
+              const isSelected = selectedConversation?._id === conv._id;
+              return (
+                <button
+                  key={conv._id}
+                  onClick={() => handleSelectConversation(conv)}
+                  className={`w-full flex items-center px-2 sm:px-3 md:px-4 py-2 sm:py-3 border-b border-gray-50 hover:bg-gray-50 transition-colors text-left ${isSelected ? 'bg-blue-50/50' : ''}`}
+                >
+                  <div className="relative flex-shrink-0">
+                    <img
+                      src={other?.avatar?.url || "/default-avatar.png"}
+                      alt={other?.name || "User"}
+                      className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full object-cover border border-gray-200"
+                    />
+                    {other?.online && (
+                      <span className="absolute bottom-0 right-0 w-2 h-2 sm:w-2.5 sm:h-2.5 md:w-3 md:h-3 bg-green-500 border border-white rounded-full"></span>
                     )}
                   </div>
-                </div>
-              </button>
-            );
-          })
-        )}
+                  <div className="ml-2 sm:ml-3 md:ml-4 flex-1 overflow-hidden">
+                    <div className="flex justify-between items-baseline mb-0.5">
+                      <span className={`text-[9px] sm:text-xs md:text-sm truncate ${unreadCount > 0 ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
+                        {other?.name || "User"}
+                      </span>
+                      <span className="text-[8px] sm:text-[10px] md:text-xs text-gray-400 flex-shrink-0 ml-1">{lastTime}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <p className={`text-[8px] sm:text-[10px] md:text-xs truncate ${unreadCount > 0 ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
+                        {lastMsg}
+                      </p>
+                      {unreadCount > 0 && (
+                        <span className="ml-1 bg-blue-600 text-white text-[7px] sm:text-[8px] md:text-[10px] font-medium px-1 sm:px-1.5 md:px-2 py-0.5 rounded-full">
+                          {unreadCount}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );
 
-  // ── Chat area (right) – ultra compact ──
+  // ── Chat area – responsive ──
   const renderChatArea = () => {
     if (!selectedConversation) {
       return (
         <div className={`flex-1 flex-col items-center justify-center bg-gray-50 ${!isMobile || !showConversationList ? 'flex' : 'hidden'}`}>
-          <div className="w-10 h-10 mb-2 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm">
-            <Search className="w-4 h-4 text-gray-300" />
+          <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 mb-2 sm:mb-3 md:mb-4 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm">
+            <Search className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 text-gray-300" />
           </div>
-          <h3 className="text-[10px] font-medium text-gray-600">Select a conversation</h3>
+          <h3 className="text-[10px] sm:text-xs md:text-sm font-medium text-gray-600">Select a conversation</h3>
         </div>
       );
     }
@@ -291,37 +304,37 @@ const VendorInboxMessages = () => {
     return (
       <div className={`flex-1 flex flex-col bg-gray-50 h-full ${!isMobile || !showConversationList ? 'flex' : 'hidden'}`}>
         {/* Chat Header */}
-        <div className="px-2 py-1.5 border-b border-gray-200 bg-white flex items-center gap-1.5">
+        <div className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 md:py-3 border-b border-gray-200 bg-white flex items-center gap-2 sm:gap-3">
           {isMobile && (
-            <button onClick={handleBackToList} className="p-0.5 text-gray-500 hover:bg-gray-100 rounded-full transition-colors">
-              <ArrowLeft className="w-3.5 h-3.5" />
+            <button onClick={handleBackToList} className="p-0.5 sm:p-1 text-gray-500 hover:bg-gray-100 rounded-full transition-colors">
+              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
             </button>
           )}
           <img
             src={other?.avatar?.url || "/default-avatar.png"}
             alt={other?.name}
-            className="w-7 h-7 rounded-full object-cover border border-gray-200"
+            className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full object-cover border border-gray-200"
           />
           <div className="flex-1">
-            <h3 className="text-[9px] font-semibold text-gray-900">{other?.name || "Customer"}</h3>
-            <p className="text-[7px] text-gray-400">
+            <h3 className="text-[9px] sm:text-xs md:text-sm font-semibold text-gray-900">{other?.name || "Customer"}</h3>
+            <p className="text-[7px] sm:text-[8px] md:text-[10px] text-gray-400">
               {typingUser ? <span className="text-blue-500 italic">{typingUser} is typing...</span> : (other?.online ? "Online" : "Offline")}
             </p>
           </div>
-          <button className="p-0.5 text-gray-400 hover:bg-gray-100 rounded-full transition-colors">
-            <MoreVertical className="w-3.5 h-3.5" />
+          <button className="p-0.5 sm:p-1 text-gray-400 hover:bg-gray-100 rounded-full transition-colors">
+            <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
           </button>
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+        <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-1.5 sm:space-y-2 md:space-y-3">
           {messages.map((msg) => {
             const isMe = msg.sender === vendorInfo._id;
             return (
               <div key={msg._id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[80%] px-2 py-1 rounded-xl shadow-sm ${isMe ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'}`}>
-                  <p className="text-[8px] whitespace-pre-wrap break-words">{msg.text}</p>
-                  <span className={`text-[6px] block mt-0.5 text-right ${isMe ? 'text-blue-100' : 'text-gray-400'}`}>
+                <div className={`max-w-[80%] px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 rounded-xl shadow-sm ${isMe ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'}`}>
+                  <p className="text-[9px] sm:text-xs md:text-sm whitespace-pre-wrap break-words">{msg.text}</p>
+                  <span className={`text-[7px] sm:text-[8px] md:text-[10px] block mt-0.5 text-right ${isMe ? 'text-blue-100' : 'text-gray-400'}`}>
                     {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>
@@ -332,25 +345,25 @@ const VendorInboxMessages = () => {
         </div>
 
         {/* Input */}
-        <div className="p-1.5 bg-white border-t border-gray-200 flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-6 w-6 text-gray-400 hover:bg-gray-100 rounded-full shrink-0">
-            <Paperclip className="w-3.5 h-3.5" />
+        <div className="p-1.5 sm:p-2 md:p-3 bg-white border-t border-gray-200 flex items-center gap-1 sm:gap-1.5 md:gap-2">
+          <Button variant="ghost" size="icon" className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 text-gray-400 hover:bg-gray-100 rounded-full shrink-0">
+            <Paperclip className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
           </Button>
           <Input
-            className="flex-1 h-6 text-[8px] bg-gray-50/50 rounded-full px-2"
+            className="flex-1 h-6 sm:h-7 md:h-8 lg:h-9 text-[8px] sm:text-xs md:text-sm bg-gray-50/50 rounded-full px-2 sm:px-3 md:px-4"
             placeholder="Type..."
             value={newMessage}
             onChange={handleTyping}
-            onKeyPress={(e) => e.key === "Enter" && !sendingMessage && sendMessage()}
+            onKeyDown={(e) => e.key === "Enter" && !sendingMessage && sendMessage()}
             disabled={sendingMessage}
           />
           <Button
             onClick={sendMessage}
             disabled={!newMessage.trim() || sendingMessage}
             size="icon"
-            className="h-6 w-6 rounded-full shrink-0"
+            className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 rounded-full shrink-0"
           >
-            {sendingMessage ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5 ml-0.5" />}
+            {sendingMessage ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 animate-spin" /> : <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 ml-0.5" />}
           </Button>
         </div>
       </div>
@@ -358,29 +371,29 @@ const VendorInboxMessages = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/30 p-0.5 sm:p-1 space-y-0.5">
-      {/* Top Header – ultra compact */}
+    <div className="min-h-screen bg-gray-50/30 p-0.5 sm:p-1 md:p-2 space-y-0.5 sm:space-y-1 md:space-y-2">
+      {/* Top Header – responsive */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-1.5 flex justify-between items-center">
-          <div className="flex items-center gap-1.5">
-            <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
-              <MessageSquare className="text-blue-600 w-3.5 h-3.5" />
+        <CardContent className="p-1.5 sm:p-2 md:p-3 lg:p-4 flex justify-between items-center">
+          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
+            <div className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
+              <MessageSquare className="text-blue-600 w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6" />
             </div>
             <div>
-              <h1 className="text-[9px] font-bold tracking-tight text-gray-900">Inbox</h1>
-              <p className="text-[7px] text-gray-400">Chat with customers</p>
+              <h1 className="text-[9px] sm:text-xs md:text-sm lg:text-base font-bold tracking-tight text-gray-900">Inbox</h1>
+              <p className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400">Chat with customers</p>
             </div>
           </div>
           <Button
             variant="outline"
             size="icon"
             onClick={() => setNotificationsDrawerOpen(true)}
-            className="relative h-6 w-6 border-gray-200"
+            className="relative h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 lg:h-9 lg:w-9 border-gray-200"
           >
-            <Bell className="w-3.5 h-3.5 text-gray-500" />
+            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-5 lg:h-5 text-gray-500" />
             {notificationCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[7px] font-bold text-white ring-1 ring-white">
-                {notificationCount}
+              <span className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 flex h-3.5 w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 items-center justify-center rounded-full bg-red-500 text-[6px] sm:text-[7px] md:text-[8px] font-bold text-white ring-1 ring-white">
+                {notificationCount > 99 ? "99+" : notificationCount}
               </span>
             )}
           </Button>
@@ -388,37 +401,37 @@ const VendorInboxMessages = () => {
       </Card>
 
       {/* Main Container */}
-      <Card className="shadow-sm border-gray-200 overflow-hidden h-[calc(100vh-70px)]">
+      <Card className="shadow-sm border-gray-200 overflow-hidden h-[calc(100vh-70px)] sm:h-[calc(100vh-80px)] md:h-[calc(100vh-90px)]">
         <div className="flex h-full">
           {renderConversationList()}
           {renderChatArea()}
         </div>
       </Card>
 
-      {/* Notifications Drawer – compact */}
+      {/* Notifications Drawer – responsive */}
       <Sheet open={notificationsDrawerOpen} onOpenChange={setNotificationsDrawerOpen}>
-        <SheetContent className="w-full sm:max-w-sm p-0 flex flex-col">
-          <SheetHeader className="p-2 border-b border-gray-100 bg-gray-50/50">
-            <SheetTitle className="text-[10px] font-semibold">Notifications</SheetTitle>
+        <SheetContent className="w-full sm:max-w-sm md:max-w-md p-0 flex flex-col">
+          <SheetHeader className="p-2 sm:p-3 md:p-4 border-b border-gray-100 bg-gray-50/50">
+            <SheetTitle className="text-[10px] sm:text-xs md:text-sm font-semibold">Notifications</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+          <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-1.5 sm:space-y-2 md:space-y-3">
             {notifications.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-32 text-gray-300">
-                <Bell className="w-5 h-5 mb-1 opacity-30" />
-                <p className="text-[8px]">No notifications</p>
+              <div className="flex flex-col items-center justify-center h-32 sm:h-40 md:h-48 text-gray-300">
+                <Bell className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 mb-1 sm:mb-2 opacity-30" />
+                <p className="text-[8px] sm:text-xs md:text-sm">No notifications</p>
               </div>
             ) : (
               notifications.map((n) => (
-                <div key={n._id} className={`p-1.5 rounded-lg border transition-colors flex flex-col gap-1 ${n.isRead ? 'bg-white border-gray-100' : 'bg-blue-50/50 border-blue-100'}`}>
-                  <p className="text-[8px] text-gray-700 leading-tight">{n.message}</p>
-                  <div className="flex justify-end gap-1">
+                <div key={n._id} className={`p-1.5 sm:p-2 md:p-3 rounded-lg border transition-colors flex flex-col gap-1 sm:gap-1.5 md:gap-2 ${n.isRead ? 'bg-white border-gray-100' : 'bg-blue-50/50 border-blue-100'}`}>
+                  <p className="text-[8px] sm:text-xs md:text-sm text-gray-700 leading-tight">{n.message}</p>
+                  <div className="flex justify-end gap-1 sm:gap-1.5 md:gap-2">
                     {!n.isRead && (
-                      <Button variant="ghost" size="icon" onClick={() => handleMarkAsRead(n._id)} className="h-5 w-5 text-blue-600 hover:bg-blue-100">
-                        <CheckCircle className="w-3 h-3" />
+                      <Button variant="ghost" size="icon" onClick={() => handleMarkAsRead(n._id)} className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 text-blue-600 hover:bg-blue-100">
+                        <CheckCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteNotification(n._id)} className="h-5 w-5 text-red-400 hover:bg-red-50">
-                      <Trash2 className="w-3 h-3" />
+                    <Button variant="ghost" size="icon" onClick={() => handleDeleteNotification(n._id)} className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 text-red-400 hover:bg-red-50">
+                      <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                     </Button>
                   </div>
                 </div>

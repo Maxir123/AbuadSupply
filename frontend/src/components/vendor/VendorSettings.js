@@ -104,79 +104,83 @@ const VendorSettings = () => {
 
   return (
     <ClientOnly>
-      <div className="min-h-screen bg-gray-50 p-0.5 sm:p-1">
-        <Card className="max-w-4xl mx-auto shadow-sm border-0 rounded-lg">
-          {/* ── Header – ultra compact ── */}
-          <CardHeader className="bg-primary text-primary-foreground rounded-t-lg p-2">
-            <CardTitle className="text-[10px] font-bold">Vendor Settings</CardTitle>
-            <CardDescription className="text-[8px] text-primary-foreground/80">
+      <div className="min-h-screen bg-gray-50 p-0.5 sm:p-3 md:p-4 lg:p-6">
+        <Card className="max-w-4xl mx-auto shadow-sm border-0 rounded-lg sm:rounded-xl">
+          {/* ── Header ── */}
+          <CardHeader className="bg-primary text-primary-foreground rounded-t-lg sm:rounded-t-xl p-2 sm:p-3 md:p-4 lg:p-5">
+            <CardTitle className="text-[10px] sm:text-sm md:text-lg lg:text-xl font-bold">Vendor Settings</CardTitle>
+            <CardDescription className="text-[8px] sm:text-xs md:text-sm text-primary-foreground/80">
               Manage your store profile and bank details
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-1.5">
+          <CardContent className="p-1.5 sm:p-3 md:p-4 lg:p-5">
             <Tabs defaultValue="store" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 max-w-[300px] h-7 mb-2">
-                <TabsTrigger value="store" className="text-[8px]">Store</TabsTrigger>
-                <TabsTrigger value="bank" className="text-[8px]">Bank</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 max-w-[300px] sm:max-w-[400px] h-7 sm:h-8 md:h-9 lg:h-10 mb-2 sm:mb-3 md:mb-4">
+                <TabsTrigger value="store" className="text-[8px] sm:text-xs md:text-sm">Store</TabsTrigger>
+                <TabsTrigger value="bank" className="text-[8px] sm:text-xs md:text-sm">Bank</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="store" className="space-y-1.5">
-                {/* Avatar – smaller */}
-                <div className="flex justify-center mb-1.5">
+              <TabsContent value="store" className="space-y-1.5 sm:space-y-3 md:space-y-4 lg:space-y-5">
+                {/* Avatar */}
+                <div className="flex justify-center mb-1.5 sm:mb-3 md:mb-4">
                   <div className="relative">
-                    <Avatar className="w-16 h-16 border-2 border-primary">
+                    <Avatar className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 border-2 border-primary">
                       <AvatarImage src={avatarSrc} alt="Store Avatar" className="object-cover" />
                       <AvatarFallback className="bg-gray-100">
-                        <Store className="w-6 h-6 text-gray-400" />
+                        <Store className="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 text-gray-400" />
                       </AvatarFallback>
                     </Avatar>
-                    <label className="absolute bottom-0 right-0 bg-white p-1 rounded-full shadow cursor-pointer hover:bg-gray-50 transition-colors">
+                    <label className="absolute bottom-0 right-0 bg-white p-1 sm:p-1.5 md:p-2 rounded-full shadow cursor-pointer hover:bg-gray-50 transition-colors">
                       <input type="file" hidden accept="image/*" onChange={handleImage} disabled={avatarUploading} />
                       {avatarUploading ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-gray-500" />
+                        <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 animate-spin text-gray-500" />
                       ) : (
-                        <Camera className="w-3.5 h-3.5 text-green-500" />
+                        <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-green-500" />
                       )}
                     </label>
                   </div>
                 </div>
 
-                <form onSubmit={updateVendorHandler} className="space-y-1.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="name" className="text-[7px] font-medium">Store Name *</Label>
-                      <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
+                <form onSubmit={updateVendorHandler} className="space-y-1.5 sm:space-y-3 md:space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-3 md:gap-4">
+                    <div className="space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="name" className="text-[7px] sm:text-xs md:text-sm font-medium">Store Name *</Label>
+                      <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
-                    <div className="space-y-0.5">
-                      <Label htmlFor="address" className="text-[7px] font-medium">Address *</Label>
-                      <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
+                    <div className="space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="address" className="text-[7px] sm:text-xs md:text-sm font-medium">Address *</Label>
+                      <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
-                    <div className="sm:col-span-2 space-y-0.5">
-                      <Label htmlFor="description" className="text-[7px] font-medium">Description *</Label>
-                      <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} required className="text-[8px] px-1.5 py-1 rounded resize-none" />
+                    <div className="sm:col-span-2 space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="description" className="text-[7px] sm:text-xs md:text-sm font-medium">Description *</Label>
+                      <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} required className="text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 py-1 sm:py-2 rounded sm:rounded-lg resize-none" />
                     </div>
-                    <div className="space-y-0.5">
-                      <Label htmlFor="phoneNumber" className="text-[7px] font-medium">Phone *</Label>
-                      <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
+                    <div className="space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="phoneNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Phone *</Label>
+                      <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
-                    <div className="space-y-0.5">
-                      <Label htmlFor="zipCode" className="text-[7px] font-medium">Zip Code *</Label>
-                      <Input id="zipCode" value={zipCode} onChange={(e) => setZipCode(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
+                    <div className="space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="zipCode" className="text-[7px] sm:text-xs md:text-sm font-medium">Zip Code *</Label>
+                      <Input id="zipCode" value={zipCode} onChange={(e) => setZipCode(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
-                    <div className="sm:col-span-2 space-y-0.5">
-                      <Label htmlFor="email" className="text-[7px] font-medium">Email *</Label>
-                      <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-6 text-[8px] px-1.5 rounded" />
+                    <div className="sm:col-span-2 space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="email" className="text-[7px] sm:text-xs md:text-sm font-medium">Email *</Label>
+                      <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
                   </div>
-                  <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto h-6 text-[8px] px-2">
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-2 sm:px-3 md:px-4 rounded sm:rounded-lg"
+                  >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="w-3 h-3 mr-0.5 animate-spin" />
+                        <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-1 animate-spin" />
                         Saving...
                       </>
                     ) : (
                       <>
-                        <Save className="w-3 h-3 mr-0.5" />
+                        <Save className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-1" />
                         Update Store
                       </>
                     )}
@@ -184,26 +188,28 @@ const VendorSettings = () => {
                 </form>
               </TabsContent>
 
-              <TabsContent value="bank" className="space-y-1">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 pt-1">
+              <TabsContent value="bank" className="space-y-1 sm:space-y-2 md:space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-3 md:gap-4 pt-1">
                   {[
                     { label: 'Account Holder', value: vendorInfo?.vendorBankInfo?.accountHolderName },
                     { label: 'Bank Name', value: vendorInfo?.vendorBankInfo?.bankName },
                     { label: 'Account Number', value: vendorInfo?.vendorBankInfo?.bankAccountNumber },
                     { label: 'IBAN', value: vendorInfo?.vendorBankInfo?.iban },
                   ].map((item) => (
-                    <div key={item.label} className="space-y-0.5">
-                      <p className="text-[7px] text-gray-400">{item.label}</p>
-                      <p className="text-[8px] font-medium text-gray-800 truncate">{item.value || 'N/A'}</p>
+                    <div key={item.label} className="space-y-0.5 sm:space-y-1">
+                      <p className="text-[7px] sm:text-xs md:text-sm text-gray-400">{item.label}</p>
+                      <p className="text-[8px] sm:text-xs md:text-sm font-medium text-gray-800 truncate">
+                        {item.value || 'N/A'}
+                      </p>
                     </div>
                   ))}
                 </div>
 
                 {!vendorInfo?.vendorBankInfo && (
-                  <Alert className="mt-1 bg-blue-50 text-blue-800 border-blue-200 p-1.5 text-[8px]">
-                    <AlertCircle className="h-3 w-3 text-blue-800 mr-1 inline" />
-                    <AlertTitle className="text-[8px] inline">Info</AlertTitle>
-                    <AlertDescription className="text-[8px] inline">
+                  <Alert className="mt-1 sm:mt-2 md:mt-3 bg-blue-50 text-blue-800 border-blue-200 p-1.5 sm:p-2 md:p-3 text-[8px] sm:text-xs md:text-sm">
+                    <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-800 mr-1 inline" />
+                    <AlertTitle className="text-[8px] sm:text-xs md:text-sm inline">Info</AlertTitle>
+                    <AlertDescription className="text-[8px] sm:text-xs md:text-sm inline">
                       No bank info added. Go to <strong>Bank Information</strong> page.
                     </AlertDescription>
                   </Alert>

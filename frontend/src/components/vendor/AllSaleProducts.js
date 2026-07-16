@@ -33,13 +33,21 @@ import FilterProducts from "../common/FilterProducts";
 import ConfirmationModal from "../common/ConfirmationModal";
 import { DataTable } from "@/components/ui/data-table";
 
-// Nigerian Naira formatter
+// Safe Nigerian Naira formatter
 const formatNaira = (amount) => {
+  const num = Number(amount);
+  if (isNaN(num)) return "₦0.00";
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     minimumFractionDigits: 2,
-  }).format(amount);
+  }).format(num);
+};
+
+// Safe String Capitalizer
+const capitalize = (s) => {
+  if (!s || typeof s !== "string") return "N/A";
+  return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
 const AllSaleProducts = () => {
@@ -65,6 +73,7 @@ const AllSaleProducts = () => {
   const [saleToDelete, setSaleToDelete] = useState(null);
 
   const [updatedSale, setUpdatedSale] = useState({
+    id: "",
     name: "",
     description: "",
     brand: "",
@@ -108,7 +117,7 @@ const AllSaleProducts = () => {
       const q = searchQuery.toLowerCase();
       list = list.filter(s =>
         (s.name || "").toLowerCase().includes(q) ||
-        (s._id || "").toLowerCase().includes(q)
+        (s._id || s.id || "").toLowerCase().includes(q)
       );
     }
     return list;
@@ -127,16 +136,16 @@ const AllSaleProducts = () => {
   const handleSaleEdit = (sale) => {
     setSelectedSale(sale);
     setUpdatedSale({
-      id: sale._id,
-      name: sale.name,
+      id: sale._id || sale.id || "",
+      name: sale.name || "",
       description: sale.description || "",
       brand: sale.brand || "",
-      mainCategory: sale.mainCategory,
-      subCategory: sale.subCategory,
-      subSubCategory: sale.subSubCategory,
-      originalPrice: sale.originalPrice || "",
-      discountPrice: sale.discountPrice,
-      stock: sale.stock,
+      mainCategory: sale.mainCategory || "",
+      subCategory: sale.subCategory || "",
+      subSubCategory: sale.subSubCategory || "",
+      originalPrice: sale.originalPrice || 0,
+      discountPrice: sale.discountPrice || 0,
+      stock: sale.stock || 0,
     });
     setOpenEditModal(true);
   };
@@ -153,7 +162,7 @@ const AllSaleProducts = () => {
     if (result.type.includes("fulfilled")) {
       toast.success("Sale product updated!");
       setOpenEditModal(false);
-      dispatch(vendorGetAllSales(vendorId));
+      if (vendorId) dispatch(vendorGetAllSales(vendorId));
     } else {
       toast.error("Failed to update sale product");
     }
@@ -168,7 +177,7 @@ const AllSaleProducts = () => {
     const result = await dispatch(vendorDeleteSale(saleToDelete));
     if (result.type.includes("fulfilled")) {
       toast.success("Sale product deleted!");
-      dispatch(vendorGetAllSales(vendorId));
+      if (vendorId) dispatch(vendorGetAllSales(vendorId));
     } else {
       toast.error("Failed to delete.");
     }
@@ -182,22 +191,23 @@ const AllSaleProducts = () => {
     setOpenViewModal(true);
   };
 
-  const capitalize = (s) => s?.charAt(0).toUpperCase() + s?.slice(1) || "";
-
-  // ─── Desktop columns (minimised) ──────────────────────────────
+  // ─── Desktop columns (Crash-Proof) ──────────────────────────────
   const columns = [
     {
       accessorKey: "id",
       header: "ID",
-      cell: ({ row }) => `...${row.original.id.slice(-6)}`,
+      cell: ({ row }) => {
+        const idVal = row.original.id || row.original._id || "";
+        return <span className="text-[9px] font-mono">{idVal.length > 6 ? `...${idVal.slice(-6)}` : idVal || "N/A"}</span>;
+      },
     },
     {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => {
-        const name = row.original.name || "";
+        const name = row.original.name || "Unnamed Product";
         return (
-          <span title={name} className="text-[9px]">
+          <span title={name} className="text-[9px] font-medium">
             {name.length > 20 ? `${name.slice(0, 20)}...` : name}
           </span>
         );
@@ -211,13 +221,13 @@ const AllSaleProducts = () => {
     {
       accessorKey: "discountPrice",
       header: "Sale Price",
-      cell: ({ row }) => <span className="text-[9px] font-semibold">{formatNaira(row.original.discountPrice)}</span>,
+      cell: ({ row }) => <span className="text-[9px] font-semibold text-green-600">{formatNaira(row.original.discountPrice)}</span>,
     },
     {
       accessorKey: "stock",
       header: "Stock",
       cell: ({ row }) => {
-        const stock = row.original.stock;
+        const stock = Number(row.original.stock) || 0;
         let colorClass = "bg-red-100 text-red-800 hover:bg-red-100 border-none";
         if (stock > 10) colorClass = "bg-green-100 text-green-800 hover:bg-green-100 border-none";
         else if (stock > 0) colorClass = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-none";
@@ -236,49 +246,52 @@ const AllSaleProducts = () => {
     {
       id: "actions",
       header: "Actions",
-      cell: ({ row }) => (
-        <div className="flex gap-0.5 justify-end">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-            title="Edit"
-            onClick={() => handleSaleEdit(row.original)}
-          >
-            <Edit size={12} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-50"
-            title="Delete"
-            onClick={() => openDeleteModalHandler(row.original.id)}
-          >
-            <Trash2 size={12} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50"
-            title="View"
-            onClick={() => handleViewSale(row.original.id)}
-          >
-            <Eye size={12} />
-          </Button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const rowId = row.original.id || row.original._id;
+        return (
+          <div className="flex gap-0.5 justify-end">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              title="Edit"
+              onClick={() => handleSaleEdit(row.original)}
+            >
+              <Edit size={12} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-50"
+              title="Delete"
+              onClick={() => openDeleteModalHandler(rowId)}
+            >
+              <Trash2 size={12} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50"
+              title="View"
+              onClick={() => handleViewSale(rowId)}
+            >
+              <Eye size={12} />
+            </Button>
+          </div>
+        );
+      },
     },
   ];
 
   const rows = filteredSales.map((s) => ({
     ...s,
-    id: s._id,
+    id: s._id || s.id || "",
   }));
 
-  if (isLoading) return <Loader />;
+  if (isLoading && !sales?.length) return <Loader />;
 
   return (
-    <div className="p-1.5 sm:p-2 bg-gray-50/30 min-h-screen space-y-1.5">
+    <div className="p-1.5 sm:p-2 bg-gray-50/30 min-h-full space-y-1.5">
       {/* ── Header – ultra compact ── */}
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-2 flex justify-between items-center flex-wrap gap-1">
@@ -346,7 +359,7 @@ const AllSaleProducts = () => {
                 <div className="flex justify-between items-start">
                   <div>
                     <div className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
-                      {sale.name}
+                      {sale.name || "Unnamed Product"}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <Badge className="text-[8px] px-1.5 py-0 bg-purple-100 text-purple-800 border-none">
@@ -362,11 +375,11 @@ const AllSaleProducts = () => {
                     sale.stock > 0 ? "bg-yellow-100 text-yellow-800" :
                     "bg-red-100 text-red-800"
                   }`}>
-                    Stock: {sale.stock}
+                    Stock: {sale.stock || 0}
                   </Badge>
                 </div>
                 <div className="text-[8px] text-gray-400 truncate">
-                  {sale.mainCategory} {sale.subCategory ? `› ${sale.subCategory}` : ""}
+                  {sale.mainCategory || "Uncategorized"} {sale.subCategory ? `› ${sale.subCategory}` : ""}
                 </div>
                 <div className="flex justify-end gap-0.5">
                   <Button variant="ghost" size="icon" className="h-6 w-6 text-blue-600" onClick={() => handleSaleEdit(sale)}>
@@ -392,7 +405,7 @@ const AllSaleProducts = () => {
         </Card>
       </div>
 
-      {/* ── Edit Product Modal (already minimised) ── */}
+      {/* ── Edit Product Modal ── */}
       <EditProductModal
         open={openEditModal}
         onClose={closeEditModal}
@@ -428,11 +441,11 @@ const AllSaleProducts = () => {
                 {/* Basic Info */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
                   <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">{singleSale.name}</h3>
+                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">{singleSale.name || "Unnamed Product"}</h3>
                     <div className="space-y-0.5 text-[8px]">
-                      <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand}</span></p>
-                      <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory}</p>
-                      <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory}</p>
+                      <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand || "N/A"}</span></p>
+                      <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory || "N/A"}</p>
+                      <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory || "N/A"}</p>
                       {singleSale.description && <p className="text-gray-600 mt-0.5">{singleSale.description}</p>}
                     </div>
                   </CardContent>
@@ -445,7 +458,7 @@ const AllSaleProducts = () => {
                     <div className="space-y-0.5 text-[8px]">
                       <p><span className="text-gray-500">Orig:</span> <span className="line-through">{formatNaira(singleSale.originalPrice)}</span></p>
                       <p><span className="text-gray-500">Sale:</span> <span className="font-bold text-green-600">{formatNaira(singleSale.discountPrice)}</span></p>
-                      <p><span className="text-gray-500">Stock:</span> <Badge className="text-[7px] px-1.5 py-0 bg-gray-100">{singleSale.stock}</Badge></p>
+                      <p><span className="text-gray-500">Stock:</span> <Badge className="text-[7px] px-1.5 py-0 bg-gray-100">{singleSale.stock || 0}</Badge></p>
                     </div>
                   </CardContent>
                 </Card>
@@ -456,7 +469,7 @@ const AllSaleProducts = () => {
                     <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">Vendor</h3>
                     <div className="flex items-center gap-1.5">
                       {singleSale.vendor?.avatar?.url ? (
-                        <Image src={singleSale.vendor.avatar.url} alt="" width={24} height={24} className="rounded-full" />
+                        <Image src={singleSale.vendor.avatar.url} alt="" width={24} height={24} className="rounded-full object-cover" />
                       ) : (
                         <div className="w-6 h-6 bg-gray-200 rounded-full" />
                       )}

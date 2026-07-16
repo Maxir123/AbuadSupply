@@ -11,18 +11,20 @@ const PromotionsPage = () => {
       <Head>
         <title>Promotions - Vendor Dashboard | Abuad Supply</title>
       </Head>
-      <div className="flex flex-col h-screen">
-        <DashboardHeader active={16} />
+       <div className="flex flex-col h-screen bg-gray-50">
+        <div className="flex-shrink-0">
+        <DashboardHeader active={16} /></div>
 
-              <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:block">
-          <DashboardSideBar active={10} />
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+
+          {/* Sidebar – hidden on mobile, visible on md+ */}
+          <div className="hidden md:flex flex-shrink-0">
+            <DashboardSideBar active={16} /> {/* ← changed from 10 to 16 */}
+          </div>
+          <div className="flex-1 overflow-y-auto p-0.5 sm:p-2 md:p-4 lg:p-6">
+            <VendorPromotions />
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
-          <VendorPromotions />
-        </div>
-      </div>
       </div>
     </>
   );

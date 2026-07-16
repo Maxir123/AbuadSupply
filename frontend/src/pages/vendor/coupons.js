@@ -6,19 +6,28 @@ import Head from "next/head";
 
 const VendorCouponsPage = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
-      <DashboardHeader active={10} />
-      <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:block">
+    <div className="flex flex-col h-screen bg-gray-50">
+      {/* Header - no sticky, no flex-shrink */}
+
+        <div className="flex-shrink-0">
+        <DashboardHeader active={10} />
+      </div>
+      
+      {/* Main layout - takes remaining space */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Sidebar */}
+        <div className="hidden md:flex flex-shrink-0">
           <DashboardSideBar active={10} />
         </div>
-        <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
-          <AllCoupons />
+        
+        {/* Content - scrolls independently */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="px-3 sm:px-4 py-4 sm:py-6 md:py-8">
+            <AllCoupons />
+          </div>
         </div>
       </div>
     </div>
   );
 };
-
 export default withVendorAuth(VendorCouponsPage);

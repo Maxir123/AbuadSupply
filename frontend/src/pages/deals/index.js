@@ -153,7 +153,7 @@ const SaleProductsPage = ({ categories }) => {
 
           <div className="flex flex-col md:flex-row gap-4 sm:gap-6">
             {/* Desktop Sidebar */}
-            <div className="hidden md:block">
+            <div className="hidden md:flex flex-shrink-0">
               <ProductFilterSidebar
                 categories={categories}
                 onFilterChange={handleFilterChange}

@@ -6,17 +6,23 @@ import withVendorAuth from "@/lib/withVendorAuth";
 
 const VendorAllSaleProducts = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
-      <DashboardHeader active={5} />
+    <div className="flex flex-col h-screen w-full bg-gray-50 overflow-hidden">
+      {/* Top Header */}
+      <div className="flex-shrink-0 z-10">
+        <DashboardHeader active={5} />
+      </div>
 
-            <div className="flex flex-1 overflow-hidden">
+      {/* Main Body */}
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
         {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:block">
-          <DashboardSideBar active={10} />
+        <div className="hidden md:block w-64 flex-shrink-0 h-full overflow-y-auto border-r border-gray-200 bg-white">
+          <DashboardSideBar active={5} />
         </div>
-        <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
+
+        {/* Content Area */}
+        <main className="flex-1 h-full overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8 bg-gray-50/50">
           <AllSaleProducts />
-        </div>
+        </main>
       </div>
     </div>
   );

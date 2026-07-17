@@ -169,6 +169,10 @@ const getVendorInfo = expressAsyncHandler(async (req, res) => {
 
 // Get Admin Profile
 const getVendorProfile = expressAsyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+
   const vendor = await Vendor.findById(req.vendor._id).select("-password").lean(); 
   if (vendor) {
     const subscriptionInfo = await SubscriptionService.getVendorDashboardDetails(req.vendor._id);

@@ -2,8 +2,22 @@ import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
 import DashboardSideBar from "@/components/vendor/layout/DashboardSideBar";
 import DashboardHero from "@/components/vendor/layout/DashboardHero";
 import withVendorAuth from "@/lib/withVendorAuth";
+import { useEffect } from "react";
+import { useSelector } from "react-redux";
+import { useRouter } from "next/router";
+import { toast } from "react-toastify";
 
 const VendorDashboard = () => {
+  const { vendorInfo, status } = useSelector((state) => state.vendors);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === "failed" && !vendorInfo) {
+      toast.error("Session could not be loaded. Please log in again.");
+      router.replace("/vendor/login");
+    }
+  }, [status, vendorInfo, router]);
+
   return (
      <div className="flex flex-col h-screen bg-gray-50">
       <div className="flex-shrink-0">

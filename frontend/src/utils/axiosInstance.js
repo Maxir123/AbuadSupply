@@ -4,7 +4,10 @@ import axios from "axios";
 const axiosInstance = axios.create({
   baseURL: "",
   withCredentials: true,
-  headers: { "Content-Type": "application/json" },
+  headers: { 
+    "Content-Type": "application/json",
+    "Cache-Control": "no-cache",
+  },
 });
 
 const isVendorApi = (url = "") => url.includes("/api/vendors");

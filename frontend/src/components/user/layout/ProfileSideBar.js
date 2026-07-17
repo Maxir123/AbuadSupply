@@ -276,7 +276,7 @@ const ProfileSideBar = ({ active }) => {
               </button>
             </SheetTrigger>
             
-            <SheetContent side="left" className="w-[280px] p-0 flex flex-col bg-white border-r-0">
+            <SheetContent side="right" className="w-[240px] p-0 flex flex-col bg-white border-l-0">
               <SheetTitle className="sr-only">User Account Navigation</SheetTitle>
               {renderSidebarContent(true)}
             </SheetContent>

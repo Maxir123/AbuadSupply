@@ -20,5 +20,13 @@ export const navItems = [
       title: "FAQ",
       url: "/faq",
     },
+    {
+      title: "Jobs",
+      url: "/jobs",
+    },
+    {
+      title: "Services",
+      url: "/services",
+    },
   ];
   

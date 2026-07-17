@@ -315,6 +315,13 @@ const { adminGetAllDisputes, adminDecideDispute, adminEscalateDispute } = requir
 const { adminGetAllCustomerWallets, adminAdjustCustomerWallet } = require('../controllers/customerWalletController');
 const { adminGetAllLoyalty, adminAdjustLoyalty } = require('../controllers/loyaltyController');
 const { adminGetReferrals } = require('../controllers/referralController');
+const {
+  createService,
+  updateService,
+  deleteService,
+  toggleServiceStatus,
+  getAllServicesAdmin,
+} = require('../controllers/adminServiceController');
 
 // Reports (Trust & Safety)
 router.get('/reports', isAdmin, adminGetAllReports);
@@ -340,6 +347,13 @@ router.put('/loyalty/:id/adjust', isAdmin, adminAdjustLoyalty);
 
 // Referrals
 router.get('/referrals', isAdmin, adminGetReferrals);
+
+// Campus Services
+router.get('/services', isAdmin, getAllServicesAdmin);
+router.post('/services', isAdmin, upload.array('images', 5), createService);
+router.put('/services/:id', isAdmin, upload.array('images', 5), updateService);
+router.delete('/services/:id', isAdmin, deleteService);
+router.patch('/services/:id/toggle', isAdmin, toggleServiceStatus);
 
 module.exports = router;
 

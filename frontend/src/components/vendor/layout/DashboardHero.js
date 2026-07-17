@@ -41,8 +41,10 @@ const DashboardHero = () => {
   });
   const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0]);
 
+  console.log("DashboardHero mounted");
   useEffect(() => {
     const loadProfile = async () => {
+      console.log("DashboardHero loadProfile effect running");
       try { await dispatch(fetchVendorProfile()).unwrap(); } catch (err) { console.error(err); } finally { setLoadingProfile(false); }
     };
     loadProfile();

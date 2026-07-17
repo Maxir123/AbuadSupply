@@ -69,6 +69,7 @@ connectDB().then(async () => {
 // EXPRESS APP
 // ======================
 const app = express();
+app.set('etag', false);
 const server = http.createServer(app);
 
 // ======================
@@ -177,6 +178,7 @@ const userNotificationRoutes = require('./routes/userNotificationRoutes');
 const boostRoutes = require('./routes/boostRoutes');
 const jobRoutes = require('./routes/jobRoutes');
 const deliveryPersonRoutes = require('./routes/deliveryPersonRoutes');
+const serviceRoutes = require('./routes/serviceRoutes');
 
 app.use("/api/vendors", vendorConversationRoutes);
 app.use("/api/vendors", vendorAnalyticsRoutes);
@@ -213,6 +215,7 @@ app.use('/api/loyalty', loyaltyRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/notifications', userNotificationRoutes);
 app.use('/api/delivery-personnel', deliveryPersonRoutes);
+app.use('/api/services', serviceRoutes);
 
 // ======================
 // SOCKET.IO SETUP

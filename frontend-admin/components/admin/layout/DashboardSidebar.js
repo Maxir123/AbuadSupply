@@ -75,8 +75,12 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
   const handleAdminLogout = async () => {
     try {
       await dispatch(logoutAdmin()).unwrap();
+      if (typeof window !== "undefined" && window.Clerk) {
+        await window.Clerk.signOut({ redirectUrl: '/auth/login' });
+      } else {
+        router.push('/auth/login');
+      }
       toast.success("You have logged out successfully!");
-      router.push("/auth/login");
     } catch (error) {
       toast.error(error || "Failed to log out.");
       console.error("Logout Error:", error);
@@ -97,6 +101,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
         { id: 3, href: "/vendors", icon: Store, label: "Vendors" },
         { id: 15, href: "/subscriptions", icon: Crown, label: "Subscriptions" },
         { id: 20, href: "/jobs", icon: Briefcase, label: "Job Board" },
+        { id: 22, href: "/services", icon: Briefcase, label: "Campus Services" },
       ]
     },
     {

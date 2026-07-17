@@ -12,6 +12,7 @@ import couponReducer from './slices/couponSlice';
 import checkoutReducer from './slices/checkoutSlice';
 import currencyReducer from './slices/currencySlice';
 import siteSettingsReducer from './slices/siteSettingsSlice';
+import serviceReducer from './slices/serviceSlice';
 
 import { createWrapper } from 'next-redux-wrapper';
 
@@ -31,6 +32,7 @@ export function makeStore(preloadedState) {
       checkout: checkoutReducer,
       currency: currencyReducer,
       settings: siteSettingsReducer,
+      services: serviceReducer,
     },
     preloadedState, // For server-side rendering
   });

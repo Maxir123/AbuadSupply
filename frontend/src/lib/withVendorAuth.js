@@ -33,7 +33,13 @@ const withVendorAuth = (Wrapped) => {
           // No valid cookie or session expired
           if (alive) {
             setChecking(false);
-            if (error.response?.data?.error === "Vendor not found or session expired.") {
+            
+            // unwrap() throws a string, axios throws an object with response.data.error
+            const errorMessage = typeof error === 'string' 
+              ? error 
+              : error?.response?.data?.error || error?.message;
+
+            if (errorMessage === "Vendor not found or session expired.") {
               router.replace("/vendor/register?reason=not-vendor");
             } else {
               router.replace("/vendor/login?reason=expired");
@@ -47,8 +53,22 @@ const withVendorAuth = (Wrapped) => {
       return () => { alive = false; };
     }, [dispatch, router]); // Run only once on mount
 
-    if (checking) return null; // or a tiny loader
-    if (!vendorInfo?.email) return null; // guarded by the catch block redirect
+    if (checking) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      );
+    }
+    
+    if (!vendorInfo?.email) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-800">
+          <p className="text-lg font-semibold">Loading profile data...</p>
+          <p className="text-sm text-gray-500 mt-2">If this persists, try refreshing.</p>
+        </div>
+      );
+    }
     
     return <Wrapped {...props} />;
   };

@@ -4,6 +4,7 @@ import categoryReducer from './categorySlice';
 import brandReducer from './brandSlice';
 import siteSettingsReducer from './siteSettingsSlice';
 import deliveryReducer from './slices/deliverySlice';
+import adminServiceReducer from './slices/adminServiceSlice';
 
 import { createWrapper } from 'next-redux-wrapper';
 
@@ -15,6 +16,7 @@ export function makeStore(preloadedState) {
       brands: brandReducer, 
       settings: siteSettingsReducer,
       delivery: deliveryReducer,
+      adminService: adminServiceReducer,
     },
     preloadedState, // For server-side rendering
   });

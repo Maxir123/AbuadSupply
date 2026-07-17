@@ -34,14 +34,12 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 
-import { useAuth } from "@clerk/nextjs";
 import DashboardSideBar from "./DashboardSidebar";
 
 const DashboardHeader = () => {
   const dispatch = useDispatch();
   const router = useRouter();
   const { setTheme, theme } = useTheme();
-  const { signOut } = useAuth();
 
   const { adminInfo, notificationCount, notifications } = useSelector(
     (state) => state.admin
@@ -53,9 +51,13 @@ const DashboardHeader = () => {
 
   const handleAdminLogout = async () => {
     try {
-      await signOut();
+      await dispatch(logoutAdmin()).unwrap();
+      if (typeof window !== "undefined" && window.Clerk) {
+        await window.Clerk.signOut({ redirectUrl: '/auth/login' });
+      } else {
+        router.push('/auth/login');
+      }
       toast.success("Logged out");
-      router.push("/auth/login");
     } catch {
       toast.error("Logout failed");
     }

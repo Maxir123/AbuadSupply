@@ -1,16 +1,11 @@
 import React, { useEffect } from "react";
-import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAdminDashboardStats, fetchWeeklyTrends } from "@/redux/adminSlice";
+import Link from "next/link";
 import Loader from "./Loader";
-import WeeklyTrendsChart from "../charts/WeeklyTrendsChart";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import WeeklyTrendsChart from "@/components/admin/charts/WeeklyTrendsChart";
 import {
   ShoppingCart,
   PackageSearch,
@@ -21,6 +16,10 @@ import {
   Activity,
   Crown,
   Package,
+  AlertTriangle,
+  MapPin,
+  Store,
+  Clock
 } from "lucide-react";
 
 const formatNaira = (amount) => {
@@ -196,6 +195,105 @@ const DashboardHero = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* ── Additional Analytics – 3 Column Grid ── */}
+      <div className="grid gap-0.5 md:gap-3 lg:gap-4 grid-cols-1 md:grid-cols-3 mt-0.5 md:mt-3 lg:mt-4">
+        {/* Active Disputes / Alerts */}
+        <Card className="border shadow-sm flex flex-col">
+          <CardHeader className="p-1 md:p-3 lg:p-4 pb-0 flex flex-row items-center justify-between">
+            <CardTitle className="text-[8px] md:text-sm lg:text-base font-medium text-gray-600">Active Disputes</CardTitle>
+            <AlertTriangle className="h-3 w-3 md:h-4 md:w-4 text-amber-500" />
+          </CardHeader>
+          <CardContent className="p-1 md:p-3 lg:p-4 flex-1 flex flex-col justify-center">
+            <div className="space-y-1 md:space-y-3 lg:space-y-4">
+              {dashboardStats.activeDisputes?.length > 0 ? dashboardStats.activeDisputes.map(dispute => (
+                <div key={dispute._id} className="flex items-center justify-between border-b pb-1 md:pb-2">
+                  <div>
+                    <p className="text-[7px] md:text-xs lg:text-sm font-medium">Order #{dispute.orderId?.orderNumber || "N/A"}</p>
+                    <p className="text-[6px] md:text-[10px] text-muted-foreground capitalize">{dispute.reason?.replace(/_/g, ' ')}</p>
+                  </div>
+                  <Link href={`/disputes/${dispute._id}`}>
+                    <Button variant="outline" size="sm" className="h-4 md:h-6 text-[6px] md:text-[10px] px-1 md:px-2">Review</Button>
+                  </Link>
+                </div>
+              )) : (
+                <p className="text-[7px] md:text-xs text-muted-foreground">No active disputes.</p>
+              )}
+            </div>
+            <div className="mt-2 md:mt-4">
+              <Link href="/disputes">
+                <Button variant="ghost" className="w-full h-5 md:h-8 text-[7px] md:text-xs">View All Disputes</Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Geographic Analysis (Placeholder) */}
+        <Card className="border shadow-sm flex flex-col">
+          <CardHeader className="p-1 md:p-3 lg:p-4 pb-0 flex flex-row items-center justify-between">
+            <CardTitle className="text-[8px] md:text-sm lg:text-base font-medium text-gray-600">Top Hostels</CardTitle>
+            <MapPin className="h-3 w-3 md:h-4 md:w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent className="p-1 md:p-3 lg:p-4 flex-1 flex flex-col justify-center">
+            <div className="space-y-1 md:space-y-2 lg:space-y-3">
+              {dashboardStats.topHostels?.length > 0 ? dashboardStats.topHostels.map((hostel, idx) => {
+                const colors = ["bg-blue-500", "bg-blue-400", "bg-blue-300"];
+                return (
+                  <div key={idx}>
+                    <div className="flex items-center justify-between pt-1 md:pt-2">
+                      <span className="text-[7px] md:text-xs lg:text-sm truncate mr-2">{hostel.name}</span>
+                      <span className="text-[7px] md:text-xs lg:text-sm font-bold shrink-0">{hostel.percentage}%</span>
+                    </div>
+                    <div className="w-full bg-secondary h-1 md:h-1.5 rounded-full overflow-hidden">
+                      <div className={`${colors[idx] || "bg-blue-200"} h-full`} style={{ width: `${hostel.percentage}%` }} />
+                    </div>
+                  </div>
+                );
+              }) : (
+                <p className="text-[7px] md:text-xs text-muted-foreground">No campus orders yet.</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Top Vendors */}
+        <Card className="border shadow-sm flex flex-col">
+          <CardHeader className="p-1 md:p-3 lg:p-4 pb-0 flex flex-row items-center justify-between">
+            <CardTitle className="text-[8px] md:text-sm lg:text-base font-medium text-gray-600">Top Vendors</CardTitle>
+            <Store className="h-3 w-3 md:h-4 md:w-4 text-emerald-500" />
+          </CardHeader>
+          <CardContent className="p-1 md:p-3 lg:p-4 flex-1 flex flex-col justify-center">
+            <div className="space-y-1 md:space-y-3 lg:space-y-4">
+              {dashboardStats.topVendors?.length > 0 ? dashboardStats.topVendors.map((vendor, idx) => {
+                const ranks = [
+                  { bg: "bg-emerald-100", text: "text-emerald-700" },
+                  { bg: "bg-gray-100", text: "text-gray-700" },
+                  { bg: "bg-orange-100", text: "text-orange-700" }
+                ];
+                const rank = ranks[idx] || ranks[1];
+                return (
+                  <div key={vendor.id} className="flex items-center gap-1 md:gap-2 border-b pb-1 md:pb-2">
+                    <div className={`h-4 w-4 md:h-6 md:w-6 rounded ${rank.bg} flex items-center justify-center text-[7px] md:text-xs font-bold ${rank.text}`}>{idx + 1}</div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[7px] md:text-xs lg:text-sm font-medium leading-none truncate">{vendor.name}</p>
+                      <p className="text-[6px] md:text-[10px] text-muted-foreground mt-0.5">{vendor.orders} orders</p>
+                    </div>
+                    <p className="text-[7px] md:text-xs lg:text-sm font-bold text-emerald-600">{formatNaira(vendor.revenue)}</p>
+                  </div>
+                );
+              }) : (
+                <p className="text-[7px] md:text-xs text-muted-foreground">No vendor orders yet.</p>
+              )}
+            </div>
+            <div className="mt-1 md:mt-2 lg:mt-3">
+              <Link href="/vendors">
+                <Button variant="ghost" className="w-full h-5 md:h-8 text-[7px] md:text-xs">View All Vendors</Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
     </div>
   );
 };

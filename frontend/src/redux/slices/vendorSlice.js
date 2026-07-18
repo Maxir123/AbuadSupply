@@ -16,10 +16,12 @@ const clearVendorStorage = () => {
 // 🟢 Fetch profile – ALWAYS fresh from backend
 export const fetchVendorProfile = createAsyncThunk(
   "vendor/fetchVendorProfile",
-  async (_, { rejectWithValue }) => {
+  async (clerkToken, { rejectWithValue }) => {
     try {
+      const headers = clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {};
       const { data } = await axiosInstance.get("/api/vendors/profile", {
         withCredentials: true,
+        headers,
       });
       if (data.success && data.vendor) {
         return data.vendor;

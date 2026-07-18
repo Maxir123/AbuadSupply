@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-import {
+import {Activity, TrendingUp, Package, 
   MoreVertical,
   Edit,
   Trash2,
@@ -546,38 +546,103 @@ const AllVendorsTable = () => {
       {/* ─── Responsive Modals ────────────── */}
 
       {/* View Dialog */}
+      {/* View Dialog with Enhanced Analytics */}
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="w-[92vw] max-w-md p-4 sm:p-6 rounded-xl">
+        <DialogContent className="w-[92vw] max-w-2xl p-4 sm:p-6 rounded-xl max-h-[90vh] overflow-y-auto no-scrollbar">
           <DialogHeader>
-            <DialogTitle className="text-base sm:text-lg font-bold">Vendor Details</DialogTitle>
+            <DialogTitle className="text-base sm:text-lg font-bold flex items-center gap-2">
+              Vendor Profile & Analytics
+              {selectedVendor?.status === 'approved' && <CheckCircle className="h-4 w-4 text-emerald-500" />}
+            </DialogTitle>
           </DialogHeader>
           {selectedVendor && (
-            <div className="space-y-3 text-xs sm:text-sm">
-              <div className="flex items-center gap-3 p-3 bg-muted/40 rounded-lg border border-border">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-base shrink-0">
-                  {selectedVendor.name?.charAt(0).toUpperCase() || 'V'}
+            <div className="space-y-4 text-xs sm:text-sm">
+              {/* Profile Header */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-muted/40 rounded-xl border border-border shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0 border border-primary/20 shadow-xs">
+                    {selectedVendor.name?.charAt(0).toUpperCase() || 'V'}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-foreground text-sm sm:text-base truncate">{selectedVendor.name || 'Unnamed'}</p>
+                    <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
+                      {selectedVendor.email}
+                    </p>
+                    <Badge variant={statusBadgeVariant(selectedVendor.status)} className="mt-1 text-[10px] px-1.5 py-0">
+                      {statusLabel(selectedVendor.status)}
+                    </Badge>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="font-bold text-foreground truncate">{selectedVendor.name || 'Unnamed'}</p>
-                  <p className="text-xs text-muted-foreground truncate">{selectedVendor.email}</p>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Commission Tier</span>
+                  <Badge variant="outline" className="text-xs bg-indigo-50 text-indigo-700 border-indigo-200">
+                    {selectedVendor.commissionTier || 'Standard (10%)'}
+                  </Badge>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 p-3 bg-muted/20 rounded-lg border border-border/60">
-                <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Phone</span><p className="font-medium mt-0.5">{selectedVendor.phoneNumber || 'N/A'}</p></div>
-                <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Matric No.</span><p className="font-medium mt-0.5">{selectedVendor.matricNumber || 'N/A'}</p></div>
-                <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Status</span><Badge variant={statusBadgeVariant(selectedVendor.status)} className="text-xs px-2 py-0.5 mt-0.5">{statusLabel(selectedVendor.status)}</Badge></div>
-                <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Fee Paid</span><p className="font-medium mt-0.5">{selectedVendor.registrationFeePaid ? 'Yes' : 'No'}</p></div>
+
+              {/* Analytics Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+                <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">
+                  <div className="flex items-center gap-1 text-muted-foreground mb-1">
+                    <TrendingUp className="h-3 w-3" />
+                    <span className="text-[10px] uppercase font-bold">Total Sales</span>
+                  </div>
+                  <p className="font-bold text-sm sm:text-base text-emerald-600">
+                    ₦{(selectedVendor.totalSales || 0).toLocaleString()}
+                  </p>
+                </div>
+                <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">
+                  <div className="flex items-center gap-1 text-muted-foreground mb-1">
+                    <Activity className="h-3 w-3" />
+                    <span className="text-[10px] uppercase font-bold">Platform Rev.</span>
+                  </div>
+                  <p className="font-bold text-sm sm:text-base text-blue-600">
+                    ₦{((selectedVendor.totalSales || 0) * 0.1).toLocaleString()}
+                  </p>
+                </div>
+                <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">
+                  <div className="flex items-center gap-1 text-muted-foreground mb-1">
+                    <Package className="h-3 w-3" />
+                    <span className="text-[10px] uppercase font-bold">Orders</span>
+                  </div>
+                  <p className="font-bold text-sm sm:text-base">
+                    {selectedVendor.totalOrders || 0} completed
+                  </p>
+                </div>
+                <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">
+                  <div className="flex items-center gap-1 text-muted-foreground mb-1">
+                    <Clock className="h-3 w-3" />
+                    <span className="text-[10px] uppercase font-bold">Joined</span>
+                  </div>
+                  <p className="font-bold text-xs">
+                    {formatDate(selectedVendor.createdAt)}
+                  </p>
+                </div>
               </div>
+
+              {/* Detailed Info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-muted/10 rounded-xl border border-border/60">
+                <div className="space-y-2 text-xs">
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Contact Number</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{selectedVendor.phoneNumber || 'N/A'}</p></div>
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Matric Number</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{selectedVendor.matricNumber || 'N/A'}</p></div>
+                </div>
+                <div className="space-y-2 text-xs">
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Bank Name</span><p className="font-medium">{selectedVendor.bankName || 'Not configured'}</p></div>
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Account Number</span><p className="font-medium">{selectedVendor.accountNumber || 'Not configured'}</p></div>
+                </div>
+              </div>
+
               {selectedVendor.studentIdCard?.url && (
-                <div className="pt-1">
-                  <p className="text-xs font-semibold text-muted-foreground mb-1.5">Student ID Card</p>
-                  <img src={selectedVendor.studentIdCard.url} alt="ID" className="max-h-40 w-full object-contain border border-border rounded-lg bg-muted/20 p-1" />
+                <div className="pt-2 border-t">
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Verification Document (Student ID)</p>
+                  <img src={selectedVendor.studentIdCard.url} alt="ID" className="max-h-48 w-auto object-contain border border-border rounded-lg bg-muted/20 p-1" />
                 </div>
               )}
             </div>
           )}
-          <DialogFooter className="mt-3">
-            <Button className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm" onClick={() => setViewOpen(false)}>Close</Button>
+          <DialogFooter className="mt-1 border-t pt-3">
+            <Button className="w-full sm:w-auto h-9 text-xs sm:text-sm" onClick={() => setViewOpen(false)}>Close Details</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

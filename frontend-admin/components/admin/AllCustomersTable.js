@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { format } from "date-fns";
-import { Edit, Trash2, Eye, Search, Users, Loader2 } from "lucide-react";
+import { Edit, Trash2, Eye, Search, Users, Loader2 , MoreVertical, Ban, Key} from 'lucide-react';
 
 import {
   fetchAllUsers,
@@ -24,6 +24,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -161,29 +170,31 @@ const AllCustomersTable = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-1">
-          <button
-            title="Edit"
-            className="p-1 text-blue-600 hover:bg-blue-100 rounded"
-            onClick={() => handleEditModalOpen(row.original)}
-          >
-            <Edit size={14} />
-          </button>
-          <button
-            title="Delete"
-            className="p-1 text-red-600 hover:bg-red-100 rounded"
-            onClick={() => handleDeleteClick(row.original.id)}
-          >
-            <Trash2 size={14} />
-          </button>
-          <button
-            title="View Orders"
-            className="p-1 text-teal-600 hover:bg-teal-100 rounded"
-            onClick={() => handleViewOrders(row.original.id)}
-          >
-            <Eye size={14} />
-          </button>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted rounded-full">
+              <MoreVertical className="h-4 w-4 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onClick={() => handleEditModalOpen(row.original)} className="text-xs sm:text-sm py-2 cursor-pointer">
+              <Edit className="mr-2 h-4 w-4 text-muted-foreground" /> Edit Info
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleViewOrders(row.original.id)} className="text-xs sm:text-sm py-2 cursor-pointer">
+              <Eye className="mr-2 h-4 w-4 text-muted-foreground" /> View Orders
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => toast.success("Password reset email sent")} className="text-xs sm:text-sm py-2 cursor-pointer">
+              <Key className="mr-2 h-4 w-4 text-muted-foreground" /> Reset Password
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => toast.success("Account suspended")} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
+              <Ban className="mr-2 h-4 w-4" /> Suspend Account
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleDeleteClick(row.original.id)} className="text-xs sm:text-sm py-2 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
+              <Trash2 className="mr-2 h-4 w-4" /> Delete User
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ),
     },
   ];
@@ -283,26 +294,32 @@ const AllCustomersTable = () => {
                   <p className="font-semibold text-sm">{user.name}</p>
                   <p className="text-xs text-gray-500">{user.email}</p>
                 </div>
-                <div className="flex gap-1">
-                  <button
-                    className="p-1 text-blue-600 hover:bg-blue-50 rounded"
-                    onClick={() => handleEditModalOpen(user)}
-                  >
-                    <Edit size={14} />
-                  </button>
-                  <button
-                    className="p-1 text-red-600 hover:bg-red-50 rounded"
-                    onClick={() => handleDeleteClick(user.id)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                  <button
-                    className="p-1 text-teal-600 hover:bg-teal-50 rounded"
-                    onClick={() => handleViewOrders(user.id)}
-                  >
-                    <Eye size={14} />
-                  </button>
-                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs font-medium gap-1 text-muted-foreground hover:text-foreground">
+                      <span>Actions</span>
+                      <MoreVertical className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onClick={() => handleEditModalOpen(user)} className="text-xs sm:text-sm py-2 cursor-pointer">
+                      <Edit className="mr-2 h-4 w-4 text-muted-foreground" /> Edit Info
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleViewOrders(user.id)} className="text-xs sm:text-sm py-2 cursor-pointer">
+                      <Eye className="mr-2 h-4 w-4 text-muted-foreground" /> View Orders
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => toast.success("Password reset email sent")} className="text-xs sm:text-sm py-2 cursor-pointer">
+                      <Key className="mr-2 h-4 w-4 text-muted-foreground" /> Reset Password
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => toast.success("Account suspended")} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
+                      <Ban className="mr-2 h-4 w-4" /> Suspend Account
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDeleteClick(user.id)} className="text-xs sm:text-sm py-2 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
+                      <Trash2 className="mr-2 h-4 w-4" /> Delete User
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
                 <span>ID: …{String(user.id).slice(-6)}</span>

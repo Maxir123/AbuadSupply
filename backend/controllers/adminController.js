@@ -16,6 +16,7 @@ const Vendor = require("../models/vendorModel");
 const Product = require("../models/productModel");
 const Order = require("../models/orderModel");
 const Sale = require("../models/saleModel");
+const Dispute = require("../models/disputeModel");
 const Brand = require('../models/brandModel');
 const MainCategory = require("../models/mainCategory");
 const SubCategory = require('../models/subCategory');
@@ -957,9 +958,29 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
   const todayOrders = orders.filter(order => new Date(order.createdAt) >= today);
   const yesterday = new Date(today); yesterday.setDate(yesterday.getDate()-1);
   const yesterdayOrders = orders.filter(order => new Date(order.createdAt) >= yesterday && new Date(order.createdAt) < today);
-  const deliveredOrders = orders.filter(order => order.status === "delivered").length;
-  const pendingOrders = orders.filter(order => order.status === "processing").length;
-  const canceledOrders = orders.filter(order => order.status === "cancelled").length;
+  const deliveredOrders = orders.filter(order => 
+    order.status === "delivered" || 
+    ["completed", "partially_delivered"].includes(order.parentStatus) ||
+    (order.subOrders && order.subOrders.some(sub => ["delivered", "completed"].includes(sub.status)))
+  ).length;
+
+  const canceledOrders = orders.filter(order => 
+    ["cancelled", "refunded", "failed"].includes(order.status) || 
+    ["cancelled", "refunded", "payment_failed"].includes(order.parentStatus)
+  ).length;
+
+  const pendingOrders = orders.filter(order => {
+    // Exclude if clearly delivered or cancelled
+    if (["delivered", "cancelled", "refunded", "failed"].includes(order.status)) return false;
+    if (["completed", "partially_delivered", "cancelled", "refunded", "payment_failed"].includes(order.parentStatus)) return false;
+    
+    // Include if pending/processing in any of the legacy/new status fields
+    if (["pending", "confirmed", "processing", "shipped", "in_transit", "on_hold"].includes(order.status)) return true;
+    if (["paid", "in_fulfillment", "awaiting_payment"].includes(order.parentStatus)) return true;
+    if (order.subOrders && order.subOrders.some(sub => ["pending_acceptance", "accepted", "processing", "out_for_delivery"].includes(sub.status))) return true;
+
+    return false;
+  }).length;
   const todaySales = todayOrders.reduce((sum,o)=> sum+o.totalPrice,0);
   const yesterdaySales = yesterdayOrders.reduce((sum,o)=> sum+o.totalPrice,0);
   const thisMonthSales = orders.filter(o=> new Date(o.createdAt).getMonth() === new Date().getMonth()).reduce((sum,o)=> sum+o.totalPrice,0);
@@ -988,6 +1009,62 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
   ]);
   const officialMonthlyRevenue = officialRevenuePipeline[0]?.revenue || 0;
 
+  const activeDisputesList = await Dispute.find({ 
+    status: { $in: ['open', 'vendor_response_pending', 'under_review', 'escalated'] } 
+  }).populate('orderId', 'orderNumber paymentReference').sort({ createdAt: -1 }).limit(5).lean();
+
+  const totalCampusOrders = await Order.countDocuments({ deliveryType: 'campus', hostelName: { $exists: true, $ne: "" } });
+  const topHostelsAggregate = await Order.aggregate([
+    { $match: { deliveryType: 'campus', hostelName: { $exists: true, $ne: "" } } },
+    { $group: { _id: "$hostelName", count: { $sum: 1 } } },
+    { $sort: { count: -1 } },
+    { $limit: 3 }
+  ]);
+  const topHostels = topHostelsAggregate.map(h => ({ 
+    name: h._id, 
+    percentage: totalCampusOrders > 0 ? Math.round((h.count / totalCampusOrders) * 100) : 0 
+  }));
+
+  const legacyVendors = await Order.aggregate([
+    { $match: { vendorId: { $exists: true, $ne: null }, status: { $nin: ["cancelled", "refunded", "failed"] } } },
+    { $group: { 
+        _id: "$vendorId", 
+        totalRevenue: { $sum: "$totalPrice" }, 
+        totalOrders: { $sum: 1 } 
+    } },
+    { $lookup: { from: "vendors", localField: "_id", foreignField: "_id", as: "vendorInfo" } },
+    { $unwind: { path: "$vendorInfo", preserveNullAndEmptyArrays: true } }
+  ]);
+
+  const subOrderVendors = await Order.aggregate([
+    { $unwind: "$subOrders" },
+    { $match: { "subOrders.status": { $nin: ["rejected_by_vendor", "cancelled", "refunded"] } } },
+    { $group: { 
+        _id: "$subOrders.vendorId", 
+        name: { $first: "$subOrders.vendorName" }, 
+        totalRevenue: { $sum: "$subOrders.subtotal" }, 
+        totalOrders: { $sum: 1 } 
+    } }
+  ]);
+
+  const vendorMap = {};
+  for (const v of legacyVendors) {
+    const id = v._id.toString();
+    vendorMap[id] = { id, name: v.vendorInfo?.storeName || v.vendorInfo?.name || "Unknown Vendor", revenue: v.totalRevenue || 0, orders: v.totalOrders || 0 };
+  }
+  for (const v of subOrderVendors) {
+    const id = v._id.toString();
+    if (vendorMap[id]) {
+      vendorMap[id].revenue += (v.totalRevenue || 0);
+      vendorMap[id].orders += (v.totalOrders || 0);
+      if (v.name && vendorMap[id].name === "Unknown Vendor") vendorMap[id].name = v.name;
+    } else {
+      vendorMap[id] = { id, name: v.name || "Unknown Vendor", revenue: v.totalRevenue || 0, orders: v.totalOrders || 0 };
+    }
+  }
+
+  const topVendors = Object.values(vendorMap).sort((a, b) => b.revenue - a.revenue).slice(0, 3);
+
   res.status(200).json({
     ordersToday: todayOrders.length,
     deliveredOrders,
@@ -1004,6 +1081,9 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
       count: officialProductCount,
       monthlyRevenue: officialMonthlyRevenue,
     },
+    activeDisputes: activeDisputesList,
+    topHostels,
+    topVendors
   });
 });
 

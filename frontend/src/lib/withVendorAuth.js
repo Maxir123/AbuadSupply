@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "@/utils/axiosInstance";
 import { fetchVendorProfile } from "@/redux/slices/vendorSlice";
+import { useAuth } from "@clerk/nextjs";
 
 const withVendorAuth = (Wrapped) => {
   const WrappedName = Wrapped.displayName || Wrapped.name || "Component";
@@ -11,30 +12,42 @@ const withVendorAuth = (Wrapped) => {
     const router = useRouter();
     const dispatch = useDispatch();
     const { vendorInfo } = useSelector((state) => state.vendors);
+    const { isLoaded, isSignedIn, getToken } = useAuth();
     const [checking, setChecking] = useState(true);
     const hasChecked = useRef(false);
 
     useEffect(() => {
+      // Wait until Clerk is fully loaded
+      if (!isLoaded) return;
       if (hasChecked.current) return;
+
+      // If user is not signed in to Clerk, immediately redirect
+      if (!isSignedIn) {
+        setChecking(false);
+        router.replace("/vendor/login?reason=expired");
+        return;
+      }
+
       hasChecked.current = true;
       let alive = true;
 
       const verifySession = async () => {
         try {
-          // If we don't have vendorInfo in Redux, try to fetch it using the cookie
+          const clerkToken = await getToken();
+          
           if (!vendorInfo?.email) {
-            await dispatch(fetchVendorProfile()).unwrap();
+            await dispatch(fetchVendorProfile(clerkToken)).unwrap();
           } else {
             // Soft-verify the cookie with the server (once) just to be sure it hasn't expired
-            await axios.get("/api/vendors/profile", { withCredentials: true });
+            await axios.get("/api/vendors/profile", { 
+              withCredentials: true,
+              headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {}
+            });
           }
           if (alive) setChecking(false);
         } catch (error) {
-          // No valid cookie or session expired
           if (alive) {
             setChecking(false);
-            
-            // unwrap() throws a string, axios throws an object with response.data.error
             const errorMessage = typeof error === 'string' 
               ? error 
               : error?.response?.data?.error || error?.message;
@@ -51,9 +64,10 @@ const withVendorAuth = (Wrapped) => {
       verifySession();
 
       return () => { alive = false; };
-    }, [dispatch, router]); // Run only once on mount
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isLoaded, isSignedIn, getToken, dispatch, router]);
 
-    if (checking) {
+    if (!isLoaded || checking) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>

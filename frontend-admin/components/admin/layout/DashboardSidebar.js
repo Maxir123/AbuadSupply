@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+
 import { toast } from "react-toastify";
 import { logoutAdmin } from "@/redux/adminSlice";
 import {
@@ -17,7 +18,7 @@ import {
   Scale,
   Star,
   Ticket,
-  CircleDollarSign,
+  CircleDollarSign, BarChart,
   Landmark,
   MessageSquare,
   Settings,
@@ -28,8 +29,11 @@ import {
   PackageSearch,
   Box,
   Briefcase,
-  Truck
+  Truck,
+  UserCog,
+  Building2
 } from "lucide-react";
+
 
 // ─── NavItem upgraded to handle mobile touch-target sizes ───
 const NavItem = ({ item, isActive, isMobile }) => {
@@ -63,7 +67,10 @@ const NavItem = ({ item, isActive, isMobile }) => {
 const DashboardSideBar = ({ active, isMobile = false }) => {
   const router = useRouter();
   const dispatch = useDispatch();
+  const adminInfo = useSelector((state) => state.admin.adminInfo);
+  const isSuperAdmin = adminInfo?.role === "superadmin";
   const [collapsedGroups, setCollapsedGroups] = useState({});
+
 
   const toggleGroup = (groupName) => {
     setCollapsedGroups(prev => ({
@@ -127,8 +134,9 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
     {
       title: "Finance & Marketing",
       items: [
-        { id: 10, href: "/sales", icon: CircleDollarSign, label: "Sales" },
-        { id: 9, href: "/coupons", icon: Ticket, label: "Coupons" },
+        { id: 10, href: "/sales", icon: CircleDollarSign, BarChart, label: "Sales" },
+        { id: 23, href: "/analytics", icon: CircleDollarSign, BarChart, label: "Analytics" },
+        { id: 9, href: "/coupons", icon: Ticket, label: "Promotions" },
         { id: 13, href: "/bank", icon: Landmark, label: "Bank" },
       ]
     },
@@ -136,7 +144,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       title: "System",
       items: [
         { id: 12, href: "/inbox", icon: MessageSquare, label: "Inbox" },
-        { id: 16, href: "/reports", icon: Flag, label: "Reports" },
+        { id: 16, href: "/reports", icon: Flag, label: "User Reports" },
         { id: 14, href: "/settings", icon: Settings, label: "Settings" },
       ]
     }
@@ -199,6 +207,39 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
             )}
           </div>
         ))}
+
+        {/* ── Superadmin-only navigation group (invisible to role: "admin") ── */}
+        {isSuperAdmin && (
+          <div className={isMobile ? "mb-3" : "mb-2 md:mb-2.5 lg:mb-3"}>
+            <button
+              onClick={() => setCollapsedGroups(prev => ({ ...prev, Superadmin: !prev.Superadmin }))}
+              className={`w-full flex items-center justify-between font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors ${
+                isMobile ? "px-2 py-1.5 text-xs" : "px-1 md:px-2 py-0.5 md:py-1 text-[8px] md:text-[10px] lg:text-xs"
+              }`}
+            >
+              <span>Superadmin</span>
+              {collapsedGroups.Superadmin ? (
+                <ChevronRight size={isMobile ? 14 : 10} className={isMobile ? "w-3.5 h-3.5" : "md:w-3.5 md:h-3.5 lg:w-4 lg:h-4"} />
+              ) : (
+                <ChevronDown size={isMobile ? 14 : 10} className={isMobile ? "w-3.5 h-3.5" : "md:w-3.5 md:h-3.5 lg:w-4 lg:h-4"} />
+              )}
+            </button>
+            {!collapsedGroups.Superadmin && (
+              <div className={isMobile ? "mt-1 space-y-1" : "mt-0.5 md:mt-1 lg:mt-1.5 space-y-0.5 md:space-y-1 lg:space-y-1.5"}>
+                <NavItem
+                  item={{ id: 30, href: "/manage-admins", icon: UserCog, label: "Manage Admins" }}
+                  isActive={active === 30}
+                  isMobile={isMobile}
+                />
+                <NavItem
+                  item={{ id: 31, href: "/platform-banking", icon: Building2, label: "Platform Banking" }}
+                  isActive={active === 31}
+                  isMobile={isMobile}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Logout ── */}

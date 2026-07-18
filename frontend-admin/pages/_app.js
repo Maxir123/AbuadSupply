@@ -25,8 +25,16 @@ function AdminAuthSync() {
     if (!isLoaded) return;
 
     if (isSignedIn && !syncedRef.current) {
-      dispatch(fetchCurrentAdmin());
-      syncedRef.current = true;
+      const syncAdmin = async () => {
+        try {
+          const clerkToken = await window.Clerk.session.getToken();
+          dispatch(fetchCurrentAdmin(clerkToken));
+          syncedRef.current = true;
+        } catch (error) {
+          console.error("Failed to get Clerk token for admin sync", error);
+        }
+      };
+      syncAdmin();
     }
 
     if (!isSignedIn && syncedRef.current) {

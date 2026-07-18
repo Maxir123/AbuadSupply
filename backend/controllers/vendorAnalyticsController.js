@@ -92,54 +92,79 @@ const getVendorSalesAnalytics = expressAsyncHandler(async (req, res) => {
   const reviewStats = reviewAgg[0] || { totalReviews: 0, avgRating: 0 };
 
   // 2. Sales summary & trends
+  const vendorObjectId = new mongoose.Types.ObjectId(vendorId);
   const matchStage = {
-    vendorId: new mongoose.Types.ObjectId(vendorId),
-    status: "delivered",
-    createdAt: { $gte: start, $lte: end }
+    createdAt: { $gte: start, $lte: end },
+    $or: [
+      { vendorId: vendorObjectId },
+      { "subOrders.vendorId": vendorObjectId }
+    ]
   };
 
-  // Group by period
-  let dateFormat;
-  switch (period) {
-    case "week": dateFormat = { $week: "$createdAt" }; break;
-    case "month": dateFormat = { $month: "$createdAt" }; break;
-    case "year": dateFormat = { $year: "$createdAt" }; break;
-    default: dateFormat = { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } };
-  }
+  const orders = await Order.find(matchStage).lean();
 
-  const trendsAgg = await Order.aggregate([
-    { $match: matchStage },
-    { $unwind: "$items" },
-    { $group: {
-        _id: { date: dateFormat },
-        revenue: { $sum: { $multiply: ["$items.price", "$items.quantity"] } },
-        orders: { $addToSet: "$_id" },
-        quantity: { $sum: "$items.quantity" }
-      }
-    },
-    { $project: {
-        date: "$_id.date",
-        revenue: 1,
-        orders: { $size: "$orders" },
-        quantity: 1,
-        _id: 0
-      }
-    },
-    { $sort: { date: 1 } }
-  ]);
+  let totalRevenue = 0;
+  let totalOrders = 0;
+  let totalQuantity = 0;
+  const trendsMap = {}; 
 
-  // Totals
-  const summaryAgg = await Order.aggregate([
-    { $match: matchStage },
-    { $group: {
-        _id: null,
-        totalRevenue: { $sum: "$totalPrice" },
-        totalOrders: { $sum: 1 },
-        totalQuantity: { $sum: { $sum: "$items.quantity" } }
+  orders.forEach(order => {
+    let isValid = false;
+    let rev = 0;
+    let items = [];
+
+    // Check if subOrder applies
+    if (order.subOrders && order.subOrders.length > 0) {
+      const sub = order.subOrders.find(s => s.vendorId.toString() === vendorId.toString());
+      if (sub && !["rejected_by_vendor", "cancelled", "refunded"].includes(sub.status)) {
+        isValid = true;
+        rev = sub.subtotal || 0;
+        items = sub.items || [];
+      }
+    } else if (order.vendorId && order.vendorId.toString() === vendorId.toString()) {
+      // Legacy
+      if (!["cancelled", "refunded", "failed"].includes(order.status)) {
+        isValid = true;
+        rev = order.totalPrice || 0;
+        items = order.items || [];
       }
     }
-  ]);
-  const summary = summaryAgg[0] || { totalRevenue: 0, totalOrders: 0, totalQuantity: 0 };
+
+    if (isValid) {
+      totalOrders++;
+      totalRevenue += rev;
+      const qty = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
+      totalQuantity += qty;
+
+      // Trends date formatting
+      let dateKey;
+      const d = new Date(order.createdAt);
+      if (period === "week") {
+        // Get start of the week (Sunday)
+        const day = d.getDay();
+        const diff = d.getDate() - day;
+        const weekStart = new Date(d.setDate(diff));
+        dateKey = weekStart.toISOString().split("T")[0];
+      } else if (period === "month") {
+        dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      } else if (period === "year") {
+        dateKey = d.getFullYear().toString();
+      } else {
+        // Default "day"
+        dateKey = d.toISOString().split("T")[0];
+      }
+
+      if (!trendsMap[dateKey]) {
+        trendsMap[dateKey] = { date: dateKey, revenue: 0, orders: 0, quantity: 0 };
+      }
+      trendsMap[dateKey].revenue += rev;
+      trendsMap[dateKey].orders += 1;
+      trendsMap[dateKey].quantity += qty;
+    }
+  });
+
+  const trendsAgg = Object.values(trendsMap).sort((a, b) => a.date.localeCompare(b.date));
+  const summary = { totalRevenue, totalOrders, totalQuantity };
   const averageOrderValue = summary.totalOrders ? summary.totalRevenue / summary.totalOrders : 0;
 
   // 3. Notifications

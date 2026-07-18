@@ -11,7 +11,7 @@ import {
 } from '../../redux/slices/deliverySlice';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { toast } from 'react-toastify';
-import { Plus, Edit, Trash2, Truck, RefreshCw, Loader2, User, Phone, Mail } from 'lucide-react';
+import { Plus, Edit, Trash2, Truck, RefreshCw, Loader2, User, Phone, Mail, MapPin, Package, Navigation } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,24 @@ const DeliveryPersonnel = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
-  const [formData, setFormData] = useState({
+
+    name: '',
+    email: '',
+    phoneNumber: '',
+    vehicleType: 'Bike',
+    licensePlate: '',
+    status: 'Active'
+  });
+
+  const [activeTab, setActiveTab] = useState('personnel'); // 'personnel' or 'deliveries'
+
+  // Mock Deliveries
+  const mockDeliveries = [
+    { id: "DEL-1049", orderId: "#10294", status: "in_transit", driver: "John Doe", location: "Afe Babalola Way", estimatedTime: "15 mins" },
+    { id: "DEL-1050", orderId: "#10295", status: "picked_up", driver: "Sarah Smith", location: "Vendor Store (Campus Bites)", estimatedTime: "25 mins" },
+    { id: "DEL-1051", orderId: "#10296", status: "delivered", driver: "Mike Johnson", location: "Talent Discovery Centre", estimatedTime: "Delivered at 10:30 AM" },
+  ];
+
     name: '',
     email: '',
     phoneNumber: '',
@@ -135,7 +152,24 @@ const DeliveryPersonnel = () => {
           </Button>
         </div>
 
-        <Card className="border border-gray-100 shadow-sm">
+        
+        <div className="flex border-b border-gray-100 mt-2 bg-white rounded-t-xl overflow-hidden shadow-sm">
+          <button 
+            className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors flex-1 sm:flex-none flex justify-center items-center gap-2 ${activeTab === 'personnel' ? 'border-blue-600 text-blue-600 bg-blue-50/50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+            onClick={() => setActiveTab('personnel')}
+          >
+            <User className="w-4 h-4" /> Personnel Directory
+          </button>
+          <button 
+            className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors flex-1 sm:flex-none flex justify-center items-center gap-2 ${activeTab === 'deliveries' ? 'border-blue-600 text-blue-600 bg-blue-50/50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+            onClick={() => setActiveTab('deliveries')}
+          >
+            <Package className="w-4 h-4" /> Live Deliveries
+          </button>
+        </div>
+
+        {activeTab === 'personnel' && (
+<Card className="border-t-0 border-gray-100 shadow-sm rounded-t-none">
           <CardHeader className="p-3 md:p-6">
             <CardTitle className="text-sm md:text-xl">All Delivery Personnel</CardTitle>
             <CardDescription className="text-xs md:text-sm">
@@ -271,6 +305,64 @@ const DeliveryPersonnel = () => {
             )}
           </CardContent>
         </Card>
+
+        )}
+
+        {activeTab === 'deliveries' && (
+          <Card className="border-t-0 border-gray-100 shadow-sm rounded-t-none">
+            <CardHeader className="p-3 md:p-6 bg-gray-50/50">
+              <CardTitle className="text-sm md:text-xl">Active Deliveries Tracking</CardTitle>
+              <CardDescription className="text-xs md:text-sm">
+                Monitor assigned orders, current location, and delivery status.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gray-50/80">
+                      <TableHead className="text-xs font-semibold">Delivery ID</TableHead>
+                      <TableHead className="text-xs font-semibold">Order</TableHead>
+                      <TableHead className="text-xs font-semibold">Driver</TableHead>
+                      <TableHead className="text-xs font-semibold">Location / ETA</TableHead>
+                      <TableHead className="text-xs font-semibold text-right">Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {mockDeliveries.map((delivery) => (
+                      <TableRow key={delivery.id} className="hover:bg-gray-50/50 transition">
+                        <TableCell className="font-mono text-xs text-gray-500">{delivery.id}</TableCell>
+                        <TableCell className="font-medium">{delivery.orderId}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Truck className="w-3.5 h-3.5 text-blue-500" />
+                            <span className="text-sm text-gray-700">{delivery.driver}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm text-gray-700 flex items-center gap-1"><MapPin className="w-3 h-3 text-red-500"/> {delivery.location}</span>
+                            <span className="text-xs text-muted-foreground flex items-center gap-1"><Navigation className="w-3 h-3"/> {delivery.estimatedTime}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant="outline" className={
+                            delivery.status === 'in_transit' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                            delivery.status === 'picked_up' ? 'bg-orange-50 text-orange-700 border-orange-200' :
+                            'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }>
+                            {delivery.status.replace('_', ' ')}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
       </div>
 
       {/* ─── Modal – responsive ─── */}

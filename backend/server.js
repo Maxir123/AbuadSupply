@@ -199,6 +199,9 @@ app.use('/api/stripe', stripePaymentRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/admin', adminRoutes);
+const superAdminRoutes = require("./routes/superAdminRoutes");
+app.use('/api/superadmin', superAdminRoutes);
+
 app.use('/api/settings', siteSettingRoutes);
 app.use('/api/support', contactRoutes);
 app.use('/api/wallet', walletRoutes);

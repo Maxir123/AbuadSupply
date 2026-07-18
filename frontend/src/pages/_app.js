@@ -79,7 +79,9 @@ const { siteSettings: settings, isLoading: loading, error } = useSelector(
 
 import { ClerkProvider } from "@clerk/nextjs";
 
-function MyApp({ Component, pageProps }) {
+function MyApp({ Component, pageProps, router }) {
+  const isVendorRoute = router.pathname.startsWith("/vendor");
+
   return (
     <div className={inter.className}>
       <ClerkProvider 
@@ -101,13 +103,21 @@ function MyApp({ Component, pageProps }) {
           }
         }}
       >
-        <SessionProvider session={pageProps.session}>
+        {isVendorRoute ? (
           <ErrorBoundary>
             <AuthSync />
             <InnerApp Component={Component} pageProps={pageProps} />
             <ToastContainer />
           </ErrorBoundary>
-        </SessionProvider>
+        ) : (
+          <SessionProvider session={pageProps.session}>
+            <ErrorBoundary>
+              <AuthSync />
+              <InnerApp Component={Component} pageProps={pageProps} />
+              <ToastContainer />
+            </ErrorBoundary>
+          </SessionProvider>
+        )}
       </ClerkProvider>
     </div>
   );

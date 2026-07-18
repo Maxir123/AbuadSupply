@@ -35,7 +35,12 @@ const adminSchema = new mongoose.Schema(
     },
     role: {
       type: String,
+      enum: ["admin", "superadmin"],
       default: "admin",
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
     avatar: {
       public_id: {

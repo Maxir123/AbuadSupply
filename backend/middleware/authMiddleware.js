@@ -164,6 +164,16 @@ const isAdmin = [
 
       log(`Setting req.admin and proceeding.`);
       req.admin = admin;
+
+      // ── isActive gate (narrow exception — deactivated admins must be blocked here) ──
+      if (admin.isActive === false) {
+        log(`Admin is deactivated. Returning 403.`);
+        return res.status(403).json({
+          error: "This admin account has been deactivated.",
+          code: "ADMIN_DEACTIVATED",
+        });
+      }
+
       next();
     } catch (error) {
       log(`Caught error in isAdmin: ${error.message}`);
@@ -173,4 +183,19 @@ const isAdmin = [
   })
 ];
 
-module.exports = { isAuthenticated, isVendor, isAdmin };
+
+// ─── Superadmin gate ─────────────────────────────────────────────────────────
+// Always used AFTER isAdmin in route chains (req.admin is guaranteed set).
+// Apply ONLY to /api/superadmin/* routes — never retrofit onto existing routes.
+const requireSuperAdmin = expressAsyncHandler(async (req, res, next) => {
+  if (req.admin?.role !== "superadmin") {
+    return res.status(403).json({
+      error: "Access denied. Superadmin privileges required.",
+      code: "NOT_SUPERADMIN",
+    });
+  }
+  next();
+});
+
+module.exports = { isAuthenticated, isVendor, isAdmin, requireSuperAdmin };
+

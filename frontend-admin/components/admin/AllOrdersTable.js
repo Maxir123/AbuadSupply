@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { ShoppingCart, Eye, Edit, Trash2, CheckCircle, XCircle } from "lucide-react";
+import {Filter, Calendar, Clock, AlertCircle,  ShoppingCart, Eye, Edit, Trash2, CheckCircle, XCircle } from 'lucide-react';
 
 import {
   deleteOrder,
@@ -33,6 +33,14 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { isAfter, subDays, subHours } from "date-fns";
+
+
 import Loader from "./layout/Loader";
 import EditProductModal from "../common/ProductEditModal";
 
@@ -52,6 +60,11 @@ const AllOrdersTable = () => {
   const [openEditModal, setOpenEditModal] = useState(false);
   const [openViewModal, setOpenViewModal] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("all");
+  const [stuckOrdersOnly, setStuckOrdersOnly] = useState(false);
+
   const [updatedOrder, setUpdatedOrder] = useState({
     status: "",
     shippingAddress: { fullName: "", address: "", city: "", postalCode: "", country: "" },
@@ -225,7 +238,8 @@ const AllOrdersTable = () => {
     },
   ];
 
-  const data = orders?.map((order) => ({
+
+  let filteredData = orders?.map((order) => ({
     id: order._id,
     customerName: order.shippingAddress?.fullName || order.user?.name || "Unknown",
     totalAmount: order.totalPrice || order.subtotal || 0,
@@ -233,27 +247,90 @@ const AllOrdersTable = () => {
     shippingAddress: order.shippingAddress || {},
     paymentInfo: order.paymentInfo || {},
     paymentMethod: order.paymentInfo?.method || "N/A",
+    createdAt: order.createdAt,
   })) || [];
 
-  if (isLoading && data.length === 0) return <Loader />;
+  if (statusFilter !== "all") {
+    filteredData = filteredData.filter((o) => o.status === statusFilter);
+  }
+
+  if (dateFilter === "today") {
+    filteredData = filteredData.filter((o) => isAfter(new Date(o.createdAt), subDays(new Date(), 1)));
+  } else if (dateFilter === "week") {
+    filteredData = filteredData.filter((o) => isAfter(new Date(o.createdAt), subDays(new Date(), 7)));
+  }
+
+  if (stuckOrdersOnly) {
+    // Stuck orders: Pending status AND older than 2 hours
+    filteredData = filteredData.filter((o) => 
+      o.status === "pending" && new Date(o.createdAt) < subHours(new Date(), 2)
+    );
+  }
+
+
+  if (isLoading && filteredData.length === 0) return <Loader />;
 
   return (
     <div className="flex-1 space-y-1 p-1 sm:p-2">
       {/* ── Header ── */}
-      <div className="flex items-center justify-between p-2 bg-white rounded border border-gray-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white rounded-xl border border-border shadow-sm">
         <div className="flex items-center gap-2">
-          <ShoppingCart className="w-4 h-4 text-blue-600" />
-          <h2 className="text-sm font-bold tracking-tight">Orders</h2>
-          <Badge variant="secondary" className="text-xs">{data.length}</Badge>
+          <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center">
+            <ShoppingCart className="w-4 h-4 text-blue-600" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold tracking-tight">Orders Management</h2>
+            <p className="text-[10px] text-muted-foreground">Monitor and update customer orders</p>
+          </div>
+          <Badge variant="secondary" className="text-xs ml-2">{filteredData.length}</Badge>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button 
+            variant={stuckOrdersOnly ? "destructive" : "outline"} 
+            size="sm" 
+            className="h-8 text-xs gap-1"
+            onClick={() => setStuckOrdersOnly(!stuckOrdersOnly)}
+          >
+            <AlertCircle className="h-3.5 w-3.5" />
+            {stuckOrdersOnly ? "Clear Stuck Filter" : "Handle Stuck Orders"}
+          </Button>
+
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[120px] h-8 text-xs">
+              <Filter className="h-3 w-3 mr-1" />
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="processing">Processing</SelectItem>
+              <SelectItem value="shipped">Shipped</SelectItem>
+              <SelectItem value="delivered">Delivered</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={dateFilter} onValueChange={setDateFilter}>
+            <SelectTrigger className="w-[120px] h-8 text-xs">
+              <Calendar className="h-3 w-3 mr-1" />
+              <SelectValue placeholder="Date" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Time</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="week">This Week</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
       {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
       <div className="block md:hidden space-y-2">
-        {data.length === 0 ? (
+        {filteredData.length === 0 ? (
           <p className="text-center text-sm text-gray-400 py-4">No orders found.</p>
         ) : (
-          data.map((order) => (
+          filteredData.map((order) => (
             <div key={order.id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
               <div className="flex justify-between items-start">
                 <div>
@@ -311,7 +388,7 @@ const AllOrdersTable = () => {
       <div className="hidden md:block bg-white rounded border border-gray-100 shadow-sm overflow-hidden">
         <DataTable
           columns={columns}
-          data={data}
+          data={filteredData}
           searchKey="customerName"
           searchPlaceholder="Search by customer..."
         />

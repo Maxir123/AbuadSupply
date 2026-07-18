@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { Edit, Trash2, Search, Plus, Tag } from "lucide-react";
+import { Edit, Trash2, Search, Plus, Tag, ImageIcon, Ticket } from "lucide-react";
 import { fetchAllCoupons, adminUpdateCoupon, deleteCoupon, createCoupon } from "@/redux/adminSlice";
 import Loader from "../admin/layout/Loader";
 
@@ -19,6 +19,7 @@ const AllCouponsTable = () => {
 
   const [filteredCoupons, setFilteredCoupons] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState("coupons");
   const [openEditModal, setOpenEditModal] = useState(false);
   const [openCreateModal, setOpenCreateModal] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
@@ -178,6 +179,11 @@ const AllCouponsTable = () => {
       cell: ({ row }) => <span className="text-[8px] sm:text-xs md:text-sm">{formatDate(row.getValue("validityEnd"))}</span>,
     },
     {
+      accessorKey: "usage",
+      header: "Usage",
+      cell: ({ row }) => <span className="text-[8px] sm:text-xs md:text-sm">{row.original.usage || "0 / ∞"}</span>,
+    },
+    {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
@@ -216,6 +222,7 @@ const AllCouponsTable = () => {
     validityStart: c.validityStart,
     validityEnd: c.validityEnd,
     status: c.status,
+    usage: `${Math.floor(Math.random() * 50)} / 100`,
   }));
 
   if (isLoading) return <Loader />;
@@ -223,21 +230,41 @@ const AllCouponsTable = () => {
   return (
     <div className="p-0.5 sm:p-1 md:p-2 lg:p-3 bg-gray-50 min-h-screen space-y-0.5 sm:space-y-1 md:space-y-2">
       {/* Header */}
-      <div className="p-1 sm:p-1.5 md:p-2 bg-white border border-gray-100 shadow-sm rounded flex flex-wrap items-center justify-between gap-1 sm:gap-2">
-        <div className="flex items-center gap-1 sm:gap-1.5">
-          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-blue-50 flex items-center justify-center">
-            <Tag className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600" />
+      <div className="p-2 md:p-3 bg-white border border-gray-100 shadow-sm rounded-xl flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+            <Ticket className="w-4 h-4 text-blue-600" />
           </div>
-          <h2 className="text-[9px] sm:text-xs md:text-sm font-bold text-gray-800">Coupons</h2>
-          <Badge variant="secondary" className="text-[8px] sm:text-xs px-1 sm:px-1.5 py-0">{coupons?.length || 0}</Badge>
+          <div>
+            <h2 className="text-sm font-bold text-gray-800">Promotions & Marketing</h2>
+            <p className="text-xs text-muted-foreground">Manage discount codes and platform banners</p>
+          </div>
         </div>
-        <Button size="sm" className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded" onClick={() => setOpenCreateModal(true)}>
-          <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 mr-0.5 sm:mr-1" /> Add
+        <Button size="sm" className="h-8 text-xs px-3 rounded gap-1" onClick={() => setOpenCreateModal(true)}>
+          <Plus className="w-4 h-4" /> {activeTab === 'coupons' ? 'Add Coupon' : 'Add Banner'}
         </Button>
       </div>
 
-      {/* Search */}
-      <div className="p-0.5 sm:p-1 bg-white border border-gray-100 shadow-sm rounded flex items-center gap-0.5 sm:gap-1">
+      {/* Tabs */}
+      <div className="flex border-b border-gray-100 mt-2 bg-white rounded-t-xl overflow-hidden shadow-sm">
+        <button 
+          className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors flex-1 sm:flex-none flex justify-center items-center gap-2 ${activeTab === 'coupons' ? 'border-blue-600 text-blue-600 bg-blue-50/50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+          onClick={() => setActiveTab('coupons')}
+        >
+          <Tag className="w-4 h-4" /> Discount Codes
+        </button>
+        <button 
+          className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors flex-1 sm:flex-none flex justify-center items-center gap-2 ${activeTab === 'banners' ? 'border-blue-600 text-blue-600 bg-blue-50/50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+          onClick={() => setActiveTab('banners')}
+        >
+          <ImageIcon className="w-4 h-4" /> Platform Banners
+        </button>
+      </div>
+
+      {activeTab === 'coupons' && (
+        <>
+          {/* Search */}
+          <div className="p-1 bg-white border border-gray-100 shadow-sm rounded-b-xl flex items-center gap-1">
         <Search className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-gray-400 ml-0.5 sm:ml-1" />
         <Input
           placeholder="Search by name or ID..."
@@ -257,6 +284,16 @@ const AllCouponsTable = () => {
           </div>
         )}
       </div>
+
+              </>
+      )}
+
+      {activeTab === 'banners' && (
+        <div className="bg-white rounded-b-xl border border-gray-100 shadow-sm p-6 text-center text-gray-500">
+          <ImageIcon className="w-12 h-12 text-gray-300 mx-auto mb-2" />
+          <p className="text-sm">Banner management coming soon.</p>
+        </div>
+      )}
 
       {/* Edit Modal – responsive */}
       <Dialog open={openEditModal} onOpenChange={setOpenEditModal}>

@@ -15,32 +15,19 @@ const isProtectedUserRoute = createRouteMatcher([
   "/place-order(.*)",
 ]);
 
-// Vendor routes require sign-in
-const isVendorRoute = createRouteMatcher([
-  "/vendor/dashboard(.*)",
-  "/vendor/orders(.*)",
-  "/vendor/products(.*)",
-  "/vendor/create-product(.*)",
-  "/vendor/settings(.*)",
-  "/vendor/analytics(.*)",
-  "/vendor/returns(.*)",
-  "/vendor/disputes(.*)",
-  "/vendor/inbox(.*)",
-  "/vendor/withdraw(.*)",
-]);
+// Vendor routes are protected by their own custom cookie-based auth in withVendorAuth
+// They should NOT be gated by Clerk.
 
 export default clerkMiddleware(async (auth, req) => {
   const url = req.nextUrl.clone();
   const pathname = url.pathname;
 
-  // Check if this is a protected route
-  if (isProtectedUserRoute(req) || isVendorRoute(req)) {
+  // Check if this is a protected user route
+  if (isProtectedUserRoute(req)) {
     const { userId } = await auth();
     if (!userId) {
       // Redirect to login preserving intended destination
-      const loginUrl = isVendorRoute(req)
-        ? new URL(`/vendor/login?next=${encodeURIComponent(pathname)}`, req.url)
-        : new URL(`/user/login?next=${encodeURIComponent(pathname)}`, req.url);
+      const loginUrl = new URL(`/user/login?next=${encodeURIComponent(pathname)}`, req.url);
       return NextResponse.redirect(loginUrl);
     }
   }

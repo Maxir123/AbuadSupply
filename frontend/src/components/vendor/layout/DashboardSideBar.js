@@ -86,11 +86,13 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
 
   const handleVendorLogout = async () => {
     try {
-      const result = await dispatch(logoutVendor());
-      if (result.type === "vendor/logoutVendor/fulfilled") {
-        toast.success("Logged out!");
+      await dispatch(logoutVendor());
+      if (window.Clerk) {
+        await window.Clerk.signOut({ redirectUrl: '/vendor/login' });
+      } else {
         router.push("/vendor/login");
-      } else toast.error("Failed to log out.");
+      }
+      toast.success("Logged out!");
     } catch { toast.error("Unexpected error."); }
   };
 

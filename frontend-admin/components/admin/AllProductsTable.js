@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { Trash2, Eye, Edit, Search, Package, Plus } from "lucide-react";
+import { Trash2, Eye, Edit, Search, Package, Plus , AlertTriangle} from 'lucide-react';
 
 import {
   fetchAllProducts,
@@ -41,6 +41,9 @@ const AllProductsTable = () => {
   const { categories, subcategories, subSubcategories } = useSelector((state) => state.categories);
 
   const [searchQuery, setSearchQuery] = useState("");
+
+  const [stockFilter, setStockFilter] = useState("all"); // 'all', 'low', 'out'
+
   const [mainCategory, setMainCategory] = useState("");
   const [subCategory, setSubCategory] = useState("");
   const [subSubCategory, setSubSubCategory] = useState("");
@@ -111,8 +114,13 @@ const AllProductsTable = () => {
           p._id?.toLowerCase().includes(q)
       );
     }
+    if (stockFilter === "low") {
+      list = list.filter((p) => p.stock > 0 && p.stock <= 10);
+    } else if (stockFilter === "out") {
+      list = list.filter((p) => p.stock === 0);
+    }
     return list;
-  }, [products, mainCategory, subCategory, subSubCategory, selectedBrand, searchQuery]);
+  }, [products, mainCategory, subCategory, subSubCategory, selectedBrand, searchQuery, stockFilter]);
 
   const handleSearchChange = (e) => setSearchQuery(e.target.value);
   const handleFilterReset = () => {
@@ -374,16 +382,36 @@ const AllProductsTable = () => {
         />
       </div>
 
-      {/* ── Search ── */}
-      <div className="flex items-center gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
-        <Search size={14} className="text-gray-400 ml-1" />
-        <input
-          type="text"
-          className="flex-1 h-7 text-sm px-2 bg-transparent border-none focus:outline-none focus:ring-0"
-          placeholder="Search by name, brand, or ID..."
-          value={searchQuery}
-          onChange={handleSearchChange}
-        />
+      {/* ── Search & Stock Filters ── */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex-1 flex items-center gap-1 p-1 bg-white rounded border border-gray-100 shadow-sm">
+          <Search size={14} className="text-gray-400 ml-1" />
+          <input
+            type="text"
+            className="flex-1 h-7 text-sm px-2 bg-transparent border-none focus:outline-none focus:ring-0"
+            placeholder="Search by name, brand, or ID..."
+            value={searchQuery}
+            onChange={handleSearchChange}
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant={stockFilter === "low" ? "default" : "outline"}
+            size="sm"
+            className="h-9 text-xs bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border-yellow-200"
+            onClick={() => setStockFilter(stockFilter === "low" ? "all" : "low")}
+          >
+            <AlertTriangle size={14} className="mr-1" /> Low Stock
+          </Button>
+          <Button 
+            variant={stockFilter === "out" ? "destructive" : "outline"}
+            size="sm"
+            className="h-9 text-xs"
+            onClick={() => setStockFilter(stockFilter === "out" ? "all" : "out")}
+          >
+            Out of Stock
+          </Button>
+        </div>
       </div>
 
       {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}

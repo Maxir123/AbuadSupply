@@ -18,18 +18,19 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
   const productSales = {};
 
   orders.forEach(order => {
-    let isDelivered = order.status === "delivered" || order.parentStatus === "completed" || order.parentStatus === "delivered";
+    let isValid = !["cancelled", "refunded", "failed"].includes(order.status) && 
+                  !["cancelled", "refunded", "payment_failed"].includes(order.parentStatus);
     let relevantItems = order.items || [];
     
     if (order.subOrders && order.subOrders.length > 0) {
-      const subOrder = order.subOrders.find(sub => sub.vendorId.toString() === vendorId.toString());
+      const subOrder = order.subOrders.find(sub => sub.vendorId && sub.vendorId.toString() === vendorId.toString());
       if (subOrder) {
-        if (subOrder.status === "delivered" || subOrder.status === "completed") isDelivered = true;
+        isValid = !["rejected_by_vendor", "cancelled", "refunded"].includes(subOrder.status);
         relevantItems = subOrder.items || [];
       }
     }
 
-    if (isDelivered) {
+    if (isValid) {
       relevantItems.forEach(item => {
         const itemTotal = (item.price || 0) * (item.quantity || 1);
         totalRevenue += itemTotal;
@@ -115,7 +116,7 @@ const getVendorSalesAnalytics = expressAsyncHandler(async (req, res) => {
 
     // Check if subOrder applies
     if (order.subOrders && order.subOrders.length > 0) {
-      const sub = order.subOrders.find(s => s.vendorId.toString() === vendorId.toString());
+      const sub = order.subOrders.find(s => s.vendorId && s.vendorId.toString() === vendorId.toString());
       if (sub && !["rejected_by_vendor", "cancelled", "refunded"].includes(sub.status)) {
         isValid = true;
         rev = sub.subtotal || 0;
@@ -123,7 +124,8 @@ const getVendorSalesAnalytics = expressAsyncHandler(async (req, res) => {
       }
     } else if (order.vendorId && order.vendorId.toString() === vendorId.toString()) {
       // Legacy
-      if (!["cancelled", "refunded", "failed"].includes(order.status)) {
+      if (!["cancelled", "refunded", "failed"].includes(order.status) && 
+          !["cancelled", "refunded", "payment_failed"].includes(order.parentStatus)) {
         isValid = true;
         rev = order.totalPrice || 0;
         items = order.items || [];

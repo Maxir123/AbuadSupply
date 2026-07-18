@@ -29,7 +29,7 @@ export const fetchVendorProfile = createAsyncThunk(
       throw new Error("Invalid profile response");
     } catch (error) {
       return rejectWithValue(
-        error?.response?.data?.error || error.message || "Failed to fetch profile"
+        error?.response?.data?.message || error?.response?.data?.error || error.message || "Failed to fetch profile"
       );
     }
   }
@@ -323,6 +323,12 @@ const vendorSlice = createSlice({
       state.success = false;
       state.status = "idle";
     },
+    resetVendor: (state) => {
+      state.vendorInfo = null;
+      state.error = null;
+      state.success = false;
+      state.status = "idle";
+    },
     // Manual refresh action (can be dispatched from components)
     refreshVendorProfile: (state) => {
       // just a marker, the actual fetch is done via thunk
@@ -532,6 +538,7 @@ export const {
   clearVendorError,
   clearVendorSuccess,
   clearVendorState,
+  resetVendor,
   refreshVendorProfile,
 } = vendorSlice.actions;
 

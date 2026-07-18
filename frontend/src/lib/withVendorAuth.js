@@ -2,7 +2,7 @@ import { useRouter } from "next/router";
 import { useEffect, useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "@/utils/axiosInstance";
-import { fetchVendorProfile } from "@/redux/slices/vendorSlice";
+import { fetchVendorProfile, resetVendor } from "@/redux/slices/vendorSlice";
 import { useAuth } from "@clerk/nextjs";
 
 const withVendorAuth = (Wrapped) => {
@@ -33,16 +33,9 @@ const withVendorAuth = (Wrapped) => {
 
       const verifySession = async () => {
         try {
-          const clerkToken = await getToken();
-          
           if (!vendorInfo?.email) {
+            const clerkToken = await getToken();
             await dispatch(fetchVendorProfile(clerkToken)).unwrap();
-          } else {
-            // Soft-verify the cookie with the server (once) just to be sure it hasn't expired
-            await axios.get("/api/vendors/profile", { 
-              withCredentials: true,
-              headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {}
-            });
           }
           if (alive) setChecking(false);
         } catch (error) {
@@ -50,11 +43,13 @@ const withVendorAuth = (Wrapped) => {
             setChecking(false);
             const errorMessage = typeof error === 'string' 
               ? error 
-              : error?.response?.data?.error || error?.message;
+              : error?.response?.data?.message || error?.response?.data?.error || error?.message || error;
 
-            if (errorMessage === "Vendor not found or session expired.") {
+            if (errorMessage === "Vendor not found" || errorMessage === "Vendor not found or session expired.") {
+              dispatch(resetVendor());
               router.replace("/vendor/register?reason=not-vendor");
             } else {
+              dispatch(resetVendor());
               router.replace("/vendor/login?reason=expired");
             }
           }

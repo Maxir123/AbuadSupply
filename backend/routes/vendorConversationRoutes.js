@@ -10,6 +10,7 @@ const {
   updateLastMessage,
   getConversationById,
   createNewConversation,
+  ensureVendorAdminConversation,
 } = conversationCtrl;
 
 const {
@@ -19,6 +20,9 @@ const {
 
 // Routes
 router.get("/conversations", isVendor, getVendorConversations);
+// Idempotent get-or-create the single vendor↔admin thread (never creates duplicates)
+router.post("/conversations/ensure-admin", isVendor, ensureVendorAdminConversation);
+// Generic create (for future user-vendor threads)
 router.post("/conversations", isVendor, createNewConversation);
 router.get("/conversations/:id", isVendor, getConversationById);
 router.put("/conversations/:id/last-message", isVendor, updateLastMessage);

@@ -1044,22 +1044,29 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
         name: { $first: "$subOrders.vendorName" }, 
         totalRevenue: { $sum: "$subOrders.subtotal" }, 
         totalOrders: { $sum: 1 } 
-    } }
+    } },
+    { $lookup: { from: "vendors", localField: "_id", foreignField: "_id", as: "vendorInfo" } },
+    { $unwind: { path: "$vendorInfo", preserveNullAndEmptyArrays: true } }
   ]);
 
   const vendorMap = {};
   for (const v of legacyVendors) {
+    if (!v._id) continue;
     const id = v._id.toString();
     vendorMap[id] = { id, name: v.vendorInfo?.storeName || v.vendorInfo?.name || "Unknown Vendor", revenue: v.totalRevenue || 0, orders: v.totalOrders || 0 };
   }
   for (const v of subOrderVendors) {
+    if (!v._id) continue;
     const id = v._id.toString();
+    const realName = v.vendorInfo?.storeName || v.vendorInfo?.name || v.name || "Unknown Vendor";
     if (vendorMap[id]) {
       vendorMap[id].revenue += (v.totalRevenue || 0);
       vendorMap[id].orders += (v.totalOrders || 0);
-      if (v.name && vendorMap[id].name === "Unknown Vendor") vendorMap[id].name = v.name;
+      if (realName && realName !== "Vendor" && vendorMap[id].name === "Unknown Vendor" || vendorMap[id].name === "Vendor") {
+        vendorMap[id].name = realName;
+      }
     } else {
-      vendorMap[id] = { id, name: v.name || "Unknown Vendor", revenue: v.totalRevenue || 0, orders: v.totalOrders || 0 };
+      vendorMap[id] = { id, name: realName === "Vendor" ? "Unknown Vendor" : realName, revenue: v.totalRevenue || 0, orders: v.totalOrders || 0 };
     }
   }
 

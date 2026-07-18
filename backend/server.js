@@ -231,6 +231,8 @@ const io = new Server(server, {
 });
 
 const onlineUsers = new Map();
+// Exported so REST controllers can read live presence without importing socket.io
+module.exports.onlineUsers = onlineUsers;
 
 // Socket authentication middleware
 io.use(async (socket, next) => {
@@ -263,6 +265,8 @@ io.use(async (socket, next) => {
 io.on('connection', (socket) => {
   console.log(`✅ User connected: ${socket.user.id} (${socket.user.role})`);
   onlineUsers.set(socket.user.id, socket.id);
+  // Broadcast presence to everyone so frontends can update status indicators
+  io.emit('user-online', { userId: socket.user.id });
 
   socket.on('join-conversation', (conversationId) => {
     socket.join(conversationId);
@@ -281,16 +285,21 @@ io.on('connection', (socket) => {
       const Message = require('./models/messageModel');
       const Conversation = require('./models/conversationModel');
 
+      // Mark sender as having already read this message (they wrote it)
       const message = await Message.create({
         conversationId,
         text,
         sender: senderId,
+        readBy: [senderId],
       });
 
+      // Increment unread count for the receiver
+      const unreadKey = `unreadCounts.${receiverId}`;
       await Conversation.findByIdAndUpdate(conversationId, {
         lastMessage: text,
         lastMessageId: message._id,
         updatedAt: new Date(),
+        $inc: { [unreadKey]: 1 },
       });
 
       const messageData = {
@@ -324,6 +333,8 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     onlineUsers.delete(socket.user.id);
     console.log(`❌ User disconnected: ${socket.user.id}`);
+    // Broadcast presence loss so frontends can update status indicators
+    io.emit('user-offline', { userId: socket.user.id });
   });
 });
 

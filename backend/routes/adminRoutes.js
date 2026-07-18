@@ -86,16 +86,13 @@ const {
     linkAdminClerkId,
  } = require("../controllers/adminController");
 
-// Import conversation & message controllers for admin
 const {
   getAdminConversations,
   startAdminVendorConversation,
   getAdminConversationById,
+  adminSendMessage,
+  adminGetMessages,
 } = require("../controllers/conversationController");
-const {
-  createNewMessage,
-  getAllMessagesWithConversation,
-} = require("../controllers/messageController");
 
 // Import admin subscription controller
 const {
@@ -145,10 +142,10 @@ router.get("/conversations", isAdmin, getAdminConversations);
 router.post("/conversations/start", isAdmin, startAdminVendorConversation);
 // Get a single conversation by ID (with messages)
 router.get("/conversations/:id", isAdmin, getAdminConversationById);
-// Get all messages in a conversation
-router.get("/messages/:conversationId", isAdmin, getAllMessagesWithConversation);
-// Send a new message in a conversation
-router.post("/messages/:conversationId", isAdmin, createNewMessage);
+// Get all messages in a conversation (marks as read)
+router.get("/messages/:conversationId", isAdmin, adminGetMessages);
+// Send a new message in a conversation (HTTP fallback when socket unavailable)
+router.post("/messages/:conversationId", isAdmin, adminSendMessage);
 
 // Order Management
 router.get("/orders", isAdmin, getAllOrders);

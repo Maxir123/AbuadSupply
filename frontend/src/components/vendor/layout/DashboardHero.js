@@ -8,7 +8,6 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import Link from "next/link";
 import axiosInstance from "@/utils/axiosInstance";
-import { fetchVendorProfile } from "@/redux/slices/vendorSlice";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +31,6 @@ const StatusBadge = ({ label, variant = "default", icon }) => (
 const DashboardHero = () => {
   const dispatch = useDispatch();
   const { vendorInfo } = useSelector((state) => state.vendors);
-  const [loadingProfile, setLoadingProfile] = useState(true);
   const [analytics, setAnalytics] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
   const [period, setPeriod] = useState("day");
@@ -42,13 +40,6 @@ const DashboardHero = () => {
   const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0]);
 
   console.log("DashboardHero mounted");
-  useEffect(() => {
-    const loadProfile = async () => {
-      console.log("DashboardHero loadProfile effect running");
-      try { await dispatch(fetchVendorProfile()).unwrap(); } catch (err) { console.error(err); } finally { setLoadingProfile(false); }
-    };
-    loadProfile();
-  }, [dispatch]);
 
   const fetchAnalytics = useCallback(async () => {
     setLoadingAnalytics(true);
@@ -67,11 +58,7 @@ const DashboardHero = () => {
   const isPending = approvalStatus === "pending";
   const canSell = isApproved && !vendorInfo?.isBlocked;
 
-  if (loadingProfile) return (
-    <div className="flex justify-center items-center h-screen bg-gray-50/50">
-      <RefreshCw className="animate-spin text-blue-600 w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10" />
-    </div>
-  );
+
 
   if (vendorInfo?.isBlocked) {
     return (

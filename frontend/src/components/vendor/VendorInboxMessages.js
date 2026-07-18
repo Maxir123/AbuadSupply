@@ -55,6 +55,11 @@ const VendorInboxMessages = () => {
   const [typingUser, setTypingUser] = useState(null);
   const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
 
+  // Typing timeout ref — needed to clear the "is typing" indicator after inactivity
+  const typingTimeoutRef = useRef(null);
+  const messagesEndRef = useRef(null);
+
+  // ── Fetch conversations ────────────────────────────────────────────────────
   const fetchConversations = useCallback(async () => {
     if (!vendorInfo?._id) return;
     setLoadingConversations(true);
@@ -70,6 +75,7 @@ const VendorInboxMessages = () => {
     }
   }, [vendorInfo]);
 
+  // ── Fetch messages ─────────────────────────────────────────────────────────
   const fetchMessages = useCallback(async (conversationId) => {
     if (!conversationId) return;
     try {
@@ -88,6 +94,30 @@ const VendorInboxMessages = () => {
     dispatch(fetchVendorNotifications());
   }, [dispatch]);
 
+  // ── On mount: ensure the single vendor↔admin conversation exists, then open it ──
+  const ensureAdminConversation = useCallback(async () => {
+    if (!vendorInfo?._id) return;
+    try {
+      const { data } = await axiosInstance.post(
+        "/api/vendors/conversations/ensure-admin",
+        {},
+        { withCredentials: true }
+      );
+      if (data.success && data.conversation) {
+        const convo = data.conversation;
+        setConversations([convo]);
+        // Auto-open the conversation
+        setSelectedConversation(convo);
+        fetchMessages(convo._id);
+      }
+    } catch (err) {
+      console.error("Failed to ensure admin conversation", err);
+      // Fallback: just fetch whatever conversations exist
+      fetchConversations();
+    }
+  }, [vendorInfo, fetchMessages, fetchConversations]);
+
+  // ── Socket event listeners ─────────────────────────────────────────────────
   useEffect(() => {
     if (!socket) return;
 
@@ -109,17 +139,57 @@ const VendorInboxMessages = () => {
       }
     };
 
+    // Real-time presence: when admin comes online/offline, update the conversation
+    const handleUserOnline = ({ userId }) => {
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.otherParticipant?._id?.toString() === userId
+            ? { ...conv, otherParticipant: { ...conv.otherParticipant, online: true } }
+            : conv
+        )
+      );
+      setSelectedConversation((prev) => {
+        if (!prev) return prev;
+        if (prev.otherParticipant?._id?.toString() === userId) {
+          return { ...prev, otherParticipant: { ...prev.otherParticipant, online: true } };
+        }
+        return prev;
+      });
+    };
+
+    const handleUserOffline = ({ userId }) => {
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.otherParticipant?._id?.toString() === userId
+            ? { ...conv, otherParticipant: { ...conv.otherParticipant, online: false } }
+            : conv
+        )
+      );
+      setSelectedConversation((prev) => {
+        if (!prev) return prev;
+        if (prev.otherParticipant?._id?.toString() === userId) {
+          return { ...prev, otherParticipant: { ...prev.otherParticipant, online: false } };
+        }
+        return prev;
+      });
+    };
+
     socket.on("new-message", handleNewMessage);
     socket.on("message-notification", handleMessageNotification);
     socket.on("user-typing", handleUserTyping);
+    socket.on("user-online", handleUserOnline);
+    socket.on("user-offline", handleUserOffline);
 
     return () => {
       socket.off("new-message", handleNewMessage);
       socket.off("message-notification", handleMessageNotification);
       socket.off("user-typing", handleUserTyping);
+      socket.off("user-online", handleUserOnline);
+      socket.off("user-offline", handleUserOffline);
     };
   }, [socket, selectedConversation, fetchConversations]);
 
+  // ── Join/leave conversation room ──────────────────────────────────────────
   useEffect(() => {
     if (!socket || !selectedConversation) return;
     socket.emit("join-conversation", selectedConversation._id);
@@ -128,18 +198,30 @@ const VendorInboxMessages = () => {
     };
   }, [socket, selectedConversation]);
 
-  const messagesEndRef = useRef(null);
-  const scrollToBottom = () => {
+  // ── Auto-scroll to latest message ─────────────────────────────────────────
+  const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  }, []);
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, scrollToBottom]);
 
+  // ── Send message ──────────────────────────────────────────────────────────
   const sendMessage = useCallback(async () => {
     if (!newMessage.trim() || !selectedConversation) return;
     setSendingMessage(true);
+
+    // Clear typing indicator immediately on send
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    if (socket && selectedConversation) {
+      socket.emit("typing", {
+        conversationId: selectedConversation._id,
+        isTyping: false,
+        senderName: vendorInfo?.name,
+      });
+    }
+
     try {
       if (socket && socket.connected) {
         const receiverId = selectedConversation.otherParticipant?._id;
@@ -165,8 +247,9 @@ const VendorInboxMessages = () => {
     } finally {
       setSendingMessage(false);
     }
-  }, [newMessage, selectedConversation, socket, fetchMessages, fetchConversations]);
+  }, [newMessage, selectedConversation, socket, vendorInfo, fetchMessages, fetchConversations]);
 
+  // ── Typing indicator with debounced clear ────────────────────────────────
   const handleTyping = (e) => {
     const value = e.target.value;
     setNewMessage(value);
@@ -176,12 +259,29 @@ const VendorInboxMessages = () => {
         isTyping: value.length > 0,
         senderName: vendorInfo?.name,
       });
+      // Clear typing indicator after 2 s of inactivity
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = setTimeout(() => {
+        socket.emit("typing", {
+          conversationId: selectedConversation._id,
+          isTyping: false,
+          senderName: vendorInfo?.name,
+        });
+      }, 2000);
     }
   };
 
+  // Cleanup typing timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    };
+  }, []);
+
+  // ── On mount / vendor ready ───────────────────────────────────────────────
   useEffect(() => {
     if (!vendorInfo) return;
-    fetchConversations();
+    ensureAdminConversation();
     refreshNotifications();
     const interval = setInterval(() => {
       fetchConversations();
@@ -191,7 +291,8 @@ const VendorInboxMessages = () => {
       }
     }, 30000);
     return () => clearInterval(interval);
-  }, [vendorInfo, selectedConversation, fetchConversations, fetchMessages, refreshNotifications]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendorInfo]);
 
   const handleSelectConversation = (conv) => {
     setSelectedConversation(conv);
@@ -202,9 +303,11 @@ const VendorInboxMessages = () => {
 
   const handleBackToList = () => setShowConversationList(true);
 
-  const filteredConversations = conversations.filter((conv) =>
-    conv.otherParticipant?.name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Fix: when searchTerm is empty show all; only filter when user types
+  const filteredConversations = conversations.filter((conv) => {
+    if (!searchTerm.trim()) return true;
+    return conv.otherParticipant?.name?.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
   const handleMarkAsRead = (id) => {
     dispatch(markVendorNotificationAsRead(id));
@@ -213,7 +316,7 @@ const VendorInboxMessages = () => {
     dispatch(deleteVendorNotification(id));
   };
 
-  // ── Conversation list – responsive ──
+  // ── Conversation list ──────────────────────────────────────────────────────
   const renderConversationList = () => (
     <div className={`flex-col w-full md:w-72 lg:w-80 border-r border-gray-200 bg-white flex-shrink-0 h-full ${!isMobile || showConversationList ? 'flex' : 'hidden'}`}>
       <div className="p-2 sm:p-3 md:p-4 border-b border-gray-100">
@@ -253,7 +356,7 @@ const VendorInboxMessages = () => {
                   <div className="relative flex-shrink-0">
                     <img
                       src={other?.avatar?.url || "/default-avatar.png"}
-                      alt={other?.name || "User"}
+                      alt={other?.name || "Admin"}
                       className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full object-cover border border-gray-200"
                     />
                     {other?.online && (
@@ -263,7 +366,7 @@ const VendorInboxMessages = () => {
                   <div className="ml-2 sm:ml-3 md:ml-4 flex-1 overflow-hidden">
                     <div className="flex justify-between items-baseline mb-0.5">
                       <span className={`text-[9px] sm:text-xs md:text-sm truncate ${unreadCount > 0 ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
-                        {other?.name || "User"}
+                        {other?.name || "AbuadSupply Admin"}
                       </span>
                       <span className="text-[8px] sm:text-[10px] md:text-xs text-gray-400 flex-shrink-0 ml-1">{lastTime}</span>
                     </div>
@@ -287,7 +390,7 @@ const VendorInboxMessages = () => {
     </div>
   );
 
-  // ── Chat area – responsive ──
+  // ── Chat area ──────────────────────────────────────────────────────────────
   const renderChatArea = () => {
     if (!selectedConversation) {
       return (
@@ -312,13 +415,17 @@ const VendorInboxMessages = () => {
           )}
           <img
             src={other?.avatar?.url || "/default-avatar.png"}
-            alt={other?.name}
+            alt={other?.name || "AbuadSupply Admin"}
             className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full object-cover border border-gray-200"
           />
           <div className="flex-1">
-            <h3 className="text-[9px] sm:text-xs md:text-sm font-semibold text-gray-900">{other?.name || "Customer"}</h3>
+            <h3 className="text-[9px] sm:text-xs md:text-sm font-semibold text-gray-900">
+              {other?.name || "AbuadSupply Admin"}
+            </h3>
             <p className="text-[7px] sm:text-[8px] md:text-[10px] text-gray-400">
-              {typingUser ? <span className="text-blue-500 italic">{typingUser} is typing...</span> : (other?.online ? "Online" : "Offline")}
+              {typingUser
+                ? <span className="text-blue-500 italic">{typingUser} is typing...</span>
+                : (other?.online ? "Online" : "Offline")}
             </p>
           </div>
           <button className="p-0.5 sm:p-1 text-gray-400 hover:bg-gray-100 rounded-full transition-colors">
@@ -329,7 +436,7 @@ const VendorInboxMessages = () => {
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-1.5 sm:space-y-2 md:space-y-3">
           {messages.map((msg) => {
-            const isMe = msg.sender === vendorInfo._id;
+            const isMe = msg.sender === vendorInfo?._id;
             return (
               <div key={msg._id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[80%] px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 rounded-xl shadow-sm ${isMe ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'}`}>
@@ -372,7 +479,7 @@ const VendorInboxMessages = () => {
 
   return (
     <div className="min-h-screen bg-gray-50/30 p-0.5 sm:p-1 md:p-2 space-y-0.5 sm:space-y-1 md:space-y-2">
-      {/* Top Header – responsive */}
+      {/* Top Header */}
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-1.5 sm:p-2 md:p-3 lg:p-4 flex justify-between items-center">
           <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
@@ -381,7 +488,7 @@ const VendorInboxMessages = () => {
             </div>
             <div>
               <h1 className="text-[9px] sm:text-xs md:text-sm lg:text-base font-bold tracking-tight text-gray-900">Inbox</h1>
-              <p className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400">Chat with customers</p>
+              <p className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-400">Chat with AbuadSupply Admin</p>
             </div>
           </div>
           <Button
@@ -408,7 +515,7 @@ const VendorInboxMessages = () => {
         </div>
       </Card>
 
-      {/* Notifications Drawer – responsive */}
+      {/* Notifications Drawer */}
       <Sheet open={notificationsDrawerOpen} onOpenChange={setNotificationsDrawerOpen}>
         <SheetContent className="w-full sm:max-w-sm md:max-w-md p-0 flex flex-col">
           <SheetHeader className="p-2 sm:p-3 md:p-4 border-b border-gray-100 bg-gray-50/50">

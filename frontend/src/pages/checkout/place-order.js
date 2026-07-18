@@ -141,6 +141,7 @@ const PlaceOrder = ({ categories }) => {
           }
       : null,
     totalPrice: finalTotal,
+    shippingCost: shippingCost,
     status: "processing",
     paymentInfo: {
       method: paymentMethod || "Cash on Delivery",

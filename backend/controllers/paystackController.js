@@ -467,3 +467,44 @@ exports.verifyOrderPayment = async (req, res) => {
     return res.status(500).json({ error: 'Verification failed' });
   }
 };
+
+exports.verifyBoostPayment = async (req, res) => {
+  try {
+    const { reference } = req.query;
+    if (!reference) return res.status(400).json({ error: 'Reference required' });
+
+    const response = await axios.get(
+      `https://api.paystack.co/transaction/verify/${reference}`,
+      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+    );
+    const paymentData = response.data.data;
+    if (paymentData.status !== 'success') return res.status(400).json({ error: 'Payment failed' });
+
+    const { productId, tier, pricePaid, rankingBonus, durationDays, label, vendorId, paymentType } = paymentData.metadata;
+    if (paymentType !== 'product_boost') return res.status(400).json({ error: 'Not a boost payment' });
+
+    const ProductBoost = require('../models/productBoostModel');
+    const Product = require('../models/productModel');
+    
+    let existingBoost = await ProductBoost.findOne({ paystackReference: reference });
+    if (!existingBoost) {
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + parseInt(durationDays || 7, 10));
+
+      await ProductBoost.create({
+        vendorId, productId, tier, pricePaid, rankingBonus,
+        paidWith: 'paystack', paystackReference: reference, expiresAt, status: 'active'
+      });
+
+      const product = await Product.findById(productId);
+      if (product) {
+        product.activeBoost = { tier, label, rankingBonus, expiresAt, status: 'active' };
+        await product.save();
+      }
+    }
+    return res.status(200).json({ success: true, message: 'Boost payment verified' });
+  } catch (error) {
+    console.error('Verify Boost Error:', error);
+    return res.status(500).json({ error: 'Verification failed' });
+  }
+};

@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
 
 const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
-  const { vendorToken, vendor } = useSelector((state) => state.vendor);
+  const { vendorInfo: vendor } = useSelector((state) => state.vendors);
   const [boostTiers, setBoostTiers] = useState(null);
   const [selectedTier, setSelectedTier] = useState('basic');
   const [loading, setLoading] = useState(false);
@@ -26,8 +26,8 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
       try {
         setFetchingTiers(true);
         const { data } = await axiosInstance.get(`/api/settings/public`);
-        if (data.settings?.boostTiers) {
-          setBoostTiers(data.settings.boostTiers);
+        if (data?.boostTiers) {
+          setBoostTiers(data.boostTiers);
         }
       } catch (err) {
         toast.error('Failed to load boost tiers');

@@ -5,7 +5,7 @@ export const navItems = [
       url: "/",
     },
     {
-      title: "Products",
+      title: "Shop",
       url: "/products",
     },
     {
@@ -13,20 +13,20 @@ export const navItems = [
       url: "/deals",
     },
     {
-      title: "Support",
-      url: "/support",
-    },
-    {
-      title: "FAQ",
-      url: "/faq",
+      title: "Campus Services",
+      url: "/services",
     },
     {
       title: "Jobs",
-      url: "/jobs",
+      url: "/careers",
     },
     {
-      title: "Services",
-      url: "/services",
+      title: "Become a Vendor",
+      url: "/vendor/register",
+    },
+    {
+      title: "Help Center",
+      url: "/support",
     },
   ];
   

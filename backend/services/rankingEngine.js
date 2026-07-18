@@ -12,6 +12,7 @@
 const mongoose = require("mongoose");
 const Product = require("../models/productModel");
 const Vendor = require("../models/vendorModel");
+const MainCategory = require("../models/mainCategory");
 const Wishlist = require("../models/wishlistModel");
 const Order = require("../models/orderModel");
 const subscriptionService = require("./subscriptionService");
@@ -104,13 +105,13 @@ class RankingEngine {
         ? category
         : String(category).split(",").map((s) => s.trim()).filter(Boolean);
 
-      if (cats.length === 1) {
-        query.mainCategory = this._buildCategoryMatch(cats[0]);
-      } else if (cats.length > 1) {
-        query.$or = [
-          { mainCategory: { $in: cats.filter((c) => mongoose.Types.ObjectId.isValid(c)).map((c) => new mongoose.Types.ObjectId(c)) } },
-          { mainCategory: { $in: cats.filter((c) => !mongoose.Types.ObjectId.isValid(c)) } },
-        ];
+      const resolvedCatIds = await this._resolveCategoryIds(cats);
+      if (resolvedCatIds.length === 1) {
+        query.mainCategory = resolvedCatIds[0];
+      } else if (resolvedCatIds.length > 1) {
+        query.mainCategory = { $in: resolvedCatIds };
+      } else {
+        query.mainCategory = new mongoose.Types.ObjectId(); // force no match
       }
     }
 
@@ -241,13 +242,13 @@ class RankingEngine {
         ? category
         : String(category).split(",").map((s) => s.trim()).filter(Boolean);
 
-      if (cats.length === 1) {
-        query.mainCategory = this._buildCategoryMatch(cats[0]);
-      } else if (cats.length > 1) {
-        query.$or = [
-          { mainCategory: { $in: cats.filter((c) => mongoose.Types.ObjectId.isValid(c)).map((c) => new mongoose.Types.ObjectId(c)) } },
-          { mainCategory: { $in: cats.filter((c) => !mongoose.Types.ObjectId.isValid(c)) } },
-        ];
+      const resolvedCatIds = await this._resolveCategoryIds(cats);
+      if (resolvedCatIds.length === 1) {
+        query.mainCategory = resolvedCatIds[0];
+      } else if (resolvedCatIds.length > 1) {
+        query.mainCategory = { $in: resolvedCatIds };
+      } else {
+        query.mainCategory = new mongoose.Types.ObjectId();
       }
     }
 
@@ -356,15 +357,26 @@ class RankingEngine {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // PRIVATE: Build a Mongo match value for a single category token
-  //          Handles both ObjectId strings and slug strings gracefully
+  // PRIVATE: Resolve slugs or ObjectIds to just ObjectIds to avoid Mongoose Cast errors
   // ─────────────────────────────────────────────────────────────────────────
-  _buildCategoryMatch(cat) {
-    if (mongoose.Types.ObjectId.isValid(cat)) {
-      return new mongoose.Types.ObjectId(cat);
+  async _resolveCategoryIds(cats) {
+    const ids = [];
+    const slugsToLookup = [];
+    for (const cat of cats) {
+      if (mongoose.Types.ObjectId.isValid(cat)) {
+        ids.push(new mongoose.Types.ObjectId(cat));
+      } else {
+        slugsToLookup.push(cat);
+      }
     }
-    // Fall back to case-insensitive slug match (covers legacy string storage)
-    return new RegExp(`^${escapeRegex(cat)}$`, "i");
+
+    if (slugsToLookup.length > 0) {
+      const regexes = slugsToLookup.map(slug => new RegExp(`^${escapeRegex(slug)}$`, 'i'));
+      const found = await MainCategory.find({ slug: { $in: regexes } }).select('_id').lean();
+      found.forEach(doc => ids.push(doc._id));
+    }
+    
+    return ids;
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -464,7 +476,10 @@ class RankingEngine {
 
   async getBestSellers(limit = 20, options = {}) {
     const query = { isActive: true, isApproved: true, totalSales: { $gt: 0 } };
-    if (options.category) query.mainCategory = this._buildCategoryMatch(options.category);
+    if (options.category) {
+      const resolved = await this._resolveCategoryIds([options.category]);
+      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+    }
     if (options.vendorId) query.vendorId = options.vendorId;
 
     const products = await Product.find(query)
@@ -488,7 +503,10 @@ class RankingEngine {
         { totalSales: { $gt: 5 } },
       ],
     };
-    if (options.category) query.mainCategory = this._buildCategoryMatch(options.category);
+    if (options.category) {
+      const resolved = await this._resolveCategoryIds([options.category]);
+      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+    }
 
     const products = await Product.find(query)
       .select("-reviews")
@@ -506,7 +524,10 @@ class RankingEngine {
       rating: { $gte: 4 },
       numReviews: { $gte: 5 },
     };
-    if (options.category) query.mainCategory = this._buildCategoryMatch(options.category);
+    if (options.category) {
+      const resolved = await this._resolveCategoryIds([options.category]);
+      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+    }
 
     const products = await Product.find(query)
       .select("-reviews")
@@ -524,7 +545,10 @@ class RankingEngine {
       isApproved: true,
       createdAt: { $gte: thirtyDaysAgo },
     };
-    if (options.category) query.mainCategory = this._buildCategoryMatch(options.category);
+    if (options.category) {
+      const resolved = await this._resolveCategoryIds([options.category]);
+      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+    }
 
     const products = await Product.find(query)
       .select("-reviews")

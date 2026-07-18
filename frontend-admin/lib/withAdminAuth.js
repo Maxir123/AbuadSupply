@@ -11,7 +11,7 @@ const withAdminAuth = (Wrapped) => {
   const WithAdminAuth = (props) => {
     const router = useRouter();
     const { isSignedIn, isLoaded } = useAuth();
-    const { adminInfo, isLoading } = useSelector((state) => state.admin);
+    const { adminInfo, isProfileLoaded } = useSelector((state) => state.admin);
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -28,21 +28,22 @@ const withAdminAuth = (Wrapped) => {
       }
 
       // Signed in via Clerk but adminInfo failed to load (not an admin account)
-      // Wait for loading to finish before deciding
-      if (!isLoading && !adminInfo) {
+      // Wait for the profile fetch to definitively complete before deciding
+      if (isProfileLoaded && !adminInfo) {
+        console.log("[withAdminAuth] TRIGGERING NOT-ADMIN REDIRECT:", { isProfileLoaded, adminInfo, isSignedIn, isLoaded });
         // Clear any stale storage
         try { localStorage.removeItem("adminInfo"); } catch {}
         router.replace("/auth/login?reason=not-admin");
       }
-    }, [isClient, isLoaded, isSignedIn, adminInfo, isLoading, router]);
+    }, [isClient, isLoaded, isSignedIn, adminInfo, isProfileLoaded, router]);
 
     if (!isClient || !isLoaded) {
       return <div className="p-6 text-center text-gray-500">Verifying session…</div>;
     }
 
-    if (!isSignedIn || (!adminInfo && !isLoading)) return null;
+    if (!isSignedIn || (!adminInfo && isProfileLoaded)) return null;
 
-    if (isLoading && !adminInfo) {
+    if (!isProfileLoaded && !adminInfo) {
       return <div className="p-6 text-center text-gray-500">Loading admin profile…</div>;
     }
 

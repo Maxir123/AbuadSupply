@@ -112,9 +112,13 @@ export const getUserAllOrders = createAsyncThunk(
 // Refund Order Request
 export const refundOrderRequest = createAsyncThunk(
   "orders/refundOrderRequest",
-  async ({ orderId, status }, { rejectWithValue }) => {
+  async ({ orderId, subOrderId, status, reason }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.put(`/api/orders/refund/${orderId}`, { status });
+      const { data } = await axiosInstance.put(`/api/orders/refund/${orderId}`, { 
+        subOrderId,
+        status, 
+        reason: reason || 'changed_mind' 
+      });
       return data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || "Refund request failed");
@@ -230,10 +234,15 @@ const orderSlice = createSlice({
       })
       .addCase(refundOrderRequest.fulfilled, (state, action) => {
         state.isLoading = false;
-        const updatedOrder = action.payload.order;
-        state.orders = state.orders.map((order) =>
-          order._id === updatedOrder._id ? updatedOrder : order
-        );
+        const updatedOrder = action.payload?.order;
+        if (updatedOrder) {
+          state.orders = state.orders.map((order) =>
+            order._id === updatedOrder._id ? updatedOrder : order
+          );
+          if (state.singleOrder?._id === updatedOrder._id) {
+            state.singleOrder = updatedOrder;
+          }
+        }
       })
       .addCase(refundOrderRequest.rejected, (state, action) => {
         state.isLoading = false;

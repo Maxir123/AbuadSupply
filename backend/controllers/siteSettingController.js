@@ -22,6 +22,7 @@ console.log("settings", settings)
       defaultMetaTitle: settings.advanced?.defaultMetaTitle || "",
       defaultMetaDescription: settings.advanced?.defaultMetaDescription || "",
     },
+    boostTiers: settings.boostTiers || {},
   };
 
   res.status(200).json(payload);

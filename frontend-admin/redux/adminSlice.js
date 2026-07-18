@@ -84,12 +84,13 @@ export const fetchCurrentAdmin = createAsyncThunk(
         withCredentials: true,
         headers 
       });
+      console.log("[fetchCurrentAdmin] Success response:", data);
       if (isBrowser() && data.admin) {
         saveAdminInfoToStorage(data.admin);
       }
       return data.admin;
     } catch (error) {
-      // Don't save error to storage — admin may not exist yet
+      console.error("fetchCurrentAdmin failed:", error.response?.data || error.message);
       return rejectWithValue(getErrorMessage(error, "Failed to load admin profile"));
     }
   }
@@ -472,11 +473,11 @@ export const fetchSingleOrder = createAsyncThunk(
 
 export const updateOrderStatus = createAsyncThunk(
   "admin/updateOrderStatus",
-  async ({ id, status }, { rejectWithValue }) => {
+  async ({ id, status, subOrderId }, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.put(
         `/api/admin/orders/${id}/status`,
-        { status },
+        { status, subOrderId },
         { ...authConfig }
       );
       return data;
@@ -1219,6 +1220,7 @@ const initialState = {
   notificationCount: 0,
   notifications: [],
   isLoading: false,
+  isProfileLoaded: false,
   error: null,
   message: null,
 };
@@ -1243,6 +1245,10 @@ const adminSlice = createSlice({
       state.adminInfo = null;
       state.error = null;
       state.message = null;
+      state.isProfileLoaded = false;
+    },
+    setAdminLoading(state, action) {
+      state.isLoading = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -1255,9 +1261,11 @@ const adminSlice = createSlice({
       .addCase(fetchCurrentAdmin.fulfilled, (state, action) => {
         state.isLoading = false;
         state.adminInfo = action.payload;
+        state.isProfileLoaded = true;
       })
       .addCase(fetchCurrentAdmin.rejected, (state, action) => {
         state.isLoading = false;
+        state.isProfileLoaded = true;
         // Don't set error here — user might just not be an admin
         // The AdminAuthSync component handles the redirect
       })
@@ -2089,7 +2097,7 @@ const adminSlice = createSlice({
   },
 });
 
-export const { clearAdminMessage, clearAdminError, setSingleVendor, clearAdminUser } = adminSlice.actions;
+export const { clearAdminMessage, clearAdminError, setSingleVendor, clearAdminUser, setAdminLoading } = adminSlice.actions;
 export default adminSlice.reducer;
 export const deleteVendorApplication = createAsyncThunk(
   "admin/deleteVendorApplication",

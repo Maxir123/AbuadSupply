@@ -31,7 +31,7 @@ const createNewMessage = expressAsyncHandler(async (req, res) => {
 });
 
 const getAllMessagesWithConversation = expressAsyncHandler(async (req, res) => {
-  const { id } = req.params;
+  const id = req.params.conversationId || req.params.id;
   const messages = await Message.find({ conversationId: id }).sort({ createdAt: 1 });
   res.status(200).json({ success: true, messages });
 });

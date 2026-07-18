@@ -18,7 +18,7 @@ import {
   fetchAdminNotificationCount,
   fetchAdminNotifications,
   markNotificationAsRead,
-  logoutAdmin,
+  clearAdminUser,
   deleteAdminNotification,
 } from "@/redux/adminSlice";
 
@@ -51,14 +51,14 @@ const DashboardHeader = () => {
 
   const handleAdminLogout = async () => {
     try {
-      await dispatch(logoutAdmin()).unwrap();
+      dispatch(clearAdminUser());
       if (typeof window !== "undefined" && window.Clerk) {
         await window.Clerk.signOut({ redirectUrl: '/auth/login' });
       } else {
         router.push('/auth/login');
       }
       toast.success("Logged out");
-    } catch {
+    } catch (error) {
       toast.error("Logout failed");
     }
   };

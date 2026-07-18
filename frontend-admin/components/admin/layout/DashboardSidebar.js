@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
 
 import { toast } from "react-toastify";
-import { logoutAdmin } from "@/redux/adminSlice";
+import { clearAdminUser } from "@/redux/adminSlice";
 import {
   LayoutDashboard,
   Users,
@@ -81,7 +81,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
 
   const handleAdminLogout = async () => {
     try {
-      await dispatch(logoutAdmin()).unwrap();
+      dispatch(clearAdminUser());
       if (typeof window !== "undefined" && window.Clerk) {
         await window.Clerk.signOut({ redirectUrl: '/auth/login' });
       } else {

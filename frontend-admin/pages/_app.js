@@ -8,7 +8,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 
-import { fetchCurrentAdmin, clearAdminUser } from "@/redux/adminSlice";
+import { fetchCurrentAdmin, clearAdminUser, setAdminLoading } from "@/redux/adminSlice";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 
 /**
@@ -27,6 +27,7 @@ function AdminAuthSync() {
     if (isSignedIn && !syncedRef.current) {
       const syncAdmin = async () => {
         try {
+          dispatch(setAdminLoading(true)); // PREVENT RACE CONDITION
           const clerkToken = await window.Clerk.session.getToken();
           dispatch(fetchCurrentAdmin(clerkToken));
           syncedRef.current = true;

@@ -67,8 +67,8 @@ const AllOrders = () => {
     if (['processing', 'shipped', 'dispatched', 'delivered'].includes(s)) {
       return { label: s === 'delivered' ? 'DELIVERED' : 'ONGOING', cat: 'ongoing-delivered', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
     }
-    if (['cancelled', 'canceled', 'refunded', 'returned'].includes(s)) {
-      return { label: s === 'returned' || s === 'refunded' ? 'RETURNED' : 'CANCELED', cat: 'canceled-returned', className: 'bg-rose-50 text-rose-700 border-rose-200' };
+    if (['cancelled', 'canceled', 'refunded', 'returned', 'refund_pending', 'processing refund'].includes(s)) {
+      return { label: (s === 'returned' || s === 'refunded' || s === 'refund_pending' || s === 'processing refund') ? 'RETURNED' : 'CANCELED', cat: 'canceled-returned', className: 'bg-rose-50 text-rose-700 border-rose-200' };
     }
     return { label: 'ONGOING', cat: 'ongoing-delivered', className: 'bg-slate-50 text-slate-700 border-slate-200' };
   };

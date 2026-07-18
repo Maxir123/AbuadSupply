@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAdminDashboardStats, fetchWeeklyTrends } from "@/redux/adminSlice";
 import Link from "next/link";
@@ -6,6 +6,7 @@ import Loader from "./Loader";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import WeeklyTrendsChart from "@/components/admin/charts/WeeklyTrendsChart";
+import BoostRevenueModal from "./BoostRevenueModal";
 import {
   ShoppingCart,
   PackageSearch,
@@ -35,6 +36,8 @@ const DashboardHero = () => {
   const { dashboardStats, weeklyTrends, isLoading, adminInfo } = useSelector(
     (state) => state.admin
   );
+  
+  const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
   const displayName = adminInfo?.name?.split(" ")[0] || adminInfo?.email;
 
@@ -96,6 +99,17 @@ const DashboardHero = () => {
       value: formatNaira(dashboardStats.allTimeSales),
       icon: <TrendingUp className="h-3 w-3 md:h-3.5 md:w-3.5 lg:h-4 lg:w-4 text-muted-foreground" />,
     },
+    {
+      title: "Delivery Fees",
+      value: formatNaira(dashboardStats.totalDeliveryFees || 0),
+      icon: <Truck className="h-3 w-3 md:h-3.5 md:w-3.5 lg:h-4 lg:w-4 text-muted-foreground" />,
+    },
+    {
+      title: "Boost Revenue",
+      value: formatNaira(dashboardStats.totalBoostRevenue || 0),
+      icon: <TrendingUp className="h-3 w-3 md:h-3.5 md:w-3.5 lg:h-4 lg:w-4 text-blue-500" />,
+      onClick: () => setIsBoostModalOpen(true),
+    },
   ];
 
   return (
@@ -117,9 +131,13 @@ const DashboardHero = () => {
       </div>
 
       {/* ── Revenue Stats – micro on mobile, bigger on desktop ── */}
-      <div className="grid gap-0.5 md:gap-3 lg:gap-4 grid-cols-2 sm:grid-cols-4">
+      <div className="grid gap-0.5 md:gap-3 lg:gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
         {revenueStats.map((stat, idx) => (
-          <Card key={idx} className="border shadow-sm">
+          <Card 
+            key={idx} 
+            className={`border shadow-sm ${stat.onClick ? "cursor-pointer hover:bg-gray-50 transition-colors" : ""}`}
+            onClick={stat.onClick}
+          >
             <CardHeader className="flex flex-row items-center justify-between p-1 md:p-3 lg:p-4 pb-0">
               <CardTitle className="text-[7px] md:text-xs lg:text-sm font-medium text-gray-500 uppercase">
                 {stat.title}
@@ -294,6 +312,8 @@ const DashboardHero = () => {
         </Card>
       </div>
 
+      {/* Modals */}
+      <BoostRevenueModal isOpen={isBoostModalOpen} onClose={() => setIsBoostModalOpen(false)} />
     </div>
   );
 };

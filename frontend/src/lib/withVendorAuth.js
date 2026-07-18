@@ -14,12 +14,10 @@ const withVendorAuth = (Wrapped) => {
     const { vendorInfo } = useSelector((state) => state.vendors);
     const { isLoaded, isSignedIn, getToken } = useAuth();
     const [checking, setChecking] = useState(true);
-    const hasChecked = useRef(false);
 
     useEffect(() => {
       // Wait until Clerk is fully loaded
       if (!isLoaded) return;
-      if (hasChecked.current) return;
 
       // If user is not signed in to Clerk, immediately redirect
       if (!isSignedIn) {
@@ -28,7 +26,6 @@ const withVendorAuth = (Wrapped) => {
         return;
       }
 
-      hasChecked.current = true;
       let alive = true;
 
       const verifySession = async () => {

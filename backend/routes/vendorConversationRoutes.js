@@ -11,6 +11,7 @@ const {
   getConversationById,
   createNewConversation,
   ensureVendorAdminConversation,
+  vendorSendMessage,
 } = conversationCtrl;
 
 const {
@@ -25,8 +26,9 @@ router.post("/conversations/ensure-admin", isVendor, ensureVendorAdminConversati
 // Generic create (for future user-vendor threads)
 router.post("/conversations", isVendor, createNewConversation);
 router.get("/conversations/:id", isVendor, getConversationById);
+// Send message endpoint via HTTP fallback
+router.post("/messages/:conversationId", isVendor, vendorSendMessage);
 router.put("/conversations/:id/last-message", isVendor, updateLastMessage);
 router.get("/messages/:conversationId", isVendor, getAllMessagesWithConversation);
-router.post("/messages/:conversationId", isVendor, createNewMessage);
 
 module.exports = router;

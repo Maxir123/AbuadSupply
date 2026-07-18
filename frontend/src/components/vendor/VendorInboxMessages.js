@@ -58,6 +58,9 @@ const VendorInboxMessages = () => {
   // Typing timeout ref — needed to clear the "is typing" indicator after inactivity
   const typingTimeoutRef = useRef(null);
   const messagesEndRef = useRef(null);
+  
+  // Guard against concurrent ensure-admin calls in React Strict Mode
+  const initializingConversation = useRef(false);
 
   // ── Fetch conversations ────────────────────────────────────────────────────
   const fetchConversations = useCallback(async () => {
@@ -97,6 +100,9 @@ const VendorInboxMessages = () => {
   // ── On mount: ensure the single vendor↔admin conversation exists, then open it ──
   const ensureAdminConversation = useCallback(async () => {
     if (!vendorInfo?._id) return;
+    if (initializingConversation.current) return;
+    initializingConversation.current = true;
+    
     try {
       const { data } = await axiosInstance.post(
         "/api/vendors/conversations/ensure-admin",
@@ -105,7 +111,13 @@ const VendorInboxMessages = () => {
       );
       if (data.success && data.conversation) {
         const convo = data.conversation;
-        setConversations([convo]);
+        setConversations(prev => {
+          // Add it to the list if it's not already there
+          if (!prev.find(c => c._id === convo._id)) {
+            return [convo, ...prev];
+          }
+          return prev;
+        });
         // Auto-open the conversation
         setSelectedConversation(convo);
         fetchMessages(convo._id);
@@ -114,6 +126,8 @@ const VendorInboxMessages = () => {
       console.error("Failed to ensure admin conversation", err);
       // Fallback: just fetch whatever conversations exist
       fetchConversations();
+    } finally {
+      initializingConversation.current = false;
     }
   }, [vendorInfo, fetchMessages, fetchConversations]);
 

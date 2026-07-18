@@ -581,32 +581,39 @@ const ensureVendorAdminConversation = expressAsyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
   const vendorIdStr = vendorId.toString();
 
-  // Find any admin — we don't need a specific one; admin inbox is shared
-  const anyAdmin = await Admin.findOne({ isActive: { $ne: false } })
-    .select("_id")
-    .lean();
-  if (!anyAdmin) {
-    return res.status(503).json({ success: false, message: "No admin account available" });
-  }
-  const adminId = anyAdmin._id;
-  const adminIdStr = adminId.toString();
-
-  const sortedMembers = [vendorIdStr, adminIdStr].sort();
+  // Find all admins to check against legacy members array
+  const allAdmins = await Admin.find().select("_id").lean();
+  const allAdminIdStrs = allAdmins.map(a => a._id.toString());
+  const allAdminIdsObj = allAdmins.map(a => a._id);
 
   // Search by both legacy members and typed participants — covers all doc formats
+  // We search for ANY admin, not a specific one, to avoid duplicate race conditions
   let conversation = await Conversation.findOne({
     $or: [
-      { members: { $all: sortedMembers, $size: 2 } },
+      {
+        $and: [
+          // Legacy arrays are untyped, so we must check both String and ObjectId forms
+          { members: { $in: [vendorIdStr, vendorId] } },
+          { members: { $in: [...allAdminIdStrs, ...allAdminIdsObj] } }
+        ]
+      },
       {
         $and: [
           { "participants.participantId": vendorId },
-          { "participants.participantId": adminId },
+          { "participants.participantType": "Admin" },
         ],
       },
     ],
   }).lean();
 
   if (!conversation) {
+    // If we must create one, pick any active admin to bind
+    const anyAdmin = allAdmins[0];
+    if (!anyAdmin) {
+      return res.status(503).json({ success: false, message: "No admin account available" });
+    }
+    const adminId = anyAdmin._id;
+
     const created = await Conversation.create({
       ...buildConversationPayload(vendorId, "Vendor", adminId, "Admin"),
       groupTitle: "Vendor-Admin conversation",
@@ -614,6 +621,10 @@ const ensureVendorAdminConversation = expressAsyncHandler(async (req, res) => {
     conversation = await Conversation.findById(created._id).lean();
   } else if (!conversation.participants || conversation.participants.length === 0) {
     // Backfill participants on legacy doc
+    // Find which admin was in the members array
+    const adminIdStr = conversation.members.find(m => allAdminIdStrs.includes(m.toString()));
+    const adminId = adminIdStr || allAdmins[0]._id;
+    
     await Conversation.findByIdAndUpdate(conversation._id, {
       participants: [
         { participantId: vendorId, participantType: "Vendor" },
@@ -623,14 +634,15 @@ const ensureVendorAdminConversation = expressAsyncHandler(async (req, res) => {
     conversation = await Conversation.findById(conversation._id).lean();
   }
 
-  // Compute admin online status
+  // Compute admin online status. We display ANY admin as online if AT LEAST ONE admin is online.
   let onlineUsers = new Map();
   try { onlineUsers = require("../server").onlineUsers || new Map(); } catch (_) {}
+  const isAnyAdminOnline = allAdminIdStrs.some(id => onlineUsers.has(id));
 
   const adminIdentity = {
     ...ADMIN_DISPLAY_IDENTITY,
-    online: onlineUsers.has(adminIdStr),
-    _id: adminIdStr,
+    online: isAnyAdminOnline,
+    _id: conversation.participants?.find(p => p.participantType === "Admin")?.participantId || allAdmins[0]._id,
   };
 
   const unreadRaw = conversation.unreadCounts instanceof Map
@@ -653,6 +665,59 @@ const ensureVendorAdminConversation = expressAsyncHandler(async (req, res) => {
 });
 
 // =============================================================================
+// 13. HTTP SEND MESSAGE (VENDOR)  POST /api/vendors/messages/:conversationId
+// =============================================================================
+const vendorSendMessage = expressAsyncHandler(async (req, res) => {
+  if (!req.vendor?._id) {
+    return res.status(401).json({ success: false, message: "Vendor not authenticated" });
+  }
+  const vendorIdStr = req.vendor._id.toString();
+  const { conversationId } = req.params;
+  const { text, receiverId } = req.body;
+
+  if (!text?.trim()) {
+    return res.status(400).json({ success: false, message: "Message text required" });
+  }
+
+  const conversation = await Conversation.findOne({
+    _id: conversationId,
+    $or: [
+      { members: { $in: [vendorIdStr] } },
+      { "participants.participantId": req.vendor._id },
+    ],
+  }).lean();
+
+  if (!conversation) {
+    return res.status(404).json({ success: false, message: "Conversation not found" });
+  }
+
+  // If receiverId isn't provided, try to find the admin
+  const actualReceiverId = receiverId || getOtherIdStr(conversation, vendorIdStr);
+
+  const message = await Message.create({
+    conversationId,
+    text: text.trim(),
+    sender: vendorIdStr,
+    readBy: [vendorIdStr], // sender has already "read" their own message
+  });
+
+  // Update conversation last message and increment receiver's unread count
+  const updatePayload = {
+    lastMessage: text.trim(),
+    lastMessageId: message._id,
+    updatedAt: new Date(),
+  };
+  if (actualReceiverId) {
+    updatePayload[`unreadCounts.${actualReceiverId}`] = (
+      (conversation.unreadCounts?.[actualReceiverId] || 0) + 1
+    );
+  }
+  await Conversation.findByIdAndUpdate(conversationId, updatePayload);
+
+  res.status(201).json({ success: true, message });
+});
+
+// =============================================================================
 // EXPORTS
 // =============================================================================
 module.exports = {
@@ -668,4 +733,5 @@ module.exports = {
   adminSendMessage,
   adminGetMessages,
   ensureVendorAdminConversation,
+  vendorSendMessage,
 };

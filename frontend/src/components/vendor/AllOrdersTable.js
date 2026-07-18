@@ -177,24 +177,7 @@ const AllOrdersTable = () => {
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }) => (
-        <select
-          value={row.original.status}
-          onChange={(e) => handleStatusChange(row.original._id, e.target.value)}
-          className="border border-gray-200 rounded-md px-1 py-0.5 text-[9px] font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white h-6"
-        >
-          <option value="pending_acceptance">Pending</option>
-          <option value="accepted">Accepted</option>
-          <option value="processing">Processing</option>
-          <option value="out_for_delivery">Out for</option>
-          <option value="delivered">Delivered</option>
-          <option value="completed">Completed</option>
-          <option value="rejected_by_vendor">Rejected</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="returned">Returned</option>
-          <option value="refunded">Refunded</option>
-        </select>
-      ),
+      cell: ({ row }) => getStatusBadge(row.original.status),
     },
     {
       id: "actions",
@@ -297,30 +280,10 @@ const AllOrdersTable = () => {
                       </div>
                     </div>
                   </div>
-                  <Badge variant="outline" className="text-[8px] px-1.5 py-0">
-                    {order.status?.replace('_', ' ')}
-                  </Badge>
+                  {getStatusBadge(order.status)}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <select
-                    value={order.status}
-                    onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                    className="flex-1 border border-gray-200 rounded-md px-1 py-0.5 text-[9px] font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white h-6"
-                  >
-                    <option value="pending_acceptance">Pending</option>
-                    <option value="accepted">Accepted</option>
-                    <option value="processing">Processing</option>
-                    <option value="out_for_delivery">Out for</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="completed">Completed</option>
-                    <option value="rejected_by_vendor">Rejected</option>
-                    <option value="cancelled">Cancelled</option>
-                    <option value="returned">Returned</option>
-                    <option value="refunded">Refunded</option>
-                  </select>
-
-                  <div className="flex gap-0.5">
+                <div className="flex justify-end gap-0.5">
                     <Button
                       variant="ghost"
                       size="icon"

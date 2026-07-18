@@ -23,7 +23,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
   // FIX 1: Derive user from session — never trust req.body.user
   const userId = req.user._id;
 
-  const { items, shippingAddress, paymentInfo, paymentMethod, isPaid, paidAt } = req.body;
+  const { items, shippingAddress, paymentInfo, paymentMethod, isPaid, paidAt, shippingCost } = req.body;
 
   try {
     // FIX 2: Validate items array before touching anything
@@ -112,8 +112,9 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       user: userId, // FIX 1: always from session
       vendorId: items[0].vendorId, // Fallback for legacy fields if any single-vendor views remain
       shippingAddress,
+      shippingCost: shippingCost || 0,
       subtotal: grandTotalPrice,
-      totalPrice: grandTotalPrice,
+      totalPrice: grandTotalPrice + (shippingCost || 0),
       status: "pending",
       parentStatus: isPaid ? "paid" : "awaiting_payment",
       paymentInfo,
@@ -469,44 +470,50 @@ const refundOrder = expressAsyncHandler(async (req, res) => {
   try {
     const { orderId } = req.params;
     const { reason }  = req.body;
-    const userId      = req.user._id;
+    
+    if (!req.user || !req.user._id) {
+      return res.status(401).json({ message: "Unauthorised: User not authenticated." });
+    }
+    const userId = req.user._id;
 
     const order = await Order.findById(orderId).populate("user", "_id email");
     if (!order) return res.status(404).json({ message: "Order not found" });
 
     // Ownership check
-    if (order.user._id.toString() !== userId.toString()) {
+    const orderUserId = order.user ? (order.user._id || order.user).toString() : null;
+    if (orderUserId !== userId.toString()) {
       return res.status(403).json({ message: "Unauthorised: this is not your order." });
     }
 
+    const subOrder = order.subOrders.id(subOrderId);
+    if (!subOrder) return res.status(404).json({ message: "Suborder not found." });
+
     // Terminal-status guard
-    const NON_REFUNDABLE_STATUSES = ["refunded", "refund_pending", "cancelled"];
-    if (NON_REFUNDABLE_STATUSES.includes(order.status)) {
+    const NON_REFUNDABLE_STATUSES = ["refunded", "refund_pending", "refund_approved", "cancelled"];
+    if (NON_REFUNDABLE_STATUSES.includes(subOrder.status)) {
       return res.status(400).json({
-        message: `Order cannot be refunded — current status: "${order.status}"`,
+        message: `Suborder cannot be refunded — current status: "${subOrder.status}"`,
       });
     }
 
     // Must be delivered
-    if (order.status !== "delivered") {
+    if (subOrder.status !== "delivered" && subOrder.status !== "returned") {
       return res.status(400).json({
         message:
-          "Refunds can only be requested after the order has been delivered. " +
-          "If you have not received your order, please contact support.",
+          "Refunds can only be requested after the item has been delivered. " +
+          "If you have not received your item, please contact support.",
       });
     }
 
     // 7-day refund window
-        const REFUND_WINDOW_DAYS  = 7;
-        if (!order.deliveredAt) {
-      return res.status(400).json({
-        message: "Delivery date missing. Cannot process refund.",
-      });
-    }
+    const REFUND_WINDOW_DAYS = 7;
+    
+    // Get delivery date from status history if possible
+    const deliveredHistory = subOrder.statusHistory.find(h => h.status === 'delivered');
+    const deliveryDate = deliveredHistory ? new Date(deliveredHistory.timestamp) : (order.deliveredAt ? new Date(order.deliveredAt) : new Date(order.updatedAt));
 
-    const deliveredAt = new Date(order.deliveredAt);
-    const now                 = new Date();
-    const daysSinceDelivery   = Math.floor((now - deliveredAt) / (1000 * 60 * 60 * 24));
+    const now = new Date();
+    const daysSinceDelivery = Math.floor((now - deliveryDate) / (1000 * 60 * 60 * 24));
 
     if (daysSinceDelivery > REFUND_WINDOW_DAYS) {
       return res.status(400).json({
@@ -521,11 +528,12 @@ const refundOrder = expressAsyncHandler(async (req, res) => {
     }
 
     // Abuse limiter — max 3 refund requests per rolling 7-day window
+    // (Checked at order level but logic still applies)
     const REFUND_ABUSE_LIMIT = 3;
     const sevenDaysAgo       = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const recentRefundCount  = await Order.countDocuments({
       user:      userId,
-      status:    { $in: ["refunded", "refund_pending"] },
+      'subOrders.status': { $in: ["refunded", "refund_pending", "refund_approved"] },
       updatedAt: { $gte: sevenDaysAgo },
     });
 
@@ -535,68 +543,41 @@ const refundOrder = expressAsyncHandler(async (req, res) => {
       });
     }
 
-    // Auto-approve low-value or clear-cut reasons; queue everything else
-    const AUTO_APPROVE_THRESHOLD = 50;
-    const isAutoApprove =
-    order.totalPrice <= AUTO_APPROVE_THRESHOLD &&
-    reason !== "changed_mind";
+    subOrder.status = "refund_pending";
+    subOrder.refundHistory.push({
+      action: "refund_requested",
+      amount: subOrder.subtotal,
+      actingUser: userId,
+      actingUserModel: "User",
+      timestamp: now,
+      reason: reason,
+      note: "User requested refund."
+    });
 
-    const newStatus = isAutoApprove ? "refunded" : "refund_pending";
-
-    order.status             = newStatus;
-    order.refundReason       = reason;
-    order.refundRequestedAt  = now;
-    if (isAutoApprove) order.refundApprovedAt = now;
     await order.save();
-
-    // FIX 12: Claw back the vendor wallet credit when a refund is approved
-    if (isAutoApprove && order.commission?.vendorPayout) {
-      const wallet = await Wallet.findOne({ vendor: order.vendorId });
-      if (wallet) {
-        const deduction = order.commission.vendorPayout;
-        wallet.balance  = Math.max(0, wallet.balance - deduction); // never go below 0
-        wallet.transactions.push({
-          type:        "refund_deduction",
-          amount:      -deduction,
-          fee:         0,
-          netAmount:   -deduction,
-          reference:   order.orderNumber || order._id.toString(),
-          description: `Refund clawback for Order #${order.orderNumber || order._id} — reason: ${reason}`,
-          status:      "completed",
-          balance:     wallet.balance,
-        });
-        wallet.lastTransactionAt = new Date();
-        await wallet.save();
-      }
-    }
 
     // Notify admin
     await Notification.create({
-      type:    newStatus === "refunded" ? "refund_approved" : "refund_request",
-      message:
-        newStatus === "refunded"
-          ? `✅ Refund auto-approved for Order #${order._id} ($${order.totalPrice}) — reason: ${reason}`
-          : `💸 Refund review needed for Order #${order._id} ($${order.totalPrice}) — reason: ${reason}`,
-      orderId: order._id,
+      type: "refund_request",
+      message: `💸 Refund review needed for Order #${order._id} Suborder (${subOrder.vendorName}) — reason: ${reason}`,
+      relatedEntityId: order._id,
+      relatedEntityType: 'order',
       userId,
     });
 
     return res.status(200).json({
       success:      true,
-      status:       newStatus,
-      message:
-        newStatus === "refunded"
-          ? "Your refund has been approved and will be processed within 3–5 business days."
-          : "Your refund request is under review. You will be notified within 1–2 business days.",
+      status:       "refund_pending",
+      message: "Your refund request is under review. You will be notified within 1–2 business days.",
       refundReason: reason,
-      requestedAt:  order.refundRequestedAt,
+      requestedAt:  now,
+      order:        order,
     });
   } catch (error) {
     console.error("Error processing refund:", error);
-    return res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Internal server error", error: error.message });
   }
 });
-
 
 // ─── getVendorRefundedOrders ──────────────────────────────────────────────────
 const getVendorRefundedOrders = expressAsyncHandler(async (req, res) => {
@@ -635,95 +616,6 @@ const getVendorRefundedOrders = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── updateSubOrderStatus ─────────────────────────────────────────────────────
-const SUB_ORDER_TRANSITIONS = {
-  pending_acceptance: ['accepted', 'rejected_by_vendor'],
-  accepted:           ['processing', 'cancelled'],
-  processing:         ['out_for_delivery'],
-  out_for_delivery:   ['delivered'],
-  delivered:          ['completed', 'returned'],
-};
-
-const updateSubOrderStatus = expressAsyncHandler(async (req, res) => {
-  const { orderId, subOrderId } = req.params;
-  const { status, note } = req.body;
-  const vendorId = req.vendor._id;
-
-  const order = await Order.findById(orderId);
-  if (!order) return res.status(404).json({ message: 'Order not found.' });
-
-  // Find sub-order by _id or by vendorId
-  let subOrder = subOrderId
-    ? order.subOrders.id(subOrderId)
-    : order.subOrders.find((so) => so.vendorId.toString() === vendorId.toString());
-
-  if (!subOrder) return res.status(404).json({ message: 'Sub-order not found.' });
-  if (subOrder.vendorId.toString() !== vendorId.toString()) {
-    return res.status(403).json({ message: 'Unauthorized: this is not your sub-order.' });
-  }
-
-  const allowedNext = SUB_ORDER_TRANSITIONS[subOrder.status];
-  if (!allowedNext) {
-    return res.status(400).json({ message: `No transitions allowed from status "${subOrder.status}".` });
-  }
-  if (!allowedNext.includes(status)) {
-    return res.status(400).json({
-      message: `Cannot move sub-order from "${subOrder.status}" to "${status}". Allowed: [${allowedNext.join(', ')}]`,
-    });
-  }
-
-  subOrder.status = status;
-  subOrder.statusHistory.push({ status, changedBy: vendorId, changedByModel: 'Vendor', timestamp: new Date(), note });
-  if (status === 'rejected_by_vendor' && req.body.rejectionReason) {
-    subOrder.rejectionReason = req.body.rejectionReason;
-  }
-
-  await order.save();
-
-  // Notify customer
-  const notifTypeMap = {
-    accepted:         'sub_order_accepted',
-    out_for_delivery: 'sub_order_shipped',
-    delivered:        'sub_order_delivered',
-    rejected_by_vendor: 'sub_order_rejected',
-  };
-  const notifType = notifTypeMap[status] || 'order_update';
-  await createUserNotification(
-    order.user,
-    notifType,
-    `Your order #${order.orderNumber || order._id} status has been updated to: ${status.replace(/_/g, ' ')}.`,
-    order._id,
-    'order'
-  );
-
-  // When delivered, credit vendor wallet
-  if (status === 'delivered') {
-    const commissionRate   = 0.10;
-    const commissionAmount = Math.round(subOrder.subtotal * commissionRate);
-    const vendorPayout     = subOrder.subtotal - commissionAmount;
-
-    let wallet = await Wallet.findOne({ vendor: vendorId });
-    if (!wallet) wallet = await Wallet.create({ vendor: vendorId });
-    wallet.balance                 += vendorPayout;
-    wallet.totalEarned             += vendorPayout;
-    wallet.totalCommissionDeducted += commissionAmount;
-    wallet.transactions.push({
-      type:        'sale',
-      amount:      vendorPayout,
-      fee:         commissionAmount,
-      netAmount:   vendorPayout,
-      reference:   order.orderNumber || order._id.toString(),
-      description: `Sub-order payout for Order #${order.orderNumber || order._id}`,
-      status:      'completed',
-      balance:     wallet.balance,
-    });
-    wallet.lastTransactionAt = new Date();
-    await wallet.save();
-  }
-
-  res.status(200).json({ success: true, message: `Sub-order status updated to "${status}"`, order });
-});
-
 // ─── getSubOrdersForVendor ────────────────────────────────────────────────────
 const getSubOrdersForVendor = expressAsyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
@@ -759,7 +651,6 @@ module.exports = {
   getSingleOrder,
   getMyOrderById,
   updateOrderStatus,
-  updateSubOrderStatus,
   getSubOrdersForVendor,
   deleteOrder,
   getUserOrders,

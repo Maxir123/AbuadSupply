@@ -76,6 +76,7 @@ const orderSchema = new mongoose.Schema({
       "pending", "confirmed", "processing", "shipped", "in_transit",
       "delivered", "cancelled", "refunded", "partially_refunded",
       "on_hold", "return_requested", "returned", "failed",
+      "refund_pending", "Processing refund", "refund_approved", "refund_rejected"
     ],
     default: "pending",
   },
@@ -191,6 +192,7 @@ const orderSchema = new mongoose.Schema({
       enum: [
         'pending_acceptance', 'accepted', 'processing', 'out_for_delivery',
         'delivered', 'completed', 'rejected_by_vendor', 'cancelled', 'returned', 'refunded',
+        'refund_pending', 'Processing refund', 'refund_approved', 'refund_rejected'
       ],
       default: 'pending_acceptance',
     },
@@ -204,6 +206,15 @@ const orderSchema = new mongoose.Schema({
     deliveryNotes: { type: String },
     estimatedDeliveryAt: { type: Date },
     rejectionReason: { type: String },
+    refundHistory: [{
+      action: { type: String, enum: ['refund_requested', 'refund_approved', 'refund_rejected'] },
+      amount: { type: Number },
+      actingUser: { type: mongoose.Schema.Types.ObjectId },
+      actingUserModel: { type: String, enum: ['User', 'Vendor', 'Admin'] },
+      timestamp: { type: Date, default: Date.now },
+      note: { type: String },
+      reason: { type: String }
+    }],
   }],
 
   // ── Payment reference (Paystack) ─────────────────────────────────────────────

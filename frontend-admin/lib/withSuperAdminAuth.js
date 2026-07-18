@@ -26,7 +26,7 @@ const withSuperAdminAuth = (Wrapped) => {
     const router = useRouter();
     const { isSignedIn, isLoaded } = useAuth();
     // Read from admin slice — adminInfo.role is what we check
-    const { adminInfo, isLoading } = useSelector((state) => state.admin);
+    const { adminInfo, isProfileLoaded } = useSelector((state) => state.admin);
     const [isClient, setIsClient] = useState(false);
 
     // Hydration guard — never run auth logic on the server
@@ -45,10 +45,11 @@ const withSuperAdminAuth = (Wrapped) => {
 
       // Signed in but adminInfo is still loading — wait before deciding anything.
       // This is the race-condition fix: do not redirect until we know the outcome.
-      if (isLoading) return;
+      if (!isProfileLoaded) return;
 
       // adminInfo has resolved to null — not an admin at all
       if (!adminInfo) {
+        console.log("[withSuperAdminAuth] TRIGGERING NOT-ADMIN REDIRECT:", { isProfileLoaded, adminInfo, isSignedIn, isLoaded });
         try { localStorage.removeItem("adminInfo"); } catch {}
         router.replace("/auth/login?reason=not-admin");
         return;
@@ -58,7 +59,7 @@ const withSuperAdminAuth = (Wrapped) => {
       if (adminInfo.role !== "superadmin") {
         router.replace("/dashboard");
       }
-    }, [isClient, isLoaded, isSignedIn, adminInfo, isLoading, router]);
+    }, [isClient, isLoaded, isSignedIn, adminInfo, isProfileLoaded, router]);
 
     // ── Render guards ──────────────────────────────────────────────────────────
 
@@ -71,7 +72,7 @@ const withSuperAdminAuth = (Wrapped) => {
     if (!isSignedIn) return null;
 
     // adminInfo is loading (profile fetch in flight)
-    if (isLoading && !adminInfo) {
+    if (!isProfileLoaded && !adminInfo) {
       return <div className="p-6 text-center text-gray-500">Loading admin profile…</div>;
     }
 

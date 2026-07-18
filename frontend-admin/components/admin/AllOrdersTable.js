@@ -111,15 +111,13 @@ const AllOrdersTable = () => {
     }
   };
 
-  const handleOrderEdit = (order) => {
-    setSelectedOrderId(order.id);
-    setUpdatedOrder({
-      status: order.status,
-      shippingAddress: order.shippingAddress,
-      totalAmount: order.totalAmount,
-      paymentInfo: order.paymentInfo,
-    });
-    setOpenEditModal(true);
+  const handleOrderEdit = async (order) => {
+    try {
+      await dispatch(fetchSingleOrder(order.id));
+      setOpenViewModal(true);
+    } catch (error) {
+      toast.error("Failed to fetch order details.");
+    }
   };
 
   const handleUpdateOrder = async () => {
@@ -149,6 +147,27 @@ const AllOrdersTable = () => {
       setOpenViewModal(true);
     } catch (error) {
       toast.error("Failed to fetch order details.");
+    }
+  };
+
+  const handleUpdateSuborderStatus = async (orderId, subOrderId, newStatus) => {
+    try {
+      const result = await dispatch(
+        updateOrderStatus({
+          id: orderId,
+          subOrderId,
+          status: newStatus,
+        })
+      );
+      if (result.type === "admin/updateOrderStatus/fulfilled") {
+        toast.success("Suborder status updated successfully!");
+        dispatch(fetchSingleOrder(orderId)); // Refresh modal details
+        dispatch(fetchOrders()); // Refresh table
+      } else {
+        toast.error("Failed to update suborder status.");
+      }
+    } catch (error) {
+      toast.error("An unexpected error occurred.");
     }
   };
 
@@ -453,10 +472,31 @@ const AllOrdersTable = () => {
                   <Separator className="mb-1" />
                   {singleOrder.subOrders?.length > 0 ? (
                     singleOrder.subOrders.map((sub, i) => (
-                      <div key={i} className="mb-2 last:mb-0">
-                        <p className="text-xs font-bold text-primary mb-0.5">
-                          {sub.vendorId?.name || sub.vendorName}
-                        </p>
+                      <div key={i} className="mb-4 last:mb-0 border border-gray-100 rounded-md p-2 bg-gray-50/50">
+                        <div className="flex justify-between items-center mb-2 border-b border-gray-100 pb-2">
+                          <p className="text-xs font-bold text-primary">
+                            {sub.vendorId?.name || sub.vendorName || "Vendor"}
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="text-[10px]">{sub.status}</Badge>
+                            <select 
+                              className="text-xs p-1 border rounded"
+                              value={sub.status}
+                              onChange={(e) => handleUpdateSuborderStatus(singleOrder._id, sub._id, e.target.value)}
+                            >
+                              <option value="pending_acceptance">Pending Acceptance</option>
+                              <option value="accepted">Accepted</option>
+                              <option value="processing">Processing</option>
+                              <option value="out_for_delivery">Out for Delivery</option>
+                              <option value="delivered">Delivered</option>
+                              <option value="completed">Completed</option>
+                              <option value="cancelled">Cancelled</option>
+                              <option value="refund_pending">Refund Pending</option>
+                              <option value="refund_approved">Refund Approved</option>
+                              <option value="refund_rejected">Refund Rejected</option>
+                            </select>
+                          </div>
+                        </div>
                         {sub.items.map((item, idx) => (
                           <div key={idx} className="flex justify-between items-center mb-0.5 pl-2">
                             <span className="text-sm">

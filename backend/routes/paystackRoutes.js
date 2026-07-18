@@ -21,6 +21,9 @@ router.get('/callback', handlePaymentCallback);
 // Verify order payment (API call from frontend after Paystack inline payment)
 router.post('/verify-order-payment', verifyOrderPayment);
 
+// Verify product boost payment (API call from frontend after redirect)
+router.get('/verify-boost-payment', require('../controllers/paystackController').verifyBoostPayment);
+
 // Paystack webhook
 router.post('/webhook', handleWebhook);
 

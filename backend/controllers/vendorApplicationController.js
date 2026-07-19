@@ -12,6 +12,9 @@ const sharp = require("sharp");
 const axios = require("axios");
 const { rewardVendorConversion } = require("./referralController");
 
+const sendEmail = require("../utils/sendEmail");
+const { buildEmailTemplate } = require("../utils/emailTemplate");
+
 // ============= SUBMIT VENDOR APPLICATION =============
 const submitApplication = expressAsyncHandler(async (req, res) => {
   const { vendorType = "student", name, fullName, email, password, matricNumber, department, level, faculty, phoneNumber, businessName, businessType, cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship } = req.body;
@@ -122,6 +125,31 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
   };
 
   await application.save();
+
+  // ── Email: notify admin of new vendor application (fire-and-forget) ──
+  const adminLink = `${process.env.FRONTEND_URL || 'http://localhost:3001'}/vendors/${application._id}`;
+  const isStudent = application.vendorType === 'student';
+  const appBodyHtml = `
+    <p style="margin:0 0 16px;color:#374151;">A new vendor application has been submitted and is awaiting your review.</p>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+      <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:140px;">Name</td><td style="padding:8px 0;color:#111827;font-weight:600;">${application.fullName}</td></tr>
+      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Email</td><td style="padding:8px 6px;color:#111827;">${application.email || 'Not provided'}</td></tr>
+      <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Phone</td><td style="padding:8px 0;color:#111827;">${application.phoneNumber}</td></tr>
+      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Vendor Type</td><td style="padding:8px 6px;color:#111827;">${isStudent ? '🎓 Student' : '🏢 External Business'}</td></tr>
+      ${isStudent ? `<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Matric No.</td><td style="padding:8px 0;color:#111827;">${application.matricNumber || '—'}</td></tr>
+      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Department</td><td style="padding:8px 6px;color:#111827;">${application.department || '—'}</td></tr>
+      <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Level</td><td style="padding:8px 0;color:#111827;">${application.level || '—'}</td></tr>` : `<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Business Name</td><td style="padding:8px 0;color:#111827;">${application.businessName || '—'}</td></tr>
+      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Business Type</td><td style="padding:8px 6px;color:#111827;">${application.businessType || '—'}</td></tr>`}
+      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Reg. Fee</td><td style="padding:8px 6px;color:#111827;">₦${application.registrationFee?.amount?.toLocaleString() || '—'}</td></tr>
+    </table>
+    <a href="${adminLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Review Application →</a>
+  `;
+  sendEmail({
+    to: process.env.ADMIN_EMAIL,
+    subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
+    html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
+  });
+  // ────────────────────────────────────────────────────────────────────────────
 
   await AuditLog.create({
     action: "vendor_application_submitted",

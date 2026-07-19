@@ -5,14 +5,12 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { capitalizeWords } from "@/lib/utils";
 import Breadcrumbs from "@/components/common/Breadcrumbs";
+import ProductCard from "@/components/product/ProductCard";
 
 import Head from "next/head";
 import axios from "axios";
-import Image from "next/image";
 
-const CategoryPage = ({ categories, subcategories }) => {
-  const fallbackImage = "/images/category-placeholder.png";
-
+const CategoryPage = ({ categories, products }) => {
   const router = useRouter();
   const { mainCategory } = router.query;
 
@@ -42,38 +40,15 @@ const CategoryPage = ({ categories, subcategories }) => {
             {capitalizeWords(mainCategory || "Unknown Category")}
           </h1>
 
-          {subcategories?.length > 0 ? (
-            <div className="relative overflow-x-auto pb-2 sm:pb-4">
-              <div className="flex flex-nowrap gap-3 sm:gap-4 md:gap-6 items-center justify-start">
-                {subcategories.map((subcat) => (
-                  <div
-                    key={subcat._id}
-                    className="flex flex-col items-center text-center flex-shrink-0"
-                  >
-                    <Link
-                      href={`/category/${mainCategory}/${subcat.slug}`}
-                      className="cursor-pointer block"
-                    >
-                      <div className="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-full bg-white flex items-center justify-center shadow-sm hover:shadow-md transition-shadow border border-gray-100">
-                        <Image
-                          src={subcat.imageUrl || fallbackImage}
-                          alt={subcat.name}
-                          width={32}
-                          height={32}
-                          className="w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 object-contain"
-                        />
-                      </div>
-                      <p className="text-[9px] sm:text-xs md:text-sm font-medium mt-1.5 sm:mt-2 truncate max-w-[60px] sm:max-w-[80px] md:max-w-[100px]">
-                        {subcat.name}
-                      </p>
-                    </Link>
-                  </div>
-                ))}
-              </div>
+          {products?.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-6">
+              {products.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
             </div>
           ) : (
             <p className="text-center text-sm sm:text-base text-gray-500 py-10">
-              No subcategories available.
+              No products available in this category.
             </p>
           )}
         </main>
@@ -89,15 +64,14 @@ export async function getServerSideProps(context) {
   const { mainCategory } = context.query;
 
   try {
-    const [categoriesRes, subcategoriesRes] = await Promise.all([
+    const [categoriesRes, productsRes] = await Promise.all([
       axios.get(`${baseURL}/api/categories`).catch((err) => {
         console.error("Categories Error:", err);
         return null;
       }),
-      axios
-        .get(`${baseURL}/api/subcategories?categorySlug=${mainCategory}`)
+      axios.get(`${baseURL}/api/products/ranked?category=${mainCategory}&limit=50`)
         .catch((err) => {
-          console.error("Sub Categories Error:", err);
+          console.error("Products Error:", err);
           return null;
         }),
     ]);
@@ -105,7 +79,7 @@ export async function getServerSideProps(context) {
     return {
       props: {
         categories: categoriesRes?.data?.categories || [],
-        subcategories: subcategoriesRes?.data?.subcategories || [],
+        products: productsRes?.data?.products || [],
       },
     };
   } catch (error) {
@@ -114,7 +88,7 @@ export async function getServerSideProps(context) {
     return {
       props: {
         categories: [],
-        subcategories: [],
+        products: [],
       },
     };
   }

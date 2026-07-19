@@ -16,6 +16,8 @@ const skuGenerator = require('../services/skuGenerator');
 const subscriptionService = require('../services/subscriptionService');
 const badgeService = require('../services/badgeService');
 const uploadImages = require('../utils/uploadImages');
+const sendEmail = require('../utils/sendEmail');
+const { buildEmailTemplate } = require('../utils/emailTemplate');
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, '../uploads');
@@ -133,6 +135,10 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 
     const price = finalPrice;
     const compareAtPrice = finalCompareAtPrice;
+    let discountPercent = 0;
+    if (compareAtPrice && compareAtPrice > price) {
+      discountPercent = Math.round(((compareAtPrice - price) / compareAtPrice) * 100);
+    }
 
     if (!vendor) {
       return res.status(400).json({ message: 'Vendor Id is invalid!' });
@@ -202,6 +208,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       brand,
       price: Number(price),
       compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
+      discountPercent,
       stock: Number(stock),
       vendorId,
       vendor: {
@@ -222,7 +229,27 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     };
 
     const product = await Product.create(productData);
-    
+
+    // ── Email: notify admin of new product listing (fire-and-forget) ──
+    const adminProductLink = `${process.env.FRONTEND_URL || 'http://localhost:3001'}/admin/products/${product._id}`;
+    const productBodyHtml = `
+      <p style="margin:0 0 16px;color:#374151;">A vendor has listed a new product on the platform.</p>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:140px;">Product</td><td style="padding:8px 0;color:#111827;font-weight:600;">${product.name}</td></tr>
+        <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Vendor</td><td style="padding:8px 6px;color:#111827;">${vendor.name}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Category</td><td style="padding:8px 0;color:#111827;">${existingMainCategory.name} › ${existingSubCategory.name} › ${existingSubSubCategory.name}</td></tr>
+        <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Price</td><td style="padding:8px 6px;color:#111827;">₦${Number(product.price).toLocaleString()}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Stock</td><td style="padding:8px 0;color:#111827;">${product.stock} units</td></tr>
+      </table>
+      <a href="${adminProductLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">View Product in Admin →</a>
+    `;
+    sendEmail({
+      to: process.env.ADMIN_EMAIL,
+      subject: `New Product Listed: "${product.name}" by ${vendor.name}`,
+      html: buildEmailTemplate({ title: 'New Product Listed', body: productBodyHtml, preheader: `${vendor.name} just added "${product.name}" for ₦${Number(product.price).toLocaleString()}.` }),
+    });
+    // ────────────────────────────────────────────────────────────────────────────
+
     // Phase 4.2 - Automatic Badge Trigger
     await badgeService.refreshProductBadges(product);
 
@@ -321,6 +348,24 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       updateData.compareAtPrice = finalCompareAtPrice;
     } else if (finalCompareAtPrice === null) {
       updateData.$unset = { compareAtPrice: 1 };
+    }
+
+    // Calculate discount percent for update
+    // We need to fetch the existing product to know current prices if only one is updated
+    const existingProduct = await Product.findById(id);
+    if (!existingProduct) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    const newPrice = finalPrice !== undefined ? finalPrice : existingProduct.price;
+    const newCompareAtPrice = finalCompareAtPrice !== undefined 
+      ? (finalCompareAtPrice === null ? 0 : finalCompareAtPrice) 
+      : (existingProduct.compareAtPrice || 0);
+
+    if (newCompareAtPrice > newPrice) {
+      updateData.discountPercent = Math.round(((newCompareAtPrice - newPrice) / newCompareAtPrice) * 100);
+    } else {
+      updateData.discountPercent = 0;
     }
 
     if (mainCategory) {

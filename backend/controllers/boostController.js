@@ -24,10 +24,15 @@ const initiateBoostPayment = asyncHandler(async (req, res) => {
   const { productId, tier } = req.body;
   const vendorId = req.vendor._id;
 
+  if (!productId) {
+    res.status(400);
+    throw new Error("Product ID is required");
+  }
+
   const product = await Product.findOne({ _id: productId, vendorId });
   if (!product) {
     res.status(404);
-    throw new Error("Product not found or doesn't belong to you");
+    throw new Error(`Product not found or doesn't belong to you. productId: ${productId}, vendorId: ${vendorId}`);
   }
 
   // Prevent double initiation if already actively boosted

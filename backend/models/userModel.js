@@ -55,6 +55,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "user",
     },
+    followingVendors: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Vendor'
+      }
+    ],
     avatar: {
       public_id: {
         type: String,

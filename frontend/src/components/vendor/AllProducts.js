@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import Image from "next/image";
+import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Trash2,
@@ -55,6 +56,7 @@ const formatNaira = (amount) => {
 };
 
 const AllProducts = () => {
+  const router = useRouter();
   const dispatch = useDispatch();
   const { vendorInfo } = useSelector((state) => state.vendors);
   const { vendorProducts, product, isLoading } = useSelector(
@@ -344,7 +346,7 @@ const AllProducts = () => {
           <Button variant="ghost" size="icon" title="View" className="text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50 h-6 w-6" onClick={() => handleViewProduct(row.original.id)}>
             <Eye size={12} />
           </Button>
-          <Button variant="ghost" size="icon" title="Boost" className="text-green-600 hover:text-green-700 hover:bg-green-50 h-6 w-6" onClick={() => { setProductToBoost(row.original); setBoostModalOpen(true); }}>
+          <Button variant="ghost" size="icon" title="Boost" className="text-green-600 hover:text-green-700 hover:bg-green-50 h-6 w-6" onClick={() => router.push('/vendor/promotions')}>
             <TrendingUp size={12} />
           </Button>
           <Button variant="ghost" size="icon" title="Delete" className="text-red-500 hover:text-red-600 hover:bg-red-50 h-6 w-6" onClick={() => openDeleteModalHandler(row.original.id)}>
@@ -467,8 +469,8 @@ const AllProducts = () => {
                   <Button variant="ghost" size="icon" className="h-6 w-6 text-cyan-600" onClick={() => handleViewProduct(product.id)}>
                     <Eye size={12} />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-6 w-6 text-green-600" onClick={() => { setProductToBoost(product); setBoostModalOpen(true); }}>
-                    <TrendingUp size={12} />
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-green-600" onClick={() => router.push('/vendor/promotions')}>
+                    <TrendingUp size={14} />
                   </Button>
                   <Button variant="ghost" size="icon" className="h-6 w-6 text-red-500" onClick={() => openDeleteModalHandler(product.id)}>
                     <Trash2 size={12} />

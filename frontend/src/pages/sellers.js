@@ -111,8 +111,8 @@ const AllSellersPage = ({ categories = [] }) => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
               {vendors.map((vendor) => {
-                const avatarUrl = vendor.avatar?.url || "/images/store-default-avatar.png";
-                const bannerUrl = vendor.banner?.url || "/images/store-banner-placeholder.jpg";
+                const avatarUrl = vendor.avatar?.url || "/images/store-backup.png";
+                const bannerUrl = vendor.banner?.url || "/images/bg-banner.png";
                 const rating = vendor.rating || 0;
                 const reviewCount = vendor.totalReviews || 0;
                 const productCount = vendor.productCount || 0;

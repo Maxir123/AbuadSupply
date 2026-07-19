@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   FaFacebookF,
   FaTwitter,
@@ -11,8 +11,30 @@ import {
 } from 'react-icons/fa';
 import Link from 'next/link';
 import Image from 'next/image';
+import axios from '@/utils/axiosInstance';
 
 const Footer = () => {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('idle'); // idle | loading | success | error
+  const [message, setMessage] = useState('');
+
+  const handleSubscribe = async (e) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+
+    setStatus('loading');
+    setMessage('');
+    try {
+      const { data } = await axios.post('/api/newsletter/subscribe', { email });
+      setStatus('success');
+      setMessage(data.message || "You're subscribed!");
+      setEmail('');
+    } catch (err) {
+      setStatus('error');
+      setMessage(err.response?.data?.message || 'Something went wrong. Please try again.');
+    }
+  };
+
   return (
     <footer className="bg-white text-gray-800 border-t border-gray-200">
       {/* Top social bar – fresh green gradient */}
@@ -141,10 +163,10 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Newsletter section – green themed */}
+        {/* Newsletter section */}
         <div className="mt-6 sm:mt-12 p-3.5 sm:p-6 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg sm:rounded-xl border border-green-200 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-6">
-            
+
             {/* Text */}
             <div className="text-center md:text-left">
               <h4 className="text-sm sm:text-lg font-bold sm:font-semibold text-gray-800">
@@ -155,26 +177,49 @@ const Footer = () => {
               </p>
             </div>
 
-            {/* Input + Button */}
-            <div className="flex flex-row w-full md:w-auto mt-1 sm:mt-0">
-              <input
-                type="email"
-                placeholder="Enter your email"
-                className="w-full sm:w-64 px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 
-                rounded-l-md sm:rounded-l-lg rounded-r-none 
-                focus:outline-none focus:ring-1 sm:focus:ring-2 focus:ring-green-500 
-                focus:border-transparent bg-white"
-              />
+            {/* Form */}
+            <form onSubmit={handleSubscribe} className="flex flex-col w-full md:w-auto mt-1 sm:mt-0 gap-2">
+              <div className="flex flex-row">
+                <input
+                  id="newsletter-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  disabled={status === 'loading' || status === 'success'}
+                  className="w-full sm:w-64 px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300
+                  rounded-l-md sm:rounded-l-lg rounded-r-none
+                  focus:outline-none focus:ring-1 sm:focus:ring-2 focus:ring-green-500
+                  focus:border-transparent bg-white disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={status === 'loading' || status === 'success' || !email.trim()}
+                  className="bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed text-white
+                  px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-r-md sm:rounded-r-lg rounded-l-none
+                  transition-colors duration-200 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  {status === 'loading' ? (
+                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                    </svg>
+                  ) : (
+                    <FaPaperPlane className="w-3 h-3 sm:w-4 sm:h-4" />
+                  )}
+                  <span>{status === 'success' ? 'Subscribed!' : 'Subscribe'}</span>
+                </button>
+              </div>
 
-              <button
-                className="bg-green-600 hover:bg-green-700 text-white 
-                px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-r-md sm:rounded-r-lg rounded-l-none 
-                transition-colors duration-200 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <FaPaperPlane className="w-3 h-3 sm:w-4 sm:h-4" />
-                <span>Subscribe</span>
-              </button>
-            </div>
+              {/* Feedback message */}
+              {message && (
+                <p className={`text-xs sm:text-sm font-medium ${
+                  status === 'success' ? 'text-green-600' : 'text-red-500'
+                }`}>
+                  {status === 'success' ? '✅ ' : '⚠️ '}{message}
+                </p>
+              )}
+            </form>
 
           </div>
         </div>

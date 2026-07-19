@@ -1,4 +1,3 @@
-// ProductCard.jsx – Fully compatible with both data models
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Link from "next/link";
@@ -32,28 +31,26 @@ const formatNaira = (amount) => {
  */
 const resolveBadge = (product) => {
   const badgeMap = {
-    official:    { label: "Official Store", color: "bg-blue-600 text-white" },
-    sponsored:   { label: "Sponsored",   color: "bg-blue-600 text-white" },
-    verified:    { label: "Verified",    color: "bg-indigo-600 text-white" },
-    premium_vendor: { label: "Premium", color: "bg-purple-600 text-white" },
-    best_seller: { label: "Best Seller", color: "bg-orange-500 text-white" },
-    trending:    { label: "Trending",    color: "bg-violet-600 text-white" },
-    top_rated:   { label: "Top Rated",   color: "bg-emerald-600 text-white" },
-    new:         { label: "New",         color: "bg-sky-500 text-white" },
-    new_arrival: { label: "New",         color: "bg-sky-500 text-white" },
-    hot:         { label: "🔥 Hot",      color: "bg-red-500 text-white" },
-    limited:     { label: "Limited",     color: "bg-amber-500 text-white" },
-    flash_sale:  { label: "Flash Sale",  color: "bg-rose-600 text-white" },
+    official:       { label: "Official Store", color: "bg-blue-600 text-white" },
+    sponsored:      { label: "Sponsored",      color: "bg-blue-600 text-white" },
+    verified:       { label: "Verified",       color: "bg-indigo-600 text-white" },
+    premium_vendor: { label: "Premium",        color: "bg-purple-600 text-white" },
+    best_seller:    { label: "Best Seller",    color: "bg-orange-500 text-white" },
+    trending:       { label: "Trending",       color: "bg-violet-600 text-white" },
+    top_rated:      { label: "Top Rated",      color: "bg-emerald-600 text-white" },
+    new:            { label: "New",            color: "bg-sky-500 text-white" },
+    new_arrival:    { label: "New",            color: "bg-sky-500 text-white" },
+    hot:            { label: "🔥 Hot",         color: "bg-red-500 text-white" },
+    limited:        { label: "Limited",        color: "bg-amber-500 text-white" },
+    flash_sale:     { label: "Flash Sale",     color: "bg-rose-600 text-white" },
   };
 
-  // 1. If backend provides `badges` array, use the highest priority one we have a mapping for
   if (product.badges && Array.isArray(product.badges) && product.badges.length > 0) {
     for (const badgeKey of product.badges) {
       if (badgeMap[badgeKey]) return badgeMap[badgeKey];
     }
   }
 
-  // 2. Fallback to legacy `badge` string
   if (product.badge && badgeMap[product.badge]) {
     return badgeMap[product.badge];
   }
@@ -72,17 +69,17 @@ const RatingStars = ({ rating, reviewCount, showCount = true }) => {
     <div className="flex items-center gap-0.5 sm:gap-1">
       <div className="flex items-center gap-0.5">
         {[...Array(fullStars)].map((_, i) => (
-          <FaStar key={`f${i}`} className="text-yellow-400 text-[10px] sm:text-xs" />
+          <FaStar key={`f${i}`} className="text-yellow-400 text-[9px] sm:text-xs" />
         ))}
         {halfStar && (
-          <FaStarHalfAlt className="text-yellow-400 text-[10px] sm:text-xs" />
+          <FaStarHalfAlt className="text-yellow-400 text-[9px] sm:text-xs" />
         )}
         {[...Array(emptyStars)].map((_, i) => (
-          <FaRegStar key={`e${i}`} className="text-gray-300 text-[10px] sm:text-xs" />
+          <FaRegStar key={`e${i}`} className="text-gray-300 text-[9px] sm:text-xs" />
         ))}
       </div>
       {showCount && reviewCount !== undefined && (
-        <span className="text-[10px] sm:text-xs text-gray-500 ml-0.5">
+        <span className="text-[9px] sm:text-xs text-gray-400 ml-0.5">
           ({reviewCount})
         </span>
       )}
@@ -103,31 +100,32 @@ const ProductCard = ({
   const [isAdding, setIsAdding] = useState(false);
 
   // ── Data extraction – supports both naming conventions ────────────────
-  // Selling price: try price, then discountPrice, fallback 0
   const currentPrice = parseFloat(product?.price ?? product?.discountPrice) || 0;
-  // Original price: try compareAtPrice, then originalPrice, fallback 0
   const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
 
-  const rating        = product?.rating     || 0;
-  const reviewCount   = product?.numReviews ?? product?.reviews?.length ?? 0;
-  const stock         = product?.stock      || 0;
-  const brandName     = product?.brand?.name || product?.brand || "";
+  const rating      = product?.rating     || 0;
+  const reviewCount = product?.numReviews ?? product?.reviews?.length ?? 0;
+  const stock       = product?.stock      || 0;
+  const brandName   = product?.brand?.name || product?.brand || "";
 
-  // Discount: use provided discountPercent, or compute if we have both prices
   const discountPercentage =
     product?.discountPercent ||
     (originalPrice > 0 && currentPrice < originalPrice
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0);
 
-  const imageUrl   = product?.images?.[0]?.url;
+  const imageUrl    = product?.images?.[0]?.url;
   const productName = product?.name || "Unknown Product";
-  const badge      = resolveBadge(product);
-  const isInCart   = cartItems.some((item) => item._id === product._id);
+  const badge       = resolveBadge(product);
+  const isInCart    = cartItems.some((item) => item._id === product._id);
 
   // ── Cart actions ────────────────────────────────────────────────────────
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     if (isInCart) {
       toast.info("Item already in cart");
       return;
@@ -148,54 +146,66 @@ const ProductCard = ({
     }
   };
 
-  const incrementQty = () => {
+  const incrementQty = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     if (quantity < stock) setQuantity((q) => q + 1);
     else toast.error(`Only ${stock} available`);
   };
-  const decrementQty = () => {
+
+  const decrementQty = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     if (quantity > 1) setQuantity((q) => q - 1);
   };
 
   const cardBase =
-    "bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden group";
+    "bg-white rounded-xl shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden group border border-gray-100 sm:border-gray-200";
 
   // ── Layout: More from seller (compact horizontal) ─────────────────────
 
   if (isMoreFromSeller) {
     return (
-      <Link href={`/product/${product._id}`} className="block group">
-        <div className={`${cardBase} border border-gray-100 hover:border-gray-200`}>
-          <div className="flex p-2 sm:p-3 gap-2 sm:gap-3">
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden">
+      <Link href={`/product/${product._id}`} className="block group" title={productName}>
+        <div className={cardBase}>
+          {/* Increased horizontal padding px-2.5 sm:px-3 for right breathing room */}
+          <div className="flex px-2.5 sm:px-3 py-1.5 sm:py-2.5 gap-2 sm:gap-3 items-center">
+            <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
               <Image
                 src={imageUrl || "/images/fallbackImage.jpg"}
                 alt={productName}
                 fill
                 className="object-cover"
-                sizes="80px"
+                sizes="64px"
               />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex justify-between items-start gap-1">
-                <h4 className="text-xs sm:text-sm font-medium text-gray-800 truncate">
-                  {productName.length > 25 ? productName.slice(0, 25) + "…" : productName}
+              <div className="flex justify-between items-start gap-1.5">
+                <h4 className="text-[11px] sm:text-xs font-medium text-gray-800 truncate leading-tight">
+                  {productName}
                 </h4>
                 {discountPercentage > 0 && (
-                  <span className="shrink-0 px-1 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">
+                  <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 leading-none">
                     -{discountPercentage}%
                   </span>
                 )}
               </div>
               {brandName && (
-                <p className="text-[10px] text-gray-500 mt-0.5 truncate">{brandName}</p>
+                <p className="text-[9px] sm:text-[10px] text-gray-400 mt-0.5 truncate leading-none">{brandName}</p>
               )}
-              <RatingStars rating={rating} reviewCount={reviewCount} showCount={false} />
-              <div className="mt-1 flex items-baseline gap-1 flex-wrap">
-                <span className="text-xs sm:text-base font-bold text-gray-900">
+              <div className="my-0.5">
+                <RatingStars rating={rating} reviewCount={reviewCount} showCount={false} />
+              </div>
+              <div className="flex items-baseline gap-1 flex-wrap">
+                <span className="text-xs sm:text-sm font-bold text-gray-900 leading-none">
                   {formatNaira(currentPrice)}
                 </span>
                 {originalPrice > currentPrice && (
-                  <span className="text-[10px] text-gray-400 line-through">
+                  <span className="text-[9px] sm:text-xs text-gray-400 line-through">
                     {formatNaira(originalPrice)}
                   </span>
                 )}
@@ -211,36 +221,37 @@ const ProductCard = ({
 
   if (isSale) {
     return (
-      <Link href={`/deals/${product._id}`} className="block group">
-        <div className={`${cardBase} border-2 border-red-200 hover:border-red-300`}>
-          <div className="p-1.5 sm:p-3">
-            <div className="relative w-full aspect-square bg-gray-50 rounded-lg overflow-hidden mb-2">
+      <Link href={`/deals/${product._id}`} className="block group" title={productName}>
+        <div className={`${cardBase} border-red-200 hover:border-red-300`}>
+          {/* Increased horizontal padding px-2.5 sm:px-3 */}
+          <div className="px-2.5 sm:px-3 py-1.5 sm:py-2.5">
+            <div className="relative w-full aspect-square bg-gray-50 rounded-lg overflow-hidden mb-1.5">
               <Image
                 src={imageUrl || "/images/fallbackImage.jpg"}
                 alt={productName}
                 fill
                 className="object-cover"
-                sizes="(max-width: 640px) 50vw, 250px"
+                sizes="(max-width: 640px) 50vw, 220px"
               />
               {discountPercentage > 0 && (
-                <div className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                <div className="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs">
                   {discountPercentage}% OFF
                 </div>
               )}
             </div>
             {brandName && (
-              <p className="text-[10px] text-gray-500 mb-0.5 truncate">{brandName}</p>
+              <p className="text-[9px] sm:text-[10px] text-gray-400 mb-0.5 truncate leading-none">{brandName}</p>
             )}
-            <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 truncate mb-1">
-              {productName.length > 18 ? productName.slice(0, 18) + "…" : productName}
+            <h4 className="text-[11px] sm:text-xs font-medium text-gray-800 truncate leading-tight mb-1">
+              {productName}
             </h4>
             <RatingStars rating={rating} reviewCount={reviewCount} />
             <div className="flex items-baseline gap-1 flex-wrap mt-1">
-              <span className="text-xs sm:text-lg font-bold text-red-600">
+              <span className="text-xs sm:text-base font-bold text-red-600 leading-none">
                 {formatNaira(currentPrice)}
               </span>
               {originalPrice > currentPrice && (
-                <span className="text-[10px] sm:text-sm text-gray-400 line-through">
+                <span className="text-[9px] sm:text-xs text-gray-400 line-through">
                   {formatNaira(originalPrice)}
                 </span>
               )}
@@ -251,129 +262,150 @@ const ProductCard = ({
     );
   }
 
-  // ── Default card (full layout with badge support) ─────────────────────
+  // ── Default card (full layout with sleek responsive spacing) ──────────
 
   return (
-    <div className={`${cardBase} border border-gray-200 hover:border-gray-300 flex flex-col h-full`}>
+    <div className={`${cardBase} flex flex-col h-full`}>
       {/* ── Image ── */}
-      <Link href={`/product/${product._id}`} className="block overflow-hidden">
-        <div className="relative w-full aspect-square bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden">
+      <Link href={`/product/${product._id}`} className="block overflow-hidden relative">
+        <div className="relative w-full aspect-square bg-gray-50/80 overflow-hidden border-b border-gray-100/60">
           <Image
             src={imageUrl || "/images/fallbackImage.jpg"}
             alt={productName}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
-            sizes="(max-width: 640px) 50vw, 250px"
+            sizes="(max-width: 640px) 50vw, 220px"
           />
 
           {/* Discount badge – top left */}
           {discountPercentage > 0 && (
-            <div className="absolute top-2 left-2 bg-gradient-to-r from-green-500 to-green-600 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow z-10">
+            <div className="absolute top-1.5 left-1.5 bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs z-10">
               -{discountPercentage}%
             </div>
           )}
 
           {/* Rank / promo badge – top right */}
           {badge && (
-            <div
-              className={`absolute top-2 right-2 ${badge.color} text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow z-10 leading-tight`}
-            >
+            <div className={`absolute top-1.5 right-1.5 ${badge.color} text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs z-10 leading-none`}>
               {badge.label}
             </div>
           )}
-
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
         </div>
       </Link>
 
-      {/* ── Content ── */}
-      <div className="p-1.5 sm:p-3 flex flex-col flex-grow">
-        <Link href={`/product/${product._id}`} className="block">
-          {/* Product name */}
-          <h4 className="text-[11px] sm:text-sm font-semibold text-gray-800 line-clamp-2 min-h-[1.75rem] sm:min-h-[2.5rem] mb-0.5">
-            {productName}
-          </h4>
+      {/* ── Content (Wider px-2.5 sm:px-3 for right breathing room, tight py-1.5 sm:py-2) ── */}
+      <div className="px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col flex-grow justify-between gap-1.5">
+        <div>
+          {/* Added title={productName} for hover tooltips on super long titles! */}
+          <Link 
+            href={`/product/${product._id}`} 
+            className="block group-hover:text-blue-600 transition-colors"
+            title={productName}
+          >
+            {/* Added break-words so long SEO names wrap cleanly without pushing borders */}
+            <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 line-clamp-2 break-words leading-snug mb-0.5">
+              {productName}
+            </h4>
 
-          {/* Brand – shown in all card types */}
-          {brandName && (
-            <p className="text-[10px] text-gray-400 truncate mb-0.5">{brandName}</p>
-          )}
-
-          {/* Rating */}
-          <div className="mb-1 sm:mb-2">
-            <RatingStars rating={rating} reviewCount={reviewCount} />
-          </div>
-
-          {/* Price row */}
-          <div className="flex items-center flex-wrap gap-1 mb-1">
-            <span className="text-xs sm:text-lg font-bold text-gray-900">
-              {formatNaira(currentPrice)}
-            </span>
-            {originalPrice > currentPrice && (
-              <span className="text-[10px] sm:text-sm text-gray-400 line-through">
-                {formatNaira(originalPrice)}
-              </span>
+            {/* Brand */}
+            {brandName && (
+              <p className="text-[9px] sm:text-[10px] text-gray-400 truncate mb-0.5 leading-none" title={brandName}>
+                {brandName}
+              </p>
             )}
-          </div>
-        </Link>
 
-        {/* Low stock warning – compact one‑line */}
-        {stock > 0 && stock < 5 && (
-          <div className="my-1.5">
-            <div className="flex items-center justify-center gap-1 bg-orange-50 border border-orange-200 rounded-md py-1 px-2">
-              <span className="text-orange-600 text-[10px] sm:text-xs font-medium">
-                ⚠️ Only {stock} left — order soon
+            {/* Rating */}
+            <div className="mb-1 sm:mb-1.5">
+              <RatingStars rating={rating} reviewCount={reviewCount} />
+            </div>
+
+            {/* Price row */}
+            <div className="flex items-baseline flex-wrap gap-1 mb-0.5">
+              <span className="text-xs sm:text-base font-bold text-gray-900 leading-none">
+                {formatNaira(currentPrice)}
+              </span>
+              {originalPrice > currentPrice && (
+                <span className="text-[9px] sm:text-xs text-gray-400 line-through">
+                  {formatNaira(originalPrice)}
+                </span>
+              )}
+              {discountPercentage > 0 && (
+                <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 leading-none ml-1">
+                  -{discountPercentage}%
+                </span>
+              )}
+            </div>
+          </Link>
+
+          {/* Low stock warning – Sleek inline pill */}
+          {stock > 0 && stock < 5 && (
+            <div className="my-0.5">
+              <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200/60 text-amber-700 text-[9px] sm:text-[10px] font-medium py-0.5 px-1.5 rounded leading-none">
+                ⚠️ Only {stock} left
               </span>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Quantity picker + Add to Cart */}
-        {stock > 0 ? (
-          <div className="mt-auto pt-1 sm:pt-2 space-y-1">
-            <div className="flex items-center justify-between gap-1">
-              {/* Quantity stepper */}
-              <div className="flex items-center border rounded-lg overflow-hidden shadow-sm">
+        {/* ── Sleek Responsive Action Row ── */}
+        <div className="pt-0.5 mt-auto">
+          {stock > 0 ? (
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              
+              {/* Stepper: Tighter h-6 on mobile, h-7.5 on desktop */}
+              <div className="flex items-center justify-between bg-gray-100 rounded-md p-0.5 border border-gray-200/60 shrink-0 h-6 sm:h-7.5">
                 <button
+                  type="button"
                   onClick={decrementQty}
                   disabled={quantity <= 1}
-                  className="px-1.5 sm:px-2 py-1 sm:py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-600 disabled:opacity-40 transition"
+                  className="w-5 sm:w-6 h-full flex items-center justify-center rounded bg-white text-gray-600 shadow-2xs hover:text-blue-600 active:scale-95 disabled:opacity-30 disabled:hover:text-gray-600 disabled:shadow-none disabled:bg-transparent transition-all"
                   aria-label="Decrease quantity"
                 >
-                  <FaMinus size={8} />
+                  <FaMinus className="text-[8px] sm:text-[9px]" />
                 </button>
-                <span className="w-6 sm:w-8 text-center text-xs sm:text-sm font-medium select-none">
+                
+                <span className="w-4 sm:w-6 text-center text-[10px] sm:text-xs font-semibold text-gray-800 select-none">
                   {quantity}
                 </span>
+                
                 <button
+                  type="button"
                   onClick={incrementQty}
                   disabled={quantity >= stock}
-                  className="px-1.5 sm:px-2 py-1 sm:py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-600 disabled:opacity-40 transition"
+                  className="w-5 sm:w-6 h-full flex items-center justify-center rounded bg-white text-gray-600 shadow-2xs hover:text-blue-600 active:scale-95 disabled:opacity-30 disabled:hover:text-gray-600 disabled:shadow-none disabled:bg-transparent transition-all"
                   aria-label="Increase quantity"
                 >
-                  <FaPlus size={8} />
+                  <FaPlus className="text-[8px] sm:text-[9px]" />
                 </button>
               </div>
 
-              {/* Add to Cart button */}
+              {/* Add to Cart button: Tighter h-6 on mobile, h-7.5 on desktop */}
               <button
+                type="button"
                 onClick={handleAddToCart}
                 disabled={isAdding || isInCart}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-sm font-medium flex items-center justify-center gap-1 transition disabled:bg-gray-400 shadow-sm"
+                className={`flex-1 h-6 sm:h-7.5 px-1.5 sm:px-2.5 rounded-md text-[10px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs hover:shadow-md active:scale-[0.98] ${
+                  isInCart
+                    ? "bg-emerald-600 text-white cursor-default shadow-none hover:shadow-none"
+                    : "bg-blue-600 hover:bg-blue-700 text-white disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none"
+                }`}
               >
-                <FaShoppingCart size={10} />
-                {isInCart ? "In Cart" : isAdding ? "Adding…" : "Add"}
+                <FaShoppingCart className="text-[9px] sm:text-[11px] shrink-0" />
+                <span className="truncate">
+                  {isInCart ? "In Cart" : isAdding ? "Adding…" : "Add"}
+                </span>
               </button>
+              
             </div>
-          </div>
-        ) : (
-          <button
-            disabled
-            className="mt-auto w-full bg-gray-100 text-gray-400 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-sm font-medium cursor-not-allowed"
-          >
-            Out of Stock
-          </button>
-        )}
+          ) : (
+            <button
+              disabled
+              className="w-full h-6 sm:h-7.5 bg-gray-100 text-gray-400 rounded-md text-[10px] sm:text-xs font-medium cursor-not-allowed border border-gray-200"
+            >
+              Out of Stock
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -6,6 +6,9 @@ const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel");
 const badgeService = require("../services/badgeService");
 const { createUserNotification } = require("./userNotificationController");
+const sendEmail = require("../utils/sendEmail");
+const { buildEmailTemplate } = require("../utils/emailTemplate");
+const User = require("../models/userModel");
 
 // ─── Status transition whitelist ─────────────────────────────────────────────
 // Vendors can only move orders forward along this chain.
@@ -130,6 +133,116 @@ const createOrder = expressAsyncHandler(async (req, res) => {
     });
 
     const savedOrder = await newOrder.save();
+
+    // ── Emails: admin notification + buyer confirmation (fire-and-forget) ──
+    // These run in the background via .then().catch() — never block the response
+    (async () => {
+      try {
+        // --- 1. Fetch buyer email (req.user may not always carry it) ---
+        const buyer = await User.findById(userId).select('name email').lean();
+        const buyerEmail = buyer?.email || req.user?.email;
+        const buyerName  = buyer?.name  || 'Customer';
+
+        // --- 2. Fetch 3 best-sellers for "You might also like" (same category if possible) ---
+        const firstCategoryId = productMap.values().next().value?.mainCategory;
+        const recommendations = await Product.find(
+          firstCategoryId ? { mainCategory: firstCategoryId, _id: { $nin: productIds } } : {}
+        )
+          .sort({ totalSales: -1 })
+          .limit(3)
+          .select('name price images')
+          .lean();
+
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+        const adminFrontendUrl = process.env.ADMIN_FRONTEND_URL || 'http://localhost:3001';
+        const orderAdminLink    = `${adminFrontendUrl}/orders/${savedOrder._id}`;
+        const orderCustomerLink = `${frontendUrl}/user/orders/${savedOrder._id}`;
+
+        // --- 3. Build item rows for the email tables ---
+        const itemRowsHtml = savedOrder.items.map(item => `
+          <tr>
+            <td style="padding:10px 0;color:#111827;font-size:14px;border-bottom:1px solid #f3f4f6;">${item.name}</td>
+            <td style="padding:10px 0;color:#6b7280;font-size:14px;text-align:center;border-bottom:1px solid #f3f4f6;">${item.quantity}</td>
+            <td style="padding:10px 0;color:#111827;font-size:14px;text-align:right;border-bottom:1px solid #f3f4f6;">₦${Number(item.price).toLocaleString()}</td>
+          </tr>`).join('');
+
+        const recoRowsHtml = recommendations.length > 0
+          ? recommendations.map(p => {
+              const img = p.images?.find(i => i.isPrimary)?.url || p.images?.[0]?.url || '';
+              return `<td style="padding:0 8px;text-align:center;vertical-align:top;width:${Math.floor(100/recommendations.length)}%;">
+                ${img ? `<img src="${img}" alt="${p.name}" width="80" height="80" style="border-radius:8px;object-fit:cover;display:block;margin:0 auto 8px;" />` : ''}
+                <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#111827;">${p.name}</p>
+                <p style="margin:0 0 8px;font-size:13px;color:#10b981;">₦${Number(p.price).toLocaleString()}</p>
+                <a href="${frontendUrl}/product/${p._id}" style="font-size:12px;color:#10b981;text-decoration:none;font-weight:600;">View →</a>
+              </td>`;
+            }).join('')
+          : '';
+
+        // --- 4. Admin email ---
+        const adminOrderBodyHtml = `
+          <p style="margin:0 0 16px;color:#374151;">A new order has been placed on the platform.</p>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+            <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:140px;">Order ID</td><td style="padding:8px 0;color:#111827;font-family:monospace;font-size:13px;">${savedOrder._id}</td></tr>
+            <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Buyer</td><td style="padding:8px 6px;color:#111827;">${buyerName} (${buyerEmail || '—'})</td></tr>
+            <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Items</td><td style="padding:8px 0;color:#111827;">${savedOrder.items.length} item(s) across ${subOrders.length} vendor(s)</td></tr>
+            <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Subtotal</td><td style="padding:8px 6px;color:#111827;">₦${Number(savedOrder.subtotal).toLocaleString()}</td></tr>
+            <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Shipping</td><td style="padding:8px 0;color:#111827;">₦${Number(savedOrder.shippingCost || 0).toLocaleString()}</td></tr>
+            <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;font-weight:700;">Total</td><td style="padding:8px 6px;color:#10b981;font-size:16px;font-weight:700;">₦${Number(savedOrder.totalPrice).toLocaleString()}</td></tr>
+            <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Payment</td><td style="padding:8px 0;color:#111827;">${savedOrder.isPaid ? '✅ Paid' : '⏳ Awaiting payment'}</td></tr>
+          </table>
+          <a href="${orderAdminLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">View Order in Admin →</a>
+        `;
+        sendEmail({
+          to: process.env.ADMIN_EMAIL,
+          subject: `New Order Placed (₦${Number(savedOrder.totalPrice).toLocaleString()}) — ${savedOrder.items.length} item(s)`,
+          html: buildEmailTemplate({ title: 'New Order Received', body: adminOrderBodyHtml, preheader: `${buyerName} just placed an order for ₦${Number(savedOrder.totalPrice).toLocaleString()}.` }),
+        });
+
+        // --- 5. Buyer confirmation email ---
+        if (buyerEmail) {
+          const buyerOrderBodyHtml = `
+            <p style="margin:0 0 8px;color:#374151;font-size:16px;">Hi <strong>${buyerName}</strong>, your order has been received! 🎉</p>
+            <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">Thank you for shopping with AbuadSupply. We’ll get it to your room as soon as possible!</p>
+
+            <div style="background:#f9fafb;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+              <p style="margin:0 0 12px;font-weight:700;color:#111827;">Order Summary</p>
+              <p style="margin:0 0 12px;color:#6b7280;font-size:13px;">Order ID: <span style="font-family:monospace;color:#111827;">${savedOrder._id}</span></p>
+              <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                  <tr>
+                    <th style="padding:8px 0;text-align:left;font-size:13px;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb;">Item</th>
+                    <th style="padding:8px 0;text-align:center;font-size:13px;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb;">Qty</th>
+                    <th style="padding:8px 0;text-align:right;font-size:13px;color:#6b7280;font-weight:600;border-bottom:2px solid #e5e7eb;">Price</th>
+                  </tr>
+                </thead>
+                <tbody>${itemRowsHtml}</tbody>
+                <tfoot>
+                  <tr><td colspan="2" style="padding:10px 0;font-size:13px;color:#6b7280;">Shipping</td><td style="padding:10px 0;font-size:13px;color:#111827;text-align:right;">₦${Number(savedOrder.shippingCost||0).toLocaleString()}</td></tr>
+                  <tr><td colspan="2" style="padding:10px 0;font-size:15px;font-weight:700;color:#111827;">Total</td><td style="padding:10px 0;font-size:15px;font-weight:700;color:#10b981;text-align:right;">₦${Number(savedOrder.totalPrice).toLocaleString()}</td></tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <a href="${orderCustomerLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;margin-bottom:32px;">Track My Order →</a>
+
+            ${recoRowsHtml ? `
+            <div style="border-top:1px solid #e5e7eb;padding-top:24px;margin-top:8px;">
+              <p style="margin:0 0 16px;font-size:14px;color:#6b7280;">You might also like</p>
+              <table style="width:100%;border-collapse:collapse;"><tr>${recoRowsHtml}</tr></table>
+            </div>` : ''}
+          `;
+          sendEmail({
+            to: buyerEmail,
+            subject: `Order Confirmed — Thank you, ${buyerName}! ✅`,
+            html: buildEmailTemplate({ title: 'Order Confirmed!', body: buyerOrderBodyHtml, preheader: `Your order has been placed. We’ll deliver it to your room.` }),
+          });
+        }
+      } catch (emailErr) {
+        // Email errors MUST NOT propagate — order is already saved and response sent
+        console.error('[createOrder] Email notification error (non-fatal):', emailErr.message);
+      }
+    })();
+    // ────────────────────────────────────────────────────────────────────────────
 
     // Decrement stock for all items
     for (const item of items) {

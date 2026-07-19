@@ -46,6 +46,10 @@ const vendorSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    storeNameColor: {
+      type: String,
+      default: "#111827", // Default tailwind gray-900
+    },
 
     role: {
       type: String,
@@ -56,6 +60,18 @@ const vendorSchema = new mongoose.Schema(
       url: { type: String, default: '' },
       public_id: { type: String, default: '' },
     },
+
+    banner: {
+      url: { type: String, default: '' },
+      public_id: { type: String, default: '' },
+    },
+
+    followers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      }
+    ],
 
     vendorType: { 
       type: String, 

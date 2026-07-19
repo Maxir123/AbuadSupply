@@ -11,6 +11,8 @@ const {
   toggleWishlist,
   syncUser,
   getCurrentUser,
+  followVendor,
+  unfollowVendor,
 } = require('../controllers/userController');
 const { isAuthenticated } = require('../middleware/authMiddleware');
 
@@ -33,5 +35,8 @@ router.put('/update-avatar/:id', isAuthenticated, upload.single("avatar"), updat
 router.post("/add-payment-method", isAuthenticated, addPaymentMethod);
 router.delete("/delete-payment-method", isAuthenticated, deletePaymentMethod);
 router.post('/wishlist', isAuthenticated, toggleWishlist);
+
+router.put('/follow/:vendorId', isAuthenticated, followVendor);
+router.put('/unfollow/:vendorId', isAuthenticated, unfollowVendor);
 
 module.exports = router;

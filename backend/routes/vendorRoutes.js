@@ -7,6 +7,7 @@ const {
   getVendorProfile,
   updateVendorProfile,
   updateVendorAvatar,
+  updateVendorBanner,
   getAllVendors,
   getVendorStatistics,
   createOrUpdateBankInfo,
@@ -63,6 +64,7 @@ router.delete("/notifications/:id", isVendor, deleteVendorNotification);
 router.get("/profile", isVendor, getVendorProfile);
 router.put("/update-vendor-info", isVendor, updateVendorProfile);
 router.put("/update-avatar/:id", isVendor, upload.single("avatar"), updateVendorAvatar);
+router.put("/update-banner/:id", isVendor, upload.single("banner"), updateVendorBanner);
 
 // ================= AI VERIFICATION & APPLICATION =================
 router.post("/apply", isAuthenticated, upload.fields([{ name: "studentIdCard", maxCount: 1 }, { name: "selfieHoldingId", maxCount: 1 }, { name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);

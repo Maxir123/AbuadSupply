@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import { Camera, Store, Save, Loader2, AlertCircle } from 'lucide-react';
 
 // Local imports (Redux slice and component)
-import { updateVendorAvatar, updateVendorInformation } from '@/redux/slices/vendorSlice';
+import { updateVendorAvatar, updateVendorInformation, updateVendorBanner } from '@/redux/slices/vendorSlice';
 import Loader from './layout/Loader';
 import ClientOnly from '../common/ClientOnly';
 
@@ -28,9 +28,15 @@ const VendorSettings = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [zipCode, setZipCode] = useState('');
   const [email, setEmail] = useState('');
+  const [banner, setBanner] = useState('');
+  const [storeNameColor, setStoreNameColor] = useState('#111827');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [bannerUploading, setBannerUploading] = useState(false);
+  
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [bannerFile, setBannerFile] = useState(null);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -42,6 +48,8 @@ const VendorSettings = () => {
       setPhoneNumber(vendorInfo.phoneNumber || '');
       setZipCode(vendorInfo.zipCode || '');
       setEmail(vendorInfo.email || '');
+      setBanner(vendorInfo.banner?.url || '');
+      setStoreNameColor(vendorInfo.storeNameColor || '#111827');
     }
   }, [vendorInfo]);
 
@@ -49,6 +57,19 @@ const VendorSettings = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      if (avatarFile) {
+        setAvatarUploading(true);
+        await dispatch(updateVendorAvatar({ id: vendorInfo._id, avatar: avatarFile })).unwrap();
+        setAvatarFile(null);
+        setAvatarUploading(false);
+      }
+      if (bannerFile) {
+        setBannerUploading(true);
+        await dispatch(updateVendorBanner({ id: vendorInfo._id, banner: bannerFile })).unwrap();
+        setBannerFile(null);
+        setBannerUploading(false);
+      }
+
       const result = await dispatch(
         updateVendorInformation({
           name,
@@ -57,6 +78,7 @@ const VendorSettings = () => {
           phoneNumber,
           zipCode,
           email,
+          storeNameColor,
           id: vendorInfo?._id,
         })
       );
@@ -69,34 +91,31 @@ const VendorSettings = () => {
       toast.error(error.message || 'Something went wrong.');
     } finally {
       setIsSubmitting(false);
+      setAvatarUploading(false);
+      setBannerUploading(false);
     }
   };
 
-  const handleImage = async (e) => {
+  const handleImage = (e) => {
     const file = e.target.files[0];
-    if (!file) {
-      toast.error('No file selected.');
-      return;
-    }
-    setAvatarUploading(true);
-    try {
-      const result = await dispatch(updateVendorAvatar({ id: vendorInfo._id, avatar: file }));
-      if (result.type === 'vendor/updateVendorAvatar/fulfilled') {
-        toast.success('Avatar updated successfully!');
-        const reader = new FileReader();
-        reader.onload = () => setAvatar(reader.result);
-        reader.readAsDataURL(file);
-      } else {
-        throw new Error(result.payload || 'Error updating avatar');
-      }
-    } catch (error) {
-      toast.error(error.message || 'Something went wrong.');
-    } finally {
-      setAvatarUploading(false);
-    }
+    if (!file) return;
+    setAvatarFile(file);
+    const reader = new FileReader();
+    reader.onload = () => setAvatar(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const handleBannerImage = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setBannerFile(file);
+    const reader = new FileReader();
+    reader.onload = () => setBanner(reader.result);
+    reader.readAsDataURL(file);
   };
 
   const avatarSrc = avatar || '/images/store-backup.png';
+  const bannerSrc = banner || '/images/bg-banner.png';
 
   if (isLoading) {
     return <Loader />;
@@ -121,9 +140,24 @@ const VendorSettings = () => {
               </TabsList>
 
               <TabsContent value="store" className="space-y-1.5 sm:space-y-3 md:space-y-4 lg:space-y-5">
-                {/* Avatar */}
-                <div className="flex justify-center mb-1.5 sm:mb-3 md:mb-4">
-                  <div className="relative">
+                {/* Banner & Avatar Wrapper */}
+                <div className="relative mb-8 sm:mb-12 md:mb-16">
+                  {/* Banner */}
+                  <div className="relative h-24 sm:h-32 md:h-40 lg:h-48 w-full rounded-lg sm:rounded-xl overflow-hidden bg-gray-200">
+                    <img src={bannerSrc} alt="Store Banner" className="w-full h-full object-cover" />
+                    <label className="absolute top-2 right-2 bg-white/90 p-1.5 sm:p-2 rounded-full shadow cursor-pointer hover:bg-white transition-colors z-10">
+                      <input type="file" hidden accept="image/*" onChange={handleBannerImage} disabled={bannerUploading} />
+                      {bannerUploading ? (
+                        <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 animate-spin" />
+                      ) : (
+                        <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-gray-700" />
+                      )}
+                    </label>
+                  </div>
+
+                  {/* Avatar */}
+                  <div className="absolute -bottom-6 sm:-bottom-8 md:-bottom-10 left-1/2 transform -translate-x-1/2 flex justify-center">
+                    <div className="relative">
                     <Avatar className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 border-2 border-primary">
                       <AvatarImage src={avatarSrc} alt="Store Avatar" className="object-cover" />
                       <AvatarFallback className="bg-gray-100">
@@ -139,6 +173,7 @@ const VendorSettings = () => {
                       )}
                     </label>
                   </div>
+                </div>
                 </div>
 
                 <form onSubmit={updateVendorHandler} className="space-y-1.5 sm:space-y-3 md:space-y-4">
@@ -163,9 +198,16 @@ const VendorSettings = () => {
                       <Label htmlFor="zipCode" className="text-[7px] sm:text-xs md:text-sm font-medium">Zip Code *</Label>
                       <Input id="zipCode" value={zipCode} onChange={(e) => setZipCode(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
-                    <div className="sm:col-span-2 space-y-0.5 sm:space-y-1">
+                    <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="email" className="text-[7px] sm:text-xs md:text-sm font-medium">Email *</Label>
                       <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
+                    </div>
+                    <div className="space-y-0.5 sm:space-y-1">
+                      <Label htmlFor="storeNameColor" className="text-[7px] sm:text-xs md:text-sm font-medium">Store Name Color</Label>
+                      <div className="flex items-center gap-2">
+                        <input type="color" id="storeNameColor" value={storeNameColor} onChange={(e) => setStoreNameColor(e.target.value)} className="h-6 sm:h-8 md:h-9 lg:h-10 w-12 cursor-pointer p-0 border-0 rounded" />
+                        <span className="text-[8px] sm:text-xs md:text-sm text-gray-500">{storeNameColor}</span>
+                      </div>
                     </div>
                   </div>
                   <Button

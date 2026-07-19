@@ -1,12 +1,25 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { debounce } from "lodash";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchCategories } from "@/redux/slices/categorySlice";
 
 import HeaderBottom from "./HeaderBottom";
 import HeaderUpper from "./HeaderUpper";
 import HeaderPromo from "./HeaderPromo";
 
-const Header = ({ products, categories }) => {
+const Header = ({ products, categories: propCategories }) => {
+  const dispatch = useDispatch();
+  const { categories: reduxCategories } = useSelector((state) => state.categories);
+  
+  const categories = propCategories && propCategories.length > 0 ? propCategories : reduxCategories;
+
+  useEffect(() => {
+    if (!categories || categories.length === 0) {
+      dispatch(fetchCategories());
+    }
+  }, [dispatch, categories]);
+
   const [searchData, setSearchData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [active, setActive] = useState(false);

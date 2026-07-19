@@ -6,13 +6,7 @@ import FeatureBar from '@/components/routes/FeatureBar';
 import CategoryShowcaseGrid from '@/components/home/CategoryShowcaseGrid';
 import RankedCarousel from '@/components/home/RankedCarousel';
 
-// ✅ FIXED dynamic imports (force default export)
-const DashboardSections = dynamic(() =>
-  import('@/components/routes/Categories').then((mod) => mod.default)
-);
-
-
-
+// ✅ Dynamic imports (only loading what is actively used on the page)
 const Header = dynamic(() =>
   import('@/components/layout/Header').then((mod) => mod.default)
 );
@@ -22,18 +16,8 @@ const HeroPage = dynamic(
   { ssr: false }
 );
 
-const SponsoredDeals = dynamic(
-  () => import('@/components/routes/SponsoredDeals').then((mod) => mod.default),
-  { ssr: false }
-);
-
 const SurpriseDealsBanner = dynamic(
   () => import('@/components/routes/SurpriseDealsBanner').then((mod) => mod.default),
-  { ssr: false }
-);
-
-const CategoryBlock = dynamic(
-  () => import('@/components/routes/CategoryBlock').then((mod) => mod.default),
   { ssr: false }
 );
 
@@ -46,7 +30,7 @@ const Footer = dynamic(() =>
   import('@/components/layout/Footer').then((mod) => mod.default)
 );
 
-// ✅ safer helper
+// ✅ Safer date helper
 const getActiveSales = (sales = []) => {
   const now = new Date();
   return sales.filter((sale) => {
@@ -62,56 +46,58 @@ const HomePage = ({
   bestSellersProducts = [],
   newestProduct,
 }) => {
-  // Amazon-style dynamic categorization
-  // 1. Identify categories that actually contain products
-  const categoriesWithProducts = categories.map(cat => ({
-    ...cat,
-    productCount: products.filter(p => p.category?.toLowerCase() === cat.name?.toLowerCase()).length
-  })).filter(cat => cat.productCount >= 4); // Only show categories with enough products to fill a block
+  // Amazon-style dynamic categorization (Ready for future use if you want to map topCategories)
+  const categoriesWithProducts = categories
+    .map((cat) => ({
+      ...cat,
+      productCount: products.filter(
+        (p) => p.category?.toLowerCase() === cat.name?.toLowerCase()
+      ).length,
+    }))
+    .filter((cat) => cat.productCount >= 4);
 
-  // 2. Sort by product count to display the most robust categories
   const topCategories = categoriesWithProducts
     .sort((a, b) => b.productCount - a.productCount)
-    .slice(0, 5); // Keep the homepage clean by limiting to top 5 categories
+    .slice(0, 5);
 
   return (
     <div className="overflow-x-hidden">
-
       <Header
         activeHeading={1}
         products={products}
         categories={categories}
       />
 
+      {/* 1. Above the Fold Hook */}
       <HeroPage />
       <FeatureBar />
 
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-8">
+      {/* Main Content Container with uniform vertical spacing */}
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-8 space-y-12">
         
-        {/* Category Showcase Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        {/* 2. Immediate Urgency / High-Intent Hook */}
+        <RankedCarousel section="deals" title="Hot Deals" icon="🔥" />
+
+        {/* 3. Goal-Oriented Navigation (Visual Breaker to prevent carousel fatigue) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <CategoryShowcaseGrid title="Elevate your Electronics" category="Electronics" />
           <CategoryShowcaseGrid title="Step into Fashion" category="Fashion" />
           <CategoryShowcaseGrid title="Home Essentials" category="Home" />
         </div>
-
-        {/* Hot Deals */}
-        <RankedCarousel section="deals" title="Hot Deals" icon="🔥" />
-
-        {/* Promoted Products */}
+        {/* 4. Monetization & High-Impact Breaker */}
         <RankedCarousel section="promoted" title="Sponsored Products" icon="⭐" />
+        <SurpriseDealsBanner />
 
-        {/* Featured Vendors / Subscription Tier */}
-        <RankedCarousel section="subscription" title="Featured Sellers" icon="💎" />
-
-        {/* New Arrivals */}
+        {/* 5. Fresh Content & Vendor Social Proof */}
         <RankedCarousel section="new" title="New Arrivals" icon="🆕" />
+        <RankedCarousel section="subscription" title="Featured Sellers" icon="💎" />
 
       </div>
 
-      <SurpriseDealsBanner />
-
-      <SignUpForm />
+      {/* 6. Lead Generation & Exit */}
+      <div className="mt-16">
+        <SignUpForm />
+      </div>
       <Footer />
     </div>
   );

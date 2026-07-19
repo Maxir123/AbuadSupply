@@ -149,17 +149,49 @@ const getAllVendors = expressAsyncHandler(async (req, res) => {
   }
 });
 
-// Get vendor profile information
+// Get vendor profile information (Public View)
 const getVendorInfo = expressAsyncHandler(async (req, res) => {
   try {
-    const vendor = await Vendor.findById(req.params.id).select("-password");
+    const vendor = await Vendor.findById(req.params.id).select("-password").lean();
     if (!vendor) {
       throw new Error("Invalid vendor ID");
     }
 
+    // Compute stats for this vendor
+    const [stats] = await Product.aggregate([
+      { $match: { vendorId: new mongoose.Types.ObjectId(req.params.id) } },
+      { $unwind: { path: "$reviews", preserveNullAndEmptyArrays: false } },
+      {
+        $group: {
+          _id: null,
+          averageRating: { $avg: "$reviews.rating" },
+          totalReviews: { $sum: 1 },
+          productCount: { $addToSet: "$_id" }
+        }
+      },
+      {
+        $project: {
+          averageRating: { $round: ["$averageRating", 1] },
+          totalReviews: 1,
+          productCount: { $size: "$productCount" }
+        }
+      }
+    ]);
+
+    // Format joinedDate
+    const joinedDateObj = new Date(vendor.createdAt);
+    const joinedDate = joinedDateObj.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+
     res.status(200).json({
       success: true,
-      vendor,
+      vendor: {
+        ...vendor,
+        rating: stats?.averageRating || 0,
+        totalReviews: stats?.totalReviews || 0,
+        productCount: stats?.productCount || 0,
+        followerCount: 0, // Mock for now until followers feature exists
+        joinedDate,
+      }
     });
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -206,6 +238,9 @@ const updateVendorProfile = expressAsyncHandler(async (req, res) => {
     vendor.phoneNumber = req.body.phoneNumber || vendor.phoneNumber;
     vendor.zipCode = req.body.zipCode || vendor.zipCode;
     vendor.email = req.body.email || vendor.email;
+    if (req.body.storeNameColor) {
+      vendor.storeNameColor = req.body.storeNameColor;
+    }
 
     await vendor.save();
 
@@ -262,6 +297,52 @@ const updateVendorAvatar = expressAsyncHandler(async (req, res) => {
     });
   } catch (error) {
     console.error("Error updating vendor avatar:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Update vendor banner
+const updateVendorBanner = expressAsyncHandler(async (req, res) => {
+  try {
+    const vendor = await Vendor.findById(req.params.id);
+    if (!vendor) {
+      return res.status(404).json({ error: "Vendor not found" });
+    }
+
+    if (req.file) {
+      // Delete existing banner from Cloudinary
+      if (vendor.banner?.public_id) {
+        await cloudinary.uploader.destroy(vendor.banner.public_id);
+      }
+
+      // Upload new banner to Cloudinary
+      const uploadPromise = new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "banners", width: 1200 },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          }
+        );
+        stream.end(req.file.buffer);
+      });
+      const result = await uploadPromise;
+
+      vendor.banner = {
+        public_id: result.public_id,
+        url: result.secure_url,
+      };
+    }
+
+    await vendor.save();
+
+    res.status(200).json({
+      success: true,
+      vendor,
+      message: "Banner updated successfully"
+    });
+  } catch (error) {
+    console.error("Error updating vendor banner:", error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -373,6 +454,7 @@ module.exports = {
   getVendorProfile,
   updateVendorProfile,
   updateVendorAvatar,
+  updateVendorBanner,
   getVendorStatistics,
   createOrUpdateBankInfo,
   getVendorNotifications,

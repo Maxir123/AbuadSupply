@@ -4,48 +4,87 @@ import Link from 'next/link';
 import Image from 'next/image';
 
 const CategoryShowcaseGrid = ({ title, category }) => {
-  const [subs, setSubs] = useState([]);
+  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchProducts = async () => {
       try {
         const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const { data: { products = [] } } = await axios.get(`${baseURL}/api/products/ranked`, { params: { category, limit: 30 } });
-        const map = new Map();
-        for (const p of products) {
-          if (p.subCategory && !map.has(p.subCategory)) {
-            map.set(p.subCategory, p.images?.[0]?.url || '/fallback.png');
-            if (map.size === 4) break;
-          }
-        }
-        setSubs(Array.from(map.entries()).map(([name, image]) => ({ name, image })));
-      } catch (e) { console.error(e); } finally { setLoading(false); }
+        const { data } = await axios.get(`${baseURL}/api/products/ranked`, {
+          params: { category, limit: 4 },
+        });
+        setProducts(data.products?.slice(0, 4) || []);
+      } catch (error) {
+        console.error('Failed to fetch category products:', error);
+      } finally {
+        setLoading(false);
+      }
     };
-    fetch();
+    fetchProducts();
   }, [category]);
 
-  if (loading || !subs.length) return null;
-
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col h-full">
-      <div className="p-1.5 sm:p-3 border-b flex justify-between">
-        <h2 className="text-xs sm:text-sm font-bold text-gray-800">{title}</h2>
-      </div>
-      <div className="p-1.5 sm:p-3 flex-1">
-        <div className="grid grid-cols-2 gap-1 sm:gap-2 h-full">
-          {subs.map((sub, i) => (
-            <Link href={`/search?category=${category}&subCategory=${sub.name}`} key={i} className="group flex flex-col items-center bg-gray-50 rounded-lg p-1 hover:bg-emerald-50 transition">
-              <div className="relative w-full aspect-square mb-1 overflow-hidden rounded bg-white">
-                <Image src={sub.image} alt={sub.name} fill className="object-contain p-1 group-hover:scale-110 transition duration-300" onError={(e) => e.currentTarget.srcset = '/fallback.png'} />
-              </div>
-              <span className="text-[8px] sm:text-[10px] font-medium text-gray-600 text-center truncate w-full group-hover:text-emerald-600">{sub.name}</span>
-            </Link>
+  if (loading) {
+    return (
+      <div className="max-w-xs bg-white rounded-xl shadow-sm border border-gray-100 p-2.5">
+        <div className="flex justify-between items-center mb-2">
+          <div className="h-3 w-16 bg-gray-200 rounded animate-pulse" />
+          <div className="h-2 w-10 bg-gray-200 rounded animate-pulse" />
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="space-y-1">
+              <div className="aspect-square bg-gray-100 rounded-md animate-pulse" />
+              <div className="h-2 bg-gray-200 rounded w-3/4 animate-pulse" />
+            </div>
           ))}
         </div>
       </div>
-      <div className="p-1 sm:p-2 border-t bg-gray-50/50">
-        <Link href={`/search?category=${category}`} className="text-[9px] sm:text-xs font-semibold text-emerald-600 hover:text-emerald-700 block text-center">More</Link>
+    );
+  }
+
+  if (!products.length) return null;
+
+  return (
+    <div className="max-w-xs bg-white rounded-xl shadow-sm border border-gray-100/80 overflow-hidden">
+      {/* Header with inline "View all" link */}
+      <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-gray-100/80">
+        <h2 className="text-[10px] font-semibold text-gray-800 tracking-tight uppercase">
+          {title}
+        </h2>
+        <Link
+          href={`/search?category=${category}`}
+          className="text-[9px] font-medium text-emerald-600 hover:text-emerald-700 transition-colors whitespace-nowrap ml-2"
+        >
+          See all →
+        </Link>
+      </div>
+
+      {/* 2x2 Grid – super compact */}
+      <div className="grid grid-cols-2 gap-1.5 p-2">
+        {products.map((product) => (
+          <Link
+            href={`/product/${product._id}`}
+            key={product._id}
+            className="group block space-y-0.5"
+          >
+            <div className="relative aspect-square overflow-hidden rounded-md bg-gray-50 transition-shadow group-hover:ring-2 group-hover:ring-emerald-400/50">
+              <Image
+                src={product.images?.[0]?.url || '/fallback.png'}
+                alt={product.name || 'Product'}
+                fill
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                sizes="(max-width: 640px) 50vw, 25vw"
+                onError={(e) => {
+                  e.currentTarget.src = '/fallback.png';
+                }}
+              />
+            </div>
+            <h3 className="text-[9px] leading-tight font-medium text-gray-700 truncate group-hover:text-emerald-600 transition-colors">
+              {product.name}
+            </h3>
+          </Link>
+        ))}
       </div>
     </div>
   );

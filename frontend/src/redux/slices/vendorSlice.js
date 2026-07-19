@@ -153,11 +153,11 @@ export const getVendorInfo = createAsyncThunk(
 // Update vendor profile
 export const updateVendorInformation = createAsyncThunk(
   "vendor/updateVendorInformation",
-  async ({ name, description, address, phoneNumber, zipCode, email, id }, { rejectWithValue, dispatch }) => {
+  async ({ name, description, address, phoneNumber, zipCode, email, storeNameColor, id }, { rejectWithValue, dispatch }) => {
     try {
       const { data } = await axiosInstance.put(
         "/api/vendors/update-vendor-info",
-        { name, description, address, phoneNumber, zipCode, email, id },
+        { name, description, address, phoneNumber, zipCode, email, storeNameColor, id },
         { withCredentials: true }
       );
       // after update, refresh profile
@@ -178,11 +178,35 @@ export const updateVendorAvatar = createAsyncThunk(
       formData.append("avatar", avatar);
       const response = await axiosInstance.put(`/api/vendors/update-avatar/${id}`, formData, {
         withCredentials: true,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       });
       await dispatch(fetchVendorProfile()).unwrap();
       return response.data.vendor;
     } catch (error) {
       return rejectWithValue(error?.response?.data?.error || "Error updating avatar");
+    }
+  }
+);
+
+// Update banner
+export const updateVendorBanner = createAsyncThunk(
+  "vendor/updateVendorBanner",
+  async ({ id, banner }, { rejectWithValue, dispatch }) => {
+    try {
+      const formData = new FormData();
+      formData.append("banner", banner);
+      const response = await axiosInstance.put(`/api/vendors/update-banner/${id}`, formData, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      await dispatch(fetchVendorProfile()).unwrap();
+      return response.data.vendor;
+    } catch (error) {
+      return rejectWithValue(error?.response?.data?.error || "Error updating banner");
     }
   }
 );
@@ -462,10 +486,10 @@ const vendorSlice = createSlice({
       .addCase(updateVendorInformation.pending, (state) => {
         state.isLoading = true;
       })
-      .addCase(updateVendorInformation.fulfilled, (state) => {
+      .addCase(updateVendorInformation.fulfilled, (state, action) => {
         state.isLoading = false;
         state.success = true;
-        // vendorInfo updated by fetchVendorProfile in thunk
+        state.vendorInfo = action.payload; // Update immediately with returned data
       })
       .addCase(updateVendorInformation.rejected, (state, action) => {
         state.isLoading = false;
@@ -476,11 +500,24 @@ const vendorSlice = createSlice({
       .addCase(updateVendorAvatar.pending, (state) => {
         state.isLoading = true;
       })
-      .addCase(updateVendorAvatar.fulfilled, (state) => {
+      .addCase(updateVendorAvatar.fulfilled, (state, action) => {
         state.isLoading = false;
-        // profile already refreshed in thunk
+        state.vendorInfo = action.payload; // Update immediately with returned data
       })
       .addCase(updateVendorAvatar.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+
+      // Banner
+      .addCase(updateVendorBanner.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(updateVendorBanner.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.vendorInfo = action.payload; // Update immediately with returned data
+      })
+      .addCase(updateVendorBanner.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       })
@@ -505,12 +542,13 @@ const vendorSlice = createSlice({
       })
 
       // Bank info
-      .addCase(createVendorBankInfo.fulfilled, (state) => {
+      .addCase(createVendorBankInfo.fulfilled, (state, action) => {
         state.isLoading = false;
-        // profile refreshed
+        state.vendorInfo = action.payload; // Update immediately with returned data
       })
-      .addCase(updateVendorBankInfo.fulfilled, (state) => {
+      .addCase(updateVendorBankInfo.fulfilled, (state, action) => {
         state.isLoading = false;
+        state.vendorInfo = action.payload; // Update immediately with returned data
       })
 
       // Notifications

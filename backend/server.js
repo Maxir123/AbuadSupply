@@ -179,6 +179,7 @@ const boostRoutes = require('./routes/boostRoutes');
 const jobRoutes = require('./routes/jobRoutes');
 const deliveryPersonRoutes = require('./routes/deliveryPersonRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
+const newsletterRoutes = require('./routes/newsletterRoutes');
 
 app.use("/api/vendors", vendorConversationRoutes);
 app.use("/api/vendors", vendorAnalyticsRoutes);
@@ -219,6 +220,7 @@ app.use('/api/referrals', referralRoutes);
 app.use('/api/notifications', userNotificationRoutes);
 app.use('/api/delivery-personnel', deliveryPersonRoutes);
 app.use('/api/services', serviceRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 
 // ======================
 // SOCKET.IO SETUP

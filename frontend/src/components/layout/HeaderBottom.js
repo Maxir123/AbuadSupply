@@ -122,13 +122,13 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
               aria-label="Shopping cart"
             >
               <ShoppingCartIcon className="h-5 w-5 text-gray-800" />
-              {cartCount > 0 && (
-                <ClientOnly>
+              <ClientOnly>
+                {cartCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] leading-none rounded-full w-3.5 h-3.5 flex items-center justify-center font-bold shadow-xs">
                     {cartCount}
                   </span>
-                </ClientOnly>
-              )}
+                )}
+              </ClientOnly>
             </button>
           </div>
         </div>
@@ -151,7 +151,6 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
         <div className="px-2 pb-1.5 pt-1 border-t border-gray-100 overflow-x-auto hide-scrollbar">
           <div className="flex items-center gap-2.5 whitespace-nowrap">
             
-            {/* Three-line / "All" Pill - NOW REDIRECTS TO /products */}
             <Link
               href="/products"
               className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 hover:bg-emerald-100 transition-colors tracking-tight shrink-0 cursor-pointer"
@@ -161,20 +160,38 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
               <span>All</span>
             </Link>
 
+            {/* Today's Deals (Orange) */}
+            <Link
+              href="/deals"
+              className="text-[11px] font-bold text-orange-600 hover:text-orange-700 transition-colors tracking-tight block py-0.5 whitespace-nowrap"
+            >
+              Today's Deals
+            </Link>
+
+            {/* Our Campus Service */}
+            <Link
+              href="/services"
+              className="text-[11px] font-medium text-gray-800 hover:text-emerald-600 transition-colors tracking-tight block py-0.5 whitespace-nowrap"
+            >
+              Campus Service
+            </Link>
+
             {/* Rest of the dynamic categories */}
-            {categories && categories.length > 0 ? (
-              categories.map((cat) => (
-                <Link
-                  key={cat._id || cat.name}
-                  href={`/category/${cat.name.replace(/\s+/g, '-')}`}
-                  className="text-[11px] font-medium text-gray-600 hover:text-emerald-600 transition-colors tracking-tight block py-0.5"
-                >
-                  {cat.name}
-                </Link>
-              ))
-            ) : (
-              <div className="text-[11px] text-gray-400 py-0.5">Loading categories...</div>
-            )}
+            <ClientOnly fallback={<div className="text-[11px] text-gray-400 py-0.5">Loading categories...</div>}>
+              {categories && categories.length > 0 ? (
+                categories.map((cat) => (
+                  <Link
+                    key={cat._id || cat.name}
+                    href={`/category/${cat.name.replace(/\s+/g, '-')}`}
+                    className="text-[11px] font-medium text-gray-600 hover:text-emerald-600 transition-colors tracking-tight block py-0.5"
+                  >
+                    {cat.name}
+                  </Link>
+                ))
+              ) : (
+                <div className="text-[11px] text-gray-400 py-0.5">Loading categories...</div>
+              )}
+            </ClientOnly>
           </div>
         </div>
       </div>
@@ -196,37 +213,21 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
 
               <div className="absolute top-full left-0 pt-2 w-64 opacity-0 invisible group-hover/allbtn:opacity-100 group-hover/allbtn:visible transition-all duration-300 z-50 transform origin-top translate-y-2 group-hover/allbtn:translate-y-0">
                 <div className="bg-white shadow-xl rounded-xl border border-gray-100 py-2">
-                  {categories && categories.length > 0 ? (
-                    categories.map((cat) => (
-                      <div key={cat._id || cat.name} className="group/sub relative px-4 py-2 hover:bg-emerald-50 cursor-pointer transition-colors">
-                        <Link href={`/category/${cat.name.replace(/\s+/g, '-')}`} className="flex items-center justify-between text-sm font-medium text-gray-700 group-hover/sub:text-emerald-600">
-                          {cat.name}
-                          {cat.subCategories && cat.subCategories.length > 0 && (
-                            <span className="text-gray-400 group-hover/sub:text-emerald-500 font-bold">&rsaquo;</span>
-                          )}
-                        </Link>
-                        {cat.subCategories && cat.subCategories.length > 0 && (
-                          <div className="absolute top-0 left-[99%] ml-0.5 pt-0 w-56 opacity-0 invisible group-hover/sub:opacity-100 group-hover/sub:visible transition-all duration-200 z-50">
-                            <div className="bg-white shadow-xl rounded-xl border border-gray-100 py-2">
-                              {cat.subCategories.map((sub) => (
-                                <Link
-                                  key={sub._id || sub.name}
-                                  href={`/category/${cat.name.replace(/\s+/g, '-')}/${sub.name.replace(/\s+/g, '-')}`}
-                                  className="block px-4 py-2 text-sm text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition-colors"
-                                >
-                                  {sub.name}
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                  <ClientOnly fallback={<div className="px-4 py-3 text-sm text-gray-500">Loading categories...</div>}>
+                    {categories && categories.length > 0 ? (
+                      categories.map((cat) => (
+                        <div key={cat._id || cat.name} className="group/sub relative px-4 py-2 hover:bg-emerald-50 cursor-pointer transition-colors">
+                          <Link href={`/category/${cat.name.replace(/\s+/g, '-')}`} className="flex items-center justify-between text-sm font-medium text-gray-700 group-hover/sub:text-emerald-600">
+                            {cat.name}
+                          </Link>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="px-4 py-3 text-sm text-gray-500">
+                        Loading categories...
                       </div>
-                    ))
-                  ) : (
-                    <div className="px-4 py-3 text-sm text-gray-500">
-                      Loading categories...
-                    </div>
-                  )}
+                    )}
+                  </ClientOnly>
                 </div>
               </div>
             </li>
@@ -312,40 +313,43 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
                 </div>
 
                 <div className="px-4 pb-2">
-                  {categories && categories.length > 0 ? (
-                    categories.slice(0, 10).map((cat) => {
-                      let Icon = ShoppingBag;
-                      const name = cat.name.toLowerCase();
-                      if (name.includes('phone') || name.includes('tablet')) Icon = Smartphone;
-                      else if (name.includes('appliance')) Icon = Tv;
-                      else if (name.includes('electronic')) Icon = Monitor;
-                      else if (name.includes('fashion') || name.includes('cloth')) Icon = Shirt;
-                      else if (name.includes('baby')) Icon = Baby;
-                      else if (name.includes('gam')) Icon = Gamepad2;
-                      else if (name.includes('sport') || name.includes('fit')) Icon = Dumbbell;
-                      else if (name.includes('auto') || name.includes('car')) Icon = Car;
+                  <ClientOnly fallback={<div className="px-4 py-3 text-sm text-gray-500">Loading categories...</div>}>
+                    {categories && categories.length > 0 ? (
+                      categories.slice(0, 10).map((cat) => {
+                        let Icon = ShoppingBag;
+                        const name = cat.name.toLowerCase();
+                        if (name.includes('phone') || name.includes('tablet')) Icon = Smartphone;
+                        else if (name.includes('appliance')) Icon = Tv;
+                        else if (name.includes('electronic')) Icon = Monitor;
+                        else if (name.includes('fashion') || name.includes('cloth')) Icon = Shirt;
+                        else if (name.includes('baby')) Icon = Baby;
+                        else if (name.includes('gam')) Icon = Gamepad2;
+                        else if (name.includes('sport') || name.includes('fit')) Icon = Dumbbell;
+                        else if (name.includes('auto') || name.includes('car')) Icon = Car;
 
-                      return (
-                        <Link
-                          key={cat._id || cat.name}
-                          href={`/category/${cat.name.replace(/\s+/g, '-')}`}
-                          onClick={closeSidebar}
-                          className="flex items-center gap-3.5 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg group"
-                        >
-                          <Icon size={20} strokeWidth={1.5} className="text-gray-700 group-hover:text-emerald-600" />
-                          {cat.name}
-                        </Link>
-                      );
-                    })
-                  ) : (
-                    <div className="px-4 py-3 text-sm text-gray-500">Loading categories...</div>
-                  )}
+                        return (
+                          <Link
+                            key={cat._id || cat.name}
+                            href={`/category/${cat.name.replace(/\s+/g, '-')}`}
+                            onClick={closeSidebar}
+                            className="flex items-center gap-3.5 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg group"
+                          >
+                            <Icon size={20} strokeWidth={1.5} className="text-gray-700 group-hover:text-emerald-600" />
+                            {cat.name}
+                          </Link>
+                        );
+                      })
+                    ) : (
+                      <div className="px-4 py-3 text-sm text-gray-500">Loading categories...</div>
+                    )}
+                  </ClientOnly>
                 </div>
               </div>
 
               {/* Footer Links */}
               <div className="px-4 py-6 flex flex-col gap-4">
                 <Link href="/vendor/login" onClick={closeSidebar} className="text-sm font-medium text-gray-700 hover:text-emerald-600">Sell on Marketplace</Link>
+                <Link href="/careers" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Careers</Link>
                 <Link href="/support" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Service Center</Link>
                 <Link href="/support#contact" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Contact us</Link>
               </div>

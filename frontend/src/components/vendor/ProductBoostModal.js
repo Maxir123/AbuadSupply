@@ -41,9 +41,10 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
   const handlePaystackPayment = async () => {
     try {
       setLoading(true);
+      const productId = product._id || product.id;
       const { data } = await axiosInstance.post(
         `/api/boosts/initiate`,
-        { productId: product._id, tier: selectedTier }
+        { productId, tier: selectedTier }
       );
       if (data.authorizationUrl) {
         window.location.href = data.authorizationUrl;
@@ -57,9 +58,10 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
   const handleCreditPayment = async () => {
     try {
       setLoading(true);
+      const productId = product._id || product.id;
       await axiosInstance.post(
         `/api/boosts/credit`,
-        { productId: product._id }
+        { productId }
       );
       toast.success('Boost activated successfully using Promo Credit!');
       onBoostSuccess();

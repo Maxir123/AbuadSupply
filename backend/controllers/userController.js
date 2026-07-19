@@ -592,8 +592,59 @@ const getCurrentUser = expressAsyncHandler(async (req, res) => {
       createdAt: user.createdAt,
       vendorStatus: vendor?.status || null,
       vendorName: vendor?.businessName || vendor?.name || null,
+      followingVendors: user.followingVendors || [],
     },
   });
+});
+
+// Follow a vendor
+const followVendor = expressAsyncHandler(async (req, res) => {
+  const userId = req.user?._id;
+  const vendorId = req.params.vendorId;
+
+  if (!userId) return res.status(401).json({ message: "Authentication required" });
+
+  const Vendor = require("../models/vendorModel");
+  const vendor = await Vendor.findById(vendorId);
+  const user = await User.findById(userId);
+
+  if (!vendor) return res.status(404).json({ message: "Vendor not found" });
+  if (!user) return res.status(404).json({ message: "User not found" });
+
+  if (!user.followingVendors.includes(vendorId)) {
+    user.followingVendors.push(vendorId);
+    await user.save();
+  }
+
+  if (!vendor.followers.includes(userId)) {
+    vendor.followers.push(userId);
+    await vendor.save();
+  }
+
+  res.status(200).json({ success: true, message: "Successfully followed vendor", followerCount: vendor.followers.length });
+});
+
+// Unfollow a vendor
+const unfollowVendor = expressAsyncHandler(async (req, res) => {
+  const userId = req.user?._id;
+  const vendorId = req.params.vendorId;
+
+  if (!userId) return res.status(401).json({ message: "Authentication required" });
+
+  const Vendor = require("../models/vendorModel");
+  const vendor = await Vendor.findById(vendorId);
+  const user = await User.findById(userId);
+
+  if (!vendor) return res.status(404).json({ message: "Vendor not found" });
+  if (!user) return res.status(404).json({ message: "User not found" });
+
+  user.followingVendors = user.followingVendors.filter(id => id.toString() !== vendorId.toString());
+  await user.save();
+
+  vendor.followers = vendor.followers.filter(id => id.toString() !== userId.toString());
+  await vendor.save();
+
+  res.status(200).json({ success: true, message: "Successfully unfollowed vendor", followerCount: vendor.followers.length });
 });
 
 module.exports = {
@@ -607,5 +658,7 @@ module.exports = {
   toggleWishlist,
   syncUser,
   getCurrentUser,
+  followVendor,
+  unfollowVendor,
 };
 

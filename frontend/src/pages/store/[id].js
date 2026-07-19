@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import Image from "next/image";
 import axios from "axios";
 import Head from "next/head";
+import { toast } from "react-toastify";
+import { useSelector } from "react-redux";
+import axiosInstance from "@/utils/axiosInstance";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -19,6 +22,44 @@ const formatNaira = (amount) => {
 
 const StorePage = ({ vendor, products = [], categories = [] }) => {
   const router = useRouter();
+  
+  const { userInfo } = useSelector((state) => state.auth || state.user || {});
+  
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followersCount, setFollowersCount] = useState(vendor?.followers?.length || 0);
+  const [isFollowLoading, setIsFollowLoading] = useState(false);
+
+  useEffect(() => {
+    if (userInfo && userInfo.followingVendors && vendor) {
+      setIsFollowing(userInfo.followingVendors.includes(vendor._id));
+    }
+  }, [userInfo, vendor]);
+
+  const handleFollow = async () => {
+    if (!userInfo) {
+      toast.info("Please log in to follow this store.");
+      return;
+    }
+    setIsFollowLoading(true);
+    try {
+      if (isFollowing) {
+        const { data } = await axiosInstance.put(`/api/users/unfollow/${vendor._id}`);
+        setIsFollowing(false);
+        setFollowersCount(data.followerCount);
+        toast.success("Unfollowed store");
+      } else {
+        const { data } = await axiosInstance.put(`/api/users/follow/${vendor._id}`);
+        setIsFollowing(true);
+        setFollowersCount(data.followerCount);
+        toast.success("Followed store!");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to update follow status");
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
+
   if (router.isFallback) {
     return <div className="min-h-screen flex items-center justify-center text-sm sm:text-base">Loading store...</div>;
   }
@@ -35,8 +76,8 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
     );
   }
 
-  const bannerSrc = vendor.banner?.url || "/images/store-banner-placeholder.jpg";
-  const avatarSrc = vendor.avatar?.url || "/images/store-default-avatar.png";
+  const bannerSrc = vendor.banner?.url || "/images/bg-banner.png";
+  const avatarSrc = vendor.avatar?.url || "/images/store-backup.png";
   const reviewCount = vendor.totalReviews || 0;
   const productCount = vendor.productCount || products.length;
   const avgRating = vendor.rating || 0;
@@ -78,18 +119,50 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
                 </div>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
+                    <h1 
+                      className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold leading-tight drop-shadow-sm"
+                      style={{ color: vendor.storeNameColor || "#111827" }}
+                    >
                       {vendor.name}
                     </h1>
-                    <Link
-                      href="/sellers"
-                      className="text-[10px] sm:text-xs md:text-sm text-blue-600 hover:text-blue-800 flex items-center gap-0.5 transition whitespace-nowrap"
-                    >
-                      <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                      </svg>
-                      All Stores
-                    </Link>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <button
+                        onClick={handleFollow}
+                        disabled={isFollowLoading}
+                        className={`text-[10px] sm:text-xs md:text-sm font-medium px-3 py-1 sm:px-4 sm:py-1.5 rounded-full transition-colors flex items-center gap-1 ${
+                          isFollowing
+                            ? "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200"
+                            : "bg-blue-600 text-white hover:bg-blue-700"
+                        }`}
+                      >
+                        {isFollowLoading ? (
+                          <span className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                        ) : isFollowing ? (
+                          <>
+                            <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                            Following
+                          </>
+                        ) : (
+                          <>
+                            <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                            </svg>
+                            Follow
+                          </>
+                        )}
+                      </button>
+                      <Link
+                        href="/sellers"
+                        className="text-[10px] sm:text-xs md:text-sm text-blue-600 hover:text-blue-800 flex items-center gap-0.5 transition whitespace-nowrap"
+                      >
+                        <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                        All Stores
+                      </Link>
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 mt-0.5">
                     {/* Rating stars – smaller on mobile */}
@@ -139,7 +212,7 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                   <div>
-                    <p className="font-bold text-gray-900 text-sm sm:text-base">{vendor.followerCount || 0}</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base">{followersCount}</p>
                     <p className="text-[9px] sm:text-xs text-gray-500">Followers</p>
                   </div>
                 </div>

@@ -39,6 +39,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { isAfter, subDays, subHours } from "date-fns";
+import { formatOrderStatus } from "@/utils/statusUtils";
 
 
 import Loader from "./layout/Loader";
@@ -228,7 +229,7 @@ const AllOrdersTable = () => {
 
               ].map((s) => (
                 <SelectItem key={s} value={s} className="text-xs">
-                  <span className="capitalize">{s.replace("_", " ")}</span>
+                  <span className="whitespace-nowrap">{formatOrderStatus(s)}</span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -376,7 +377,7 @@ const AllOrdersTable = () => {
 
                       ].map((s) => (
                         <SelectItem key={s} value={s} className="text-xs">
-                          <span className="capitalize">{s.replace("_", " ")}</span>
+                          <span className="whitespace-nowrap">{formatOrderStatus(s)}</span>
                         </SelectItem>
                       ))}
                     </SelectContent>

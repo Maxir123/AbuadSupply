@@ -17,7 +17,7 @@ export const navItems = [
       url: "/services",
     },
     {
-      title: "Jobs",
+      title: "Careers",
       url: "/careers",
     },
     {

@@ -512,9 +512,9 @@ const AllProducts = () => {
 
       {/* ── View Product Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-3">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl rounded-xl border-none">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold">Product Details</DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl font-bold text-gray-900">Product Details</DialogTitle>
           </DialogHeader>
           <div className="py-1">
             {isViewLoading ? (
@@ -524,8 +524,8 @@ const AllProducts = () => {
                 {/* Images */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
                   <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Images</h3>
-                    <div className="grid grid-cols-2 gap-1.5 mt-1">
+                    <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Images</h3>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
                       {Array.isArray(product.images) && product.images.length > 0 ? (
                         product.images.map((img, idx) => (
                           img?.url && (
@@ -550,17 +550,18 @@ const AllProducts = () => {
                   {/* Basic Info */}
                   <Card className="shadow-none border-gray-200 bg-gray-50/50">
                     <CardContent className="p-2">
-                      <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">{product.name}</h3>
-                      <div className="flex items-center gap-1 mb-1">
-                        <Badge variant="outline" className="text-[7px] px-1 py-0 bg-white">{product.brand || "No brand"}</Badge>
-                        <Badge className={product.status === 'approved' ? 'bg-emerald-100 text-emerald-800 text-[7px] px-1 py-0 border-none' : 'bg-yellow-100 text-yellow-800 text-[7px] px-1 py-0 border-none'}>
+                      <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">{product.name}</h3>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge variant="outline" className="text-[10px] sm:text-xs px-2 py-0.5 bg-white text-gray-900">{product.brand || "No brand"}</Badge>
+                        <Badge className={product.status === 'approved' ? 'bg-emerald-100 text-emerald-800 text-[10px] sm:text-xs px-2 py-0.5 border-none' : 'bg-yellow-100 text-yellow-800 text-[10px] sm:text-xs px-2 py-0.5 border-none'}>
                           {product.status?.toUpperCase()}
                         </Badge>
                       </div>
-                      <div className="space-y-0.5 text-[8px]">
+                      <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
                         <p><span className="text-gray-500">Category:</span> {product.mainCategory}</p>
                         <p><span className="text-gray-500">Sub:</span> {product.subCategory}</p>
                         {product.subSubCategory && <p><span className="text-gray-500">Sub-Sub:</span> {product.subSubCategory}</p>}
+                        {product.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: product.description }} />}
                       </div>
                     </CardContent>
                   </Card>
@@ -568,8 +569,8 @@ const AllProducts = () => {
                   {/* Pricing & Stock */}
                   <Card className="shadow-none border-gray-200 bg-gray-50/50">
                     <CardContent className="p-2">
-                      <h3 className="text-[9px] font-bold text-gray-900 mb-1">Pricing & Stock</h3>
-                      <div className="space-y-0.5 text-[8px]">
+                      <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Pricing & Stock</h3>
+                      <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
                         <p className="flex justify-between"><span className="text-gray-500">Price:</span> <span className="font-bold">{formatNaira(product.price)}</span></p>
                         {product.compareAtPrice > product.price && (
                           <p className="flex justify-between"><span className="text-gray-500">Orig:</span> <span className="line-through text-gray-400">{formatNaira(product.compareAtPrice)}</span></p>
@@ -583,21 +584,21 @@ const AllProducts = () => {
                 {/* Reviews */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
                   <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Reviews</h3>
+                    <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Reviews</h3>
                     {product.reviews?.length > 0 ? (
                       <div className="space-y-2 divide-y divide-gray-100">
                         {product.reviews.map((review) => (
-                          <div key={review._id} className="pt-1.5 first:pt-0">
-                            <div className="flex justify-between items-start mb-0.5">
-                              <p className="text-[8px] font-semibold">{review.user?.name}</p>
-                              <Badge variant="secondary" className="text-[7px] px-1 py-0 bg-white">{review.rating} ⭐</Badge>
+                          <div key={review._id} className="pt-2 first:pt-0">
+                            <div className="flex justify-between items-start mb-1">
+                              <p className="text-xs sm:text-sm font-bold text-gray-900">{review.user?.name}</p>
+                              <Badge variant="secondary" className="text-[10px] sm:text-xs px-2 py-0.5 bg-white text-gray-900">{review.rating} ⭐</Badge>
                             </div>
-                            <p className="text-[7px] text-gray-600">{review.comment}</p>
+                            <p className="text-xs sm:text-sm text-gray-600 mt-1">{review.comment}</p>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[8px] text-gray-500 text-center py-2">No reviews yet.</p>
+                      <p className="text-xs sm:text-sm text-gray-500 text-center py-4">No reviews yet.</p>
                     )}
                   </CardContent>
                 </Card>
@@ -606,8 +607,8 @@ const AllProducts = () => {
               <p className="text-sm text-gray-500 text-center py-6">Product details are not available.</p>
             )}
           </div>
-          <DialogFooter>
-            <Button size="sm" className="h-6 text-[9px]" onClick={() => setOpenViewModal(false)}>Close</Button>
+          <DialogFooter className="mt-4">
+            <Button size="sm" className="h-8 sm:h-10 text-xs sm:text-sm px-4" onClick={() => setOpenViewModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

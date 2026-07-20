@@ -208,10 +208,23 @@ const AllCustomersTable = () => {
     phone: user.phoneNumber,
     phoneNumber: user.phoneNumber,
     addresses: user.addresses,
-    mainAddress: user.addresses?.[0]?.street || "No address",
+    mainAddress: (() => {
+      const a = user.addresses?.[0];
+      if (!a) return "No address";
+      if (a.deliveryType === "campus" || a.hostelName) {
+        return `Campus: ${a.hostelName || "N/A"}, Rm ${a.roomNumber || "N/A"}`;
+      }
+      return a.street || a.city || "No address";
+    })(),
     fullAddress:
       user.addresses
-        ?.map((a) => `${a.street}, ${a.city}, ${a.country}`)
+        ?.map((a) => {
+          if (a.deliveryType === "campus" || a.hostelName) {
+            return `Campus: ${a.hostelName || "N/A"}, Rm ${a.roomNumber || "N/A"}`;
+          }
+          const parts = [a.street, a.city, a.state, a.country].filter(Boolean);
+          return parts.length > 0 ? parts.join(", ") : "No address";
+        })
         .join("; ") || "No address",
   }));
 

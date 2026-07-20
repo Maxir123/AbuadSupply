@@ -230,11 +230,62 @@ const getAllVendors = expressAsyncHandler(async (req, res) => {
 
 const getVendorById = expressAsyncHandler(async (req, res) => {
   const VendorPayment = require('../models/vendorPaymentModel');
+  const Order = require('../models/orderModel');
   try {
     const vendor = await Vendor.findById(req.params.id);
     if (!vendor) return res.status(404).json({ message: "Vendor not found" });
+
+    const vendorOrders = await Order.find({ 
+      $or: [
+        { vendorId: vendor._id },
+        { "subOrders.vendorId": vendor._id }
+      ]
+    });
+
+    let totalSales = 0;
+    
+    // Total Orders is all orders matching the vendor (as in vendor dashboard)
+    let totalOrders = vendorOrders.length; 
+
+    vendorOrders.forEach(order => {
+      let isValid = !["cancelled", "failed"].includes(order.status) && 
+                    !["cancelled", "payment_failed"].includes(order.parentStatus);
+      let relevantItems = order.items || [];
+      
+      if (order.subOrders && order.subOrders.length > 0) {
+        const subOrder = order.subOrders.find(sub => sub.vendorId && sub.vendorId.toString() === vendor._id.toString());
+        if (subOrder) {
+          isValid = !["rejected_by_vendor", "cancelled"].includes(subOrder.status);
+          relevantItems = subOrder.items || [];
+        }
+      }
+
+      if (isValid) {
+        relevantItems.forEach(item => {
+          const itemTotal = (item.price || 0) * (item.quantity || 1);
+          totalSales += itemTotal;
+        });
+      }
+    });
+
+    console.log("VENDOR JS CALC:", "SALES:", totalSales, "ORDERS:", totalOrders);
+
     const payment = await VendorPayment.findOne({ vendor: vendor._id, type: 'registration_fee' }).sort({ createdAt: -1 }).populate('approvedBy', 'name email');
-    const vendorWithPayment = { ...vendor.toObject(), paymentStatus: payment?.paymentStatus || 'not_paid', approvalStatus: payment?.approvalStatus || null, hasPaid: !!payment, paymentAmount: payment?.amount || 0, paymentDate: payment?.createdAt || null, paymentId: payment?._id || null, paymentReference: payment?.paystackReference || null, approvedBy: payment?.approvedBy || null, approvedAt: payment?.approvedAt || null, rejectionReason: payment?.rejectionReason || null };
+    const vendorWithPayment = { 
+      ...vendor.toObject(), 
+      totalSales,
+      totalOrders,
+      paymentStatus: payment?.paymentStatus || 'not_paid', 
+      approvalStatus: payment?.approvalStatus || null, 
+      hasPaid: !!payment, 
+      paymentAmount: payment?.amount || 0, 
+      paymentDate: payment?.createdAt || null, 
+      paymentId: payment?._id || null, 
+      paymentReference: payment?.paystackReference || null, 
+      approvedBy: payment?.approvedBy || null, 
+      approvedAt: payment?.approvedAt || null, 
+      rejectionReason: payment?.rejectionReason || null 
+    };
     return res.status(200).json({ success: true, vendor: vendorWithPayment });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to fetch vendor', error: error.message });
@@ -310,7 +361,7 @@ const deleteOrder = expressAsyncHandler(async (req, res) => {
 
 const updateOrderStatus = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { status, subOrderId } = req.body;
+  const { status, subOrderId, refundAmount } = req.body;
   const order = await Order.findById(id);
   if (!order) return res.status(404).json({ message: "Order not found" });
 
@@ -327,7 +378,43 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     };
     const mappedStatus = statusMap[status] || status;
 
-    subOrder.status = mappedStatus;
+    if (mappedStatus === 'refund_approved') {
+      const { Wallet } = require('../models/walletModel');
+      const { addToCustomerWallet } = require('./customerWalletController');
+
+      const amount = refundAmount || subOrder.subtotal;
+      if (amount > subOrder.subtotal) {
+        return res.status(400).json({ message: `Refund amount (${amount}) cannot exceed suborder subtotal (${subOrder.subtotal}).` });
+      }
+
+      await addToCustomerWallet(order.user, amount, 'refund', order._id, `Refund for suborder`);
+      
+      const wallet = await Wallet.findOne({ vendor: subOrder.vendorId });
+      if (wallet) {
+        const adminFeePercentage = order.commission?.adminFeePercentage || 10;
+        const suborderFee = (subOrder.subtotal * adminFeePercentage) / 100;
+        const vendorNetPayout = subOrder.subtotal - suborderFee;
+        const refundRatio = amount / subOrder.subtotal;
+        const deduction = vendorNetPayout * refundRatio;
+
+        wallet.balance = Math.max(0, wallet.balance - deduction);
+        wallet.transactions.push({
+          type: "refund",
+          amount: -deduction,
+          fee: 0,
+          netAmount: -deduction,
+          reference: order._id.toString(),
+          description: `Refund clawback for suborder ${subOrder._id}`,
+          status: "completed",
+          balance: wallet.balance,
+        });
+        await wallet.save();
+      }
+      
+      subOrder.status = amount >= subOrder.subtotal ? 'refunded' : 'partially_refunded';
+    } else {
+      subOrder.status = mappedStatus;
+    }
     
     if (mappedStatus === 'cancelled' && order.paymentStatus === 'paid') {
       order.awaitingManualRefund = true;
@@ -345,8 +432,30 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     // For now, let's just let parentStatus compute natively or remain unchanged.
   } else {
     // If no subOrderId is provided, fallback to updating main status
-    // Note: The new frontend should always provide subOrderId, but this is a fallback
     order.status = status || order.status;
+    
+    const rootToSubStatusMap = {
+      'shipped': 'out_for_delivery',
+      'delivered': 'delivered',
+      'cancelled': 'cancelled',
+      'processing': 'processing',
+      'pending': 'pending_acceptance',
+      'confirmed': 'accepted'
+    };
+    
+    // Propagate root status update to all suborders so vendors see it
+    if (order.subOrders && order.subOrders.length > 0) {
+      order.subOrders.forEach(sub => {
+        sub.status = rootToSubStatusMap[status] || status || sub.status;
+        sub.statusHistory.push({
+          status: sub.status,
+          changedBy: req.admin._id,
+          changedByModel: 'Admin',
+          timestamp: new Date(),
+          note: `Admin changed parent order status to ${status}`
+        });
+      });
+    }
     
     if (status === 'cancelled' && order.paymentStatus === 'paid') {
       order.awaitingManualRefund = true;
@@ -1333,6 +1442,129 @@ const linkAdminClerkId = expressAsyncHandler(async (req, res) => {
   });
 });
 
+// Analytics Overview
+const getAnalyticsOverview = expressAsyncHandler(async (req, res) => {
+  try {
+    // 1. Sales Data (Last 6 Months)
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
+    sixMonthsAgo.setDate(1);
+    sixMonthsAgo.setHours(0,0,0,0);
+
+    const salesAggr = await Order.aggregate([
+      { $match: { createdAt: { $gte: sixMonthsAgo }, status: { $nin: ['cancelled', 'failed', 'refunded', 'returned'] } } },
+      { $group: {
+          _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } },
+          sales: { $sum: '$totalPrice' },
+          orders: { $sum: 1 }
+      }},
+      { $sort: { '_id.year': 1, '_id.month': 1 } }
+    ]);
+
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const salesData = salesAggr.map(item => ({
+      name: monthNames[item._id.month - 1],
+      sales: item.sales,
+      orders: item.orders
+    }));
+
+    // 2. Categories Data (Top 4 by Revenue)
+    const categoryAggr = await Order.aggregate([
+      { $match: { status: { $nin: ['cancelled', 'failed', 'refunded', 'returned'] } } },
+      { $unwind: "$items" },
+      { $lookup: {
+          from: "products",
+          localField: "items.productId",
+          foreignField: "_id",
+          as: "product"
+      }},
+      { $unwind: "$product" },
+      { $lookup: {
+          from: "maincategories",
+          localField: "product.mainCategory",
+          foreignField: "_id",
+          as: "category"
+      }},
+      { $unwind: "$category" },
+      { $group: {
+          _id: "$category.name",
+          value: { $sum: { $multiply: ["$items.price", "$items.quantity"] } }
+      }},
+      { $sort: { value: -1 } },
+      { $limit: 4 }
+    ]);
+
+    const categoriesData = categoryAggr.map(item => ({
+      name: item._id,
+      value: item.value
+    }));
+
+    // 3. User Growth (Last 4 Weeks)
+    const fourWeeksAgo = new Date();
+    fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
+    fourWeeksAgo.setHours(0,0,0,0);
+
+    const getWeekIndex = (date) => {
+      const diffTime = Math.abs(date - fourWeeksAgo);
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+      const week = Math.floor(diffDays / 7) + 1;
+      return week > 4 ? 4 : week; // clamp to week 4
+    };
+
+    const newUsers = await User.find({ createdAt: { $gte: fourWeeksAgo } }).select("createdAt");
+    const newVendors = await Vendor.find({ createdAt: { $gte: fourWeeksAgo } }).select("createdAt");
+    
+    // Check if DeliveryPerson exists since it's not imported at the top
+    let newDrivers = [];
+    try {
+      const DeliveryPerson = require('../models/deliveryPersonModel');
+      newDrivers = await DeliveryPerson.find({ createdAt: { $gte: fourWeeksAgo } }).select("createdAt");
+    } catch (err) {
+      console.log("DeliveryPerson model not found or error fetching", err.message);
+    }
+
+    const growthMap = {
+      1: { buyers: 0, vendors: 0, drivers: 0 },
+      2: { buyers: 0, vendors: 0, drivers: 0 },
+      3: { buyers: 0, vendors: 0, drivers: 0 },
+      4: { buyers: 0, vendors: 0, drivers: 0 }
+    };
+
+    newUsers.forEach(u => {
+      const w = getWeekIndex(new Date(u.createdAt));
+      if (growthMap[w]) growthMap[w].buyers++;
+    });
+    newVendors.forEach(v => {
+      const w = getWeekIndex(new Date(v.createdAt));
+      if (growthMap[w]) growthMap[w].vendors++;
+    });
+    newDrivers.forEach(d => {
+      const w = getWeekIndex(new Date(d.createdAt));
+      if (growthMap[w]) growthMap[w].drivers++;
+    });
+
+    const userGrowthData = [
+      { name: 'Week 1', ...growthMap[1] },
+      { name: 'Week 2', ...growthMap[2] },
+      { name: 'Week 3', ...growthMap[3] },
+      { name: 'Week 4', ...growthMap[4] },
+    ];
+
+    res.status(200).json({
+      success: true,
+      data: {
+        salesData,
+        categoriesData,
+        userGrowthData
+      }
+    });
+
+  } catch (error) {
+    console.error("Error in getAnalyticsOverview:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = {
     registerAdmin, loginAdmin, logoutAdmin,
     forgotPasswordAdmin, resetPasswordAdmin,
@@ -1348,7 +1580,7 @@ module.exports = {
     getAllCoupons, getCouponById, addCoupon, updateCoupon, deleteCoupon,
     getAllSales, getSaleById, createSale, updateSale, deleteSale,
     createBrand, getAllBrands, getBrandById, updateBrand, deleteBrand,
-    updateAdminSecurity, getAdminDashboardStats, getWeeklyTrends,
+    updateAdminSecurity, getAdminDashboardStats, getWeeklyTrends, getAnalyticsOverview,
     getAdminNotificationCount, getAdminNotifications, markNotificationAsRead, deleteAdminNotification,
     approveVendor, rejectVendor,
     getPendingVendorPayments, getAllVendorPayments, getVendorPaymentById, approveVendorPayment, rejectVendorPayment,

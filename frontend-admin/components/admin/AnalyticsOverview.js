@@ -1,32 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Download, TrendingUp, Users, ShoppingBag } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-
-// Mock Data
-const salesData = [
-  { name: 'Jan', sales: 4000, orders: 240 },
-  { name: 'Feb', sales: 3000, orders: 139 },
-  { name: 'Mar', sales: 5000, orders: 380 },
-  { name: 'Apr', sales: 7000, orders: 490 },
-  { name: 'May', sales: 6000, orders: 430 },
-  { name: 'Jun', sales: 8500, orders: 600 },
-];
-
-const userGrowthData = [
-  { name: 'Week 1', buyers: 150, vendors: 10, drivers: 5 },
-  { name: 'Week 2', buyers: 230, vendors: 15, drivers: 8 },
-  { name: 'Week 3', buyers: 340, vendors: 22, drivers: 12 },
-  { name: 'Week 4', buyers: 480, vendors: 35, drivers: 18 },
-];
-
-const categoriesData = [
-  { name: 'Food', value: 400 },
-  { name: 'Electronics', value: 300 },
-  { name: 'Fashion', value: 300 },
-  { name: 'Services', value: 200 },
-];
+import { Skeleton } from "@/components/ui/skeleton";
+import axiosInstance from "@/utils/axiosInstance";
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
@@ -35,10 +13,49 @@ const formatNaira = (amount) => {
     style: "currency",
     currency: "NGN",
     minimumFractionDigits: 0,
-  }).format(amount * 100); // just to make mock data look realistic (e.g. 4000 * 100 = 400,000)
+  }).format(amount);
 };
 
 const AnalyticsOverview = () => {
+  const [salesData, setSalesData] = useState([]);
+  const [categoriesData, setCategoriesData] = useState([]);
+  const [userGrowthData, setUserGrowthData] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        const { data } = await axiosInstance.get('/api/admin/analytics/overview');
+        if (data.success) {
+          setSalesData(data.data.salesData);
+          setCategoriesData(data.data.categoriesData);
+          setUserGrowthData(data.data.userGrowthData);
+        }
+      } catch (error) {
+        console.error("Error fetching analytics data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchAnalytics();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="p-1 sm:p-2 md:p-3 lg:p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-9 w-32" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <Skeleton className="col-span-1 md:col-span-2 h-[400px] w-full rounded-xl" />
+          <Skeleton className="col-span-1 h-[400px] w-full rounded-xl" />
+          <Skeleton className="col-span-1 md:col-span-3 h-[400px] w-full rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-1 sm:p-2 md:p-3 lg:p-4 space-y-4">
       {/* ── Header ── */}
@@ -115,12 +132,14 @@ const AnalyticsOverview = () => {
               </ResponsiveContainer>
             </div>
             <div className="grid grid-cols-2 gap-4 w-full mt-4">
-              {categoriesData.map((category, index) => (
+              {categoriesData.length > 0 ? categoriesData.map((category, index) => (
                 <div key={category.name} className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }}></div>
                   <span className="text-xs text-gray-600 font-medium">{category.name}</span>
                 </div>
-              ))}
+              )) : (
+                <div className="col-span-2 text-center text-xs text-muted-foreground py-2">No category data available</div>
+              )}
             </div>
           </CardContent>
         </Card>

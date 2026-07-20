@@ -43,8 +43,26 @@ const SaleProductsPage = ({ categories }) => {
     let products = [...activeSales];
 
     if (filters.categories.length > 0) {
+      // Helper to extract all known slugs mapped by ID
+      const idToSlug = {};
+      const buildMap = (cats) => {
+        if (!cats) return;
+        cats.forEach((c) => {
+          if (c._id) idToSlug[c._id] = c.slug || c._id;
+          if (c.slug) idToSlug[c.slug] = c.slug;
+          buildMap(c.subcategories);
+          buildMap(c.subsubcategories);
+        });
+      };
+      buildMap(categories);
+
+      // Map selected filter IDs to their slugs (or keep as is if not found)
+      const selectedSlugs = filters.categories.map((id) => idToSlug[id] || id);
+
       products = products.filter((p) =>
-        filters.categories.includes(p.mainCategory)
+        selectedSlugs.includes(p.mainCategory) ||
+        selectedSlugs.includes(p.subCategory) ||
+        selectedSlugs.includes(p.subSubCategory)
       );
     }
 

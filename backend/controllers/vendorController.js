@@ -10,6 +10,7 @@ const Product = require("../models/productModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel"); 
 const SubscriptionService = require("../services/subscriptionService");
+const Order = require("../models/orderModel");
 const axios = require("axios");
 const mongoose = require('mongoose');
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
@@ -133,14 +134,27 @@ const getAllVendors = expressAsyncHandler(async (req, res) => {
         }
       }
     ]);
-
     const statsMap = new Map(stats.map(s => [s._id.toString(), s]));
+
+    // Get order stats per vendor
+    const orderStats = await Order.aggregate([
+      { $match: { vendorId: { $exists: true, $ne: null }, status: { $nin: ["cancelled", "failed", "refunded", "returned"] } } },
+      { $group: {
+          _id: "$vendorId",
+          totalOrders: { $sum: 1 },
+          totalSales: { $sum: "$totalPrice" }
+        }
+      }
+    ]);
+    const orderStatsMap = new Map(orderStats.map(o => [o._id.toString(), o]));
 
     const vendorsWithStats = vendors.map(v => ({
       ...v,
       productCount: statsMap.get(v._id.toString())?.productCount || 0,
       totalReviews: statsMap.get(v._id.toString())?.totalReviews || 0,
       rating: statsMap.get(v._id.toString())?.avgRating || 0,
+      totalOrders: orderStatsMap.get(v._id.toString())?.totalOrders || 0,
+      totalSales: orderStatsMap.get(v._id.toString())?.totalSales || 0,
     }));
 
     res.status(200).json({ success: true, vendors: vendorsWithStats });

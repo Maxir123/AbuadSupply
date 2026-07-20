@@ -11,6 +11,8 @@ const { earnPoints } = require("./loyaltyController");
 const sendEmail = require("../utils/sendEmail");
 const { buildEmailTemplate } = require("../utils/emailTemplate");
 const User = require("../models/userModel");
+const VendorSubscription = require("../models/vendorSubscriptionModel");
+const SubscriptionPlan = require("../models/subscriptionPlanModel");
 
 // ─── Status transition whitelist ─────────────────────────────────────────────
 // Vendors can only move orders forward along this chain.
@@ -417,6 +419,20 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     const previousStatus = order.status;
     order.status = status;
     
+    // Propagate root status update to all suborders to ensure sync
+    if (order.subOrders && order.subOrders.length > 0) {
+      order.subOrders.forEach(sub => {
+        sub.status = status;
+        sub.statusHistory.push({
+          status: sub.status,
+          changedBy: vendorId,
+          changedByModel: 'Vendor',
+          timestamp: new Date(),
+          note: `Vendor updated parent order status to ${status}`
+        });
+      });
+    }
+    
     if (status === 'cancelled' && order.paymentStatus === 'paid') {
       order.awaitingManualRefund = true;
     }
@@ -425,7 +441,18 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
 
     // Credit vendor wallet on delivery
     if (status === "delivered" && previousStatus !== "delivered") {
-      const commissionRate   = 0.10;
+      // Lookup vendor subscription to apply commission reduction
+      let commissionRate = 0.10; // Base 10%
+      try {
+        const vendorSub = await VendorSubscription.findOne({ vendor: vendorId, status: "active" }).populate("plan");
+        if (vendorSub && vendorSub.plan && vendorSub.plan.commissionReduction) {
+          const reduction = vendorSub.plan.commissionReduction / 100; // e.g., 2.0 -> 0.02
+          commissionRate = Math.max(0, commissionRate - reduction); // Prevent negative commission
+        }
+      } catch (err) {
+        console.error("Error fetching vendor subscription for commission:", err);
+      }
+
       const commissionAmount = Math.round(order.totalPrice * commissionRate);
       const vendorPayout     = order.totalPrice - commissionAmount;
 

@@ -5,7 +5,9 @@ import {
   Tag, 
   DollarSign, 
   Star, 
-  RotateCcw 
+  RotateCcw,
+  ChevronRight,
+  ChevronDown
 } from "lucide-react";
 
 // shadcn/ui components
@@ -37,8 +39,102 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 // ----- Shared Filter Content (Explicit solid white/slate colors) -----
+const CategoryNode = ({ category, depth, filters, handleCategoryChange, expandedState, toggleExpand }) => {
+  const id = String(category._id || category.slug);
+  const children = category.subcategories || category.subsubcategories || [];
+  const hasChildren = children.length > 0;
+  const isExpanded = !!expandedState[id];
+
+  const getAllChildIds = (cat) => {
+    let ids = [String(cat._id || cat.slug)];
+    const kids = cat.subcategories || cat.subsubcategories || [];
+    kids.forEach(k => {
+      ids = ids.concat(getAllChildIds(k));
+    });
+    return ids;
+  };
+  
+  const childIds = hasChildren ? children.flatMap(c => getAllChildIds(c)) : [];
+  const allIds = [id, ...childIds];
+  const selectedCount = allIds.filter(cid => filters.categories.includes(cid)).length;
+  
+  let checkedState = false;
+  if (selectedCount === allIds.length) {
+    checkedState = true;
+  } else if (selectedCount > 0) {
+    checkedState = 'indeterminate';
+  }
+
+  const handleCheck = () => {
+    const isAllSelected = selectedCount === allIds.length;
+    handleCategoryChange(allIds, !isAllSelected);
+  };
+
+  const handleToggle = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (hasChildren) {
+      toggleExpand(id);
+    }
+  };
+
+  return (
+    <div className="flex flex-col">
+      <div 
+        className={`flex items-center py-1 select-none ${depth > 0 ? 'border-l border-slate-200 ml-2 pl-3' : ''}`}
+      >
+        <div 
+          className={`w-5 h-5 flex items-center justify-center shrink-0 mr-1 ${hasChildren ? 'text-slate-400 hover:text-slate-700 cursor-pointer' : ''}`}
+          onClick={handleToggle}
+        >
+          {hasChildren && (
+            isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />
+          )}
+        </div>
+        
+        <div className="flex items-center gap-2.5 flex-1 cursor-pointer" onClick={handleCheck}>
+          <Checkbox
+            id={`cat-${id}`}
+            checked={checkedState}
+            onCheckedChange={() => {}} // handled by parent wrapper
+            className="border-slate-300 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600 data-[state=indeterminate]:bg-emerald-600 data-[state=indeterminate]:border-emerald-600 pointer-events-none"
+          />
+          <label
+            htmlFor={`cat-${id}`}
+            className={`cursor-pointer flex-1 truncate transition-colors pointer-events-none ${
+              depth === 0 ? 'text-sm font-medium text-slate-800' :
+              depth === 1 ? 'text-[13px] text-slate-600' :
+              'text-xs text-slate-500'
+            } ${checkedState === true ? 'font-semibold text-emerald-700' : ''}`}
+          >
+            {category.name}
+          </label>
+        </div>
+      </div>
+      
+      {hasChildren && isExpanded && (
+        <div className="flex flex-col mt-0.5">
+          {children.map(child => (
+            <CategoryNode 
+              key={String(child._id || child.slug)} 
+              category={child} 
+              depth={depth + 1} 
+              filters={filters}
+              handleCategoryChange={handleCategoryChange}
+              expandedState={expandedState}
+              toggleExpand={toggleExpand}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const SidebarContent = ({
   categories,
+  expandedState,
+  toggleExpand,
   filters,
   priceMin,
   priceMax,
@@ -100,7 +196,7 @@ const SidebarContent = ({
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent className="bg-white border-slate-200 text-slate-800 shadow-lg z-[150]">
-              <SelectItem value="ranked" className="text-xs sm:text-sm">⭐ Best Match (Recommended)</SelectItem>
+              <SelectItem value="ranked" className="text-xs sm:text-sm">⭐ Ranking (Recommended)</SelectItem>
               <SelectItem value="newest" className="text-xs sm:text-sm">🆕 Newest First</SelectItem>
               <SelectItem value="best_selling" className="text-xs sm:text-sm">🔥 Best Selling</SelectItem>
               <SelectItem value="price_asc" className="text-xs sm:text-sm">💰 Price: Low to High</SelectItem>
@@ -121,30 +217,19 @@ const SidebarContent = ({
             </span>
           </AccordionTrigger>
           <AccordionContent className="pt-1 pb-3">
-            <ScrollArea className="max-h-44 pr-3">
-              <div className="space-y-1.5">
-                {categories.map((cat) => {
-                  const id = String(cat._id || cat.slug);
-                  const checked = filters.categories.includes(id);
-                  return (
-                    <div key={id} className="flex items-center space-x-2 py-0.5">
-                      <Checkbox
-                        id={`cat-${id}`}
-                        checked={checked}
-                        onCheckedChange={() => handleCategoryChange(id)}
-                        className="border-slate-300 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
-                      />
-                      <label
-                        htmlFor={`cat-${id}`}
-                        className={`text-xs sm:text-sm font-medium leading-none cursor-pointer flex-1 select-none truncate ${
-                          checked ? "text-emerald-600 font-bold" : "text-slate-700"
-                        }`}
-                      >
-                        {cat.name}
-                      </label>
-                    </div>
-                  );
-                })}
+            <ScrollArea className="max-h-64 pr-3">
+              <div className="space-y-1 py-1">
+                {categories.map((cat) => (
+                  <CategoryNode
+                    key={String(cat._id || cat.slug)}
+                    category={cat}
+                    depth={0}
+                    filters={filters}
+                    handleCategoryChange={handleCategoryChange}
+                    expandedState={expandedState}
+                    toggleExpand={toggleExpand}
+                  />
+                ))}
               </div>
             </ScrollArea>
           </AccordionContent>
@@ -258,6 +343,9 @@ const ProductFilterSidebar = ({
   isMobile,
   onClose,
 }) => {
+  const [expandedState, setExpandedState] = useState({});
+  const toggleExpand = (id) => setExpandedState(prev => ({...prev, [id]: !prev[id]}));
+
   // Filter state
   const [filters, setFilters] = useState({
     categories: [],
@@ -304,11 +392,24 @@ const ProductFilterSidebar = ({
     }
   };
 
-  const handleCategoryChange = (categoryId) => {
-    const newCategories = filters.categories.includes(categoryId)
-      ? filters.categories.filter((id) => id !== categoryId)
-      : [...filters.categories, categoryId];
-    emit({ ...filters, categories: newCategories });
+  const handleCategoryChange = (ids, selectAll) => {
+    let newCats = [...filters.categories];
+    const idArray = Array.isArray(ids) ? ids : [ids];
+    
+    if (selectAll === undefined) {
+      if (newCats.includes(ids)) {
+        newCats = newCats.filter((id) => id !== ids);
+      } else {
+        newCats.push(ids);
+      }
+    } else if (selectAll) {
+      idArray.forEach(id => {
+        if (!newCats.includes(id)) newCats.push(id);
+      });
+    } else {
+      newCats = newCats.filter(c => !idArray.includes(c));
+    }
+    emit({ ...filters, categories: newCats });
   };
 
   const handlePriceApply = () => {
@@ -345,6 +446,8 @@ const ProductFilterSidebar = ({
 
   const sidebarProps = {
     categories,
+    expandedState,
+    toggleExpand,
     filters,
     priceMin,
     priceMax,

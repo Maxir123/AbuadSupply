@@ -69,6 +69,7 @@ const {
     updateAdminSecurity,
     getAdminDashboardStats,
     getWeeklyTrends,
+    getAnalyticsOverview,
     getAdminNotificationCount,
     getAdminNotifications,
     markNotificationAsRead,
@@ -250,6 +251,7 @@ router.put("/security", isAdmin, updateAdminSecurity);
 router.get("/dashboard", isAdmin, getAdminDashboardStats);
 
 router.get("/analytics/weekly-trends", isAdmin, getWeeklyTrends);
+router.get("/analytics/overview", isAdmin, getAnalyticsOverview);
 
 //Notifications
 router.get("/notifications/count", isAdmin, getAdminNotificationCount);

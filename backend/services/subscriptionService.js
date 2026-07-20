@@ -639,6 +639,30 @@ class SubscriptionService {
   }
 
   /**
+   * Check if vendor can sponsor more products
+   */
+  async canSponsorProduct(vendorId) {
+    const sub = await VendorSubscription.findOne({ vendor: vendorId }).populate("plan");
+    if (!sub) return { allowed: false, reason: "No subscription found" };
+
+    if (sub.status !== "active" && sub.status !== "grace_period")
+      return { allowed: false, reason: "Subscription not active" };
+
+    if (!sub.features?.sponsoredEligibility) {
+      return { allowed: false, reason: "Your subscription plan does not support sponsored products." };
+    }
+
+    const limit = sub.productLimits?.maxSponsoredSlots || 0;
+    if (limit === -1) return { allowed: true }; // unlimited
+
+    const count = await Product.countDocuments({ vendorId, isSponsored: true });
+    if (count >= limit)
+      return { allowed: false, reason: `Sponsored product limit reached (${limit}). Upgrade your plan to sponsor more.` };
+
+    return { allowed: true, isPermanent: sub.features?.permanentSponsored || false };
+  }
+
+  /**
    * Record history entry
    */
   async recordHistory(vendorId, subscriptionId, data) {

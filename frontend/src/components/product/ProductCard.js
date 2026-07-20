@@ -27,9 +27,17 @@ const formatNaira = (amount) => {
 
 /**
  * Determine which badge (if any) to show on the product image.
- * Priority: isSponsored / promotedUntil > product.badge
+ * Priority: activeBoost > badges > product.badge
  */
 const resolveBadge = (product) => {
+  // Check for active product boost first (highest priority)
+  if (product.activeBoost && product.activeBoost.status === 'active' && new Date(product.activeBoost.expiresAt) > new Date()) {
+    return { 
+      label: product.activeBoost.label || "Sponsored", 
+      color: "bg-orange-500 text-white" 
+    };
+  }
+
   const badgeMap = {
     official:       { label: "Official Store", color: "bg-blue-600 text-white" },
     sponsored:      { label: "Sponsored",      color: "bg-blue-600 text-white" },
@@ -117,6 +125,7 @@ const ProductCard = ({
   const imageUrl    = product?.images?.[0]?.url;
   const productName = product?.name || "Unknown Product";
   const badge       = resolveBadge(product);
+  const vendorBadge = product?.vendorId?.vendorBadge || "";
   const isInCart    = cartItems.some((item) => item._id === product._id);
 
   // ── Cart actions ────────────────────────────────────────────────────────
@@ -170,7 +179,7 @@ const ProductCard = ({
 
   if (isMoreFromSeller) {
     return (
-      <Link href={`/product/${product._id}`} className="block group" title={productName}>
+      <Link href={`${product?.isSale ? '/deals/' : '/product/'}${product._id}`} className="block group" title={productName}>
         <div className={cardBase}>
           {/* Increased horizontal padding px-2.5 sm:px-3 for right breathing room */}
           <div className="flex px-2.5 sm:px-3 py-1.5 sm:py-2.5 gap-2 sm:gap-3 items-center">
@@ -194,9 +203,22 @@ const ProductCard = ({
                   </span>
                 )}
               </div>
-              {brandName && (
-                <p className="text-[9px] sm:text-[10px] text-gray-400 mt-0.5 truncate leading-none">{brandName}</p>
+              
+              {(brandName || vendorBadge) && (
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  {brandName && (
+                    <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none" title={brandName}>
+                      {brandName}
+                    </p>
+                  )}
+                  {vendorBadge && (
+                    <span className="shrink-0 px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[80px]" title={vendorBadge}>
+                      {vendorBadge}
+                    </span>
+                  )}
+                </div>
               )}
+
               <div className="my-0.5">
                 <RatingStars rating={rating} reviewCount={reviewCount} showCount={false} />
               </div>
@@ -234,13 +256,29 @@ const ProductCard = ({
                 sizes="(max-width: 640px) 50vw, 220px"
               />
               {discountPercentage > 0 && (
-                <div className="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs">
+                <div className="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs z-10">
                   {discountPercentage}% OFF
                 </div>
               )}
+              {badge && (
+                <div className={`absolute top-1.5 right-1.5 ${badge.color} text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs z-10 leading-none`}>
+                  {badge.label}
+                </div>
+              )}
             </div>
-            {brandName && (
-              <p className="text-[9px] sm:text-[10px] text-gray-400 mb-0.5 truncate leading-none">{brandName}</p>
+            {(brandName || vendorBadge) && (
+              <div className="flex items-center gap-1.5 mb-0.5">
+                {brandName && (
+                  <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none" title={brandName}>
+                    {brandName}
+                  </p>
+                )}
+                {vendorBadge && (
+                  <span className="shrink-0 px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[80px]" title={vendorBadge}>
+                    {vendorBadge}
+                  </span>
+                )}
+              </div>
             )}
             <h4 className="text-[11px] sm:text-xs font-medium text-gray-800 truncate leading-tight mb-1">
               {productName}
@@ -267,7 +305,7 @@ const ProductCard = ({
   return (
     <div className={`${cardBase} flex flex-col h-full`}>
       {/* ── Image ── */}
-      <Link href={`/product/${product._id}`} className="block overflow-hidden relative">
+      <Link href={`${product?.isSale ? '/deals/' : '/product/'}${product._id}`} className="block overflow-hidden relative">
         <div className="relative w-full aspect-square bg-gray-50/80 overflow-hidden border-b border-gray-100/60">
           <Image
             src={imageUrl || "/images/fallbackImage.jpg"}
@@ -298,7 +336,7 @@ const ProductCard = ({
         <div>
           {/* Added title={productName} for hover tooltips on super long titles! */}
           <Link 
-            href={`/product/${product._id}`} 
+            href={`${product?.isSale ? '/deals/' : '/product/'}${product._id}`} 
             className="block group-hover:text-blue-600 transition-colors"
             title={productName}
           >
@@ -307,11 +345,20 @@ const ProductCard = ({
               {productName}
             </h4>
 
-            {/* Brand */}
-            {brandName && (
-              <p className="text-[9px] sm:text-[10px] text-gray-400 truncate mb-0.5 leading-none" title={brandName}>
-                {brandName}
-              </p>
+            {/* Brand & Vendor Badge */}
+            {(brandName || vendorBadge) && (
+              <div className="flex items-center gap-1.5 mb-0.5 mt-0.5">
+                {brandName && (
+                  <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none" title={brandName}>
+                    {brandName}
+                  </p>
+                )}
+                {vendorBadge && (
+                  <span className="shrink-0 px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[80px]" title={vendorBadge}>
+                    {vendorBadge}
+                  </span>
+                )}
+              </div>
             )}
 
             {/* Rating */}

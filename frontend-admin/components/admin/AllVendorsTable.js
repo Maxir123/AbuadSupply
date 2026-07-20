@@ -576,7 +576,7 @@ const AllVendorsTable = () => {
                 <div className="flex flex-col items-end gap-1">
                   <span className="text-[10px] uppercase font-bold text-muted-foreground block">Commission Tier</span>
                   <Badge variant="outline" className="text-xs bg-indigo-50 text-indigo-700 border-indigo-200">
-                    {selectedVendor.commissionTier || 'Standard (10%)'}
+                    {selectedVendor.commissionTier || 'Standard (5%)'}
                   </Badge>
                 </div>
               </div>
@@ -598,7 +598,7 @@ const AllVendorsTable = () => {
                     <span className="text-[10px] uppercase font-bold">Platform Rev.</span>
                   </div>
                   <p className="font-bold text-sm sm:text-base text-blue-600">
-                    ₦{((selectedVendor.totalSales || 0) * 0.1).toLocaleString()}
+                    ₦{((selectedVendor.totalSales || 0) * 0.05).toLocaleString()}
                   </p>
                 </div>
                 <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">
@@ -628,8 +628,8 @@ const AllVendorsTable = () => {
                   <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Matric Number</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{selectedVendor.matricNumber || 'N/A'}</p></div>
                 </div>
                 <div className="space-y-2 text-xs">
-                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Bank Name</span><p className="font-medium">{selectedVendor.bankName || 'Not configured'}</p></div>
-                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Account Number</span><p className="font-medium">{selectedVendor.accountNumber || 'Not configured'}</p></div>
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Bank Name</span><p className="font-medium">{selectedVendor.vendorBankInfo?.bankName || 'Not configured'}</p></div>
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Account Number</span><p className="font-medium">{selectedVendor.vendorBankInfo?.bankAccountNumber || 'Not configured'}</p></div>
                 </div>
               </div>
 

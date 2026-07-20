@@ -22,6 +22,7 @@ import {
   deleteOrder,
 } from "../../redux/slices/orderSlice";
 import Loader from "./layout/Loader";
+import { formatOrderStatus, getOrderStatusColor } from "@/utils/statusUtils";
 
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -139,14 +140,13 @@ const AllOrdersTable = () => {
   };
 
   const getStatusBadge = (status) => {
-    switch(status) {
-      case "delivered": return <Badge className="bg-green-100 text-green-800 hover:bg-green-100 border-none">Delivered</Badge>;
-      case "cancelled": return <Badge variant="destructive" className="border-none">Cancelled</Badge>;
-      case "returned": return <Badge variant="outline" className="text-orange-600 border-orange-200 bg-orange-50">Returned</Badge>;
-      case "processing": return <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50">Processing</Badge>;
-      case "out_for_delivery": return <Badge variant="outline" className="text-indigo-600 border-indigo-200 bg-indigo-50">Out for Delivery</Badge>;
-      default: return <Badge variant="outline" className="text-yellow-600 border-yellow-200 bg-yellow-50">{status?.replace('_', ' ')}</Badge>;
-    }
+    const formattedStatus = formatOrderStatus(status);
+    const badgeColor = getOrderStatusColor(status);
+    return (
+      <Badge className={`${badgeColor}`}>
+        {formattedStatus}
+      </Badge>
+    );
   };
 
   // Desktop columns for DataTable
@@ -298,85 +298,85 @@ const AllOrdersTable = () => {
         </Card>
       </div>
 
-      {/* View Order Modal – compact (same as before) */}
+      {/* View Order Modal */}
       <Dialog open={openModal} onOpenChange={setOpenModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-3">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl rounded-xl border-none">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold">Order Details</DialogTitle>
+            <DialogTitle className="text-lg font-bold">Order Details</DialogTitle>
           </DialogHeader>
           
           {selectedOrderData && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
-              <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                <CardContent className="p-2">
-                  <h3 className="text-[9px] font-bold text-gray-900 mb-1">General</h3>
-                  <div className="space-y-0.5 text-[8px]">
-                    <p><span className="text-gray-500">ID:</span> <span className="font-medium text-gray-900 break-all">{selectedOrderData._id}</span></p>
-                    <div className="flex items-center gap-1 pt-0.5">
-                      <span className="text-gray-500">Status:</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+              <Card className="shadow-sm border-gray-200 bg-gray-50/50">
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-bold text-gray-900 mb-2">General</h3>
+                  <div className="space-y-2 text-xs">
+                    <p><span className="text-gray-500 font-medium">ID:</span> <span className="font-semibold text-gray-900 break-all">{selectedOrderData._id}</span></p>
+                    <div className="flex items-center gap-2 pt-1">
+                      <span className="text-gray-500 font-medium">Status:</span>
                       {getStatusBadge(selectedOrderData.status)}
                     </div>
-                    <p><span className="text-gray-500">Total:</span> <span className="font-semibold">{formatNaira(selectedOrderData.subtotal || 0)}</span></p>
-                    <p><span className="text-gray-500">Created:</span> {selectedOrderData.createdAt ? new Date(selectedOrderData.createdAt).toLocaleDateString() : "N/A"}</p>
+                    <p><span className="text-gray-500 font-medium">Total:</span> <span className="font-bold text-sm text-gray-900">{formatNaira(selectedOrderData.subtotal || 0)}</span></p>
+                    <p><span className="text-gray-500 font-medium">Created:</span> <span className="text-gray-800">{selectedOrderData.createdAt ? new Date(selectedOrderData.createdAt).toLocaleDateString() : "N/A"}</span></p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                <CardContent className="p-2">
-                  <h3 className="text-[9px] font-bold text-gray-900 mb-1">Shipping</h3>
-                  <div className="space-y-0.5 text-[8px]">
-                    <p><span className="text-gray-500">Name:</span> <span className="font-medium">{selectedOrderData.shippingAddress?.fullName || "N/A"}</span></p>
-                    <p><span className="text-gray-500">Type:</span> <Badge variant="outline" className="text-[7px] px-1 py-0">{selectedOrderData.shippingAddress?.deliveryType === "campus" ? "On Campus" : "Off Campus"}</Badge></p>
+              <Card className="shadow-sm border-gray-200 bg-gray-50/50">
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-bold text-gray-900 mb-2">Shipping</h3>
+                  <div className="space-y-2 text-xs text-gray-800">
+                    <p><span className="text-gray-500 font-medium">Name:</span> <span className="font-semibold">{selectedOrderData.shippingAddress?.fullName || "N/A"}</span></p>
+                    <p><span className="text-gray-500 font-medium">Type:</span> <Badge variant="outline" className="text-[10px] px-2 py-0.5 ml-1">{selectedOrderData.shippingAddress?.deliveryType === "campus" ? "On Campus" : "Off Campus"}</Badge></p>
                     {selectedOrderData.shippingAddress?.deliveryType === "campus" ? (
-                      <><p><span className="text-gray-500">Hostel:</span> {selectedOrderData.shippingAddress?.hostelName || "N/A"}</p>
-                       <p><span className="text-gray-500">Room:</span> {selectedOrderData.shippingAddress?.roomNumber || "N/A"}</p>
-                       <p><span className="text-gray-500">Phone:</span> {selectedOrderData.shippingAddress?.phoneNumber || "N/A"}</p></>
+                      <><p><span className="text-gray-500 font-medium">Hostel:</span> {selectedOrderData.shippingAddress?.hostelName || "N/A"}</p>
+                       <p><span className="text-gray-500 font-medium">Room:</span> {selectedOrderData.shippingAddress?.roomNumber || "N/A"}</p>
+                       <p><span className="text-gray-500 font-medium">Phone:</span> {selectedOrderData.shippingAddress?.phoneNumber || "N/A"}</p></>
                     ) : (
-                      <><p><span className="text-gray-500">Address:</span> {selectedOrderData.shippingAddress?.address || "N/A"}</p>
-                       <p><span className="text-gray-500">City:</span> {selectedOrderData.shippingAddress?.city || "N/A"}</p></>
+                      <><p><span className="text-gray-500 font-medium">Address:</span> {selectedOrderData.shippingAddress?.address || "N/A"}</p>
+                       <p><span className="text-gray-500 font-medium">City:</span> {selectedOrderData.shippingAddress?.city || "N/A"}</p></>
                     )}
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
-                <CardContent className="p-2">
-                  <h3 className="text-[9px] font-bold text-gray-900 mb-1">Items</h3>
-                  <div className="space-y-0 divide-y divide-gray-200">
+              <Card className="shadow-sm border-gray-200 bg-gray-50/50 md:col-span-2">
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-bold text-gray-900 mb-3">Items</h3>
+                  <div className="space-y-3 divide-y divide-gray-200">
                     {selectedOrderData.items?.map((item, index) => (
-                      <div key={index} className="flex justify-between items-center py-1.5">
-                        <div className="flex items-center gap-1.5">
+                      <div key={index} className="flex justify-between items-center py-2 first:pt-0 last:pb-0">
+                        <div className="flex items-center gap-3">
                           {item.image ? (
-                            <img src={item.image} alt={item.name} className="w-6 h-6 rounded border border-gray-200 object-cover" />
+                            <img src={item.image} alt={item.name} className="w-12 h-12 rounded border border-gray-200 object-cover bg-white" />
                           ) : (
-                            <div className="w-6 h-6 rounded border border-gray-200 bg-white" />
+                            <div className="w-12 h-12 rounded border border-gray-200 bg-white" />
                           )}
                           <div>
-                            <p className="text-[8px] font-medium text-gray-900">{item.name}</p>
-                            <p className="text-[7px] text-gray-500">Qty: {item.quantity}</p>
+                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{item.name}</p>
+                            <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
                           </div>
                         </div>
-                        <p className="text-[8px] font-semibold text-gray-900">{formatNaira(item.price)}</p>
+                        <p className="text-sm font-bold text-gray-900">{formatNaira(item.price)}</p>
                       </div>
                     ))}
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
-                <CardContent className="p-2 flex flex-wrap justify-between gap-1">
+              <Card className="shadow-sm border-gray-200 bg-gray-50/50 md:col-span-2">
+                <CardContent className="p-4 flex flex-col sm:flex-row sm:flex-wrap justify-between gap-4">
                   <div>
-                    <p className="text-[7px] text-gray-500 uppercase">Transaction</p>
-                    <p className="text-[8px] font-mono bg-white px-1.5 py-0.5 rounded border inline-block">{selectedOrderData.paymentInfo?.transactionId || "N/A"}</p>
+                    <p className="text-[10px] text-gray-500 uppercase font-semibold mb-1">Transaction</p>
+                    <p className="text-xs font-mono bg-white px-2 py-1 rounded border inline-block text-gray-700">{selectedOrderData.paymentInfo?.transactionId || "N/A"}</p>
                   </div>
                   <div>
-                    <p className="text-[7px] text-gray-500 uppercase">Method</p>
-                    <Badge variant="outline" className="text-[7px] px-1 py-0 bg-white">{selectedOrderData.paymentInfo?.method || "N/A"}</Badge>
+                    <p className="text-[10px] text-gray-500 uppercase font-semibold mb-1">Method</p>
+                    <Badge variant="outline" className="text-xs px-2 py-0.5 bg-white">{selectedOrderData.paymentInfo?.method || "N/A"}</Badge>
                   </div>
                   <div>
-                    <p className="text-[7px] text-gray-500 uppercase">Status</p>
-                    <Badge className={selectedOrderData.paymentInfo?.status?.toLowerCase() === 'completed' || selectedOrderData.paymentInfo?.status?.toLowerCase() === 'success' ? 'bg-green-100 text-green-800 text-[7px] px-1 py-0 border-none' : 'bg-yellow-100 text-yellow-800 text-[7px] px-1 py-0 border-none'}>
+                    <p className="text-[10px] text-gray-500 uppercase font-semibold mb-1">Status</p>
+                    <Badge className={selectedOrderData.paymentInfo?.status?.toLowerCase() === 'completed' || selectedOrderData.paymentInfo?.status?.toLowerCase() === 'success' ? 'bg-green-100 text-green-800 text-xs px-2 py-0.5 border-none' : 'bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 border-none'}>
                       {selectedOrderData.paymentInfo?.status || "N/A"}
                     </Badge>
                   </div>
@@ -385,8 +385,8 @@ const AllOrdersTable = () => {
             </div>
           )}
           
-          <DialogFooter className="mt-2">
-            <Button size="sm" className="h-6 text-[9px]" onClick={() => setOpenModal(false)}>Close</Button>
+          <DialogFooter className="mt-4">
+            <Button size="sm" onClick={() => setOpenModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

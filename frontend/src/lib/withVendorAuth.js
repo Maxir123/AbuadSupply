@@ -1,7 +1,6 @@
 import { useRouter } from "next/router";
-import { useEffect, useState, useRef } from "react";
+import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import axios from "@/utils/axiosInstance";
 import { fetchVendorProfile, resetVendor } from "@/redux/slices/vendorSlice";
 import { useAuth } from "@clerk/nextjs";
 
@@ -11,9 +10,8 @@ const withVendorAuth = (Wrapped) => {
   const WithVendorAuth = (props) => {
     const router = useRouter();
     const dispatch = useDispatch();
-    const { vendorInfo } = useSelector((state) => state.vendors);
+    const { vendorInfo, isLoading } = useSelector((state) => state.vendors);
     const { isLoaded, isSignedIn, getToken } = useAuth();
-    const [checking, setChecking] = useState(true);
 
     useEffect(() => {
       // Wait until Clerk is fully loaded
@@ -21,23 +19,14 @@ const withVendorAuth = (Wrapped) => {
 
       // If user is not signed in to Clerk, immediately redirect
       if (!isSignedIn) {
-        setChecking(false);
+        dispatch(resetVendor());
         router.replace("/vendor/login?reason=expired");
         return;
       }
 
-      let alive = true;
-
-      const verifySession = async () => {
-        try {
-          if (!vendorInfo?.email) {
-            const clerkToken = await getToken();
-            await dispatch(fetchVendorProfile(clerkToken)).unwrap();
-          }
-          if (alive) setChecking(false);
-        } catch (error) {
-          if (alive) {
-            setChecking(false);
+      if (!vendorInfo?.email && !isLoading) {
+        getToken().then((clerkToken) => {
+          dispatch(fetchVendorProfile(clerkToken)).unwrap().catch((error) => {
             const errorMessage = typeof error === 'string' 
               ? error 
               : error?.response?.data?.message || error?.response?.data?.error || error?.message || error;
@@ -49,17 +38,12 @@ const withVendorAuth = (Wrapped) => {
               dispatch(resetVendor());
               router.replace("/vendor/login?reason=expired");
             }
-          }
-        }
-      };
+          });
+        });
+      }
+    }, [isLoaded, isSignedIn, vendorInfo?.email, isLoading, getToken, dispatch, router]);
 
-      verifySession();
-
-      return () => { alive = false; };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isLoaded, isSignedIn, getToken, dispatch, router]);
-
-    if (!isLoaded || checking) {
+    if (!isLoaded || (!vendorInfo?.email && isLoading)) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>

@@ -4,67 +4,216 @@ const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
 const VendorNotification = require("../models/vendorNotificationModel");
 
-// ========== EXISTING ANALYTICS (kept for compatibility) ==========
+// ========== EXPANDED ANALYTICS (Dashboard Redesign) ==========
 const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
+  const { timeRange = 'all' } = req.query; // 'today', 'week', 'month', 'all'
 
-  const orders = await Order.find({
+  // 1. Calculate Date Ranges
+  const now = new Date();
+  let currentStart = new Date(0);
+  let previousStart = new Date(0);
+  let previousEnd = new Date(0);
+  let formatPeriod = 'day';
+
+  if (timeRange === 'today') {
+    currentStart = new Date(now);
+    currentStart.setHours(0, 0, 0, 0);
+    previousStart = new Date(currentStart);
+    previousStart.setDate(previousStart.getDate() - 1);
+    previousEnd = new Date(currentStart);
+    previousEnd.setMilliseconds(-1);
+    formatPeriod = 'hour';
+  } else if (timeRange === 'week') {
+    currentStart = new Date(now);
+    currentStart.setDate(currentStart.getDate() - 7);
+    previousStart = new Date(currentStart);
+    previousStart.setDate(previousStart.getDate() - 7);
+    previousEnd = new Date(currentStart);
+    previousEnd.setMilliseconds(-1);
+  } else if (timeRange === 'month') {
+    currentStart = new Date(now);
+    currentStart.setDate(currentStart.getDate() - 30);
+    previousStart = new Date(currentStart);
+    previousStart.setDate(previousStart.getDate() - 30);
+    previousEnd = new Date(currentStart);
+    previousEnd.setMilliseconds(-1);
+  }
+
+  // 2. Fetch all relevant orders for this vendor
+  const allOrders = await Order.find({
     $or: [{ vendorId }, { "subOrders.vendorId": vendorId }]
-  }).lean();
+  }).populate('user', 'name').lean();
 
-  const totalOrders = orders.length;
-  
-  let totalRevenue = 0;
-  const productSales = {};
-
-  orders.forEach(order => {
-    let isValid = !["cancelled", "failed"].includes(order.status) && 
-                  !["cancelled", "payment_failed"].includes(order.parentStatus);
-    let relevantItems = order.items || [];
-    
+  // Helper to parse order validity & totals
+  const processOrder = (order) => {
+    let isValid = false;
+    let rev = 0;
+    let items = [];
     if (order.subOrders && order.subOrders.length > 0) {
-      const subOrder = order.subOrders.find(sub => sub.vendorId && sub.vendorId.toString() === vendorId.toString());
-      if (subOrder) {
-        isValid = !["rejected_by_vendor", "cancelled"].includes(subOrder.status);
-        relevantItems = subOrder.items || [];
+      const sub = order.subOrders.find(s => s.vendorId && s.vendorId.toString() === vendorId.toString());
+      if (sub && !["rejected_by_vendor", "cancelled"].includes(sub.status)) {
+        isValid = true;
+        rev = sub.subtotal || 0;
+        items = sub.items || [];
+      }
+    } else if (order.vendorId && order.vendorId.toString() === vendorId.toString()) {
+      if (!["cancelled", "failed"].includes(order.status) && 
+          !["cancelled", "payment_failed"].includes(order.parentStatus)) {
+        isValid = true;
+        rev = order.totalPrice || 0;
+        items = order.items || [];
       }
     }
+    // calculate rev from items if 0
+    if (isValid && rev === 0 && items.length > 0) {
+       rev = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
+    }
+    return { isValid, rev, items, date: new Date(order.createdAt) };
+  };
 
-    if (isValid) {
-      relevantItems.forEach(item => {
-        const itemTotal = (item.price || 0) * (item.quantity || 1);
-        totalRevenue += itemTotal;
+  // 3. Process metrics for Current vs Previous periods
+  let currentRevenue = 0, currentOrders = 0;
+  let previousRevenue = 0, previousOrders = 0;
+  const productSales = {};
+  const categorySales = {};
+  const trendsMap = {};
+  const customers = new Set();
+  const returningCustomers = new Set();
+  const customerOrderCounts = {};
+
+  allOrders.forEach(order => {
+    const { isValid, rev, items, date } = processOrder(order);
+    
+    // Always track customers regardless of timeRange for insights, but let's stick to current period for insights
+    if (isValid && order.user) {
+      const uId = order.user._id?.toString() || order.user.toString();
+      customerOrderCounts[uId] = (customerOrderCounts[uId] || 0) + 1;
+    }
+
+    if (timeRange === 'all' || date >= currentStart) {
+      if (isValid) {
+        currentOrders++;
+        currentRevenue += rev;
         
-        if (item.productId) {
-          const pId = item.productId.toString();
-          if (!productSales[pId]) {
-            productSales[pId] = { productName: item.name || "Unknown Product", quantity: 0, revenue: 0 };
-          }
-          productSales[pId].quantity += item.quantity || 1;
-          productSales[pId].revenue += itemTotal;
+        if (order.user) {
+           const uId = order.user._id?.toString() || order.user.toString();
+           customers.add(uId);
         }
-      });
+
+        items.forEach(item => {
+          const itemTotal = (item.price || 0) * (item.quantity || 1);
+          if (item.productId) {
+            const pId = item.productId.toString();
+            if (!productSales[pId]) productSales[pId] = { productName: item.name || "Unknown Product", quantity: 0, revenue: 0 };
+            productSales[pId].quantity += item.quantity || 1;
+            productSales[pId].revenue += itemTotal;
+          }
+          // Note: we don't have deeply populated categories here, so we will use product name as a proxy or skip true category breakdown for now, let's just do Top Products instead of deep categories if it's too complex.
+        });
+
+        // Chart Data formatting
+        let dateKey;
+        if (formatPeriod === 'hour') {
+          dateKey = `${date.getHours()}:00`;
+        } else {
+          dateKey = date.toISOString().split("T")[0];
+        }
+        if (!trendsMap[dateKey]) trendsMap[dateKey] = { date: dateKey, revenue: 0, orders: 0 };
+        trendsMap[dateKey].revenue += rev;
+        trendsMap[dateKey].orders += 1;
+      }
+    } else if (date >= previousStart && date <= previousEnd) {
+      if (isValid) {
+        previousOrders++;
+        previousRevenue += rev;
+      }
     }
   });
 
-  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+  // 4. Calculate Customer Insights
+  let returningCount = 0;
+  customers.forEach(uId => {
+    if (customerOrderCounts[uId] > 1) returningCount++;
+  });
+  const returningRatio = customers.size > 0 ? (returningCount / customers.size) * 100 : 0;
+
+  // 5. Products & Low Stock
   const totalProducts = await Product.countDocuments({ vendorId });
+  // We can't easily get 'previousProducts' without historical snapshots, so we'll omit product % change or set it to 0.
+  
+  const lowStockAlerts = await Product.find({ vendorId, stock: { $lt: 5, $gte: 0 } })
+    .select('name stock')
+    .sort({ stock: 1 })
+    .limit(5)
+    .lean();
+
+  // 6. Recent Orders
+  // Get latest 5 valid orders for the feed
+  const recentOrders = allOrders
+    .filter(o => processOrder(o).isValid)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 5)
+    .map(o => {
+      const p = processOrder(o);
+      // Determine the specific status to show
+      let status = o.status;
+      if (o.subOrders && o.subOrders.length > 0) {
+         const sub = o.subOrders.find(s => s.vendorId && s.vendorId.toString() === vendorId.toString());
+         if (sub) status = sub.status;
+      }
+      return {
+        _id: o._id,
+        orderNumber: o.orderNumber,
+        buyerName: o.user?.name || 'Guest',
+        amount: p.rev,
+        status: status,
+        createdAt: o.createdAt
+      };
+    });
+
+  // 7. Averages & Percentages
+  const currentAvg = currentOrders > 0 ? currentRevenue / currentOrders : 0;
+  const previousAvg = previousOrders > 0 ? previousRevenue / previousOrders : 0;
+
+  const calcChange = (curr, prev) => {
+    if (prev === 0 && curr > 0) return 100;
+    if (prev === 0 && curr === 0) return 0;
+    return ((curr - prev) / prev) * 100;
+  };
 
   const topProducts = Object.values(productSales)
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, 5);
 
+  const chartData = Object.values(trendsMap).sort((a, b) => {
+    if (formatPeriod === 'hour') return parseInt(a.date) - parseInt(b.date);
+    return a.date.localeCompare(b.date);
+  });
+
   res.json({
     success: true,
     data: {
-      totalRevenue,
-      totalOrders,
+      totalRevenue: currentRevenue,
+      totalOrders: currentOrders,
       totalProducts,
-      avgOrderValue,
-      topProducts
+      avgOrderValue: currentAvg,
+      revenueChange: calcChange(currentRevenue, previousRevenue),
+      ordersChange: calcChange(currentOrders, previousOrders),
+      avgOrderChange: calcChange(currentAvg, previousAvg),
+      productsChange: 0, // Static for now
+      chartData,
+      topProducts,
+      recentOrders,
+      lowStockAlerts,
+      customerInsights: {
+        totalCustomers: customers.size,
+        returningRatio
+      }
     }
   });
 });
+
 
 // ========== NEW ADVANCED ANALYTICS (for dashboard) ==========
 const getVendorSalesAnalytics = expressAsyncHandler(async (req, res) => {

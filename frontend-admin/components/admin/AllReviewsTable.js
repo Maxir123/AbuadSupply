@@ -29,13 +29,14 @@ const AllReviewsTable = () => {
     fetchReviews();
   }, []);
 
-  const handleToggleApproval = async (id, currentStatus) => {
+  const handleToggleApproval = async (productId, reviewId, currentStatus) => {
     try {
-      setActionLoading(id);
-      await axiosInstance.put(`/api/admin/reviews/${id}/approval`, {
-        isApproved: !currentStatus
+      setActionLoading(reviewId);
+      const action = currentStatus === 'approved' ? 'reject' : 'approve';
+      await axiosInstance.put(`/api/admin/reviews/${productId}/${reviewId}`, {
+        action
       });
-      toast.success(`Review ${!currentStatus ? 'approved' : 'hidden'} successfully`);
+      toast.success(`Review ${action}d successfully`);
       fetchReviews();
     } catch (error) {
       toast.error('Failed to update review status');
@@ -44,11 +45,11 @@ const AllReviewsTable = () => {
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (productId, reviewId) => {
     if (!window.confirm('Are you sure you want to delete this review permanently?')) return;
     try {
-      setActionLoading(id);
-      await axiosInstance.delete(`/api/admin/reviews/${id}`);
+      setActionLoading(reviewId);
+      await axiosInstance.put(`/api/admin/reviews/${productId}/${reviewId}`, { action: 'delete' });
       toast.success('Review deleted successfully');
       fetchReviews();
     } catch (error) {
@@ -65,7 +66,7 @@ const AllReviewsTable = () => {
       header: "Product",
       cell: ({ row }) => (
         <p className="text-sm font-medium text-gray-900 truncate max-w-[160px]">
-          {row.original.productId?.name || 'Unknown'}
+          {row.original.productName || 'Unknown'}
         </p>
       )
     },
@@ -74,8 +75,8 @@ const AllReviewsTable = () => {
       header: "Customer",
       cell: ({ row }) => (
         <div>
-          <p className="text-sm font-medium text-gray-900">{row.original.user?.name || 'Unknown'}</p>
-          <p className="text-xs text-gray-400">{row.original.user?.email}</p>
+          <p className="text-sm font-medium text-gray-900">{row.original.user?.name || row.original.name || 'Anonymous'}</p>
+          <p className="text-xs text-gray-400">{row.original.user?.email || 'No email'}</p>
         </div>
       )
     },
@@ -98,11 +99,11 @@ const AllReviewsTable = () => {
       )
     },
     {
-      accessorKey: "isApproved",
+      accessorKey: "status",
       header: "Status",
       cell: ({ row }) => (
-        <Badge variant={row.original.isApproved ? 'default' : 'secondary'} className="text-xs">
-          {row.original.isApproved ? 'Approved' : 'Hidden'}
+        <Badge variant={row.original.status === 'approved' ? 'default' : 'secondary'} className="text-xs">
+          {row.original.status === 'approved' ? 'Approved' : row.original.status === 'rejected' ? 'Hidden' : row.original.status}
         </Badge>
       )
     },
@@ -114,15 +115,15 @@ const AllReviewsTable = () => {
         return (
           <div className="flex justify-end gap-1">
             <button
-              onClick={() => handleToggleApproval(review._id, review.isApproved)}
+              onClick={() => handleToggleApproval(review.productId, review._id, review.status)}
               disabled={actionLoading === review._id}
-              title={review.isApproved ? "Hide" : "Approve"}
-              className={`p-1 rounded transition-colors ${review.isApproved ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
+              title={review.status === 'approved' ? "Hide" : "Approve"}
+              className={`p-1 rounded transition-colors ${review.status === 'approved' ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
             >
               <CheckCircle className="w-4 h-4" />
             </button>
             <button
-              onClick={() => handleDelete(review._id)}
+              onClick={() => handleDelete(review.productId, review._id)}
               disabled={actionLoading === review._id}
               title="Delete"
               className="p-1 bg-red-50 text-red-600 hover:bg-red-100 rounded transition-colors"
@@ -181,16 +182,16 @@ const AllReviewsTable = () => {
           </div>
         ) : (
           reviews.map((review) => {
-            const isApproved = review.isApproved;
+            const isApproved = review.status === 'approved';
             return (
               <div key={review._id} className="bg-white rounded border border-gray-100 p-3 shadow-sm space-y-1.5">
                 <div className="flex justify-between items-start">
                   <div>
-                    <p className="font-semibold text-sm">{review.productId?.name || 'Unknown Product'}</p>
-                    <p className="text-xs text-gray-500">{review.user?.name || 'Unknown'} · {review.user?.email}</p>
+                    <p className="font-semibold text-sm">{review.productName || 'Unknown Product'}</p>
+                    <p className="text-xs text-gray-500">{review.user?.name || review.name || 'Anonymous'} · {review.user?.email || 'No email'}</p>
                   </div>
-                  <Badge variant={isApproved ? 'default' : 'secondary'} className="text-xs">
-                    {isApproved ? 'Approved' : 'Hidden'}
+                  <Badge variant={isApproved ? 'default' : 'secondary'} className="text-xs capitalize">
+                    {review.status}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2">
@@ -200,7 +201,7 @@ const AllReviewsTable = () => {
                 <p className="text-sm text-gray-600">{review.comment || 'No comment'}</p>
                 <div className="flex justify-end gap-1 pt-1 border-t border-gray-50">
                   <button
-                    onClick={() => handleToggleApproval(review._id, isApproved)}
+                    onClick={() => handleToggleApproval(review.productId, review._id, review.status)}
                     disabled={actionLoading === review._id}
                     title={isApproved ? "Hide" : "Approve"}
                     className={`p-1 rounded transition-colors ${isApproved ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
@@ -208,7 +209,7 @@ const AllReviewsTable = () => {
                     <CheckCircle className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => handleDelete(review._id)}
+                    onClick={() => handleDelete(review.productId, review._id)}
                     disabled={actionLoading === review._id}
                     title="Delete"
                     className="p-1 bg-red-50 text-red-600 hover:bg-red-100 rounded transition-colors"

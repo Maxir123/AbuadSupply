@@ -197,6 +197,23 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     const sku = skuGenerator.generate(vendor, existingSubCategory, { isDigital: false, hasVariants: false, uniqueId: Date.now().toString().slice(-4) });
     const barcode = skuGenerator.generateBarcode();
 
+    const isFeatured = req.body.isFeatured === 'true' || req.body.isFeatured === true;
+    const isSponsoredReq = req.body.isSponsored === 'true' || req.body.isSponsored === true;
+
+    // NEW: Enforce Sponsored Slots Limit
+    let isSponsored = false;
+    let sponsorshipPackage = "none";
+    if (isSponsoredReq) {
+      const sponsorCheck = await subscriptionService.canSponsorProduct(vendorId);
+      if (!sponsorCheck.allowed) {
+        return res.status(403).json({
+          message: sponsorCheck.reason,
+        });
+      }
+      isSponsored = true;
+      sponsorshipPackage = "silver"; // default applied package
+    }
+
     const productData = {
       name,
       description,
@@ -218,7 +235,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
         phoneNumber: vendor.phoneNumber,
         email: vendor.email,
       },
-      isFeatured: isFeatured === 'true' || isFeatured === true,
+      isFeatured,
+      isSponsored,
+      sponsorshipPackage,
       isApproved: true,
       attributes: new Map(Object.entries(attributes)),
       images,
@@ -321,7 +340,8 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     brand, 
     mainCategory, 
     subCategory, 
-    subSubCategory 
+    subSubCategory,
+    isSponsored
   } = req.body;
 
   try {
@@ -382,6 +402,24 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
       if (!existingSubSubCategory) return res.status(400).json({ message: 'Invalid sub-sub category' });
       updateData.subSubCategory = existingSubSubCategory._id;
+    }
+
+    if (isSponsored !== undefined) {
+      const isSponsoredReq = isSponsored === 'true' || isSponsored === true;
+      if (isSponsoredReq && !existingProduct.isSponsored) {
+        // Enforce Sponsored Slots Limit
+        const sponsorCheck = await subscriptionService.canSponsorProduct(existingProduct.vendorId);
+        if (!sponsorCheck.allowed) {
+          return res.status(403).json({
+            message: sponsorCheck.reason,
+          });
+        }
+        updateData.isSponsored = true;
+        updateData.sponsorshipPackage = "silver";
+      } else if (!isSponsoredReq && existingProduct.isSponsored) {
+        updateData.isSponsored = false;
+        updateData.sponsorshipPackage = "none";
+      }
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(
@@ -783,6 +821,7 @@ const adminGetAllReviews = expressAsyncHandler(async (req, res) => {
     const products = await Product.find(productQuery)
       .select('name images reviews vendorId')
       .populate('vendorId', 'name')
+      .populate('reviews.user', 'name email')
       .lean();
 
     // Flatten all reviews
@@ -801,7 +840,7 @@ const adminGetAllReviews = expressAsyncHandler(async (req, res) => {
 
     // Filter by status
     if (status !== 'all') {
-      allReviews = allReviews.filter((r) => r.moderationStatus === status);
+      allReviews = allReviews.filter((r) => r.status === status);
     }
 
     // Sort newest first
@@ -832,7 +871,7 @@ const adminModerateReview = expressAsyncHandler(async (req, res) => {
   const { productId, reviewId } = req.params;
   const { action, moderationNote } = req.body;
 
-  const allowedActions = ['approve', 'reject', 'feature', 'unflag'];
+  const allowedActions = ['approve', 'reject', 'feature', 'unflag', 'delete'];
   if (!allowedActions.includes(action)) {
     return res.status(400).json({ message: `action must be one of: ${allowedActions.join(', ')}` });
   }
@@ -843,6 +882,12 @@ const adminModerateReview = expressAsyncHandler(async (req, res) => {
   const review = product.reviews.id(reviewId);
   if (!review) return res.status(404).json({ message: 'Review not found' });
 
+  if (action === 'delete') {
+    product.reviews.pull(reviewId);
+    await product.save();
+    return res.json({ message: 'Review deleted successfully' });
+  }
+
   // Map action to status
   const statusMap = {
     approve: 'approved',
@@ -851,17 +896,10 @@ const adminModerateReview = expressAsyncHandler(async (req, res) => {
     unflag: 'approved',
   };
 
-  review.moderationStatus = statusMap[action] || 'approved';
+  review.status = statusMap[action] || 'approved';
   review.moderationNote = moderationNote || '';
   review.moderatedAt = new Date();
   review.moderatedBy = req.admin._id;
-
-  // If rejected, hide from public (mark as not verified to exclude from counts)
-  if (action === 'reject') {
-    review.isRejected = true;
-  } else {
-    review.isRejected = false;
-  }
 
   await product.save();
 

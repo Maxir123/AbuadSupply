@@ -72,6 +72,7 @@ const MinimalProductCard = ({ product }) => {
   const imageUrl    = product?.images?.[0]?.url || "/images/fallbackImage.jpg";
   const productName = product?.name || "Unknown Product";
   const badge       = resolveBadge(product);
+  const vendorBadge = product?.vendorId?.vendorBadge || "";
   const isInCart    = cartItems.some((item) => item._id === product._id);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -184,6 +185,15 @@ const MinimalProductCard = ({ product }) => {
 
         {/* ── Content Block ── */}
         <div className="flex flex-col px-0.5">
+          {/* Vendor Badge (Minimal) */}
+          {vendorBadge && (
+            <div className="mb-1">
+              <span className="inline-block px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[100px]" title={vendorBadge}>
+                {vendorBadge}
+              </span>
+            </div>
+          )}
+
           {/* Title: limited to two lines */}
           <h4 className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 leading-snug mb-1 group-hover:text-blue-600 transition-colors">
             {productName}

@@ -1,6 +1,7 @@
 const expressAsyncHandler = require('express-async-handler');
 const Dispute = require('../models/disputeModel');
 const Order = require('../models/orderModel');
+const { Wallet } = require('../models/walletModel');
 const { addToCustomerWallet } = require('./customerWalletController');
 const { createUserNotification } = require('./userNotificationController');
 
@@ -146,18 +147,62 @@ const adminDecideDispute = expressAsyncHandler(async (req, res) => {
   const dispute = await Dispute.findById(req.params.id);
   if (!dispute) return res.status(404).json({ message: 'Dispute not found.' });
 
+  const order = await Order.findById(dispute.orderId);
+  if (!order) return res.status(404).json({ message: 'Order not found.' });
+
+  const subOrder = order.subOrders.find(s => s.vendorId.toString() === dispute.vendorId.toString());
+  if (!subOrder) return res.status(404).json({ message: 'Suborder not found for this dispute.' });
+
+  const amount = refundAmount || dispute.claimAmount || 0;
+  if (amount > subOrder.subtotal) {
+    return res.status(400).json({ message: `Refund amount (${amount}) cannot exceed suborder subtotal (${subOrder.subtotal}).` });
+  }
+
   dispute.adminDecision = {
     decision,
     reasoning,
-    refundAmount,
+    refundAmount: amount,
     decidedBy: req.admin._id,
     decidedAt: new Date(),
   };
 
   if (decision === 'favor_customer' || decision === 'split') {
-    const amount = refundAmount || dispute.claimAmount || 0;
     if (amount > 0) {
+      // 1. Credit Customer
       await addToCustomerWallet(dispute.customerId, amount, 'refund', dispute.orderId, `Dispute resolved in your favor`);
+      
+      // 2. Clawback from Vendor Wallet
+      const wallet = await Wallet.findOne({ vendor: dispute.vendorId });
+      if (wallet) {
+        const adminFeePercentage = order.commission?.adminFeePercentage || 10; // Default commission is 10% in orderController
+        const suborderFee = (subOrder.subtotal * adminFeePercentage) / 100;
+        const vendorNetPayout = subOrder.subtotal - suborderFee;
+        const refundRatio = amount / subOrder.subtotal;
+        const deduction = vendorNetPayout * refundRatio;
+
+        wallet.balance = Math.max(0, wallet.balance - deduction);
+        wallet.transactions.push({
+          type: "refund",
+          amount: -deduction,
+          fee: 0,
+          netAmount: -deduction,
+          reference: order._id.toString(),
+          description: `Refund clawback for dispute ${dispute._id}`,
+          status: "completed",
+          balance: wallet.balance,
+        });
+        await wallet.save();
+      }
+
+      // 3. Update Order Suborder Status
+      subOrder.status = amount >= subOrder.subtotal ? 'refunded' : 'partially_refunded';
+      subOrder.statusHistory.push({
+        status: subOrder.status,
+        changedBy: req.admin._id,
+        changedByModel: 'Admin',
+        note: `Dispute resolved: ${decision}`
+      });
+      await order.save();
     }
     dispute.status = 'resolved_customer';
   } else {

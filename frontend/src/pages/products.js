@@ -135,7 +135,7 @@ const ProductsPage = ({ categories = [] }) => {
   const hasMore = pagination && pagination.page < pagination.pages;
 
   const sortLabel = {
-    ranked: "Best Match",
+    ranked: "Ranking",
     newest: "Newest",
     best_selling: "Best Selling",
     price_asc: "Price ↑",

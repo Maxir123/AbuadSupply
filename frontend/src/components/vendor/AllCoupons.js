@@ -391,52 +391,52 @@ const AllCoupons = () => {
         </Card>
       </div>
 
-      {/* Create/Edit Dialog – compact */}
+      {/* Create/Edit Dialog */}
       <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-3">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl rounded-xl border-none">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold">{editMode ? "Update Coupon" : "New Coupon"}</DialogTitle>
+            <DialogTitle className="text-lg font-bold">{editMode ? "Update Coupon" : "New Coupon"}</DialogTitle>
           </DialogHeader>
-          <div className="py-2">
-            <form id="couponForm" onSubmit={handleSubmit} noValidate className="space-y-2">
+          <div className="py-4">
+            <form id="couponForm" onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
-                <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Coupon Name</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Coupon Name</label>
                 <Input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="h-7 text-xs"
+                  className="h-10 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Discount (%)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Discount (%)</label>
                 <Input
                   type="number"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   required
-                  className="h-7 text-xs"
+                  className="h-10 text-sm"
                 />
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-4">
                 <div className="flex-1">
-                  <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Type</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value)}
-                    className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="Purchase">Purchase</option>
                     <option value="Delivery">Delivery</option>
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-[9px] font-medium text-gray-700 mb-0.5">Status</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -525,18 +525,18 @@ const AllCoupons = () => {
                     ))}
                   </select>
                   {!subSubCategory && filteredProducts.length === 0 && (
-                    <p className="text-[8px] text-gray-400 mt-0.5">Select sub-sub to see products.</p>
+                    <p className="text-xs text-gray-400 mt-1">Select sub-sub to see products.</p>
                   )}
                 </div>
               </div>
             </form>
           </div>
-          <DialogFooter className="gap-1">
-            <Button variant="outline" size="sm" className="h-7 text-[9px]" onClick={() => setOpenDialog(false)}>
+          <DialogFooter className="mt-4 gap-2">
+            <Button variant="outline" onClick={() => setOpenDialog(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="h-7 text-[9px]" form="couponForm">
-              {editMode ? "Update" : "Create"}
+            <Button type="submit" form="couponForm">
+              {editMode ? "Update" : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>

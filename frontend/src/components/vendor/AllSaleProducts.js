@@ -429,9 +429,9 @@ const AllSaleProducts = () => {
 
       {/* ── View Sale Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-3">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl rounded-xl border-none">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold">Sale Details</DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl font-bold text-gray-900">Sale Details</DialogTitle>
           </DialogHeader>
           
           <div className="py-2">
@@ -442,12 +442,12 @@ const AllSaleProducts = () => {
                 {/* Basic Info */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
                   <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">{singleSale.name || "Unnamed Product"}</h3>
-                    <div className="space-y-0.5 text-[8px]">
+                    <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">{singleSale.name || "Unnamed Product"}</h3>
+                    <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
                       <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand || "N/A"}</span></p>
                       <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory || "N/A"}</p>
                       <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory || "N/A"}</p>
-                      {singleSale.description && <p className="text-gray-600 mt-0.5">{singleSale.description}</p>}
+                      {singleSale.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: singleSale.description }} />}
                     </div>
                   </CardContent>
                 </Card>
@@ -455,11 +455,11 @@ const AllSaleProducts = () => {
                 {/* Pricing & Stock */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
                   <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">Pricing</h3>
-                    <div className="space-y-0.5 text-[8px]">
+                    <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Pricing</h3>
+                    <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
                       <p><span className="text-gray-500">Orig:</span> <span className="line-through">{formatNaira(singleSale.originalPrice)}</span></p>
                       <p><span className="text-gray-500">Sale:</span> <span className="font-bold text-green-600">{formatNaira(singleSale.discountPrice)}</span></p>
-                      <p><span className="text-gray-500">Stock:</span> <Badge className="text-[7px] px-1.5 py-0 bg-gray-100">{singleSale.stock || 0}</Badge></p>
+                      <p><span className="text-gray-500">Stock:</span> <Badge className="text-[10px] sm:text-xs px-2 py-0.5 bg-gray-100 text-gray-900">{singleSale.stock || 0}</Badge></p>
                     </div>
                   </CardContent>
                 </Card>
@@ -467,15 +467,15 @@ const AllSaleProducts = () => {
                 {/* Vendor Info */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
                   <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">Vendor</h3>
-                    <div className="flex items-center gap-1.5">
-                      {singleSale.vendor?.avatar?.url ? (
-                        <Image src={singleSale.vendor.avatar.url} alt="" width={24} height={24} className="rounded-full object-cover" />
+                    <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Vendor</h3>
+                    <div className="flex items-center gap-2">
+                      {(singleSale.vendor?.avatar?.url || vendorInfo?.avatar?.url) ? (
+                        <Image src={singleSale.vendor?.avatar?.url || vendorInfo?.avatar?.url} alt="" width={40} height={40} className="rounded-full object-cover border border-gray-200" />
                       ) : (
-                        <div className="w-6 h-6 bg-gray-200 rounded-full" />
+                        <div className="w-10 h-10 bg-gray-200 rounded-full" />
                       )}
-                      <div className="text-[8px]">
-                        <p className="font-medium">{singleSale.vendor?.name || "N/A"}</p>
+                      <div className="text-xs sm:text-sm text-gray-900">
+                        <p className="font-bold">{singleSale.vendor?.name || vendorInfo?.name || "N/A"}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -484,17 +484,17 @@ const AllSaleProducts = () => {
                 {/* Images */}
                 <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
                   <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-0.5">Images</h3>
-                    <div className="flex gap-1.5 flex-wrap">
+                    <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Images</h3>
+                    <div className="flex gap-2 flex-wrap">
                       {Array.isArray(singleSale.images) && singleSale.images.map((img, idx) => (
                         img?.url && (
                           <Image
                             key={img._id || idx}
                             src={img.url}
                             alt={`Sale ${idx + 1}`}
-                            width={50}
-                            height={50}
-                            className="object-cover rounded border border-gray-200"
+                            width={80}
+                            height={80}
+                            className="object-cover rounded-md border border-gray-200 bg-white"
                           />
                         )
                       ))}
@@ -507,8 +507,8 @@ const AllSaleProducts = () => {
             )}
           </div>
           
-          <DialogFooter>
-            <Button size="sm" className="h-6 text-[9px]" onClick={() => setOpenViewModal(false)}>Close</Button>
+          <DialogFooter className="mt-4">
+            <Button size="sm" className="h-8 sm:h-10 text-xs sm:text-sm px-4" onClick={() => setOpenViewModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -106,13 +106,18 @@ class RankingEngine {
         ? category
         : String(category).split(",").map((s) => s.trim()).filter(Boolean);
 
-      const resolvedCatIds = await this._resolveCategoryIds(cats);
-      if (resolvedCatIds.length === 1) {
-        query.mainCategory = resolvedCatIds[0];
-      } else if (resolvedCatIds.length > 1) {
-        query.mainCategory = { $in: resolvedCatIds };
+      const resolved = await this._resolveCategoryIds(cats);
+      const resolvedCatIds = resolved.ids;
+      if (resolvedCatIds.length > 0) {
+        query.$or = [
+          { mainCategory: { $in: resolvedCatIds } },
+          { subCategory: { $in: resolvedCatIds } },
+          { subSubCategory: { $in: resolvedCatIds } }
+        ];
+        query.__saleSlugs = resolved.slugs; // store slugs for Sale query
       } else {
         query.mainCategory = new mongoose.Types.ObjectId(); // force no match
+        query.__saleSlugs = [];
       }
     }
 
@@ -170,23 +175,40 @@ class RankingEngine {
     }
 
     // ── Ranking sort: fetch all matching docs, score in memory, paginate ───
+    const saleSlugs = query.__saleSlugs;
+    if (query.__saleSlugs) delete query.__saleSlugs;
     let products = await Product.find(query)
       .select("-reviews") // skip large reviews array
-      .populate("vendorId", "role subscriptionPlan name isSystemVendor storeType")
+      .populate("vendorId", "role subscription name isSystemVendor storeType")
       .lean();
 
     // Query Sales as well
     const saleQuery = { ...query };
+    if (saleSlugs) saleQuery.__saleSlugs = saleSlugs;
     delete saleQuery.isActive; // Sale doesn't use these flags natively, or they are true by implication of being active sales
     delete saleQuery.isApproved;
     // Map sale discountPercent to something if needed
     if (saleQuery.discountPercent) {
       delete saleQuery.discountPercent; // Sales are natively discounted
     }
+    
+    if (saleQuery.__saleSlugs) {
+      if (saleQuery.__saleSlugs.length > 0) {
+        saleQuery.$or = [
+          { mainCategory: { $in: saleQuery.__saleSlugs } },
+          { subCategory: { $in: saleQuery.__saleSlugs } },
+          { subSubCategory: { $in: saleQuery.__saleSlugs } }
+        ];
+      } else {
+        saleQuery.mainCategory = "force_no_match";
+      }
+      delete saleQuery.__saleSlugs;
+    }
 
+    console.log("DEBUG: saleQuery is", JSON.stringify(saleQuery));
     let sales = await Sale.find(saleQuery)
       .select("-reviews")
-      .populate("vendorId", "role subscriptionPlan name isSystemVendor storeType")
+      .populate("vendorId", "role subscription name isSystemVendor storeType")
       .lean();
 
     sales = sales.map(s => ({
@@ -198,17 +220,25 @@ class RankingEngine {
     products = [...products, ...sales];
 
     // Score every product
-    products = products.map((p) => ({
-      ...p,
-      rankingScore: this.computeScore(
-        p,
-        // isOfficialProduct is the single source of truth.
-        // Backwards-compat: also check legacy isAdminProduct for documents
-        // created before Phase 2 migration.
-        p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
-        p.vendorId?.subscriptionPlan || "free"
-      ),
-    }));
+    const VENDOR_BADGES = {
+      business: "Verified Business",
+      premium: "Elite Vendor",
+    };
+
+    products = products.map((p) => {
+      const plan = p.vendorId?.subscription?.plan || "free";
+      const vendorBadge = VENDOR_BADGES[plan] || "";
+
+      return {
+        ...p,
+        vendorId: p.vendorId ? { ...p.vendorId, vendorBadge } : p.vendorId,
+        rankingScore: this.computeScore(
+          p,
+          p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
+          plan
+        ),
+      };
+    });
 
     // Sort descending by rank score
     products.sort((a, b) => b.rankingScore - a.rankingScore);
@@ -265,11 +295,14 @@ class RankingEngine {
         ? category
         : String(category).split(",").map((s) => s.trim()).filter(Boolean);
 
-      const resolvedCatIds = await this._resolveCategoryIds(cats);
-      if (resolvedCatIds.length === 1) {
-        query.mainCategory = resolvedCatIds[0];
-      } else if (resolvedCatIds.length > 1) {
-        query.mainCategory = { $in: resolvedCatIds };
+      const resolved = await this._resolveCategoryIds(cats);
+      const resolvedCatIds = resolved.ids;
+      if (resolvedCatIds.length > 0) {
+        query.$or = [
+          { mainCategory: { $in: resolvedCatIds } },
+          { subCategory: { $in: resolvedCatIds } },
+          { subSubCategory: { $in: resolvedCatIds } }
+        ];
       } else {
         query.mainCategory = new mongoose.Types.ObjectId();
       }
@@ -300,7 +333,7 @@ class RankingEngine {
 
     let dbQuery = Product.find(query)
       .select("-reviews")
-      .populate("vendorId", "role subscriptionPlan name isSystemVendor storeType");
+      .populate("vendorId", "role subscription name isSystemVendor storeType");
 
     if (searchQuery && searchQuery.trim()) {
       dbQuery = dbQuery.sort({ score: { $meta: "textScore" } });
@@ -309,14 +342,25 @@ class RankingEngine {
     let products = await dbQuery.lean();
 
     // Score every product
-    products = products.map((p) => ({
-      ...p,
-      rankingScore: this.computeScore(
-        p,
-        p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
-        p.vendorId?.subscriptionPlan || "free"
-      ),
-    }));
+    const VENDOR_BADGES = {
+      business: "Verified Business",
+      premium: "Elite Vendor",
+    };
+
+    products = products.map((p) => {
+      const plan = p.vendorId?.subscription?.plan || "free";
+      const vendorBadge = VENDOR_BADGES[plan] || "";
+
+      return {
+        ...p,
+        vendorId: p.vendorId ? { ...p.vendorId, vendorBadge } : p.vendorId,
+        rankingScore: this.computeScore(
+          p,
+          p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
+          plan
+        ),
+      };
+    });
 
     // Sort descending by rank score
     products.sort((a, b) => b.rankingScore - a.rankingScore);
@@ -345,6 +389,7 @@ class RankingEngine {
   // PRIVATE: DB-level sort + pagination (price, newest, rating, best_selling)
   // ─────────────────────────────────────────────────────────────────────────
   async _dbLevelSort(query, sortBy, page, limit) {
+    if (query.__saleSlugs) delete query.__saleSlugs;
     const sortMap = {
       price_asc:    { price: 1 },
       price_desc:   { price: -1 },
@@ -361,7 +406,7 @@ class RankingEngine {
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
-        .populate("vendorId", "role subscriptionPlan name")
+        .populate("vendorId", "role subscription name")
         .lean(),
       Product.countDocuments(query),
     ]);
@@ -384,22 +429,48 @@ class RankingEngine {
   // ─────────────────────────────────────────────────────────────────────────
   async _resolveCategoryIds(cats) {
     const ids = [];
+    const slugs = [];
+    
+    const MainCategory = require("../models/mainCategory");
+    const SubCategory = require("../models/subCategory");
+    const SubSubCategory = require("../models/subSubCategory");
+
+    const idsToLookup = [];
     const slugsToLookup = [];
+
     for (const cat of cats) {
       if (mongoose.Types.ObjectId.isValid(cat)) {
-        ids.push(new mongoose.Types.ObjectId(cat));
+        idsToLookup.push(new mongoose.Types.ObjectId(cat));
       } else {
         slugsToLookup.push(cat);
+        slugs.push(cat.toLowerCase());
       }
     }
 
     if (slugsToLookup.length > 0) {
       const regexes = slugsToLookup.map(slug => new RegExp(`^${escapeRegex(slug)}$`, 'i'));
-      const found = await MainCategory.find({ slug: { $in: regexes } }).select('_id').lean();
-      found.forEach(doc => ids.push(doc._id));
+      const [mFound, sFound, ssFound] = await Promise.all([
+         MainCategory.find({ slug: { $in: regexes } }).select('_id slug').lean(),
+         SubCategory.find({ slug: { $in: regexes } }).select('_id slug').lean(),
+         SubSubCategory.find({ slug: { $in: regexes } }).select('_id slug').lean()
+      ]);
+      [...mFound, ...sFound, ...ssFound].forEach(doc => { ids.push(doc._id); if (doc.slug) slugs.push(doc.slug.toLowerCase()); });
     }
     
-    return ids;
+    if (idsToLookup.length > 0) {
+      const [mFound, sFound, ssFound] = await Promise.all([
+         MainCategory.find({ _id: { $in: idsToLookup } }).select('_id slug').lean(),
+         SubCategory.find({ _id: { $in: idsToLookup } }).select('_id slug').lean(),
+         SubSubCategory.find({ _id: { $in: idsToLookup } }).select('_id slug').lean()
+      ]);
+      [...mFound, ...sFound, ...ssFound].forEach(doc => { ids.push(doc._id); if (doc.slug) slugs.push(doc.slug.toLowerCase()); });
+      
+      idsToLookup.forEach(id => {
+         if (!ids.find(i => i.equals(id))) ids.push(id);
+      });
+    }
+
+    return { ids, slugs: [...new Set(slugs)] };
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -500,8 +571,17 @@ class RankingEngine {
   async getBestSellers(limit = 20, options = {}) {
     const query = { isActive: true, isApproved: true, totalSales: { $gt: 0 } };
     if (options.category) {
-      const resolved = await this._resolveCategoryIds([options.category]);
-      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+      const resolvedObj = await this._resolveCategoryIds([options.category]);
+      const resolved = resolvedObj.ids;
+      if (resolved.length > 0) {
+        query.$or = [
+          { mainCategory: { $in: resolved } },
+          { subCategory: { $in: resolved } },
+          { subSubCategory: { $in: resolved } }
+        ];
+      } else {
+        query.mainCategory = new mongoose.Types.ObjectId();
+      }
     }
     if (options.vendorId) query.vendorId = options.vendorId;
 
@@ -527,8 +607,17 @@ class RankingEngine {
       ],
     };
     if (options.category) {
-      const resolved = await this._resolveCategoryIds([options.category]);
-      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+      const resolvedObj = await this._resolveCategoryIds([options.category]);
+      const resolved = resolvedObj.ids;
+      if (resolved.length > 0) {
+        query.$or = [
+          { mainCategory: { $in: resolved } },
+          { subCategory: { $in: resolved } },
+          { subSubCategory: { $in: resolved } }
+        ];
+      } else {
+        query.mainCategory = new mongoose.Types.ObjectId();
+      }
     }
 
     const products = await Product.find(query)
@@ -548,8 +637,17 @@ class RankingEngine {
       numReviews: { $gte: 5 },
     };
     if (options.category) {
-      const resolved = await this._resolveCategoryIds([options.category]);
-      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+      const resolvedObj = await this._resolveCategoryIds([options.category]);
+      const resolved = resolvedObj.ids;
+      if (resolved.length > 0) {
+        query.$or = [
+          { mainCategory: { $in: resolved } },
+          { subCategory: { $in: resolved } },
+          { subSubCategory: { $in: resolved } }
+        ];
+      } else {
+        query.mainCategory = new mongoose.Types.ObjectId();
+      }
     }
 
     const products = await Product.find(query)
@@ -569,8 +667,17 @@ class RankingEngine {
       createdAt: { $gte: thirtyDaysAgo },
     };
     if (options.category) {
-      const resolved = await this._resolveCategoryIds([options.category]);
-      query.mainCategory = resolved.length > 0 ? { $in: resolved } : new mongoose.Types.ObjectId();
+      const resolvedObj = await this._resolveCategoryIds([options.category]);
+      const resolved = resolvedObj.ids;
+      if (resolved.length > 0) {
+        query.$or = [
+          { mainCategory: { $in: resolved } },
+          { subCategory: { $in: resolved } },
+          { subSubCategory: { $in: resolved } }
+        ];
+      } else {
+        query.mainCategory = new mongoose.Types.ObjectId();
+      }
     }
 
     const products = await Product.find(query)

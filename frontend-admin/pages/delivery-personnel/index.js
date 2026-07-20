@@ -33,7 +33,7 @@ const DeliveryPersonnel = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
-
+  const [formData, setFormData] = useState({
     name: '',
     email: '',
     phoneNumber: '',
@@ -41,7 +41,6 @@ const DeliveryPersonnel = () => {
     licensePlate: '',
     status: 'Active'
   });
-
   const [activeTab, setActiveTab] = useState('personnel'); // 'personnel' or 'deliveries'
 
   // Mock Deliveries
@@ -51,13 +50,7 @@ const DeliveryPersonnel = () => {
     { id: "DEL-1051", orderId: "#10296", status: "delivered", driver: "Mike Johnson", location: "Talent Discovery Centre", estimatedTime: "Delivered at 10:30 AM" },
   ];
 
-    name: '',
-    email: '',
-    phoneNumber: '',
-    vehicleType: 'Bike',
-    licensePlate: '',
-    status: 'Active'
-  });
+
 
   useEffect(() => {
     if (!adminInfo) {

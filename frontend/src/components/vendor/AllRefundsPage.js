@@ -206,46 +206,46 @@ const AllRefundsPage = () => {
 
       {/* ── Refund Details Modal – compact ── */}
       <Dialog open={openModal} onOpenChange={setOpenModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-3">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 bg-white shadow-2xl rounded-xl border-none">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold">Refund Details</DialogTitle>
+            <DialogTitle className="text-base font-bold">Refund Details</DialogTitle>
           </DialogHeader>
           
-          <div className="py-2">
+          <div className="py-4">
             {isModalLoading ? (
-              <div className="flex justify-center p-6"><Loader2 className="w-5 h-5 animate-spin text-blue-600" /></div>
+              <div className="flex justify-center p-6"><Loader2 className="w-6 h-6 animate-spin text-blue-600" /></div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Order Summary */}
-                <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
-                  <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Summary</h3>
-                    <div className="space-y-0.5 text-[8px]">
-                      <p><span className="text-gray-500">ID:</span> <span className="font-medium break-all">{singleOrder?._id}</span></p>
-                      <div className="flex items-center gap-1 pt-0.5">
-                        <span className="text-gray-500">Status:</span>
+                <Card className="shadow-sm border-gray-200 bg-gray-50/50 md:col-span-2">
+                  <CardContent className="p-4">
+                    <h3 className="text-sm font-bold text-gray-900 mb-2">Summary</h3>
+                    <div className="space-y-2 text-xs">
+                      <p><span className="text-gray-500 font-medium">ID:</span> <span className="font-semibold break-all text-gray-900">{singleOrder?._id}</span></p>
+                      <div className="flex items-center gap-2 pt-1">
+                        <span className="text-gray-500 font-medium">Status:</span>
                         <Badge className={
                           singleOrder?.status === "refund_approved"
-                            ? "bg-green-100 text-green-800 text-[7px] px-1.5 py-0 border-none"
+                            ? "bg-green-100 text-green-800 text-xs px-2 py-0.5 border-none"
                             : singleOrder?.status === "refund_rejected"
-                            ? "bg-red-100 text-red-800 text-[7px] px-1.5 py-0 border-none"
-                            : "bg-yellow-100 text-yellow-800 text-[7px] px-1.5 py-0 border-none"
+                            ? "bg-red-100 text-red-800 text-xs px-2 py-0.5 border-none"
+                            : "bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 border-none"
                         }>
                           {singleOrder?.status?.replace(/_/g, " ")?.replace(/\b\w/g, (l) => l.toUpperCase())}
                         </Badge>
                       </div>
-                      <p><span className="text-gray-500">Total:</span> <span className="font-semibold">{singleOrder?.totalPrice ? formatNaira(singleOrder.totalPrice) : "N/A"}</span></p>
-                      <p><span className="text-gray-500">Created:</span> {singleOrder?.createdAt ? new Date(singleOrder.createdAt).toLocaleDateString() : "N/A"}</p>
+                      <p><span className="text-gray-500 font-medium">Total:</span> <span className="font-bold text-sm text-gray-900">{singleOrder?.totalPrice ? formatNaira(singleOrder.totalPrice) : "N/A"}</span></p>
+                      <p><span className="text-gray-500 font-medium">Created:</span> <span className="text-gray-800">{singleOrder?.createdAt ? new Date(singleOrder.createdAt).toLocaleDateString() : "N/A"}</span></p>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Shipping Address */}
-                <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Shipping</h3>
-                    <div className="space-y-0.5 text-[8px]">
-                      <p className="font-medium text-gray-900">{singleOrder?.shippingAddress?.fullName}</p>
+                <Card className="shadow-sm border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-4">
+                    <h3 className="text-sm font-bold text-gray-900 mb-2">Shipping</h3>
+                    <div className="space-y-2 text-xs text-gray-800">
+                      <p className="font-semibold text-gray-900">{singleOrder?.shippingAddress?.fullName}</p>
                       <p>{singleOrder?.shippingAddress?.address}</p>
                       <p>{singleOrder?.shippingAddress?.city}, {singleOrder?.shippingAddress?.postalCode}</p>
                     </div>
@@ -253,14 +253,14 @@ const AllRefundsPage = () => {
                 </Card>
 
                 {/* Order Items */}
-                <Card className="shadow-none border-gray-200 bg-gray-50/50">
-                  <CardContent className="p-2">
-                    <h3 className="text-[9px] font-bold text-gray-900 mb-1">Items</h3>
-                    <div className="space-y-0 divide-y divide-gray-200">
+                <Card className="shadow-sm border-gray-200 bg-gray-50/50">
+                  <CardContent className="p-4">
+                    <h3 className="text-sm font-bold text-gray-900 mb-2">Items</h3>
+                    <div className="space-y-1 divide-y divide-gray-200">
                       {singleOrder?.items?.map((item, idx) => (
                         <div key={idx} className="flex justify-between items-center py-1">
-                          <p className="text-[8px] text-gray-700">{item.name} <span className="text-gray-400">x{item.quantity}</span></p>
-                          <p className="text-[8px] font-semibold text-gray-900">{item.price ? formatNaira(item.price) : "N/A"}</p>
+                          <p className="text-xs text-gray-700">{item.name} <span className="text-gray-400">x{item.quantity}</span></p>
+                          <p className="text-xs font-semibold text-gray-900">{item.price ? formatNaira(item.price) : "N/A"}</p>
                         </div>
                       ))}
                     </div>

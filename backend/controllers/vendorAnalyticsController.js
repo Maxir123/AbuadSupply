@@ -18,14 +18,14 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
   const productSales = {};
 
   orders.forEach(order => {
-    let isValid = !["cancelled", "refunded", "failed"].includes(order.status) && 
-                  !["cancelled", "refunded", "payment_failed"].includes(order.parentStatus);
+    let isValid = !["cancelled", "failed"].includes(order.status) && 
+                  !["cancelled", "payment_failed"].includes(order.parentStatus);
     let relevantItems = order.items || [];
     
     if (order.subOrders && order.subOrders.length > 0) {
       const subOrder = order.subOrders.find(sub => sub.vendorId && sub.vendorId.toString() === vendorId.toString());
       if (subOrder) {
-        isValid = !["rejected_by_vendor", "cancelled", "refunded"].includes(subOrder.status);
+        isValid = !["rejected_by_vendor", "cancelled"].includes(subOrder.status);
         relevantItems = subOrder.items || [];
       }
     }
@@ -117,15 +117,15 @@ const getVendorSalesAnalytics = expressAsyncHandler(async (req, res) => {
     // Check if subOrder applies
     if (order.subOrders && order.subOrders.length > 0) {
       const sub = order.subOrders.find(s => s.vendorId && s.vendorId.toString() === vendorId.toString());
-      if (sub && !["rejected_by_vendor", "cancelled", "refunded"].includes(sub.status)) {
+      if (sub && !["rejected_by_vendor", "cancelled"].includes(sub.status)) {
         isValid = true;
         rev = sub.subtotal || 0;
         items = sub.items || [];
       }
     } else if (order.vendorId && order.vendorId.toString() === vendorId.toString()) {
       // Legacy
-      if (!["cancelled", "refunded", "failed"].includes(order.status) && 
-          !["cancelled", "refunded", "payment_failed"].includes(order.parentStatus)) {
+      if (!["cancelled", "failed"].includes(order.status) && 
+          !["cancelled", "payment_failed"].includes(order.parentStatus)) {
         isValid = true;
         rev = order.totalPrice || 0;
         items = order.items || [];

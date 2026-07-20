@@ -158,7 +158,7 @@ const orderSchema = new mongoose.Schema({
     type: String,
     enum: [
       'awaiting_payment', 'payment_failed', 'paid', 'in_fulfillment',
-      'partially_delivered', 'completed', 'cancelled', 'refunded', 'disputed',
+      'partially_delivered', 'completed', 'cancelled', 'disputed',
     ],
     default: 'awaiting_payment',
   },
@@ -191,8 +191,7 @@ const orderSchema = new mongoose.Schema({
       type: String,
       enum: [
         'pending_acceptance', 'accepted', 'processing', 'out_for_delivery',
-        'delivered', 'completed', 'rejected_by_vendor', 'cancelled', 'returned', 'refunded',
-        'refund_pending', 'Processing refund', 'refund_approved', 'refund_rejected'
+        'delivered', 'completed', 'rejected_by_vendor', 'cancelled'
       ],
       default: 'pending_acceptance',
     },
@@ -205,25 +204,17 @@ const orderSchema = new mongoose.Schema({
     }],
     deliveryNotes: { type: String },
     estimatedDeliveryAt: { type: Date },
-    rejectionReason: { type: String },
-    refundHistory: [{
-      action: { type: String, enum: ['refund_requested', 'refund_approved', 'refund_rejected'] },
-      amount: { type: Number },
-      actingUser: { type: mongoose.Schema.Types.ObjectId },
-      actingUserModel: { type: String, enum: ['User', 'Vendor', 'Admin'] },
-      timestamp: { type: Date, default: Date.now },
-      note: { type: String },
-      reason: { type: String }
-    }],
+    rejectionReason: { type: String }
   }],
 
   // ── Payment reference (Paystack) ─────────────────────────────────────────────
   paymentReference: { type: String, index: true, sparse: true },
   paymentStatus: {
     type: String,
-    enum: ['pending', 'paid', 'failed', 'refunded'],
+    enum: ['pending', 'paid', 'failed'],
     default: 'pending',
   },
+  awaitingManualRefund: { type: Boolean, default: false },
 }, { timestamps: true });
 
 // Indexes

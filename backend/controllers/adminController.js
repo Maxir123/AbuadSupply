@@ -23,6 +23,7 @@ const SubCategory = require('../models/subCategory');
 const SubSubCategory = require('../models/subSubCategory');
 const CouponCode = require("../models/couponCodeModel");
 const Notification = require("../models/notificationModel");
+const { createUserNotification } = require("./userNotificationController");
 const VendorNotification = require("../models/vendorNotificationModel");
 const ProductBoost = require("../models/productBoostModel");
 
@@ -322,72 +323,14 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
       'shipped': 'out_for_delivery',
       'delivered': 'delivered',
       'cancelled': 'cancelled',
-      'refunded': 'refunded',
-      'processing': 'processing',
-      'refund_pending': 'refund_pending',
-      'Processing refund': 'Processing refund',
-      'refund_approved': 'refund_approved',
-      'refund_rejected': 'refund_rejected'
+      'processing': 'processing'
     };
     const mappedStatus = statusMap[status] || status;
 
-    // Revert logic for rejected refund
-    if (mappedStatus === 'refund_rejected' && subOrder.status === 'refund_pending') {
-      // Find the last status before refund_pending
-      const previousStatus = [...subOrder.statusHistory]
-        .reverse()
-        .find(h => !h.status.includes('refund'))?.status || 'delivered';
-      
-      subOrder.status = previousStatus;
-      subOrder.refundHistory.push({
-        action: "refund_rejected",
-        amount: subOrder.subtotal,
-        actingUser: req.admin._id,
-        actingUserModel: "Admin",
-        timestamp: new Date(),
-        reason: "Rejected by admin",
-        note: `Admin rejected refund, reverting to ${previousStatus}`
-      });
-    } 
-    else if (mappedStatus === 'refund_approved' && subOrder.status === 'refund_pending') {
-      subOrder.status = mappedStatus;
-      
-      // Claw back the vendor wallet credit
-      const wallet = await Wallet.findOne({ vendor: subOrder.vendorId });
-      if (wallet) {
-        // Calculate the specific vendor payout for this suborder based on its subtotal.
-        // Assuming a standard commission rate if not explicitly stored per suborder.
-        // For precision, we use order.commission.adminFeePercentage or 15% default.
-        const adminFeePercentage = order.commission?.commissionRate || 15;
-        const suborderFee = (subOrder.subtotal * adminFeePercentage) / 100;
-        const deduction = subOrder.subtotal - suborderFee;
-
-        wallet.balance = Math.max(0, wallet.balance - deduction);
-        wallet.transactions.push({
-          type: "refund",
-          amount: -deduction,
-          fee: 0,
-          netAmount: -deduction,
-          reference: order.orderNumber || order._id.toString(),
-          description: `Refund clawback for Suborder (${subOrder.vendorName}) in Order #${order.orderNumber || order._id}`,
-          status: "completed",
-          balance: wallet.balance,
-        });
-        wallet.lastTransactionAt = new Date();
-        await wallet.save();
-      }
-
-      subOrder.refundHistory.push({
-        action: "refund_approved",
-        amount: subOrder.subtotal,
-        actingUser: req.admin._id,
-        actingUserModel: "Admin",
-        timestamp: new Date(),
-        reason: "Approved by admin",
-        note: `Admin approved refund`
-      });
-    } else {
-      subOrder.status = mappedStatus;
+    subOrder.status = mappedStatus;
+    
+    if (mappedStatus === 'cancelled' && order.paymentStatus === 'paid') {
+      order.awaitingManualRefund = true;
     }
 
     subOrder.statusHistory.push({
@@ -404,6 +347,10 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     // If no subOrderId is provided, fallback to updating main status
     // Note: The new frontend should always provide subOrderId, but this is a fallback
     order.status = status || order.status;
+    
+    if (status === 'cancelled' && order.paymentStatus === 'paid') {
+      order.awaitingManualRefund = true;
+    }
     if (status === 'delivered' && !order.deliveredAt) {
       order.deliveredAt = new Date();
     }
@@ -411,6 +358,15 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
 
   await order.save();
   const statusFormatted = status?.replace(/_/g, " ")?.replace(/\b\w/g, (char) => char.toUpperCase());
+
+  await createUserNotification(
+    order.userId,
+    "order_update",
+    `Your order #${order.orderNumber || order._id.toString().substring(0, 8)} status was updated to: ${statusFormatted}`,
+    order._id,
+    "order"
+  );
+
   return res.status(200).json({ success: true, message: `Status updated to "${statusFormatted}"`, order });
 });
 
@@ -427,15 +383,7 @@ const updateOrder = expressAsyncHandler(async (req, res) => {
   return res.status(200).json({ success: true, message: "Order updated successfully", order });
 });
 
-const refundOrder = expressAsyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
-  if (!order) return res.status(404).json({ message: "Order not found" });
-  if (order.status === "refunded") return res.status(400).json({ message: "Order is already refunded" });
-  order.status = "refunded";
-  order.refundedAt = new Date();
-  await order.save();
-  return res.status(200).json({ success: true, message: "Order refunded successfully", order });
-});
+
 
 const getUserOrders = expressAsyncHandler(async (req, res) => {
   const userId = req.params.userId;
@@ -995,18 +943,6 @@ const deleteBrand = expressAsyncHandler(async (req, res) => {
 });
 
 // ---------- REFUND ORDER MANAGEMENT ----------
-const adminRefundOrder = expressAsyncHandler(async (req, res) => {
-  const { id } = req.params;
-  const { status } = req.body;
-  const order = await Order.findById(id);
-  if (!order) return res.status(404).json({ message: "Order not found" });
-  if (order.status !== "Processing refund") return res.status(400).json({ message: `Cannot change refund status from ${order.status} to ${status}.` });
-  if (status === "refund_approved") order.status = "refund_approved";
-  else if (status === "refund_rejected") order.status = "refund_rejected";
-  else return res.status(400).json({ message: "Invalid refund status" });
-  await order.save();
-  res.status(200).json({ message: `Order ${status.replace("_", " ")} successfully`, order });
-});
 
 // Update Admin Security
 const updateAdminSecurity = expressAsyncHandler(async (req, res) => {
@@ -1034,14 +970,14 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
   ).length;
 
   const canceledOrders = orders.filter(order => 
-    ["cancelled", "refunded", "failed"].includes(order.status) || 
-    ["cancelled", "refunded", "payment_failed"].includes(order.parentStatus)
+    ["cancelled", "failed"].includes(order.status) || 
+    ["cancelled", "payment_failed"].includes(order.parentStatus)
   ).length;
 
   const pendingOrders = orders.filter(order => {
     // Exclude if clearly delivered or cancelled
-    if (["delivered", "cancelled", "refunded", "failed"].includes(order.status)) return false;
-    if (["completed", "partially_delivered", "cancelled", "refunded", "payment_failed"].includes(order.parentStatus)) return false;
+    if (["delivered", "cancelled", "failed"].includes(order.status)) return false;
+    if (["completed", "partially_delivered", "cancelled", "payment_failed"].includes(order.parentStatus)) return false;
     
     // Include if pending/processing in any of the legacy/new status fields
     if (["pending", "confirmed", "processing", "shipped", "in_transit", "on_hold"].includes(order.status)) return true;
@@ -1098,7 +1034,7 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
   const legacyVendors = await Order.aggregate([
     { $match: { 
         vendorId: { $exists: true, $ne: null }, 
-        status: { $nin: ["cancelled", "refunded", "failed"] },
+        status: { $nin: ["cancelled", "failed"] },
         $or: [
           { subOrders: { $exists: false } },
           { subOrders: { $size: 0 } }
@@ -1115,7 +1051,7 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
 
   const subOrderVendors = await Order.aggregate([
     { $unwind: "$subOrders" },
-    { $match: { "subOrders.status": { $nin: ["rejected_by_vendor", "cancelled", "refunded"] } } },
+    { $match: { "subOrders.status": { $nin: ["rejected_by_vendor", "cancelled"] } } },
     { $group: { 
         _id: "$subOrders.vendorId", 
         name: { $first: "$subOrders.vendorName" }, 
@@ -1403,7 +1339,7 @@ module.exports = {
     getAdminProfile, updateAdminProfile,
     getAllUsers, getUserById, updateUser, deleteUser,
     getAllVendors, getVendorById, updateVendor, deleteVendor, blockVendor, unblockVendor,
-    getAllOrders, getOrderById, deleteOrder, updateOrderStatus, updateOrder, refundOrder, getUserOrders,
+    getAllOrders, getOrderById, deleteOrder, updateOrderStatus, updateOrder, getUserOrders,
     createProduct, getAllProducts, getProductById, editProduct, deleteProduct,
     archiveOfficialProduct, publishOfficialProduct, duplicateOfficialProduct, getOfficialProductAnalytics,
     getAllCategories, addCategory, getCategoryById, editCategory, deleteCategory,
@@ -1412,7 +1348,7 @@ module.exports = {
     getAllCoupons, getCouponById, addCoupon, updateCoupon, deleteCoupon,
     getAllSales, getSaleById, createSale, updateSale, deleteSale,
     createBrand, getAllBrands, getBrandById, updateBrand, deleteBrand,
-    adminRefundOrder, updateAdminSecurity, getAdminDashboardStats, getWeeklyTrends,
+    updateAdminSecurity, getAdminDashboardStats, getWeeklyTrends,
     getAdminNotificationCount, getAdminNotifications, markNotificationAsRead, deleteAdminNotification,
     approveVendor, rejectVendor,
     getPendingVendorPayments, getAllVendorPayments, getVendorPaymentById, approveVendorPayment, rejectVendorPayment,

@@ -30,7 +30,7 @@ const NAV_ITEMS = [  { path: "/vendor/dashboard", label: "Dashboard", icon: MdOu
   { path: "/vendor/promotions", label: "Promotions", icon: FiZap },
   { path: "/vendor/withdraw", label: "Withdraw Money", icon: CiMoneyBill },
   { path: "/vendor/bank-info", label: "Bank Info", icon: CiBank },
-  { path: "/vendor/returns", label: "Returns", icon: HiOutlineReceiptRefund },
+
   { path: "/vendor/disputes", label: "Disputes", icon: FiTrash2 },
   { path: "/vendor/settings", label: "Settings", icon: CiSettings },
   { path: "/vendor/subscription", label: "Subscription", icon: FaCrown },
@@ -93,7 +93,7 @@ const DashboardHeader = () => {
     if (!vendorInfo?._id) return;
     setSubLoading(true);
     try {
-      const { data } = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/vendors/${vendorInfo._id}/subscribe`, {}, { withCredentials: true });
+      const { data } = await axios.post(`/api/vendors/${vendorInfo._id}/subscribe`, {}, { withCredentials: true });
       window.location.href = data.paymentUrl;
     } catch (err) { toast.error(err?.response?.data?.error || "Could not initiate payment."); } finally { setSubLoading(false); }
   };

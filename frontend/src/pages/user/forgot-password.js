@@ -19,7 +19,7 @@ const ForgotPasswordPage = () => {
     try {
       setLoading(true);
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/users/forgot-password`, {
+      const res = await fetch(`/api/users/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -60,7 +60,7 @@ const ForgotPasswordPage = () => {
               Forgot Password?
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 mt-1 text-center">
-              Enter your email and we'll send you a reset link.
+              Enter your email and we&apos;ll send you a reset link.
             </p>
           </div>
 

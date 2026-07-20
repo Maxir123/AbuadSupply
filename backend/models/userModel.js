@@ -92,11 +92,6 @@ const userSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
-    pointsBalance: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
 
     resetPasswordToken: String,
     resetPasswordExpire: Date,

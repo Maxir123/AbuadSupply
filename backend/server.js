@@ -169,7 +169,6 @@ const subscriptionRoutes = require('./routes/subscriptionRoutes');
 
 // New Routes
 const reportRoutes = require('./routes/reportRoutes');
-const returnRoutes = require('./routes/returnRoutes');
 const disputeRoutes = require('./routes/disputeRoutes');
 const customerWalletRoutes = require('./routes/customerWalletRoutes');
 const loyaltyRoutes = require('./routes/loyaltyRoutes');
@@ -212,7 +211,6 @@ app.use('/api/jobs', jobRoutes);
 
 // Register New Routes
 app.use('/api/reports', reportRoutes);
-app.use('/api/returns', returnRoutes);
 app.use('/api/disputes', disputeRoutes);
 app.use('/api/customer-wallet', customerWalletRoutes);
 app.use('/api/loyalty', loyaltyRoutes);

@@ -6,13 +6,43 @@ const ProductTable = ({ rows, columns }) => (
     <DataGrid
       rows={rows}
       columns={columns}
-      rowHeight={32}
+      rowHeight={32} // fallback, but overridden by sx
       pageSizeOptions={[5, 10]}
       sx={{
-        "& .MuiDataGrid-columnHeaders": { backgroundColor: "#e0e0e0" },
-        "& .MuiDataGrid-columnHeaderTitle": { fontWeight: 600, fontSize: "0.7rem" },
-        "& .MuiDataGrid-cell": { fontSize: "0.65rem", padding: "0 2px" },
-        "& .MuiDataGrid-row": { minHeight: "32px !important" },
+        backgroundColor: '#ffffff', // solid white background
+        '& .MuiDataGrid-columnHeaders': {
+          backgroundColor: '#f5f5f5',
+          fontSize: {
+            xs: '0.7rem',
+            sm: '0.75rem',
+            md: '0.85rem',
+          },
+        },
+        '& .MuiDataGrid-columnHeaderTitle': {
+          fontWeight: 600,
+        },
+        '& .MuiDataGrid-cell': {
+          fontSize: {
+            xs: '0.65rem',
+            sm: '0.7rem',
+            md: '0.8rem',
+          },
+          padding: {
+            xs: '0 4px',
+            sm: '0 6px',
+            md: '0 8px',
+          },
+        },
+        '& .MuiDataGrid-row': {
+          minHeight: {
+            xs: '32px !important',
+            sm: '36px !important',
+            md: '40px !important',
+          },
+        },
+        '& .MuiDataGrid-virtualScroller': {
+          backgroundColor: '#ffffff',
+        },
       }}
     />
   </div>

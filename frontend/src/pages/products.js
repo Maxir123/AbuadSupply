@@ -53,7 +53,7 @@ const ProductsPage = ({ categories = [] }) => {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [showMobileFilter, setShowMobileFilter] = useState(false);
 
-  const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  
   const LIMIT = 20;
 
   // ── Build query string ────────────────────────────────────────────────────
@@ -84,8 +84,7 @@ const ProductsPage = ({ categories = [] }) => {
 
       try {
         const qs = buildParams(currentFilters, currentPage);
-        const { data } = await axios.get(
-          `${BASE_URL}/api/products/ranked?${qs}`
+        const { data } = await axios.get(`/api/products/ranked?${qs}`
         );
 
         const incoming = data.products || [];
@@ -104,7 +103,7 @@ const ProductsPage = ({ categories = [] }) => {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [BASE_URL]
+    []
   );
 
   // ── Initial load ──────────────────────────────────────────────────────────
@@ -321,6 +320,8 @@ const ProductsPage = ({ categories = [] }) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export async function getServerSideProps() {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  
   try {
     const { data } = await axios.get(`${baseURL}/api/categories`);
     return { props: { categories: data?.categories || [] } };

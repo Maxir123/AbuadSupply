@@ -6,7 +6,8 @@ import {
   Edit,
   Search,
   Percent,
-  Loader2
+  Loader2,
+  TrendingUp
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Image from "next/image";
@@ -22,6 +23,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+
+import { useRouter } from "next/router";
 
 import { vendorDeleteSale, vendorGetAllSales, fetchSingleSaleByVendor, vendorUpdateSale } from "@/redux/slices/saleSlice";
 import { fetchCategories, fetchSubcategories, fetchSubSubcategories } from "@/redux/slices/categorySlice";
@@ -52,6 +55,7 @@ const capitalize = (s) => {
 
 const AllSaleProducts = () => {
   const dispatch = useDispatch();
+  const router = useRouter();
 
   const { vendorInfo } = useSelector((state) => state.vendors);
   const { sales, singleSale, isLoading } = useSelector((state) => state.sales);
@@ -194,11 +198,15 @@ const AllSaleProducts = () => {
   // ─── Desktop columns (Crash-Proof) ──────────────────────────────
   const columns = [
     {
-      accessorKey: "id",
-      header: "ID",
+      accessorKey: "image",
+      header: "Image",
       cell: ({ row }) => {
-        const idVal = row.original.id || row.original._id || "";
-        return <span className="text-[9px] font-mono">{idVal.length > 6 ? `...${idVal.slice(-6)}` : idVal || "N/A"}</span>;
+        const imageUrl = row.original.images?.[0]?.url || "/images/fallbackImage.jpg";
+        return (
+          <div className="flex items-center justify-center w-8">
+            <Image src={imageUrl} alt={row.original.name} width={28} height={28} className="rounded object-cover border border-gray-100" />
+          </div>
+        );
       },
     },
     {
@@ -207,7 +215,7 @@ const AllSaleProducts = () => {
       cell: ({ row }) => {
         const name = row.original.name || "Unnamed Product";
         return (
-          <span title={name} className="text-[9px] font-medium">
+          <span title={name} className="text-sm font-medium">
             {name.length > 20 ? `${name.slice(0, 20)}...` : name}
           </span>
         );
@@ -216,12 +224,12 @@ const AllSaleProducts = () => {
     {
       accessorKey: "brand",
       header: "Brand",
-      cell: ({ row }) => <span className="text-[9px]">{row.original.brand || "N/A"}</span>,
+      cell: ({ row }) => <span className="text-xs">{row.original.brand || "N/A"}</span>,
     },
     {
       accessorKey: "discountPrice",
       header: "Sale Price",
-      cell: ({ row }) => <span className="text-[9px] font-semibold text-green-600">{formatNaira(row.original.discountPrice)}</span>,
+      cell: ({ row }) => <span className="text-sm font-semibold text-green-600">{formatNaira(row.original.discountPrice)}</span>,
     },
     {
       accessorKey: "stock",
@@ -232,7 +240,7 @@ const AllSaleProducts = () => {
         if (stock > 10) colorClass = "bg-green-100 text-green-800 hover:bg-green-100 border-none";
         else if (stock > 0) colorClass = "bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-none";
         return (
-          <Badge className={`${colorClass} text-[8px] px-1.5 py-0`}>
+          <Badge className={`${colorClass} text-[10px] px-1.5 py-0.5`}>
             {stock}
           </Badge>
         );
@@ -241,7 +249,7 @@ const AllSaleProducts = () => {
     {
       accessorKey: "mainCategory",
       header: "Category",
-      cell: ({ row }) => <span className="text-[9px]">{capitalize(row.original.mainCategory)}</span>,
+      cell: ({ row }) => <span className="text-xs">{capitalize(row.original.mainCategory)}</span>,
     },
     {
       id: "actions",
@@ -258,6 +266,15 @@ const AllSaleProducts = () => {
               onClick={() => handleSaleEdit(row.original)}
             >
               <Edit size={12} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Promote"
+              className="h-6 w-6 text-green-600 hover:text-green-700 hover:bg-green-50"
+              onClick={() => router.push('/vendor/promotions')}
+            >
+              <TrendingUp size={12} />
             </Button>
             <Button
               variant="ghost"
@@ -301,37 +318,18 @@ const AllSaleProducts = () => {
             </div>
             <div>
               <div className="flex items-center gap-1">
-                <h1 className="text-xs font-bold tracking-tight text-gray-900">Sales</h1>
-                <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-[9px] px-1.5 py-0">
+                <h1 className="text-sm font-bold tracking-tight text-gray-900">Sales</h1>
+                <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-xs px-1.5 py-0.5">
                   {sales?.length || 0}
                 </Badge>
               </div>
-              <p className="text-[8px] text-gray-500">Manage discounts</p>
+              <p className="text-xs text-gray-500">Manage discounts</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* ── Filters – compact ── */}
-      <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-1.5">
-          <FilterProducts
-            mainCategory={mainCategory}
-            subCategory={subCategory}
-            subSubCategory={subSubCategory}
-            selectedBrand={selectedBrand}
-            categories={categories}
-            subcategories={subcategories}
-            subSubcategories={subSubcategories}
-            brands={brands}
-            handleFilterReset={handleFilterReset}
-            handleCategoryChange={(e) => setMainCategory(e.target.value)}
-            handleSubCategoryChange={(e) => setSubCategory(e.target.value)}
-            handleSubSubCategoryChange={(e) => setSubSubCategory(e.target.value)}
-            handleBrandChange={(e) => setSelectedBrand(e.target.value)}
-          />
-        </CardContent>
-      </Card>
+
 
       {/* ── Search – compact ── */}
       <Card className="shadow-sm border-gray-200">
@@ -358,19 +356,19 @@ const AllSaleProducts = () => {
               <CardContent className="p-2 space-y-1.5">
                 <div className="flex justify-between items-start">
                   <div>
-                    <div className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+                    <div className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
                       {sale.name || "Unnamed Product"}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <Badge className="text-[8px] px-1.5 py-0 bg-purple-100 text-purple-800 border-none">
+                      <Badge className="text-[10px] px-1.5 py-0.5 bg-purple-100 text-purple-800 border-none">
                         {sale.brand || "N/A"}
                       </Badge>
-                      <span className="text-[9px] font-semibold text-green-600">
+                      <span className="text-xs font-semibold text-green-600">
                         {formatNaira(sale.discountPrice)}
                       </span>
                     </div>
                   </div>
-                  <Badge className={`text-[8px] px-1.5 py-0 ${
+                  <Badge className={`text-[10px] px-1.5 py-0.5 ${
                     sale.stock > 10 ? "bg-green-100 text-green-800" :
                     sale.stock > 0 ? "bg-yellow-100 text-yellow-800" :
                     "bg-red-100 text-red-800"
@@ -378,12 +376,15 @@ const AllSaleProducts = () => {
                     Stock: {sale.stock || 0}
                   </Badge>
                 </div>
-                <div className="text-[8px] text-gray-400 truncate">
+                <div className="text-xs text-gray-400 truncate">
                   {sale.mainCategory || "Uncategorized"} {sale.subCategory ? `› ${sale.subCategory}` : ""}
                 </div>
                 <div className="flex justify-end gap-0.5">
-                  <Button variant="ghost" size="icon" className="h-6 w-6 text-blue-600" onClick={() => handleSaleEdit(sale)}>
+                  <Button variant="ghost" size="icon" title="Edit" className="h-6 w-6 text-blue-600" onClick={() => handleSaleEdit(sale)}>
                     <Edit size={12} />
+                  </Button>
+                  <Button variant="ghost" size="icon" title="Promote" className="h-6 w-6 text-green-600" onClick={() => router.push('/vendor/promotions')}>
+                    <TrendingUp size={12} />
                   </Button>
                   <Button variant="ghost" size="icon" className="h-6 w-6 text-red-600" onClick={() => openDeleteModalHandler(sale.id)}>
                     <Trash2 size={12} />

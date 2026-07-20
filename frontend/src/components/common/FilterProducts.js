@@ -15,12 +15,14 @@ const FilterProducts = ({
   handleSubSubCategoryChange,
   handleBrandChange
 }) => (
-  <div className="grid grid-cols-2 md:grid-cols-4 gap-1 p-1 bg-gray-50 rounded-lg">
+  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4 p-2 sm:p-3 md:p-4 bg-gray-50 rounded-lg border border-gray-200">
     {/* Main Category */}
     <div className="flex flex-col">
-      <label className="text-[8px] text-gray-500 uppercase tracking-wider">Main</label>
+      <label className="text-[10px] sm:text-xs md:text-sm font-medium text-gray-600 uppercase tracking-wider mb-0.5">
+        Main
+      </label>
       <select
-        className="w-full text-[10px] p-0.5 border rounded bg-white"
+        className="w-full text-[11px] sm:text-sm md:text-base p-1.5 sm:p-2 border border-gray-300 rounded-md bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         value={mainCategory}
         onChange={handleCategoryChange}
       >
@@ -33,9 +35,11 @@ const FilterProducts = ({
 
     {/* Sub Category */}
     <div className="flex flex-col">
-      <label className="text-[8px] text-gray-500 uppercase tracking-wider">Sub</label>
+      <label className="text-[10px] sm:text-xs md:text-sm font-medium text-gray-600 uppercase tracking-wider mb-0.5">
+        Sub
+      </label>
       <select
-        className="w-full text-[10px] p-0.5 border rounded bg-white"
+        className="w-full text-[11px] sm:text-sm md:text-base p-1.5 sm:p-2 border border-gray-300 rounded-md bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         value={subCategory}
         onChange={handleSubCategoryChange}
         disabled={!mainCategory}
@@ -49,9 +53,11 @@ const FilterProducts = ({
 
     {/* Sub-Sub Category */}
     <div className="flex flex-col">
-      <label className="text-[8px] text-gray-500 uppercase tracking-wider">Sub-Sub</label>
+      <label className="text-[10px] sm:text-xs md:text-sm font-medium text-gray-600 uppercase tracking-wider mb-0.5">
+        Sub-Sub
+      </label>
       <select
-        className="w-full text-[10px] p-0.5 border rounded bg-white"
+        className="w-full text-[11px] sm:text-sm md:text-base p-1.5 sm:p-2 border border-gray-300 rounded-md bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         value={subSubCategory}
         onChange={handleSubSubCategoryChange}
         disabled={!subCategory}
@@ -63,12 +69,14 @@ const FilterProducts = ({
       </select>
     </div>
 
-    {/* Brand + Reset (inline) */}
+    {/* Brand + Reset */}
     <div className="flex flex-col">
-      <label className="text-[8px] text-gray-500 uppercase tracking-wider">Brand</label>
-      <div className="flex gap-0.5">
+      <label className="text-[10px] sm:text-xs md:text-sm font-medium text-gray-600 uppercase tracking-wider mb-0.5">
+        Brand
+      </label>
+      <div className="flex gap-1">
         <select
-          className="flex-1 text-[10px] p-0.5 border rounded bg-white"
+          className="flex-1 text-[11px] sm:text-sm md:text-base p-1.5 sm:p-2 border border-gray-300 rounded-md bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           value={selectedBrand}
           onChange={handleBrandChange}
         >
@@ -79,7 +87,8 @@ const FilterProducts = ({
         </select>
         <button
           onClick={handleFilterReset}
-          className="text-[10px] px-1.5 py-0.5 bg-gray-200 rounded hover:bg-gray-300 whitespace-nowrap"
+          className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm md:text-base font-medium bg-gray-200 rounded-md hover:bg-gray-300 focus:ring-2 focus:ring-gray-400 focus:outline-none whitespace-nowrap transition-colors"
+          aria-label="Reset filters"
         >
           ✕
         </button>

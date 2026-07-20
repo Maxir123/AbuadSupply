@@ -87,6 +87,8 @@ const SubCategoryPage = ({ categories, subSubcategories }) => {
 
 export async function getServerSideProps(context) {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  
   const { mainCategory, subCategory } = context.params;
   console.log("Query Params in getServerSideProps:", context.query);
   try {

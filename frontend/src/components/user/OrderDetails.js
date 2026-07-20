@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
+import axiosInstance from '@/utils/axiosInstance';
 
 import {
   ShoppingBag,
@@ -92,6 +93,7 @@ const OrderDetails = () => {
   const [isRefunding, setIsRefunding] = useState(false);
   const [activeRefundSubOrderId, setActiveRefundSubOrderId] = useState(null);
   const [refundReason, setRefundReason] = useState("");
+  const [returnDescription, setReturnDescription] = useState("");
 
   useEffect(() => {
     if (id) dispatch(fetchMyOrder(id));
@@ -117,6 +119,7 @@ const OrderDetails = () => {
       return [{
         _id: singleOrder._id,
         vendorName: singleOrder.vendorId?.name || 'Official Store',
+        vendorId: singleOrder.vendorId?._id || singleOrder.vendorId,
         items: singleOrder.items,
         status: singleOrder.status,
         subtotal: singleOrder.items.reduce((acc, it) => acc + (it.price * it.quantity), 0)
@@ -162,31 +165,7 @@ const OrderDetails = () => {
 
   const deliveredAt = getDeliveredAt(singleOrder);
   const daysSinceDelivery = deliveredAt ? daysBetween(deliveredAt, new Date()) : null;
-  const refundDeadline = deliveredAt
-    ? new Date(deliveredAt.getTime() + REFUND_WINDOW_DAYS * 24 * 60 * 60 * 1000)
-    : null;
 
-  const isGlobalRefundEligibleTime = orderStatus === 'delivered' && typeof daysSinceDelivery === 'number' && daysSinceDelivery <= REFUND_WINDOW_DAYS;
-
-  const refundHandler = async (subOrderId) => {
-    if (!refundReason) { toast.error('Please select a reason for the refund.'); return; }
-    
-    setIsRefunding(true);
-    try {
-      const payload = { orderId: id, status: 'processing refund', reason: refundReason };
-      if (subOrderId && subOrderId !== id) {
-        payload.subOrderId = subOrderId;
-      }
-      const result = await dispatch(refundOrderRequest(payload));
-      if (result.type === 'orders/refundOrderRequest/fulfilled') {
-        toast.success(result.payload?.message || 'Refund request submitted.');
-        dispatch(getUserAllOrders(userInfo?._id));
-        setActiveRefundSubOrderId(null);
-        setRefundReason("");
-        router.push('/user/orders');
-      } else throw new Error(result.payload || 'Refund failed.');
-    } catch (err) { toast.error(err?.message || 'Something went wrong.'); } finally { setIsRefunding(false); }
-  };
 
   const handleBuyAgain = (item) => {
     const targetId = item.productId || item._id;
@@ -235,12 +214,6 @@ const OrderDetails = () => {
             {subOrders.map((subOrder, subIdx) => {
               const subStatus = String(subOrder.status || singleOrder.status).toLowerCase();
               const subStatusCfg = statusConfig[subStatus] || { label: subStatus, className: 'bg-slate-100 text-slate-700' };
-              const canRefund = isGlobalRefundEligibleTime && !['processing refund', 'refund_pending', 'refund_approved', 'refund_rejected', 'cancelled'].includes(subStatus);
-              const isRefundingThis = activeRefundSubOrderId === subOrder._id;
-              
-              const refundAmount = subOrder.refundHistory?.length > 0 
-                ? subOrder.refundHistory[subOrder.refundHistory.length - 1].amount 
-                : (singleOrder.refundHistory?.length > 0 ? singleOrder.refundHistory[singleOrder.refundHistory.length - 1].amount : null);
 
               return (
                 <Card key={subOrder._id || subIdx} className="shadow-sm border-gray-200 mb-3">
@@ -285,51 +258,7 @@ const OrderDetails = () => {
                       <span className="text-[10px] font-semibold text-gray-500">Suborder Total</span>
                       <div className="text-right">
                         <span className="text-xs font-bold text-gray-900">{formatNaira(subOrder.subtotal)}</span>
-                        {refundAmount && subStatus === 'refund_approved' && (
-                           <div className="text-[9px] text-green-600 font-semibold mt-0.5">Refunded: {formatNaira(refundAmount)}</div>
-                        )}
                       </div>
-                    </div>
-
-                    {/* Suborder Refund Area */}
-                    <div className="mt-3 bg-gray-50/50 p-2 rounded-lg">
-                       {canRefund ? (
-                         isRefundingThis ? (
-                           <div className="space-y-2">
-                             <p className="text-[9px] font-medium text-gray-700">Select reason for refund for this suborder:</p>
-                             <select 
-                               value={refundReason} 
-                               onChange={(e) => setRefundReason(e.target.value)}
-                               className="w-full text-[10px] p-1.5 rounded border border-gray-200 outline-none focus:border-red-400"
-                             >
-                               <option value="">-- Choose a reason --</option>
-                               <option value="damaged">Item is damaged</option>
-                               <option value="defective">Item is defective</option>
-                               <option value="not_as_described">Not as described</option>
-                               <option value="wrong_item">Wrong item delivered</option>
-                               <option value="not_received">Did not receive item</option>
-                               <option value="changed_mind">Changed my mind</option>
-                             </select>
-                             <div className="flex gap-1.5">
-                               <Button variant="outline" className="flex-1 rounded-full h-7 text-[9px] text-gray-500 hover:bg-gray-50" onClick={() => setActiveRefundSubOrderId(null)} disabled={isRefunding}>
-                                 Cancel
-                               </Button>
-                               <Button variant="outline" className="flex-1 rounded-full h-7 text-[9px] text-white bg-red-600 hover:bg-red-700 border-0" onClick={() => refundHandler(subOrder._id)} disabled={isRefunding}>
-                                 {isRefunding && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                                 Submit
-                               </Button>
-                             </div>
-                           </div>
-                         ) : (
-                           <Button variant="outline" className="w-full rounded-full h-7 text-[9px] text-red-600 border-red-200 hover:bg-red-50" onClick={() => setActiveRefundSubOrderId(subOrder._id)} disabled={isRefunding}>
-                             Request refund for these items
-                           </Button>
-                         )
-                       ) : (
-                         <div className="text-center text-[9px] text-gray-400 p-1">
-                           {subStatus.includes('refund') ? 'Refund in progress/processed' : 'Refund unavailable'}
-                         </div>
-                       )}
                     </div>
                   </CardContent>
                 </Card>
@@ -393,27 +322,7 @@ const OrderDetails = () => {
               </CardContent>
             </Card>
 
-            {/* ── Global Refund policy Info ── */}
-            <Card className="shadow-sm border-gray-200">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50/60 border-b border-gray-100">
-                <Clock className="w-3.5 h-3.5 text-gray-500" />
-                <span className="text-[10px] font-semibold text-gray-900">Refund Policy</span>
-              </div>
-              <CardContent className="p-3 space-y-2">
-                <div className="rounded-xl bg-gray-50 border border-gray-200 p-2 text-[9px] text-gray-600 leading-5">
-                  {orderStatus !== 'delivered' && 'Refunds become available after the order is delivered.'}
-                  {orderStatus === 'delivered' && (
-                    <>
-                      You can request a refund within {REFUND_WINDOW_DAYS} days of delivery.
-                      <div className="mt-0.5 text-[8px] text-gray-500">
-                        Delivered {deliveredAt?.toLocaleDateString()}
-                        {refundDeadline && ` · Ends ${refundDeadline.toLocaleDateString()}`}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+
           </div>
         </div>
       </div>

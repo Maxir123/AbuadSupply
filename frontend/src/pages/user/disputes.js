@@ -32,7 +32,7 @@ const DisputesContent = () => {
     const fetchDisputes = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`${API_URL}/api/disputes/my`, { withCredentials: true });
+        const res = await axios.get(`/api/disputes/my`, { withCredentials: true });
         setDisputes(res.data.disputes || []);
       } catch (error) {
         console.error('Failed to load disputes', error);

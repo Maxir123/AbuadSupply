@@ -61,6 +61,8 @@ const CategoryPage = ({ categories, products }) => {
 
 export async function getServerSideProps(context) {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  
   const { mainCategory } = context.query;
 
   try {

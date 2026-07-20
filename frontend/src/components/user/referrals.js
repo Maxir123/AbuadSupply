@@ -13,7 +13,7 @@ const ReferralsDashboard = () => {
     const fetchReferralData = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`${API_URL}/api/referrals/my`, { withCredentials: true });
+        const res = await axios.get(`/api/referrals/my`, { withCredentials: true });
         setData(res.data);
       } catch (err) {
         toast.error(err.response?.data?.message || err.message || 'Failed to load');

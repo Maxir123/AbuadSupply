@@ -33,7 +33,8 @@ const formatNaira = (amount) => {
 };
 
 const CAMPUS_DELIVERY_FEE = 1000;
-const OFF_CAMPUS_DELIVERY_FEE = 5000;
+const OFF_CAMPUS_DELIVERY_FEE = 8000;
+const TAX_AMOUNT = 200;
 
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
 
@@ -108,7 +109,7 @@ const PlaceOrder = ({ categories }) => {
 
     setTotalItemPrice(newTotalItemPrice);
     setShippingCost(newShippingCost);
-    setFinalTotal(newTotalItemPrice + newShippingCost);
+    setFinalTotal(newTotalItemPrice + newShippingCost + TAX_AMOUNT);
   }, [orderItems, shippingAddress]);
 
   const buildOrderData = () => ({
@@ -141,6 +142,7 @@ const PlaceOrder = ({ categories }) => {
           }
       : null,
     totalPrice: finalTotal,
+    taxAmount: TAX_AMOUNT,
     shippingCost: shippingCost,
     status: "processing",
     paymentInfo: {
@@ -509,6 +511,11 @@ const PlaceOrder = ({ categories }) => {
                   <span>{formatNaira(shippingCost)}</span>
                 </div>
 
+                <div className="flex justify-between text-gray-600">
+                  <span>Tax</span>
+                  <span>{formatNaira(TAX_AMOUNT)}</span>
+                </div>
+
                 <div className="border-t pt-2 sm:pt-3 flex justify-between font-bold text-gray-800">
                   <span>Total</span>
                   <span>{formatNaira(finalTotal)}</span>
@@ -543,10 +550,10 @@ const PlaceOrder = ({ categories }) => {
 };
 
 export async function getServerSideProps() {
-  const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  
 
   try {
-    const categoriesRes = await axios.get(`${baseURL}/api/categories`);
+    const categoriesRes = await axios.get(`/api/categories`);
     return {
       props: {
         categories: categoriesRes?.data?.categories || [],

@@ -55,8 +55,9 @@ const formatNaira = (amount) =>
 
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
 
-const FREE_SHIPPING_THRESHOLD = 50000;
-const SHIPPING_COST = 5000;
+const TAX_AMOUNT = 200;
+
+const SHIPPING_COST = 8000;
 const CAMPUS_DELIVERY_FEE = 1000;
 
 const ABUAD_HOSTELS = [
@@ -272,10 +273,8 @@ const ShippingAddress = ({ categories }) => {
   const shippingCost =
     deliveryType === "campus"
       ? CAMPUS_DELIVERY_FEE
-      : totalItemPrice > FREE_SHIPPING_THRESHOLD
-      ? 0
       : SHIPPING_COST;
-  const finalTotal = totalItemPrice + shippingCost;
+  const finalTotal = totalItemPrice + shippingCost + TAX_AMOUNT;
 
   const countryOptions = Country.getAllCountries();
   const stateOptions = addrForm.country
@@ -348,9 +347,7 @@ const ShippingAddress = ({ categories }) => {
                     External
                   </span>
                   <span className="text-[8px] sm:text-[10px] md:text-xs text-gray-500 text-center">
-                    {totalItemPrice > FREE_SHIPPING_THRESHOLD
-                      ? "Free"
-                      : formatNaira(SHIPPING_COST)}
+                    {formatNaira(SHIPPING_COST)}
                   </span>
                   {deliveryType === "external" && (
                     <span className="text-[8px] sm:text-[10px] bg-blue-600 text-white px-1.5 sm:px-2 py-0.5 rounded-full">
@@ -621,17 +618,14 @@ const ShippingAddress = ({ categories }) => {
                       : formatNaira(shippingCost)}
                   </span>
                 </div>
+                <div className="flex justify-between text-gray-600">
+                  <span>Tax</span>
+                  <span>{formatNaira(TAX_AMOUNT)}</span>
+                </div>
 
                 {deliveryType === "campus" && (
                   <p className="text-[10px] sm:text-xs text-blue-600 bg-blue-50 px-2 py-1.5 rounded-lg">
                     🏠 Delivering to your hostel room.
-                  </p>
-                )}
-
-                {deliveryType === "external" && shippingCost > 0 && (
-                  <p className="text-[10px] sm:text-xs text-gray-400">
-                    Add {formatNaira(FREE_SHIPPING_THRESHOLD - totalItemPrice)} more
-                    for free delivery.
                   </p>
                 )}
 
@@ -837,9 +831,9 @@ const ShippingAddress = ({ categories }) => {
 };
 
 export async function getServerSideProps() {
-  const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  
   try {
-    const categoriesRes = await axios.get(`${baseURL}/api/categories`);
+    const categoriesRes = await axios.get(`/api/categories`);
     return { props: { categories: categoriesRes?.data?.categories || [] } };
   } catch (error) {
     console.error("Error fetching categories:", error.message);

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Zap, PackageOpen, TrendingUp } from 'lucide-react';
 import { vendorGetAllProducts } from '@/redux/slices/productSlice';
+import { vendorGetAllSales } from '@/redux/slices/saleSlice';
 import ProductBoostModal from './ProductBoostModal';
 import Image from 'next/image';
 import Loader from './layout/Loader';
@@ -20,7 +21,14 @@ const formatNaira = (amount) => {
 const VendorPromotions = () => {
   const dispatch = useDispatch();
   const { vendorInfo } = useSelector((state) => state.vendors);
-  const { vendorProducts, isLoading } = useSelector((state) => state.products);
+  const { vendorProducts, isLoading: productsLoading } = useSelector((state) => state.products);
+  const { sales, isLoading: salesLoading } = useSelector((state) => state.sales);
+  
+  const combinedItems = [
+    ...(vendorProducts || []).map(p => ({ ...p, isSale: false })),
+    ...(sales || []).map(s => ({ ...s, isSale: true }))
+  ];
+  const isLoading = productsLoading || salesLoading;
   
   const [boostModalOpen, setBoostModalOpen] = useState(false);
   const [productToBoost, setProductToBoost] = useState(null);
@@ -28,6 +36,7 @@ const VendorPromotions = () => {
   useEffect(() => {
     if (vendorInfo?._id) {
       dispatch(vendorGetAllProducts(vendorInfo._id));
+      dispatch(vendorGetAllSales(vendorInfo._id));
     }
   }, [dispatch, vendorInfo]);
 
@@ -64,7 +73,7 @@ const VendorPromotions = () => {
             <div>
               <p className="text-[6px] sm:text-[8px] md:text-[10px] lg:text-xs font-medium text-gray-400 uppercase">Active</p>
               <p className="text-[9px] sm:text-xs md:text-sm lg:text-base font-bold text-gray-900">
-                {vendorProducts?.filter(p => p.activeBoost?.status === 'active' && new Date(p.activeBoost.expiresAt) > new Date()).length || 0}
+                {combinedItems.filter(p => p.activeBoost?.status === 'active' && new Date(p.activeBoost.expiresAt) > new Date()).length || 0}
               </p>
             </div>
           </CardContent>
@@ -74,14 +83,14 @@ const VendorPromotions = () => {
       {/* ── Products grid ── */}
       <div className="space-y-0.5 sm:space-y-2 md:space-y-3">
         <h2 className="text-[8px] sm:text-xs md:text-sm lg:text-base font-bold text-gray-600 uppercase tracking-wider">Promote</h2>
-        {vendorProducts?.length === 0 ? (
+        {combinedItems.length === 0 ? (
           <div className="text-center py-4 sm:py-6 md:py-8">
             <PackageOpen className="mx-auto h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 text-gray-300" />
             <p className="text-[8px] sm:text-xs md:text-sm text-gray-400">No products</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0.5 sm:gap-2 md:gap-3 lg:gap-4">
-            {vendorProducts?.map((product) => {
+            {combinedItems.map((product) => {
               const isBoosted = product.activeBoost?.status === 'active' && new Date(product.activeBoost.expiresAt) > new Date();
               return (
                 <Card key={product._id} className={`shadow-sm border transition-all ${isBoosted ? 'border-orange-200 bg-orange-50/10' : 'border-gray-200'}`}>
@@ -102,10 +111,10 @@ const VendorPromotions = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="text-[8px] sm:text-xs md:text-sm font-semibold text-gray-900 truncate" title={product.name}>
-                          {product.name}
+                          {product.name} {product.isSale ? "(Sale)" : ""}
                         </h3>
                         <p className="text-[8px] sm:text-xs md:text-sm font-bold text-gray-700">
-                          {formatNaira(product.price)}
+                          {formatNaira(product.isSale ? product.discountPrice : product.price)}
                         </p>
                         {isBoosted ? (
                           <Badge className="mt-0.5 sm:mt-1 bg-orange-100 text-orange-800 text-[6px] sm:text-[8px] md:text-[10px] px-1 sm:px-1.5 md:px-2 py-0 border-none">
@@ -153,7 +162,10 @@ const VendorPromotions = () => {
             setProductToBoost(null);
           }}
           product={productToBoost}
-          onBoostSuccess={() => dispatch(vendorGetAllProducts(vendorInfo._id))}
+          onBoostSuccess={() => {
+            dispatch(vendorGetAllProducts(vendorInfo._id));
+            dispatch(vendorGetAllSales(vendorInfo._id));
+          }}
         />
       )}
     </div>

@@ -217,8 +217,10 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
 };
 
 export const getServerSideProps = async (context) => {
-  const { id: vendorId } = context.query;
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  const { id: vendorId } = context.query;
+  
 
   const fetchData = async (url) => {
     try {
@@ -231,10 +233,10 @@ export const getServerSideProps = async (context) => {
   };
 
   const [vendorRes, vendorProductsRes, brandsRes, categoriesRes] = await Promise.all([
-    fetchData(`${baseURL}/api/vendors/${vendorId}`),
-    fetchData(`${baseURL}/api/products/${vendorId}/products`),
-    fetchData(`${baseURL}/api/brands`),
-    fetchData(`${baseURL}/api/categories`),
+    fetchData(`/api/vendors/${vendorId}`),
+    fetchData(`/api/products/${vendorId}/products`),
+    fetchData(`/api/brands`),
+    fetchData(`/api/categories`),
   ]);
 
   return {

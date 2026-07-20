@@ -11,6 +11,10 @@ const Header = dynamic(() =>
   import('@/components/layout/Header').then((mod) => mod.default)
 );
 
+const SalesCarousel = dynamic(() =>
+  import('@/components/home/SalesCarousel').then((mod) => mod.default)
+);
+
 const HeroPage = dynamic(
   () => import('@/components/routes/HeroPage').then((mod) => mod.default),
   { ssr: false }
@@ -76,7 +80,7 @@ const HomePage = ({
       <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-8 space-y-12">
         
         {/* 2. Immediate Urgency / High-Intent Hook */}
-        <RankedCarousel section="deals" title="Hot Deals" icon="🔥" />
+        <SalesCarousel section="deals" title="Hot Deals" icon="🔥" />
 
         {/* 3. Goal-Oriented Navigation (Visual Breaker to prevent carousel fatigue) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -104,7 +108,9 @@ const HomePage = ({
 };
 
 export async function getServerSideProps() {
-  const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  
 
   try {
     const [productsRes, categoriesRes, salesRes] = await Promise.all([

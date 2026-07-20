@@ -255,7 +255,8 @@ exports.handleWebhook = async (req, res) => {
       if (paymentType === 'product_boost') {
         const ProductBoost = require('../models/productBoostModel');
         const Product = require('../models/productModel');
-        const { productId, tier, pricePaid, rankingBonus, durationDays, label } = metadata;
+        const Sale = require('../models/saleModel');
+        const { productId, itemType, tier, pricePaid, rankingBonus, durationDays, label } = metadata;
         
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + parseInt(durationDays, 10));
@@ -275,12 +276,18 @@ exports.handleWebhook = async (req, res) => {
              status: 'active'
            });
 
-           const product = await Product.findById(productId);
+           let product = null;
+           if (itemType === 'sale') {
+             product = await Sale.findById(productId);
+           } else {
+             product = await Product.findById(productId);
+           }
+           
            if (product) {
               product.activeBoost = { tier, label, rankingBonus, expiresAt, status: 'active' };
               await product.save();
            }
-           console.log(`Product ${productId} boosted successfully via Paystack`);
+           console.log(`Product/Sale ${productId} boosted successfully via Paystack`);
         }
         return res.sendStatus(200);
       }
@@ -480,11 +487,11 @@ exports.verifyBoostPayment = async (req, res) => {
     const paymentData = response.data.data;
     if (paymentData.status !== 'success') return res.status(400).json({ error: 'Payment failed' });
 
-    const { productId, tier, pricePaid, rankingBonus, durationDays, label, vendorId, paymentType } = paymentData.metadata;
-    if (paymentType !== 'product_boost') return res.status(400).json({ error: 'Not a boost payment' });
-
     const ProductBoost = require('../models/productBoostModel');
     const Product = require('../models/productModel');
+    const Sale = require('../models/saleModel');
+    const { productId, itemType, tier, pricePaid, rankingBonus, durationDays, label, vendorId, paymentType } = paymentData.metadata;
+    if (paymentType !== 'product_boost') return res.status(400).json({ error: 'Not a boost payment' });
     
     let existingBoost = await ProductBoost.findOne({ paystackReference: reference });
     if (!existingBoost) {
@@ -495,12 +502,20 @@ exports.verifyBoostPayment = async (req, res) => {
         vendorId, productId, tier, pricePaid, rankingBonus,
         paidWith: 'paystack', paystackReference: reference, expiresAt, status: 'active'
       });
+    }
 
-      const product = await Product.findById(productId);
-      if (product) {
-        product.activeBoost = { tier, label, rankingBonus, expiresAt, status: 'active' };
-        await product.save();
-      }
+    const expiresAt = existingBoost ? existingBoost.expiresAt : new Date(Date.now() + parseInt(durationDays || 7, 10) * 24 * 60 * 60 * 1000);
+
+    let product = null;
+    if (itemType === 'sale') {
+      product = await Sale.findById(productId);
+    } else {
+      product = await Product.findById(productId);
+    }
+    
+    if (product) {
+      product.activeBoost = { tier, label, rankingBonus, expiresAt, status: 'active' };
+      await product.save();
     }
     return res.status(200).json({ success: true, message: 'Boost payment verified' });
   } catch (error) {

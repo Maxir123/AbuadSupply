@@ -225,9 +225,7 @@ const AllOrdersTable = () => {
                 "shipped",
                 "delivered",
                 "cancelled",
-                "Processing refund",
-                "refund_approved",
-                "refund_rejected",
+
               ].map((s) => (
                 <SelectItem key={s} value={s} className="text-xs">
                   <span className="capitalize">{s.replace("_", " ")}</span>
@@ -375,9 +373,7 @@ const AllOrdersTable = () => {
                         "shipped",
                         "delivered",
                         "cancelled",
-                        "Processing refund",
-                        "refund_approved",
-                        "refund_rejected",
+
                       ].map((s) => (
                         <SelectItem key={s} value={s} className="text-xs">
                           <span className="capitalize">{s.replace("_", " ")}</span>
@@ -491,9 +487,7 @@ const AllOrdersTable = () => {
                               <option value="delivered">Delivered</option>
                               <option value="completed">Completed</option>
                               <option value="cancelled">Cancelled</option>
-                              <option value="refund_pending">Refund Pending</option>
-                              <option value="refund_approved">Refund Approved</option>
-                              <option value="refund_rejected">Refund Rejected</option>
+
                             </select>
                           </div>
                         </div>

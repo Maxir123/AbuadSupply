@@ -136,11 +136,11 @@ const PaymentMethod = ({ categories }) => {
 };
 
 export async function getServerSideProps() {
-  const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  
 
   try {
     const categoriesRes = await axios
-      .get(`${baseURL}/api/categories`)
+      .get(`/api/categories`)
       .catch((err) => {
         console.error("Categories Fetch Error:", err.message);
         return null;

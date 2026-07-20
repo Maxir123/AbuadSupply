@@ -23,7 +23,7 @@ const LoyaltyDashboard = () => {
     const fetchLoyaltyData = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`${API_URL}/api/loyalty/my`, { withCredentials: true });
+        const res = await axios.get(`/api/loyalty/my`, { withCredentials: true });
         setLoyaltyData(res.data.loyalty);
       } catch (error) { /* silent fail */ } finally { setLoading(false); }
     };

@@ -165,7 +165,7 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
               href="/deals"
               className="text-[11px] font-bold text-orange-600 hover:text-orange-700 transition-colors tracking-tight block py-0.5 whitespace-nowrap"
             >
-              Today's Deals
+              Today&apos;s Deals
             </Link>
 
             {/* Our Campus Service */}
@@ -302,6 +302,13 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
                     <MessageSquare size={20} strokeWidth={1.5} className="text-gray-700 group-hover:text-emerald-600" />
                     Pending Reviews
                   </Link>
+                  <button 
+                    onClick={() => { closeSidebar(); openWishlist(); }} 
+                    className="w-full flex items-center gap-3.5 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg group text-left"
+                  >
+                    <Heart size={20} strokeWidth={1.5} className="text-gray-700 group-hover:text-emerald-600" />
+                    Saved Items
+                  </button>
                 </div>
               </div>
 

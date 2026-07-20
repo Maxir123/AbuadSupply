@@ -6,23 +6,26 @@ const Breadcrumbs = ({ items = [] }) => {
   if (!items || items.length === 0) return null;
 
   return (
-    <nav className="text-[10px] sm:text-xs text-gray-500 mb-2 sm:mb-3" aria-label="Breadcrumb">
-      <ol className="flex items-center gap-0.5 sm:gap-1 flex-wrap">
+    <nav 
+      className="bg-white shadow-sm rounded-lg p-2 sm:p-3 mb-3 sm:mb-4" 
+      aria-label="Breadcrumb"
+    >
+      <ol className="flex items-center gap-1 sm:gap-1.5 flex-wrap text-xs sm:text-sm md:text-base text-gray-600">
         <li>
-          <Link href="/" className="text-blue-600 hover:underline">
+          <Link href="/" className="text-blue-600 hover:underline font-medium">
             Home
           </Link>
         </li>
         {items.map((item, index) => (
           <React.Fragment key={index}>
-            <li className="text-gray-400 select-none">›</li>
+            <li className="text-gray-400 select-none font-light">/</li>
             <li>
               {item.href ? (
-                <Link href={item.href} className="text-blue-600 hover:underline">
+                <Link href={item.href} className="text-blue-600 hover:underline font-medium">
                   {capitalizeWords(item.label)}
                 </Link>
               ) : (
-                <span className="text-gray-700 font-medium">
+                <span className="text-gray-800 font-semibold">
                   {capitalizeWords(item.label)}
                 </span>
               )}

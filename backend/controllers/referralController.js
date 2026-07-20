@@ -2,9 +2,8 @@ const expressAsyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const Referral = require('../models/referralModel');
 const User = require('../models/userModel');
-const PointsLedger = require('../models/pointsLedgerModel');
+const Loyalty = require('../models/loyaltyModel');
 const SiteSetting = require('../models/siteSettingModel');
-const { addToCustomerWallet } = require('./customerWalletController');
 const { earnPoints } = require('./loyaltyController');
 
 // ── Helper: generate a unique 8-char referral code attached to the USER record ──
@@ -35,29 +34,33 @@ const getReferralStats = expressAsyncHandler(async (req, res) => {
   // Find all users who were referred by this user
   const referredUsers = await User.find({ referredBy: req.user._id }).select('name email createdAt role');
 
-  // Fetch points ledger entries for this user
-  const ledger = await PointsLedger.find({ userId: req.user._id })
-    .populate('referredUserId', 'name email')
-    .sort({ createdAt: -1 });
+  // Fetch loyalty transactions for this user that are referral-related
+  const loyalty = await Loyalty.findOne({ userId: req.user._id });
+  const allTransactions = loyalty ? loyalty.transactions : [];
+  
+  // Filter for referral ledger entries to preserve UI backward compatibility
+  const ledger = allTransactions
+    .filter(t => t.source === 'vendor_referral')
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const stats = {
     total: referredUsers.length,
     vendorConversions: referredUsers.filter((u) => u.role === 'vendor').length,
-    pointsBalance: user.pointsBalance || 0,
-    totalPointsEarned: ledger.reduce((sum, e) => sum + (e.pointsEarned || 0), 0),
+    pointsBalance: loyalty ? loyalty.availablePoints : 0, // Master balance
+    totalPointsEarned: ledger.reduce((sum, e) => sum + (e.points || 0), 0),
   };
 
   // Build referral list that the existing UI can consume
   const referrals = referredUsers.map((ru) => {
     const ledgerEntry = ledger.find(
-      (l) => l.referredUserId?._id?.toString() === ru._id.toString()
+      (l) => l.referredUserId?.toString() === ru._id.toString()
     );
     return {
       refereeId: ru,
       registeredAt: ru.createdAt,
       status: ru.role === 'vendor' ? 'rewarded' : 'registered',
       referrerReward: ledgerEntry
-        ? { type: 'points', amount: ledgerEntry.pointsEarned, issued: true, issuedAt: ledgerEntry.createdAt }
+        ? { type: 'points', amount: ledgerEntry.points, issued: true, issuedAt: ledgerEntry.createdAt }
         : { type: 'points', amount: 0, issued: false },
     };
   });
@@ -67,7 +70,7 @@ const getReferralStats = expressAsyncHandler(async (req, res) => {
     referralCode: user.referralCode,
     stats,
     referrals,
-    ledger,
+    ledger, // Sending back filtered referral ledger for UI
   });
 });
 
@@ -107,6 +110,9 @@ const applyReferral = expressAsyncHandler(async (req, res) => {
   newUser.referredBy = referrer._id;
   await newUser.save();
 
+  // Give referee a signup bonus for using the code! (50 points)
+  await earnPoints(newUserId, 50, 'Referral Signup Bonus', null, 'signup_bonus', referrer._id);
+
   res.status(200).json({ success: true, message: 'Referral applied successfully!' });
 });
 
@@ -120,30 +126,28 @@ const rewardVendorConversion = async (newVendorUserId) => {
     const referrer = await User.findById(newVendor.referredBy);
     if (!referrer) return;
 
-    // Check we haven't already rewarded this conversion
-    const alreadyRewarded = await PointsLedger.findOne({
-      userId: referrer._id,
-      referredUserId: newVendorUserId,
-      source: 'vendor_referral',
-    });
-    if (alreadyRewarded) return;
+    // Check we haven't already rewarded this conversion via the unified loyalty ledger
+    const referrerLoyalty = await Loyalty.findOne({ userId: referrer._id });
+    if (referrerLoyalty) {
+      const alreadyRewarded = referrerLoyalty.transactions.some(
+        (t) => t.source === 'vendor_referral' && t.referredUserId?.toString() === newVendorUserId.toString()
+      );
+      if (alreadyRewarded) return;
+    }
 
     // Pull reward amount from site settings (default 100)
     const settings = await SiteSetting.findOne().lean();
     const points = settings?.featureFlags?.vendorConversionPoints ?? 100;
 
-    // Credit points to referrer
-    referrer.pointsBalance = (referrer.pointsBalance || 0) + points;
-    await referrer.save();
-
-    // Write ledger entry
-    await PointsLedger.create({
-      userId: referrer._id,
-      referredUserId: newVendorUserId,
-      pointsEarned: points,
-      reason: `Vendor Onboarding Reward — ${newVendor.name || newVendorUserId} became a vendor`,
-      source: 'vendor_referral',
-    });
+    // Credit points via unified loyalty ledger
+    await earnPoints(
+      referrer._id, 
+      points, 
+      `Vendor Onboarding Reward — ${newVendor.name || newVendorUserId} became a vendor`, 
+      null, 
+      'vendor_referral', 
+      newVendorUserId
+    );
 
     console.log(`[Referral] Awarded ${points} points to user ${referrer._id} for vendor conversion of ${newVendorUserId}`);
   } catch (err) {
@@ -157,15 +161,58 @@ const adminGetReferrals = expressAsyncHandler(async (req, res) => {
   const { page = 1, limit = 20 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
 
-  const [ledger, total] = await Promise.all([
-    PointsLedger.find()
-      .populate('userId', 'name email referralCode')
-      .populate('referredUserId', 'name email')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(Number(limit)),
-    PointsLedger.countDocuments(),
-  ]);
+  // We need to aggregate loyalty transactions that are vendor_referrals
+  const matchStage = { $match: { "transactions.source": "vendor_referral" } };
+  const unwindStage = { $unwind: "$transactions" };
+  const matchAgainStage = { $match: { "transactions.source": "vendor_referral" } };
+  
+  const pipeline = [
+    unwindStage,
+    matchAgainStage,
+    { $sort: { "transactions.createdAt": -1 } },
+    { $skip: skip },
+    { $limit: Number(limit) },
+    {
+      $lookup: {
+        from: "users",
+        localField: "userId",
+        foreignField: "_id",
+        as: "referrerUser"
+      }
+    },
+    {
+      $lookup: {
+        from: "users",
+        localField: "transactions.referredUserId",
+        foreignField: "_id",
+        as: "referredUser"
+      }
+    },
+    { $unwind: { path: "$referrerUser", preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: "$referredUser", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: "$transactions._id",
+        userId: { _id: "$referrerUser._id", name: "$referrerUser.name", email: "$referrerUser.email", referralCode: "$referrerUser.referralCode" },
+        referredUserId: { _id: "$referredUser._id", name: "$referredUser.name", email: "$referredUser.email" },
+        pointsEarned: "$transactions.points",
+        reason: "$transactions.reason",
+        source: "$transactions.source",
+        createdAt: "$transactions.createdAt"
+      }
+    }
+  ];
+
+  const ledger = await Loyalty.aggregate(pipeline);
+
+  // Count total using a simpler pipeline
+  const countPipeline = [
+    unwindStage,
+    matchAgainStage,
+    { $count: "total" }
+  ];
+  const countResult = await Loyalty.aggregate(countPipeline);
+  const total = countResult.length > 0 ? countResult[0].total : 0;
 
   res.status(200).json({ success: true, ledger, total });
 });

@@ -1,11 +1,13 @@
 const expressAsyncHandler = require("express-async-handler");
 const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
+const Sale = require("../models/saleModel");
 const { Wallet } = require("../models/walletModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel");
 const badgeService = require("../services/badgeService");
 const { createUserNotification } = require("./userNotificationController");
+const { earnPoints } = require("./loyaltyController");
 const sendEmail = require("../utils/sendEmail");
 const { buildEmailTemplate } = require("../utils/emailTemplate");
 const User = require("../models/userModel");
@@ -46,7 +48,11 @@ const createOrder = expressAsyncHandler(async (req, res) => {
     // FIX 3: Fetch real prices from the database — never trust client-sent prices
     const productIds = items.map((i) => i.productId);
     const products = await Product.find({ _id: { $in: productIds } });
-    const productMap = new Map(products.map((p) => [p._id.toString(), p]));
+    const sales = await Sale.find({ _id: { $in: productIds } });
+    
+    const productMap = new Map();
+    products.forEach((p) => productMap.set(p._id.toString(), p));
+    sales.forEach((p) => productMap.set(p._id.toString(), p));
 
     for (const item of items) {
       const product = productMap.get(item.productId.toString());
@@ -62,7 +68,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       }
 
       // Overwrite client price with the real server-side price
-      item.price = product.price;
+      item.price = product.price || product.discountPrice;
       item.name  = product.name;
       const primaryImage = product.images?.find(img => img.isPrimary)?.url;
       item.image = primaryImage || product.images?.[0]?.url || "";
@@ -117,7 +123,8 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       shippingAddress,
       shippingCost: shippingCost || 0,
       subtotal: grandTotalPrice,
-      totalPrice: grandTotalPrice + (shippingCost || 0),
+      taxAmount: 200,
+      totalPrice: grandTotalPrice + (shippingCost || 0) + 200,
       status: "pending",
       parentStatus: isPaid ? "paid" : "awaiting_payment",
       paymentInfo,
@@ -246,7 +253,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
 
     // Decrement stock for all items
     for (const item of items) {
-      const updatedProduct = await Product.findByIdAndUpdate(
+      let updatedProduct = await Product.findByIdAndUpdate(
         item.productId,
         {
           $inc: {
@@ -258,8 +265,16 @@ const createOrder = expressAsyncHandler(async (req, res) => {
         { new: true }
       );
 
+      if (!updatedProduct) {
+        updatedProduct = await Sale.findByIdAndUpdate(
+          item.productId,
+          { $inc: { stock: -item.quantity } },
+          { new: true }
+        );
+      }
+
       // Phase 4.2 - Automatic Badge Trigger
-      if (updatedProduct) {
+      if (updatedProduct && updatedProduct.totalSales !== undefined) {
         await badgeService.refreshProductBadges(updatedProduct);
       }
     }
@@ -401,6 +416,11 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
 
     const previousStatus = order.status;
     order.status = status;
+    
+    if (status === 'cancelled' && order.paymentStatus === 'paid') {
+      order.awaitingManualRefund = true;
+    }
+    
     await order.save();
 
     // Credit vendor wallet on delivery
@@ -418,6 +438,18 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
       };
       order.escrow = { isEnabled: true, status: "held", releasedToVendor: false };
       await order.save();
+
+      // Award loyalty points to buyer (1 point per 100 Naira spent)
+      const pointsEarned = Math.floor(order.totalPrice / 100);
+      if (pointsEarned > 0) {
+        await earnPoints(
+          order.user,
+          pointsEarned,
+          `Reward for completed order #${order.orderNumber || order._id}`,
+          order._id,
+          'order_reward'
+        );
+      }
 
       let wallet = await Wallet.findOne({ vendor: vendorId });
       if (!wallet) wallet = await Wallet.create({ vendor: vendorId });
@@ -449,6 +481,15 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     const statusFormatted = status
       .replace(/_/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    // Send notification to the user
+    await createUserNotification(
+      order.userId,
+      "order_update",
+      `Your order #${order.orderNumber || order._id.toString().substring(0, 8)} status is now: ${statusFormatted}`,
+      order._id,
+      "order"
+    );
 
     res.status(200).json({ message: `Order status updated to "${statusFormatted}"`, order });
   } catch (error) {
@@ -578,155 +619,7 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── refundOrder ──────────────────────────────────────────────────────────────
-const refundOrder = expressAsyncHandler(async (req, res) => {
-  try {
-    const { orderId } = req.params;
-    const { reason }  = req.body;
-    
-    if (!req.user || !req.user._id) {
-      return res.status(401).json({ message: "Unauthorised: User not authenticated." });
-    }
-    const userId = req.user._id;
 
-    const order = await Order.findById(orderId).populate("user", "_id email");
-    if (!order) return res.status(404).json({ message: "Order not found" });
-
-    // Ownership check
-    const orderUserId = order.user ? (order.user._id || order.user).toString() : null;
-    if (orderUserId !== userId.toString()) {
-      return res.status(403).json({ message: "Unauthorised: this is not your order." });
-    }
-
-    const subOrder = order.subOrders.id(subOrderId);
-    if (!subOrder) return res.status(404).json({ message: "Suborder not found." });
-
-    // Terminal-status guard
-    const NON_REFUNDABLE_STATUSES = ["refunded", "refund_pending", "refund_approved", "cancelled"];
-    if (NON_REFUNDABLE_STATUSES.includes(subOrder.status)) {
-      return res.status(400).json({
-        message: `Suborder cannot be refunded — current status: "${subOrder.status}"`,
-      });
-    }
-
-    // Must be delivered
-    if (subOrder.status !== "delivered" && subOrder.status !== "returned") {
-      return res.status(400).json({
-        message:
-          "Refunds can only be requested after the item has been delivered. " +
-          "If you have not received your item, please contact support.",
-      });
-    }
-
-    // 7-day refund window
-    const REFUND_WINDOW_DAYS = 7;
-    
-    // Get delivery date from status history if possible
-    const deliveredHistory = subOrder.statusHistory.find(h => h.status === 'delivered');
-    const deliveryDate = deliveredHistory ? new Date(deliveredHistory.timestamp) : (order.deliveredAt ? new Date(order.deliveredAt) : new Date(order.updatedAt));
-
-    const now = new Date();
-    const daysSinceDelivery = Math.floor((now - deliveryDate) / (1000 * 60 * 60 * 24));
-
-    if (daysSinceDelivery > REFUND_WINDOW_DAYS) {
-      return res.status(400).json({
-        message: `Refund window has closed. Refunds must be requested within ${REFUND_WINDOW_DAYS} days of delivery (delivered ${daysSinceDelivery} days ago).`,
-      });
-    }
-
-    // Valid reason required
-    const VALID_REASONS = ["damaged", "not_received", "wrong_item", "changed_mind", "defective", "not_as_described"];
-    if (!reason || !VALID_REASONS.includes(reason)) {
-      return res.status(400).json({ message: "A valid refund reason is required.", validReasons: VALID_REASONS });
-    }
-
-    // Abuse limiter — max 3 refund requests per rolling 7-day window
-    // (Checked at order level but logic still applies)
-    const REFUND_ABUSE_LIMIT = 3;
-    const sevenDaysAgo       = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const recentRefundCount  = await Order.countDocuments({
-      user:      userId,
-      'subOrders.status': { $in: ["refunded", "refund_pending", "refund_approved"] },
-      updatedAt: { $gte: sevenDaysAgo },
-    });
-
-    if (recentRefundCount >= REFUND_ABUSE_LIMIT) {
-      return res.status(429).json({
-        message: "Your account has reached the maximum refund requests allowed in a 7-day period. Please contact support.",
-      });
-    }
-
-    subOrder.status = "refund_pending";
-    subOrder.refundHistory.push({
-      action: "refund_requested",
-      amount: subOrder.subtotal,
-      actingUser: userId,
-      actingUserModel: "User",
-      timestamp: now,
-      reason: reason,
-      note: "User requested refund."
-    });
-
-    await order.save();
-
-    // Notify admin
-    await Notification.create({
-      type: "refund_request",
-      message: `💸 Refund review needed for Order #${order._id} Suborder (${subOrder.vendorName}) — reason: ${reason}`,
-      relatedEntityId: order._id,
-      relatedEntityType: 'order',
-      userId,
-    });
-
-    return res.status(200).json({
-      success:      true,
-      status:       "refund_pending",
-      message: "Your refund request is under review. You will be notified within 1–2 business days.",
-      refundReason: reason,
-      requestedAt:  now,
-      order:        order,
-    });
-  } catch (error) {
-    console.error("Error processing refund:", error);
-    return res.status(500).json({ message: "Internal server error", error: error.message });
-  }
-});
-
-// ─── getVendorRefundedOrders ──────────────────────────────────────────────────
-const getVendorRefundedOrders = expressAsyncHandler(async (req, res) => {
-  try {
-    const { vendorId } = req.params;
-
-    // FIX 13: Vendors can only read their own refund records
-    if (vendorId !== req.vendor._id.toString()) {
-      return res.status(403).json({ message: "Unauthorised: you can only view your own refund records." });
-    }
-
-    // FIX 14: Include all four refund-related statuses so vendors see the full picture
-    const parentOrders = await Order.find({
-      'subOrders.vendorId': vendorId,
-      'subOrders.status': { $in: ["refund_pending", "refunded", "refund_approved", "refund_rejected"] },
-    }).sort({ createdAt: -1 }).lean();
-
-    const refundedOrders = [];
-    for (const order of parentOrders) {
-      const mySubOrder = order.subOrders.find(sub => sub.vendorId.toString() === vendorId);
-      if (mySubOrder && ["refund_pending", "refunded", "refund_approved", "refund_rejected"].includes(mySubOrder.status)) {
-        refundedOrders.push({
-          ...order,
-          subtotal: mySubOrder.subtotal || 0,
-          totalPrice: order.totalPrice,
-          status: mySubOrder.status,
-          items: mySubOrder.items,
-        });
-      }
-    }
-
-    res.status(200).json({ success: true, orders: refundedOrders });
-  } catch (error) {
-    res.status(500).json({ message: "Failed to fetch refunded orders", error: error.message });
-  }
-});
 
 
 // ─── getSubOrdersForVendor ────────────────────────────────────────────────────
@@ -767,6 +660,4 @@ module.exports = {
   getSubOrdersForVendor,
   deleteOrder,
   getUserOrders,
-  refundOrder,
-  getVendorRefundedOrders,
 };

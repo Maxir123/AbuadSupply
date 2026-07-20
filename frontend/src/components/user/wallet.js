@@ -42,7 +42,7 @@ const Wallet = () => {
     try {
       setLoading(true);
       setError(null);
-      const res = await axios.get(`${API_URL}/api/customer-wallet`, { withCredentials: true });
+      const res = await axios.get(`/api/customer-wallet`, { withCredentials: true });
       setWallet(res.data.wallet);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load wallet');
@@ -54,7 +54,7 @@ const Wallet = () => {
   const fetchTransactions = async (pageNum = 1) => {
     try {
       setTxLoading(true);
-      const res = await axios.get(`${API_URL}/api/customer-wallet/transactions?page=${pageNum}&limit=15`, { withCredentials: true });
+      const res = await axios.get(`/api/customer-wallet/transactions?page=${pageNum}&limit=15`, { withCredentials: true });
       const { transactions: txs, pagination } = res.data;
       if (pageNum === 1) setTransactions(txs || []);
       else setTransactions((prev) => [...prev, ...(txs || [])]);

@@ -8,18 +8,26 @@ import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
 import Link from 'next/link';
 import { 
-  ArrowLeft, Briefcase, MapPin, DollarSign, 
-  Clock, FileText, Upload, Link as LinkIcon,
-  CheckCircle, AlertCircle 
+  ArrowLeft, Briefcase, MapPin, 
+  Clock, FileText, CheckCircle, AlertCircle 
 } from 'lucide-react';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
 
 const STATUS_BADGE = {
   submitted:   'bg-blue-50 text-blue-700 border-blue-200',
   reviewing:   'bg-amber-50 text-amber-700 border-amber-200',
   shortlisted: 'bg-green-50 text-green-700 border-green-200',
   rejected:    'bg-red-50 text-red-700 border-red-200',
+};
+
+/** Smartly formats raw numbers or text ranges into clean, comma-separated figures */
+const formatSalaryText = (salary) => {
+  if (!salary) return '';
+  // Strip out any pre-existing currency tags/symbols to prevent duplicates
+  const cleaned = String(salary).replace(/₦|\$|NGN/gi, '').trim();
+  // Automatically format any sequence of numbers with locale commas (e.g., 150000 -> 150,000)
+  return cleaned.replace(/\b\d+\b/g, (match) => Number(match).toLocaleString('en-NG'));
 };
 
 const JobDetails = () => {
@@ -40,7 +48,7 @@ const JobDetails = () => {
   const fetchJob = useCallback(async () => {
     if (!id) return;
     try {
-      const { data } = await axios.get(`${API}/api/jobs/${id}`);
+      const { data } = await axios.get(`/api/jobs/${id}`);
       setJob(data.job);
     } catch {
       toast.error('Job not found');
@@ -79,7 +87,7 @@ const JobDetails = () => {
         return;
       }
 
-      const { data } = await axios.post(`${API}/api/jobs/${id}/apply`, formData, {
+      const { data } = await axios.post(`/api/jobs/${id}/apply`, formData, {
         withCredentials: true,
         headers: { 'Content-Type': 'multipart/form-data' },
       });
@@ -158,10 +166,12 @@ const JobDetails = () => {
                   <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   {job.location}
                 </span>
+
+                {/* ── Structured & Formatted Naira Price/Salary Display ── */}
                 {job.salary && (
-                  <span className="flex items-center gap-1">
-                    <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    {job.salary}
+                  <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 font-semibold px-2.5 py-0.5 rounded-md border border-emerald-200/60 shadow-2xs">
+                    <span className="text-emerald-600 font-extrabold text-sm leading-none">₦</span>
+                    <span>{formatSalaryText(job.salary)}</span>
                   </span>
                 )}
               </div>

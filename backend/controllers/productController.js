@@ -180,7 +180,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     const existingSubCategory = await findCategory(SubCategory, subCategory);
     const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
 
-    if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory) {
+    if (!existingMainCategory || !existingSubCategory || (subSubCategory && !existingSubSubCategory)) {
       return res.status(400).json({
         message: 'Invalid category, subcategory, or sub-subcategory ID or name',
       });
@@ -204,7 +204,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       barcode,
       mainCategory: existingMainCategory._id,
       subCategory: existingSubCategory._id,
-      subSubCategory: existingSubSubCategory._id,
+      subSubCategory: existingSubSubCategory?._id,
       brand,
       price: Number(price),
       compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
@@ -237,7 +237,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
         <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:140px;">Product</td><td style="padding:8px 0;color:#111827;font-weight:600;">${product.name}</td></tr>
         <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Vendor</td><td style="padding:8px 6px;color:#111827;">${vendor.name}</td></tr>
-        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Category</td><td style="padding:8px 0;color:#111827;">${existingMainCategory.name} › ${existingSubCategory.name} › ${existingSubSubCategory.name}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Category</td><td style="padding:8px 0;color:#111827;">${existingMainCategory.name} › ${existingSubCategory.name}${existingSubSubCategory ? ' › ' + existingSubSubCategory.name : ''}</td></tr>
         <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Price</td><td style="padding:8px 6px;color:#111827;">₦${Number(product.price).toLocaleString()}</td></tr>
         <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Stock</td><td style="padding:8px 0;color:#111827;">${product.stock} units</td></tr>
       </table>

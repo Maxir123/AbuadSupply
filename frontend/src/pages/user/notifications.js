@@ -42,7 +42,7 @@ const NotificationsContent = () => {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${API_URL}/api/notifications`, { withCredentials: true });
+      const res = await axios.get(`/api/notifications`, { withCredentials: true });
       setNotifications(res.data.notifications || []);
     } catch (error) {
       console.error('Failed to load notifications', error);
@@ -58,7 +58,7 @@ const NotificationsContent = () => {
 
   const markAsRead = async (id) => {
     try {
-      await axios.put(`${API_URL}/api/notifications/${id}/read`, {}, { withCredentials: true });
+      await axios.put(`/api/notifications/${id}/read`, {}, { withCredentials: true });
       setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
     } catch (err) {
       console.error('Failed to mark read', err);
@@ -67,7 +67,7 @@ const NotificationsContent = () => {
 
   const markAllRead = async () => {
     try {
-      await axios.put(`${API_URL}/api/notifications/read-all`, {}, { withCredentials: true });
+      await axios.put(`/api/notifications/read-all`, {}, { withCredentials: true });
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
       toast.success('All marked as read');
     } catch (err) {

@@ -35,7 +35,6 @@ const {
     deleteOrder,
     updateOrderStatus,
     updateOrder,
-    refundOrder,
     getUserOrders,
     getAllCategories,
     addCategory,
@@ -67,7 +66,6 @@ const {
     getBrandById,
     updateBrand,
     deleteBrand,
-    adminRefundOrder,
     updateAdminSecurity,
     getAdminDashboardStats,
     getWeeklyTrends,
@@ -153,7 +151,7 @@ router.get("/orders/:id", isAdmin, getOrderById);
 router.get("/orders/user/:userId", isAdmin, getUserOrders);  
 router.put("/orders/:id/status", isAdmin, updateOrderStatus);
 router.put("/orders/:id", isAdmin, updateOrder);
-router.patch("/orders/:id/refund", isAdmin, refundOrder);
+
 router.delete("/orders/:id", isAdmin, deleteOrder);
 
 // Configure multer to use memory storage
@@ -246,7 +244,7 @@ router.put('/brands/:id', isAdmin, updateBrand);
 router.delete('/brands/:id', isAdmin, deleteBrand);
 
 // Refund Management
-router.put("/orders/:id/refund", isAdmin, adminRefundOrder);
+
 router.put("/security", isAdmin, updateAdminSecurity);
 
 router.get("/dashboard", isAdmin, getAdminDashboardStats);
@@ -307,7 +305,7 @@ router.put("/reviews/:productId/:reviewId", isAdmin, adminModerateReview);
 
 // Import new controllers
 const { adminGetAllReports, adminGetReportById, adminReviewReport } = require('../controllers/reportController');
-const { adminGetAllReturns, adminDecideReturn } = require('../controllers/returnController');
+
 const { adminGetAllDisputes, adminDecideDispute, adminEscalateDispute } = require('../controllers/disputeController');
 const { adminGetAllCustomerWallets, adminAdjustCustomerWallet } = require('../controllers/customerWalletController');
 const { adminGetAllLoyalty, adminAdjustLoyalty } = require('../controllers/loyaltyController');
@@ -325,9 +323,7 @@ router.get('/reports', isAdmin, adminGetAllReports);
 router.get('/reports/:id', isAdmin, adminGetReportById);
 router.put('/reports/:id', isAdmin, adminReviewReport);
 
-// Returns
-router.get('/returns', isAdmin, adminGetAllReturns);
-router.put('/returns/:id', isAdmin, adminDecideReturn);
+
 
 // Disputes
 router.get('/disputes', isAdmin, adminGetAllDisputes);

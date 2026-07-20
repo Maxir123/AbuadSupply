@@ -55,7 +55,7 @@ const ForgotPasswordPage = () => {
               Forgot Password?
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 mt-1 text-center">
-              Enter your vendor email and we'll send you a reset link.
+              Enter your vendor email and we&apos;ll send you a reset link.
             </p>
           </div>
 

@@ -519,43 +519,6 @@ export const deleteOrder = createAsyncThunk(
   }
 );
 
-export const refundOrder = createAsyncThunk(
-  "admin/refundOrder",
-  async (id, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.patch(
-        `/api/admin/orders/${id}/refund`,
-        {},
-        { ...authConfig }
-      );
-      return data;
-    } catch (error) {
-      return rejectWithValue(getErrorMessage(error, "Failed to refund order"));
-    }
-  }
-);
-
-export const adminRefundOrder = createAsyncThunk(
-  "admin/adminRefundOrder",
-  async ({ orderId, status }, { rejectWithValue }) => {
-    try {
-      const { data } = await axiosInstance.put(
-        `/api/admin/orders/${orderId}/refund`,
-        { status },
-        {
-          headers: { "Content-Type": "application/json" },
-          ...authConfig,
-        }
-      );
-      return data.order;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Failed to process admin refund")
-      );
-    }
-  }
-);
-
 // ─────────────────────────────────────────────
 // PRODUCTS
 // ─────────────────────────────────────────────
@@ -1640,40 +1603,7 @@ const adminSlice = createSlice({
         state.error = action.payload;
       })
 
-      .addCase(refundOrder.fulfilled, (state, action) => {
-        const updatedOrder = action.payload.order || action.payload;
-        if (updatedOrder?._id) {
-          state.orders = state.orders.map((order) =>
-            order._id === updatedOrder._id ? updatedOrder : order
-          );
-          if (state.singleOrder?._id === updatedOrder._id) {
-            state.singleOrder = updatedOrder;
-          }
-        }
-      })
-      .addCase(refundOrder.rejected, (state, action) => {
-        state.error = action.payload;
-      })
 
-      .addCase(adminRefundOrder.pending, (state) => {
-        state.isLoading = true;
-      })
-      .addCase(adminRefundOrder.fulfilled, (state, action) => {
-        state.isLoading = false;
-        const updatedOrder = action.payload;
-        if (updatedOrder?._id) {
-          state.orders = state.orders.map((o) =>
-            o._id === updatedOrder._id ? updatedOrder : o
-          );
-          if (state.singleOrder?._id === updatedOrder._id) {
-            state.singleOrder = updatedOrder;
-          }
-        }
-      })
-      .addCase(adminRefundOrder.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload;
-      })
 
       // products
       .addCase(createProduct.pending, (state) => {

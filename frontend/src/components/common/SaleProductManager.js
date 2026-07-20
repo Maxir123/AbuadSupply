@@ -71,15 +71,30 @@ const SaleProductManager = ({
   const rows = filtered.map(s => ({ ...s, id: s._id }));
 
   return (
-    <div className="w-full p-2 md:p-4">
+    <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8">
       {loading ? <CircularProgress /> : (
         <>
-          <div className="flex justify-between items-center mb-3">
-            <h1 className="text-lg font-semibold">Sale Products</h1>
-            {isAdmin && <Button variant="contained" color="primary" size="small" onClick={() => setModals({ ...modals, create: true })}>Create</Button>}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+            <h1 className="text-base sm:text-lg md:text-xl font-semibold text-gray-800">
+              Sale Products
+            </h1>
+            {isAdmin && (
+              <Button
+                variant="contained"
+                color="primary"
+                size="small"
+                onClick={() => setModals({ ...modals, create: true })}
+                sx={{
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  padding: { xs: '4px 12px', sm: '6px 16px' },
+                }}
+              >
+                Create
+              </Button>
+            )}
           </div>
 
-          <div className="bg-white p-2 rounded shadow mb-2">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-2 sm:p-3 md:p-4 mb-3">
             <FilterProducts
               mainCategory={f.main} subCategory={f.sub} subSubCategory={f.subsub} selectedBrand={f.brand}
               categories={categories} subcategories={subcategories} subSubcategories={subSubcategories} brands={brands}
@@ -91,11 +106,11 @@ const SaleProductManager = ({
             />
           </div>
 
-          <div className="bg-white p-2 rounded shadow mb-2">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-2 sm:p-3 md:p-4 mb-3">
             <SearchProducts searchQuery={f.search} handleSearchChange={e => setF({ ...f, search: e.target.value })} />
           </div>
 
-          <div className="bg-white p-2 rounded shadow">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-2 sm:p-3 md:p-4">
             <ProductTable rows={rows} columns={cols} />
           </div>
 
@@ -126,21 +141,56 @@ const SaleProductManager = ({
             isSale
           />
 
-          <Dialog open={modals.view} onClose={() => setModals({ ...modals, view: false })} maxWidth="sm" fullWidth>
-            <DialogTitle>Sale Details</DialogTitle>
-            <DialogContent>
+          {/* View Dialog – improved with solid background and responsive width */}
+          <Dialog
+            open={modals.view}
+            onClose={() => setModals({ ...modals, view: false })}
+            fullWidth
+            PaperProps={{
+              sx: {
+                bgcolor: 'background.paper',
+                borderRadius: 2,
+                m: 1,
+                width: { xs: '95%', sm: '80%', md: '600px' },
+                maxWidth: '100%',
+              },
+            }}
+          >
+            <DialogTitle sx={{ fontSize: { xs: '1rem', sm: '1.25rem' }, fontWeight: 600, p: { xs: 2, sm: 3 }, pb: 0 }}>
+              Sale Details
+            </DialogTitle>
+            <DialogContent sx={{ p: { xs: 2, sm: 3 }, pt: 1 }}>
               {!singleSale ? <CircularProgress /> : (
-                <Card><CardContent>
-                  <Typography variant="h6">{singleSale.name}</Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography variant="body2"><strong>Brand:</strong> {singleSale.brand}</Typography>
-                  <Typography variant="body2"><strong>Category:</strong> {singleSale.mainCategory}</Typography>
-                  <Typography variant="body2"><strong>Price:</strong> ${singleSale.discountPrice}</Typography>
-                  <Typography variant="body2"><strong>Stock:</strong> {singleSale.stock}</Typography>
-                </CardContent></Card>
+                <Card sx={{ boxShadow: 'none', bgcolor: 'transparent' }}>
+                  <CardContent sx={{ p: 0 }}>
+                    <Typography variant="h6" sx={{ fontSize: { xs: '1rem', sm: '1.25rem' }, fontWeight: 600 }}>
+                      {singleSale.name}
+                    </Typography>
+                    <Divider sx={{ my: 1.5 }} />
+                    <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      <strong>Brand:</strong> {singleSale.brand}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      <strong>Category:</strong> {singleSale.mainCategory}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      <strong>Price:</strong> ${singleSale.discountPrice}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      <strong>Stock:</strong> {singleSale.stock}
+                    </Typography>
+                  </CardContent>
+                </Card>
               )}
             </DialogContent>
-            <DialogActions><Button onClick={() => setModals({ ...modals, view: false })}>Close</Button></DialogActions>
+            <DialogActions sx={{ p: { xs: 1.5, sm: 2 }, pt: 0 }}>
+              <Button
+                onClick={() => setModals({ ...modals, view: false })}
+                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+              >
+                Close
+              </Button>
+            </DialogActions>
           </Dialog>
 
           <ConfirmationModal

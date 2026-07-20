@@ -15,7 +15,7 @@ const AllSellersPage = ({ categories = [] }) => {
   useEffect(() => {
     const fetchVendors = async () => {
       try {
-        const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/vendors`);
+        const res = await axios.get(`/api/vendors`);
         let vendorList = res.data.vendors || [];
         
         vendorList = vendorList.map(v => ({
@@ -194,6 +194,8 @@ const AllSellersPage = ({ categories = [] }) => {
 
 export async function getServerSideProps() {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  
   try {
     const res = await axios.get(`${baseURL}/api/categories`).catch(() => null);
     return {

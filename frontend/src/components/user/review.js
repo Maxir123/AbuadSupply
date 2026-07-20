@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import axiosInstance from '@/utils/axiosInstance';
 
 const ReviewsPage = () => {
   const router = useRouter();
@@ -91,17 +92,16 @@ const ReviewsPage = () => {
       fd.append('name', userInfo?.name || 'Anonymous');
       reviewImages.forEach(f => fd.append('images', f));
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/reviews`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${userInfo?.token || ''}` },
-        body: fd,
+      await axiosInstance.post('/api/products/reviews', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Failed');
       await dispatch(getUserAllOrders(userInfo._id));
       handleClose();
-    } catch (err) { alert(err.message || 'Something went wrong.'); } finally { setIsSubmitting(false); }
+    } catch (err) { 
+      alert(err?.response?.data?.message || err.message || 'Something went wrong.'); 
+    } finally { 
+      setIsSubmitting(false); 
+    }
   };
 
   if (!isClient || !userInfo) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" /></div>;

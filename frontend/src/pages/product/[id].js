@@ -215,7 +215,16 @@ const ProductDetailPage = ({
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [sortOrder, setSortOrder] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
+  const [lightboxImage, setLightboxImage] = useState(null);
   const reviewsPerPage = 10;
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setLightboxImage(null);
+    };
+    if (lightboxImage) window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxImage]);
 
   const currentPrice = parseFloat(product?.price ?? product?.discountPrice) || 0;
   const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
@@ -658,7 +667,8 @@ const ProductDetailPage = ({
                                   {review.images.map((img, idx) => (
                                     <div
                                       key={idx}
-                                      className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-md overflow-hidden border border-gray-200 bg-gray-50"
+                                      onClick={() => setLightboxImage(img.url)}
+                                      className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-md overflow-hidden border border-gray-200 bg-gray-50 cursor-pointer hover:opacity-90 transition-opacity"
                                     >
                                       <Image
                                         src={img.url}
@@ -737,6 +747,34 @@ const ProductDetailPage = ({
             </div>
           )}
         </main>
+
+        {lightboxImage && (
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-80 p-4"
+            onClick={() => setLightboxImage(null)}
+          >
+            <div className="relative max-w-4xl max-h-[90vh] w-full h-full flex items-center justify-center">
+              <button 
+                onClick={() => setLightboxImage(null)}
+                className="absolute top-2 right-2 sm:top-4 sm:right-4 z-50 text-white bg-black bg-opacity-50 hover:bg-opacity-80 rounded-full p-2 transition focus:outline-none"
+                aria-label="Close lightbox"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+              <div className="relative w-full h-full" onClick={(e) => e.stopPropagation()}>
+                <Image
+                  src={lightboxImage}
+                  alt="Expanded review"
+                  fill
+                  className="object-contain"
+                  sizes="100vw"
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         <Footer />
       </div>

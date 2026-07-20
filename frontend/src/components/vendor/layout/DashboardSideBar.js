@@ -38,7 +38,7 @@ const NAV_GROUPS = [
     items: [
       { id: 7, href: "/vendor/withdraw", icon: Banknote, label: "Withdraw Money", requiresActive: true },
       { id: 8, href: "/vendor/bank-info", icon: Landmark, label: "Bank", requiresActive: false },
-      { id: 12, href: "/vendor/returns", icon: Undo2, label: "Returns", requiresActive: true },
+
       { id: 13, href: "/vendor/disputes", icon: Gavel, label: "Disputes", requiresActive: true },
     ]
   },

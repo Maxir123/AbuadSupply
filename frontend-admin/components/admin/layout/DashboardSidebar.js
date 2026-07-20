@@ -124,8 +124,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       title: "Operations",
       items: [
         { id: 4, href: "/orders", icon: ShoppingBag, label: "Orders" },
-        { id: 11, href: "/refunds", icon: Undo2, label: "Refunds" },
-        { id: 17, href: "/returns", icon: RefreshCcw, label: "Returns" },
+
         { id: 18, href: "/disputes", icon: Scale, label: "Disputes" },
         { id: 19, href: "/reviews", icon: Star, label: "Reviews" },
         { id: 21, href: "/delivery-personnel", icon: Truck, label: "Delivery Staff" },

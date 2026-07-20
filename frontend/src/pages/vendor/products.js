@@ -20,7 +20,7 @@ const VendorProducts = () => {
           if (data.success) {
             toast.success("Boost payment verified and activated successfully!");
             // Remove reference from URL so it doesn't verify again on refresh
-            router.replace('/vendor/products', undefined, { shallow: true });
+            window.location.href = '/vendor/products';
           }
         } catch (error) {
           console.error("Boost verification failed:", error);

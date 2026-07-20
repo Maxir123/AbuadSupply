@@ -241,10 +241,12 @@ const SaleProductsPage = ({ categories }) => {
 
 // Fetch categories on the server
 export async function getServerSideProps() {
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+  
 
   try {
-    const { data } = await axios.get(`${API_BASE}/api/categories`);
+    const { data } = await axios.get(`${baseURL}/api/categories`);
     return {
       props: {
         categories: data?.categories ?? [],

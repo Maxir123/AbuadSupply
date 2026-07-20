@@ -61,7 +61,8 @@ const CreateFlashSale = () => {
   const { categories } = useSelector((state) => state.categories);
   const { brands } = useSelector((state) => state.brands);
 
-  const [images, setImages] = useState([]);
+  const [imageFiles, setImageFiles] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
   const [loading, setLoading] = useState(false);
   const [productData, setProductData] = useState({
     name: "",
@@ -141,20 +142,26 @@ const CreateFlashSale = () => {
   };
 
   const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
+    const files = Array.from(e.target.files || []);
+    if (files.length + imageFiles.length > 10) {
+      toast.error("You can upload up to 10 images");
+      return;
+    }
+    setImageFiles((prev) => [...prev, ...files]);
     files.forEach((file) => {
       const reader = new FileReader();
       reader.onload = () => {
-        if (reader.readyState === 2) {
-          setImages((old) => [...old, reader.result]);
-        }
+        setImagePreviews((prev) => [...prev, reader.result]);
       };
       reader.readAsDataURL(file);
     });
+    if (errors.images) setErrors((prev) => ({ ...prev, images: "" }));
   };
 
   const removeImage = (index) => {
-    setImages((prev) => prev.filter((_, i) => i !== index));
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
+    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+    if (errors.images) setErrors((prev) => ({ ...prev, images: "" }));
   };
 
   const handleIsFeaturedChange = (checked) => {
@@ -170,7 +177,7 @@ const CreateFlashSale = () => {
     if (!productData.stock) newErrors.stock = "Required";
     if (!productData.startDate) newErrors.startDate = "Required";
     if (!productData.endDate) newErrors.endDate = "Required";
-    if (images.length === 0) newErrors.images = "Image required";
+    if (imageFiles.length === 0) newErrors.images = "Image required";
     if (productData.discountPrice && Number(productData.discountPrice) >= Number(productData.originalPrice)) {
       newErrors.discountPrice = "Must be less than original price";
     }
@@ -190,20 +197,27 @@ const CreateFlashSale = () => {
 
     setLoading(true);
     const newForm = new FormData();
-    Object.keys(productData).forEach((key) => {
-      if (key !== "attributes") {
-        newForm.append(key, productData[key]);
-      }
-    });
+
+    // Append all scalar fields
+    newForm.append("name", productData.name);
+    newForm.append("description", productData.description);
+    newForm.append("mainCategory", productData.mainCategory);
+    newForm.append("subCategory", productData.subCategory);
+    newForm.append("subSubCategory", productData.subSubCategory || "");
+    newForm.append("brand", productData.brand || "");
+    newForm.append("originalPrice", productData.originalPrice);
+    newForm.append("discountPrice", productData.discountPrice || "");
+    newForm.append("stock", productData.stock);
+    newForm.append("startDate", productData.startDate);
+    newForm.append("endDate", productData.endDate);
+    newForm.append("isFeatured", productData.isFeatured);
     newForm.append("vendorId", vendorInfo._id);
 
-    Object.keys(productData.attributes).forEach((key) => {
-      newForm.append(`attributes[${key}]`, productData.attributes[key]);
-    });
+    // Append attributes as JSON string
+    newForm.append("attributes", JSON.stringify(productData.attributes));
 
-    images.forEach((url) => {
-      newForm.append("images", url);
-    });
+    // Append actual file objects (not base64)
+    imageFiles.forEach((file) => newForm.append("images", file));
 
     try {
       const result = await dispatch(createSale(newForm));
@@ -211,7 +225,7 @@ const CreateFlashSale = () => {
         toast.success("Sale created successfully!");
         router.push("/vendor/dashboard");
       } else {
-        toast.error("Sale creation failed.");
+        toast.error(result.payload || "Sale creation failed.");
       }
     } catch (error) {
       console.error("Sale creation error:", error);
@@ -343,24 +357,20 @@ const CreateFlashSale = () => {
               </div>
 
               <div>
-                <Label className="text-sm font-medium block mb-1.5 text-gray-700">
-                  Brand <span className="text-red-500">*</span>
-                </Label>
-                <Select
-                  value={productData.brand}
-                  onValueChange={(value) => setProductData({ ...productData, brand: value })}
-                >
-                  <SelectTrigger className={`h-10 text-sm ${errors.brand ? "border-red-500" : ""}`}>
-                    <SelectValue placeholder="Select" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {brands?.map((brand) => (
-                      <SelectItem key={brand.name} value={brand.name} className="text-sm">
-                        {brand.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label className="text-sm font-medium block mb-1.5 text-gray-700">Brand (Optional)</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    list="brands-list-sale"
+                    name="brand"
+                    value={productData.brand}
+                    onChange={handleInputChange}
+                    placeholder="Type or select"
+                    className={`h-10 text-sm flex-1 ${errors.brand ? "border-red-500" : ""}`}
+                  />
+                  <datalist id="brands-list-sale">
+                    {brands?.map((b) => <option key={b._id || b.name} value={b.name} />)}
+                  </datalist>
+                </div>
                 {errors.brand && <p className="text-xs text-red-500 mt-1">{errors.brand}</p>}
               </div>
             </div>
@@ -533,9 +543,9 @@ const CreateFlashSale = () => {
               <p className="text-xs text-gray-400 mt-1">JPEG, PNG, WEBP allowed</p>
             </div>
 
-            {images.length > 0 && (
+            {imagePreviews.length > 0 && (
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-                {images.map((img, idx) => (
+                {imagePreviews.map((img, idx) => (
                   <div key={idx} className="relative aspect-square border border-gray-200 rounded-lg bg-white p-1 shadow-sm">
                     <Image
                       src={img}

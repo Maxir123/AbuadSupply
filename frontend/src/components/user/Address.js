@@ -75,7 +75,7 @@ const Address = () => {
     setDeleteLoading(null);
   };
 
-  const useForCheckout = (address) => {
+  const handleUseForCheckout = (address) => {
     const payload = address.deliveryType === "campus" 
       ? { deliveryType: "campus", hostelName: address.hostelName, roomNumber: address.roomNumber, phoneNumber: address.phoneNumber }
       : { ...address, deliveryType: "external" };
@@ -137,7 +137,7 @@ const Address = () => {
                     )}
 
                     <div className="mt-3 pt-3 border-t border-gray-100">
-                      <Button variant="outline" className="w-full text-[10px] md:text-xs h-7 md:h-8 border-blue-200 text-blue-700 hover:bg-blue-50" onClick={() => useForCheckout(item)}>
+                      <Button variant="outline" className="w-full text-[10px] md:text-xs h-7 md:h-8 border-blue-200 text-blue-700 hover:bg-blue-50" onClick={() => handleUseForCheckout(item)}>
                         Use for Checkout
                       </Button>
                     </div>

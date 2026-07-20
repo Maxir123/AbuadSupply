@@ -7,9 +7,7 @@ const {
   updateOrderStatus, 
   deleteOrder, 
   createOrder, 
-  getUserOrders, 
-  refundOrder, 
-  getVendorRefundedOrders,
+  getUserOrders,
   getSubOrdersForVendor,
 } = require("../controllers/orderController");
 const { isVendor, isAuthenticated } = require("../middleware/authMiddleware");
@@ -22,8 +20,6 @@ router.get("/my/:orderId", isAuthenticated, getMyOrderById);
 router.get("/:orderId", isVendor, getSingleOrder);
 router.delete("/:orderId", isVendor, deleteOrder);
 router.get("/user-orders/:userId", isAuthenticated, getUserOrders);
-router.put("/refund/:orderId", isAuthenticated, refundOrder);
-router.get("/vendor-refunds/:vendorId", isVendor, getVendorRefundedOrders);
 
 // ── Sub-order management (spec §13) ──────────────────────────────────────────
 // Vendor: Get all sub-orders across all parent orders (for vendor order dashboard)

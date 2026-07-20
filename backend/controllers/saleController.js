@@ -24,11 +24,10 @@ console.log("BODY ", req.body)
 
     // Function to find category by ID or name (case insensitive)
     const findCategory = async (model, value) => {
+      if (!value || value.trim() === '') return null;
       if (mongoose.Types.ObjectId.isValid(value)) {
-        // Search by _id if value is a valid ObjectId
         return model.findById(value);
       } else {
-        // Search by name or slug (case insensitive) if value is not an ObjectId
         return model.findOne({ slug: new RegExp(`^${value}$`, "i") });
       }
     };
@@ -36,15 +35,14 @@ console.log("BODY ", req.body)
     // Find categories by ID or name
     const existingMainCategory = await findCategory(MainCategory, mainCategory);
     const existingSubCategory = await findCategory(SubCategory, subCategory);
-    const existingSubSubCategory = await findCategory(
-      SubSubCategory,
-      subSubCategory
-    );
+    const existingSubSubCategory = subSubCategory
+      ? await findCategory(SubSubCategory, subSubCategory)
+      : null;
 
     if (
       !existingMainCategory ||
       !existingSubCategory ||
-      !existingSubSubCategory
+      (subSubCategory && !existingSubSubCategory)
     ) {
       return res
         .status(400)
@@ -59,26 +57,35 @@ console.log("BODY ", req.body)
     if (req.files && req.files.length > 0) {
       images = await uploadImages(req.files);
     }
+    // Parse attributes from JSON string
+    let parsedAttributes = {};
+    if (req.body.attributes) {
+      try {
+        parsedAttributes = typeof req.body.attributes === 'string'
+          ? JSON.parse(req.body.attributes)
+          : req.body.attributes;
+      } catch {
+        parsedAttributes = {};
+      }
+    }
+
     // Create product data
     const saleData = {
       name: req.body.name,
       description: req.body.description,
       mainCategory: existingMainCategory.slug,
       subCategory: existingSubCategory.slug,
-      subSubCategory: existingSubSubCategory.slug,
-      brand: req.body.brand,
-      model: req.body.model,
-      size: req.body.size,
-      color: req.body.color,
-      originalPrice: req.body.originalPrice,
-      discountPrice: req.body.discountPrice,
-      stock: req.body.stock,
+      subSubCategory: existingSubSubCategory?.slug,
+      brand: req.body.brand || undefined,
+      originalPrice: req.body.originalPrice ? Number(req.body.originalPrice) : undefined,
+      discountPrice: req.body.discountPrice ? Number(req.body.discountPrice) : Number(req.body.originalPrice),
+      stock: Number(req.body.stock),
       vendorId: vendorId,
       vendor: vendor,
       saleStart: req.body.startDate || null,
-      saleEnd:   req.body.endDate   || null,
-      isFeatured: req.body.isFeatured,
-      attributes: new Map(Object.entries(req.body.attributes)),
+      saleEnd: req.body.endDate || null,
+      isFeatured: req.body.isFeatured === 'true' || req.body.isFeatured === true,
+      attributes: new Map(Object.entries(parsedAttributes)),
       images: images,
     };
 
@@ -117,6 +124,27 @@ const getAllSales = expressAsyncHandler(async (req, res) => {
 const getAllVendorSales = expressAsyncHandler(async (req, res) => {
   try {
     const sales = await Sale.find({ vendorId: req.params.id });
+
+    // Self-healing: if a Sale was boosted but lacks the activeBoost object due to earlier bug, fix it now
+    const ProductBoost = require("../models/productBoostModel");
+    let needsSave = false;
+    for (let sale of sales) {
+      if (!sale.activeBoost || sale.activeBoost.status !== 'active') {
+        const boost = await ProductBoost.findOne({ productId: sale._id, status: 'active' }).sort({ createdAt: -1 });
+        if (boost && new Date(boost.expiresAt) > new Date()) {
+          sale.activeBoost = {
+            tier: boost.tier,
+            label: boost.label || 'Featured',
+            rankingBonus: boost.rankingBonus,
+            expiresAt: boost.expiresAt,
+            status: 'active'
+          };
+          await sale.save();
+          needsSave = true;
+        }
+      }
+    }
+
     res.status(201).json({
       success: true,
       sales,
@@ -124,7 +152,7 @@ const getAllVendorSales = expressAsyncHandler(async (req, res) => {
   } catch (error) {
     return res.status(400).json(error);
   }
-}); 
+});
 
 // Get a single Sale by ID
 const getSingleSale = expressAsyncHandler(async (req, res) => {

@@ -5,7 +5,7 @@ import Footer from '@/components/layout/Footer';
 import axios from 'axios';
 import Link from 'next/link';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
 
 const TYPE_COLORS = {
   'Full-time':  'bg-blue-100 text-blue-700 border-blue-200',
@@ -23,7 +23,7 @@ const Careers = () => {
   useEffect(() => {
     const fetchJobs = async () => {
       try {
-        const { data } = await axios.get(`${API}/api/jobs`);
+        const { data } = await axios.get(`/api/jobs`);
         setJobs(data.jobs || []);
       } catch {
         // silently fail — empty state will show
@@ -121,11 +121,16 @@ const Careers = () => {
                   <p className="text-[10px] sm:text-sm font-medium text-blue-600 mb-2 sm:mb-3">
                     {job.department} &bull; {job.location}
                   </p>
+                  
+                  {/* ── Structured & Well-Arranged Price/Salary Range ── */}
                   {job.salary && (
-                    <p className="text-[10px] sm:text-sm text-gray-500 mb-2 sm:mb-3">💰 {job.salary}</p>
+                    <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-gray-800 bg-emerald-50/60 border border-emerald-100/80 px-2.5 py-1 rounded-lg">
+                      <span className="text-emerald-600 font-extrabold text-sm leading-none">₦</span>
+                      <span className="tracking-tight">{job.salary}</span>
+                    </div>
                   )}
-                  <p className="text-[10px] sm:text-sm text-gray-500 line-clamp-3">{job.description}</p>
                 </div>
+
                 <div className="px-3 sm:px-5 pb-3 sm:pb-5">
                   <Link
                     href={`/careers/${job._id}`}

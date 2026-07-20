@@ -67,8 +67,8 @@ const AllOrders = () => {
     if (['processing', 'shipped', 'dispatched', 'delivered'].includes(s)) {
       return { label: s === 'delivered' ? 'DELIVERED' : 'ONGOING', cat: 'ongoing-delivered', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
     }
-    if (['cancelled', 'canceled', 'refunded', 'returned', 'refund_pending', 'processing refund'].includes(s)) {
-      return { label: (s === 'returned' || s === 'refunded' || s === 'refund_pending' || s === 'processing refund') ? 'RETURNED' : 'CANCELED', cat: 'canceled-returned', className: 'bg-rose-50 text-rose-700 border-rose-200' };
+    if (['cancelled', 'canceled', 'failed'].includes(s)) {
+      return { label: 'CANCELED', cat: 'canceled', className: 'bg-rose-50 text-rose-700 border-rose-200' };
     }
     return { label: 'ONGOING', cat: 'ongoing-delivered', className: 'bg-slate-50 text-slate-700 border-slate-200' };
   };
@@ -184,7 +184,7 @@ const AllOrders = () => {
                   Ongoing
                 </TabsTrigger>
                 <TabsTrigger
-                  value="canceled-returned"
+                  value="canceled"
                   className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none border-b-2 border-transparent px-0 pb-1.5 sm:pb-2 md:pb-3 pt-1 sm:pt-1.5 md:pt-2 text-[9px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-500 data-[state=active]:text-blue-600"
                 >
                   Canceled
@@ -192,7 +192,7 @@ const AllOrders = () => {
               </TabsList>
             </div>
             <TabsContent value="ongoing-delivered" className="m-0">{renderOrders(getFiltered('ongoing-delivered'))}</TabsContent>
-            <TabsContent value="canceled-returned" className="m-0">{renderOrders(getFiltered('canceled-returned'))}</TabsContent>
+            <TabsContent value="canceled" className="m-0">{renderOrders(getFiltered('canceled'))}</TabsContent>
           </Tabs>
         </CardContent>
       </Card>

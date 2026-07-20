@@ -4,7 +4,7 @@ const { addToCustomerWallet } = require('./customerWalletController');
 
 // ─── Internal helper: earn loyalty points ────────────────────────────────────
 // Exported so orderController and others can call after purchases.
-const earnPoints = async (userId, points, reason, orderId) => {
+const earnPoints = async (userId, points, reason, orderId = null, source = 'earn', referredUserId = null) => {
   if (!userId || !points || points <= 0) return null;
 
   let loyalty = await Loyalty.findOne({ userId });
@@ -18,6 +18,8 @@ const earnPoints = async (userId, points, reason, orderId) => {
     type: 'earn',
     points,
     reason: reason || 'Purchase reward',
+    source,
+    referredUserId,
     relatedOrderId: orderId || null,
     balance: loyalty.availablePoints,
   });

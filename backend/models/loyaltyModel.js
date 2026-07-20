@@ -4,6 +4,8 @@ const loyaltyTransactionSchema = new mongoose.Schema({
   type: { type: String, enum: ['earn', 'redeem', 'expire', 'bonus', 'adjustment'], required: true },
   points: { type: Number, required: true },
   reason: { type: String, required: true },
+  source: { type: String, enum: ['order_reward', 'vendor_referral', 'signup_bonus', 'redemption', 'other'], default: 'other' },
+  referredUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   relatedOrderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
   expiresAt: { type: Date },
   balance: { type: Number }, // points balance after this transaction

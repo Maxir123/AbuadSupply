@@ -16,7 +16,7 @@ const saleSchema = new mongoose.Schema(
     description: { type: String, required: true },
     mainCategory: { type: String, required: true },
     subCategory: { type: String, required: true },
-    subSubCategory: { type: String, required: true },
+    subSubCategory: { type: String },
     brand: { type: String },
     originalPrice: { type: Number },
     discountPrice: { type: Number, required: true },
@@ -30,6 +30,13 @@ const saleSchema = new mongoose.Schema(
     reviews: [reviewSchema],
     numReviews: { type: Number, default: 0 },
     rating: { type: Number, default: 0 },
+    activeBoost: {
+      tier: { type: String, enum: ["basic", "standard", "premium", null], default: null },
+      label: { type: String, default: null },
+      rankingBonus: { type: Number, default: 0 },
+      expiresAt: { type: Date, default: null },
+      status: { type: String, enum: ["active", "expired", "cancelled", null], default: null }
+    },
   },
   { timestamps: true }
 );

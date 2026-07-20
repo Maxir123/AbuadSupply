@@ -42,7 +42,7 @@ const NAV_GROUPS = [
     title: 'Support & Reviews',
     items: [
       { id: 'reviews-list', label: 'Pending Reviews', link: '/user/reviews', icon: MessageSquare },
-      { id: 'returns', label: 'Returns', link: '/user/returns', icon: RefreshCcw },
+
       { id: 'disputes', label: 'Disputes', link: '/user/disputes', icon: Gavel },
       { id: 'notifications', label: 'Notifications', link: '/user/notifications', icon: Bell },
     ],
@@ -200,7 +200,20 @@ const ProfileSideBar = ({ active }) => {
                   
                   <CollapsibleContent className="space-y-1 mt-1">
                     {group.items.map((item) => {
-                      const isActive = active === item.id || router.pathname.startsWith(item.link);
+                      let isActive = active === item.id || router.pathname === item.link;
+                      
+                      if (!isActive) {
+                        if (item.link === '/user/orders') {
+                          // Highlight "Orders" for order details (/user/orders/[id]) but not for track-order
+                          isActive = router.pathname.startsWith('/user/orders') && 
+                                     !router.pathname.includes('track-order') &&
+                                     !router.pathname.includes('refund-orders');
+                        } else if (item.link !== '/user') {
+                          // Generic fallback for others
+                          isActive = router.pathname.startsWith(item.link);
+                        }
+                      }
+
                       const IconComponent = item.icon;
 
                       return (

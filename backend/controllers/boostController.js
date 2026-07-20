@@ -4,6 +4,7 @@ const Vendor = require("../models/vendorModel");
 const Product = require("../models/productModel");
 const ProductBoost = require("../models/productBoostModel");
 const SiteSetting = require("../models/siteSettingModel");
+const Sale = require("../models/saleModel");
 
 // Helper to get boost tiers
 const getBoostTiers = async () => {
@@ -29,16 +30,24 @@ const initiateBoostPayment = asyncHandler(async (req, res) => {
     throw new Error("Product ID is required");
   }
 
-  const product = await Product.findOne({ _id: productId, vendorId });
+  let product = await Product.findOne({ _id: productId, vendorId });
+  let isSale = false;
+  if (!product) {
+    product = await Sale.findOne({ _id: productId, vendorId });
+    if (product) {
+      isSale = true;
+    }
+  }
+
   if (!product) {
     res.status(404);
-    throw new Error(`Product not found or doesn't belong to you. productId: ${productId}, vendorId: ${vendorId}`);
+    throw new Error(`Product or Sale not found or doesn't belong to you. productId: ${productId}, vendorId: ${vendorId}`);
   }
 
   // Prevent double initiation if already actively boosted
   if (product.activeBoost && product.activeBoost.status === 'active' && new Date(product.activeBoost.expiresAt) > new Date()) {
     res.status(400);
-    throw new Error("Product is already boosted. Please wait for current boost to expire.");
+    throw new Error("Item is already boosted. Please wait for current boost to expire.");
   }
 
   const boostTiers = await getBoostTiers();
@@ -59,11 +68,12 @@ const initiateBoostPayment = asyncHandler(async (req, res) => {
       {
         email: vendor.email,
         amount: amountInKobo,
-        callback_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/vendor/products`,
+        callback_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/vendor/promotions`,
         metadata: {
           paymentType: "product_boost",
           vendorId: vendor._id.toString(),
           productId: product._id.toString(),
+          itemType: isSale ? "sale" : "product",
           tier,
           pricePaid: selectedTier.price,
           rankingBonus: selectedTier.rankingBonus,
@@ -101,16 +111,24 @@ const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
   const tier = "basic"; // Credits are strictly for the basic tier
 
-  const product = await Product.findOne({ _id: productId, vendorId });
+  let product = await Product.findOne({ _id: productId, vendorId });
+  let isSale = false;
+  if (!product) {
+    product = await Sale.findOne({ _id: productId, vendorId });
+    if (product) {
+      isSale = true;
+    }
+  }
+
   if (!product) {
     res.status(404);
-    throw new Error("Product not found or doesn't belong to you");
+    throw new Error("Product or Sale not found or doesn't belong to you");
   }
 
   // Prevent double initiation if already actively boosted
   if (product.activeBoost && product.activeBoost.status === 'active' && new Date(product.activeBoost.expiresAt) > new Date()) {
     res.status(400);
-    throw new Error("Product is already boosted.");
+    throw new Error("Item is already boosted.");
   }
 
   const boostTiers = await getBoostTiers();

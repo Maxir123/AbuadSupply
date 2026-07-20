@@ -192,14 +192,6 @@ const AllOrdersTable = () => {
           >
             <Eye size={12} />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-50"
-            onClick={() => handleDeleteConfirmation(row.original._id)}
-          >
-            <Trash2 size={12} />
-          </Button>
         </div>
       ),
     },
@@ -292,16 +284,7 @@ const AllOrdersTable = () => {
                     >
                       <Eye size={12} />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 text-red-500 hover:text-red-600 hover:bg-red-50"
-                      onClick={() => handleDeleteConfirmation(order._id)}
-                    >
-                      <Trash2 size={12} />
-                    </Button>
                   </div>
-                </div>
               </CardContent>
             </Card>
           ))

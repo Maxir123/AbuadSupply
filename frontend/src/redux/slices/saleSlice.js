@@ -11,11 +11,11 @@ export const createSale = createAsyncThunk(
         headers: { 'Content-Type': 'multipart/form-data' },
       };
       const { data } = await axiosInstance.post(
-        '/api/sales/create-Sale',
+        '/api/sales/create-sale',
         newForm,
         config
       );
-      return data.Sale;
+      return data.sale;
     } catch (error) {
       return rejectWithValue(error.response.data.message);
     }

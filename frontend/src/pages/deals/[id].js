@@ -224,9 +224,10 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   </span>
                 </div>
 
-                <p className="text-gray-600 text-xs sm:text-sm mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none">
-                  {sale.description}
-                </p>
+                <div 
+                  className="text-gray-600 text-xs sm:text-sm mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none prose prose-sm max-w-none"
+                  dangerouslySetInnerHTML={{ __html: sale.description }} 
+                />
                 <ProductAttributes attributes={sale.attributes} />
 
                 {/* Quantity & Actions – compact */}

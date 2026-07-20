@@ -21,8 +21,8 @@ const RankedCarousel = ({
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const { data } = await axios.get(`${baseURL}/api/products/ranked`, {
+        
+        const { data } = await axios.get(`/api/products/ranked`, {
           params: { section, limit },
         });
         setProducts(data.products || []);

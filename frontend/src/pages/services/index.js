@@ -40,7 +40,7 @@ const ServicesPage = () => {
   };
 
   return (
-    <div>
+    <div className="bg-gray-50 min-h-screen flex flex-col">
       <Head>
         <title>Campus Services | AbuadSupply</title>
         <meta name="description" content="Discover campus services like tutoring, event decoration, and more." />
@@ -48,23 +48,24 @@ const ServicesPage = () => {
 
       <Header products={products} categories={categories} />
 
-      <main className="min-h-screen bg-gray-50 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 py-6 sm:py-10">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">Campus Services</h1>
-            <p className="text-gray-600">Find the best services to make your campus life easier and more fun.</p>
+          {/* Page Header */}
+          <div className="mb-6 sm:mb-8">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 sm:mb-2">Campus Services</h1>
+            <p className="text-xs sm:text-base text-gray-600">Find the best services to make your campus life easier and more fun.</p>
           </div>
 
-          {/* Category Filter */}
-          <div className="flex flex-wrap gap-2 mb-8">
+          {/* Category Filter - Mobile Horizontally Scrollable */}
+          <div className="flex overflow-x-auto pb-3 mb-6 sm:mb-8 gap-2 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none]">
             {categoriesList.map((cat) => (
               <button
                 key={cat}
                 onClick={() => handleCategoryClick(cat)}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
                   (activeCategory === cat || (activeCategory === '' && cat === 'All'))
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-white text-gray-700 hover:bg-emerald-50 hover:text-emerald-600 border border-gray-200'
                 }`}
               >
@@ -73,20 +74,20 @@ const ServicesPage = () => {
             ))}
           </div>
 
-          {/* Services Grid */}
+          {/* Services Grid - 2 Columns on Mobile, Multi-col on Larger Screens */}
           {loading ? (
             <div className="flex justify-center py-20">
-              <span className="animate-spin h-10 w-10 border-4 border-emerald-600 rounded-full border-t-transparent"></span>
+              <span className="animate-spin h-8 w-8 sm:h-10 sm:w-10 border-4 border-emerald-600 rounded-full border-t-transparent"></span>
             </div>
           ) : error ? (
-            <div className="text-center py-20 text-red-500">
+            <div className="text-center py-20 text-red-500 text-sm sm:text-base">
               {error}
             </div>
           ) : services && services.length > 0 ? (
             <div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
                 {services.map((service) => (
-                  <div key={service._id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow group flex flex-col">
+                  <div key={service._id} className="bg-white rounded-lg sm:rounded-xl shadow-xs border border-gray-100 overflow-hidden hover:shadow-md transition-shadow group flex flex-col">
                     <Link href={`/services/${service._id}`} className="block relative aspect-[4/3] bg-gray-100 overflow-hidden">
                       <Image
                         src={service.image?.url || '/placeholder.png'}
@@ -96,18 +97,18 @@ const ServicesPage = () => {
                         className="group-hover:scale-105 transition-transform duration-300"
                       />
                     </Link>
-                    <div className="p-5 flex flex-col flex-1">
-                      <div className="text-xs font-semibold text-emerald-600 mb-2 uppercase tracking-wider">{service.category}</div>
+                    <div className="p-3 sm:p-5 flex flex-col flex-1">
+                      <div className="text-[10px] sm:text-xs font-semibold text-emerald-600 mb-1 uppercase tracking-wider">{service.category}</div>
                       <Link href={`/services/${service._id}`}>
-                        <h3 className="font-bold text-lg text-gray-900 mb-2 line-clamp-1 hover:text-emerald-600 transition-colors">
+                        <h3 className="font-semibold sm:font-bold text-xs sm:text-lg text-gray-900 mb-1 sm:mb-2 line-clamp-1 hover:text-emerald-600 transition-colors">
                           {service.title}
                         </h3>
                       </Link>
-                      <p className="text-sm text-gray-500 line-clamp-2 mb-4 flex-1">
+                      <p className="text-[11px] sm:text-sm text-gray-500 line-clamp-2 mb-3 sm:mb-4 flex-1">
                         {service.description}
                       </p>
                       <div className="mt-auto">
-                        <div className="text-lg font-bold text-gray-900 mb-4">
+                        <div className="text-xs sm:text-lg font-bold text-gray-900 mb-2 sm:mb-4">
                           From ₦{service.startingPrice.toLocaleString()}
                         </div>
                         <a
@@ -116,8 +117,8 @@ const ServicesPage = () => {
                           rel="noopener noreferrer"
                           className="w-full block"
                         >
-                          <Button className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white">
-                            <MessageCircle className="mr-2 h-4 w-4" /> Chat on WhatsApp
+                          <Button size="sm" className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white text-xs sm:text-sm h-8 sm:h-10">
+                            <MessageCircle className="mr-1 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" /> WhatsApp
                           </Button>
                         </a>
                       </div>
@@ -128,12 +129,12 @@ const ServicesPage = () => {
 
               {/* Pagination */}
               {pages > 1 && (
-                <div className="mt-12 flex justify-center gap-2">
+                <div className="mt-10 sm:mt-12 flex justify-center gap-1.5 sm:gap-2">
                   {[...Array(pages).keys()].map((p) => (
                     <button
                       key={p + 1}
                       onClick={() => handlePageChange(p + 1)}
-                      className={`w-10 h-10 rounded-md flex items-center justify-center transition-colors ${
+                      className={`w-8 h-8 sm:w-10 sm:h-10 text-xs sm:text-sm rounded-md flex items-center justify-center transition-colors ${
                         page === p + 1 ? 'bg-emerald-600 text-white font-bold' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
                       }`}
                     >
@@ -144,16 +145,16 @@ const ServicesPage = () => {
               )}
             </div>
           ) : (
-            <div className="text-center py-20 bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="text-gray-400 mb-4">
-                <MessageCircle className="h-16 w-16 mx-auto" />
+            <div className="text-center py-16 sm:py-20 bg-white rounded-xl shadow-xs border border-gray-100 px-4">
+              <div className="text-gray-400 mb-3 sm:mb-4">
+                <MessageCircle className="h-12 w-12 sm:h-16 sm:w-16 mx-auto" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">No services found</h3>
-              <p className="text-gray-500">There are currently no active services in this category.</p>
+              <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-1 sm:mb-2">No services found</h3>
+              <p className="text-xs sm:text-sm text-gray-500">There are currently no active services in this category.</p>
               {activeCategory !== '' && (
                 <button
                   onClick={() => handleCategoryClick('All')}
-                  className="mt-4 text-emerald-600 hover:underline font-medium"
+                  className="mt-3 sm:mt-4 text-xs sm:text-sm text-emerald-600 hover:underline font-medium"
                 >
                   View all categories
                 </button>

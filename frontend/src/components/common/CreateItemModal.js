@@ -36,14 +36,38 @@ const CreateItemModal = ({
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth="sm"
-      PaperProps={{ sx: { m: 1, borderRadius: 2 } }}
+      // remove maxWidth – we control width via PaperProps
+      PaperProps={{
+        sx: {
+          bgcolor: 'background.paper', // solid background
+          borderRadius: 2,
+          m: 1,
+          width: {
+            xs: '95%',
+            sm: '80%',
+            md: '600px',
+          },
+          maxWidth: '100%',
+        },
+      }}
     >
-      <DialogTitle sx={{ fontSize: "1rem", fontWeight: 600, p: 2, pb: 0 }}>
+      <DialogTitle
+        sx={{
+          fontSize: { xs: '1rem', sm: '1.25rem' },
+          fontWeight: 600,
+          p: { xs: 2, sm: 3 },
+          pb: 0,
+        }}
+      >
         {isSale ? "Create Sale" : "Create Product"}
       </DialogTitle>
-      <DialogContent sx={{ p: 2, pt: 1 }}>
-        <Grid container spacing={1}>
+      <DialogContent
+        sx={{
+          p: { xs: 2, sm: 3 },
+          pt: 1,
+        }}
+      >
+        <Grid container spacing={{ xs: 1, sm: 2 }}>
           <Grid item xs={12}>
             <TextField
               label="Name"
@@ -53,6 +77,7 @@ const CreateItemModal = ({
               fullWidth
               size="small"
               margin="dense"
+              sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
             />
           </Grid>
           <Grid item xs={12}>
@@ -68,7 +93,7 @@ const CreateItemModal = ({
               rows={2}
             />
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               select
               label="Main Category"
@@ -89,7 +114,7 @@ const CreateItemModal = ({
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               select
               label="Sub Category"
@@ -111,7 +136,7 @@ const CreateItemModal = ({
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               select
               label="Sub-Sub"
@@ -133,7 +158,7 @@ const CreateItemModal = ({
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               select
               label="Brand"
@@ -154,7 +179,7 @@ const CreateItemModal = ({
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               select
               label="Vendor"
@@ -172,7 +197,7 @@ const CreateItemModal = ({
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               label="Stock"
               name="stock"
@@ -184,7 +209,7 @@ const CreateItemModal = ({
               margin="dense"
             />
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               label="Orig. Price"
               name="originalPrice"
@@ -196,7 +221,7 @@ const CreateItemModal = ({
               margin="dense"
             />
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={12} sm={6}>
             <TextField
               label="Disc. Price"
               name="discountPrice"
@@ -211,7 +236,7 @@ const CreateItemModal = ({
 
           {/* Attributes */}
           {categoryAttributes[newItem.mainCategory]?.map((attribute) => (
-            <Grid item xs={6} key={attribute}>
+            <Grid item xs={12} sm={6} key={attribute}>
               <TextField
                 label={attribute.charAt(0).toUpperCase() + attribute.slice(1)}
                 name={attribute}
@@ -232,14 +257,18 @@ const CreateItemModal = ({
               multiple
               accept="image/*"
               onChange={handleFileChange}
-              style={{ fontSize: "0.75rem", width: "100%", padding: "4px 0" }}
+              style={{
+                fontSize: 'clamp(0.75rem, 1.5vw, 0.875rem)',
+                width: '100%',
+                padding: '4px 0',
+              }}
             />
           </Grid>
 
           {/* Sale fields */}
           {isSale && (
             <>
-              <Grid item xs={6}>
+              <Grid item xs={12} sm={6}>
                 <TextField
                   label="Sale Start"
                   name="saleStart"
@@ -252,7 +281,7 @@ const CreateItemModal = ({
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={6}>
+              <Grid item xs={12} sm={6}>
                 <TextField
                   label="Sale End"
                   name="saleEnd"
@@ -269,8 +298,19 @@ const CreateItemModal = ({
           )}
         </Grid>
       </DialogContent>
-      <DialogActions sx={{ p: 1.5, pt: 0, gap: 0.5 }}>
-        <Button onClick={onClose} size="small" color="secondary" sx={{ fontSize: "0.75rem" }}>
+      <DialogActions
+        sx={{
+          p: { xs: 1.5, sm: 2 },
+          pt: 0,
+          gap: 0.5,
+        }}
+      >
+        <Button
+          onClick={onClose}
+          size="small"
+          color="secondary"
+          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+        >
           Cancel
         </Button>
         <Button
@@ -278,7 +318,7 @@ const CreateItemModal = ({
           variant="contained"
           color="primary"
           size="small"
-          sx={{ fontSize: "0.75rem" }}
+          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
         >
           {isSale ? "Create Sale" : "Create"}
         </Button>

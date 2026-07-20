@@ -2,19 +2,17 @@ import React, { useEffect, useRef } from 'react';
 import 'quill/dist/quill.snow.css';
 
 const RichTextEditor = ({ value, onChange, className }) => {
-  const containerRef = useRef(null); // Wrapper ref to catch ghost toolbars
+  const containerRef = useRef(null);
   const quillInstance = useRef(null);
-  
-  // Track the latest onChange callback without triggering re-renders
   const onChangeRef = useRef(onChange);
+
   useEffect(() => {
     onChangeRef.current = onChange;
-  }, [onChange]);
+  }, [ onChange ]);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
-    // 1. Create a fresh div for the editor on mount
     const editorDiv = document.createElement('div');
     containerRef.current.appendChild(editorDiv);
 
@@ -27,14 +25,13 @@ const RichTextEditor = ({ value, onChange, className }) => {
           toolbar: [
             ['bold', 'italic', 'underline'],
             ['link', 'image'],
-            ['clean'] // Removes formatting
-          ]
-        }
+            ['clean'],
+          ],
+        },
       });
 
       quillInstance.current = quill;
 
-      // Set initial value quietly
       if (value) {
         quill.root.innerHTML = value;
       }
@@ -44,21 +41,18 @@ const RichTextEditor = ({ value, onChange, className }) => {
       });
     });
 
-    // 2. THE FIX: Cleanup function for React 18 Strict Mode
-    // This completely destroys the old editor AND the ghost toolbars on unmount
     return () => {
       if (containerRef.current) {
-        containerRef.current.innerHTML = ''; 
+        containerRef.current.innerHTML = '';
       }
       quillInstance.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Empty array ensures this only runs ONCE
+  }, []);
 
   useEffect(() => {
     if (quillInstance.current && value !== undefined) {
       const currentHTML = quillInstance.current.root.innerHTML;
-      // Prevent cursor jumping by only updating if external value differs from internal state
       if (currentHTML !== value && value !== `<p><br></p>`) {
         quillInstance.current.root.innerHTML = value || '';
       }
@@ -66,52 +60,91 @@ const RichTextEditor = ({ value, onChange, className }) => {
   }, [value]);
 
   return (
-    <div ref={containerRef} className={`rich-text-container w-full ${className || ''}`}>
-      {/* Editor and toolbar will be safely injected and destroyed here */}
-
-      {/* High-Density Mobile UI Styling */}
+    <div ref={containerRef} className={`rich-text-editor-responsive w-full ${className || ''}`}>
       <style jsx global>{`
-        .rich-text-container {
+        .rich-text-editor-responsive {
           display: flex;
           flex-direction: column;
-          border-radius: 0.375rem;
+          background: #ffffff; /* solid white */
+          border-radius: 0.5rem;
+          border: 1px solid #e5e7eb; /* gray-200 */
+          overflow: hidden;
+        }
+
+        /* Toolbar – solid background, responsive padding & button sizes */
+        .rich-text-editor-responsive .ql-toolbar.ql-snow {
+          border: none;
+          border-bottom: 1px solid #e5e7eb;
+          background: #f9fafb; /* gray-50 – still solid */
+          padding: 0.25rem 0.5rem; /* base mobile */
+        }
+
+        /* Editor container – solid white background */
+        .rich-text-editor-responsive .ql-container.ql-snow {
+          border: none;
           background: #ffffff;
+          min-height: 80px; /* mobile default */
+          font-size: 0.75rem; /* mobile */
         }
-        
-        /* Compact toolbar for mobile */
-        .rich-text-container .ql-toolbar.ql-snow {
-          border-top-left-radius: 0.375rem;
-          border-top-right-radius: 0.375rem;
-          border-color: #e2e8f0; /* Matches Tailwind slate-200 */
-          padding: 6px 8px;
-          background: #f8fafc; /* Matches Tailwind slate-50 */
-        }
-        
-        /* Typing area styling */
-        .rich-text-container .ql-container.ql-snow {
-          border-bottom-left-radius: 0.375rem;
-          border-bottom-right-radius: 0.375rem;
-          border-color: #e2e8f0;
-          min-height: 100px;
-          font-size: 0.875rem; /* Matches Tailwind text-sm */
+
+        .rich-text-editor-responsive .ql-editor {
+          min-height: 80px;
+          padding: 0.5rem 0.75rem;
           font-family: inherit;
+          line-height: 1.5;
         }
-        
-        .rich-text-container .ql-editor {
-          min-height: 100px;
-          padding: 10px 12px;
-        }
-        
-        /* Hide default focus outlines */
-        .rich-text-container .ql-editor:focus {
-          outline: none;
-        }
-        
-        /* Touch-friendly toolbar buttons */
-        .rich-text-container .ql-toolbar button {
-          width: 24px;
-          height: 24px;
+
+        /* Toolbar buttons – touch‑friendly on mobile */
+        .rich-text-editor-responsive .ql-toolbar button {
+          width: 28px;
+          height: 28px;
           padding: 2px;
+        }
+
+        .rich-text-editor-responsive .ql-toolbar .ql-formats {
+          margin-right: 0.25rem;
+        }
+
+        /* ── Responsive breakpoints ── */
+        @media (min-width: 640px) {
+          .rich-text-editor-responsive .ql-toolbar.ql-snow {
+            padding: 0.375rem 0.75rem;
+          }
+          .rich-text-editor-responsive .ql-container.ql-snow {
+            min-height: 120px;
+            font-size: 0.875rem;
+          }
+          .rich-text-editor-responsive .ql-editor {
+            min-height: 120px;
+            padding: 0.75rem 1rem;
+          }
+          .rich-text-editor-responsive .ql-toolbar button {
+            width: 30px;
+            height: 30px;
+          }
+        }
+
+        @media (min-width: 1024px) {
+          .rich-text-editor-responsive .ql-toolbar.ql-snow {
+            padding: 0.5rem 1rem;
+          }
+          .rich-text-editor-responsive .ql-container.ql-snow {
+            min-height: 160px;
+            font-size: 1rem;
+          }
+          .rich-text-editor-responsive .ql-editor {
+            min-height: 160px;
+            padding: 1rem 1.25rem;
+          }
+          .rich-text-editor-responsive .ql-toolbar button {
+            width: 34px;
+            height: 34px;
+          }
+        }
+
+        /* Remove Quill’s default focus outlines, keep clean */
+        .rich-text-editor-responsive .ql-editor:focus {
+          outline: none;
         }
       `}</style>
     </div>

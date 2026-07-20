@@ -11,11 +11,13 @@ import {
   TrendingUp,
   Percent,
   Loader2,
-  PackageOpen
+  PackageOpen,
+  Search
 } from "lucide-react";
 
 import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -290,7 +292,7 @@ const AllProducts = () => {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
-        <span title={row.original.name} className="font-medium text-[9px]">
+        <span title={row.original.name} className="font-medium text-sm">
           {row.original.name.length > 20 ? `${row.original.name.slice(0, 20)}...` : row.original.name}
         </span>
       ),
@@ -299,14 +301,14 @@ const AllProducts = () => {
       accessorKey: "brand",
       header: "Brand",
       cell: ({ row }) => (
-        <Badge variant="outline" className="text-[8px] px-1 py-0 bg-gray-50">{row.original.brand || "N/A"}</Badge>
+        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 bg-gray-50">{row.original.brand || "N/A"}</Badge>
       )
     },
     {
       accessorKey: "price",
       header: "Price",
       cell: ({ row }) => {
-        return <span className="font-semibold text-gray-900 text-[9px]">{formatNaira(row.original.price)}</span>;
+        return <span className="font-semibold text-gray-900 text-sm">{formatNaira(row.original.price)}</span>;
       },
     },
     {
@@ -316,7 +318,7 @@ const AllProducts = () => {
         const stock = row.original.stock;
         const colorClass = stock > 10 ? "bg-green-100 text-green-800 border-none" : stock > 0 ? "bg-yellow-100 text-yellow-800 border-none" : "bg-red-100 text-red-800 border-none";
         return (
-          <Badge className={`${colorClass} text-[8px] px-1 py-0`}>
+          <Badge className={`${colorClass} text-[10px] px-1.5 py-0.5`}>
             {stock} left
           </Badge>
         );
@@ -329,7 +331,7 @@ const AllProducts = () => {
         const status = row.original.status;
         const colorClass = status === "approved" ? "bg-emerald-100 text-emerald-800 border-none" : status === "rejected" || status === "flagged" ? "bg-red-100 text-red-800 border-none" : "bg-yellow-100 text-yellow-800 border-none";
         return (
-          <Badge className={`${colorClass} text-[8px] px-1 py-0`}>
+          <Badge className={`${colorClass} text-[10px] px-1.5 py-0.5`}>
             {status?.toUpperCase() || "PENDING"}
           </Badge>
         );
@@ -386,46 +388,31 @@ const AllProducts = () => {
             </div>
             <div>
               <div className="flex items-center gap-1">
-                <h1 className="text-xs font-bold tracking-tight text-gray-900">Products</h1>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-[9px] px-1.5 py-0">
+                <h1 className="text-sm font-bold tracking-tight text-gray-900">Products</h1>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs px-1.5 py-0.5">
                   {vendorProducts?.length || 0}
                 </Badge>
               </div>
-              <p className="text-[8px] text-gray-500">Manage catalog</p>
+              <p className="text-xs text-gray-500">Manage catalog</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-1.5">
-        {/* Filters – already minimised */}
-        <Card className="shadow-sm border-gray-200 md:col-span-3 h-fit">
-          <CardContent className="p-1.5">
-            <FilterProducts
-              mainCategory={mainCategory}
-              subCategory={subCategory}
-              subSubCategory={subSubCategory}
-              selectedBrand={selectedBrand}
-              categories={categories}
-              subcategories={subcategories}
-              subSubcategories={subSubcategories}
-              brands={brands}
-              handleFilterReset={handleFilterReset}
-              handleCategoryChange={handleCategoryChange}
-              handleSubCategoryChange={handleSubCategoryChange}
-              handleSubSubCategoryChange={handleSubSubCategoryChange}
-              handleBrandChange={handleBrandChange}
+      {/* ── Search – compact ── */}
+      <Card className="shadow-sm border-gray-200">
+        <CardContent className="p-1.5">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Input
+              className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
+              placeholder="Search by name or ID..."
+              value={searchQuery}
+              onChange={handleSearchChange}
             />
-          </CardContent>
-        </Card>
-
-        {/* Search – minimised */}
-        <Card className="shadow-sm border-gray-200 h-fit">
-          <CardContent className="p-1.5">
-            <SearchProducts searchQuery={searchQuery} handleSearchChange={handleSearchChange} />
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* ── Mobile Card View (visible on small screens) ── */}
       <div className="block sm:hidden space-y-1.5">
@@ -445,19 +432,19 @@ const AllProducts = () => {
                       )}
                     </div>
                     <div>
-                      <div className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+                      <div className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
                         {product.name}
                       </div>
-                      <div className="text-[9px] font-semibold text-gray-700">
+                      <div className="text-xs font-semibold text-gray-700">
                         {formatNaira(product.price)}
                       </div>
                     </div>
                   </div>
-                  <Badge className={`text-[8px] px-1.5 py-0 ${product.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                  <Badge className={`text-[10px] px-1.5 py-0.5 ${product.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-yellow-800'}`}>
                     {product.status?.toUpperCase() || 'PENDING'}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2 text-[8px] text-gray-500">
+                <div className="flex items-center gap-2 text-xs text-gray-500">
                   <span>Stock: {product.stock}</span>
                   <span className="text-gray-300">|</span>
                   <span>{product.brand || 'No brand'}</span>

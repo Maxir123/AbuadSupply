@@ -11,6 +11,7 @@
 
 const mongoose = require("mongoose");
 const Product = require("../models/productModel");
+const Sale = require("../models/saleModel");
 const Vendor = require("../models/vendorModel");
 const MainCategory = require("../models/mainCategory");
 const Wishlist = require("../models/wishlistModel");
@@ -173,6 +174,28 @@ class RankingEngine {
       .select("-reviews") // skip large reviews array
       .populate("vendorId", "role subscriptionPlan name isSystemVendor storeType")
       .lean();
+
+    // Query Sales as well
+    const saleQuery = { ...query };
+    delete saleQuery.isActive; // Sale doesn't use these flags natively, or they are true by implication of being active sales
+    delete saleQuery.isApproved;
+    // Map sale discountPercent to something if needed
+    if (saleQuery.discountPercent) {
+      delete saleQuery.discountPercent; // Sales are natively discounted
+    }
+
+    let sales = await Sale.find(saleQuery)
+      .select("-reviews")
+      .populate("vendorId", "role subscriptionPlan name isSystemVendor storeType")
+      .lean();
+
+    sales = sales.map(s => ({
+      ...s,
+      isSale: true,
+      price: s.discountPrice || s.originalPrice,
+    }));
+
+    products = [...products, ...sales];
 
     // Score every product
     products = products.map((p) => ({

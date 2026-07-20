@@ -8,7 +8,7 @@ const isProtectedUserRoute = createRouteMatcher([
   "/user/inbox(.*)",
   "/user/wallet(.*)",
   "/user/notifications(.*)",
-  "/user/returns(.*)",
+
   "/user/disputes(.*)",
   "/user/track-order(.*)",
   "/checkout(.*)",

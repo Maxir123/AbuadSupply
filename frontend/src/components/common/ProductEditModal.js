@@ -49,14 +49,38 @@ const EditProductModal = ({
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth="sm"
-      PaperProps={{ sx: { m: 1, borderRadius: 2 } }}
+      // remove maxWidth – we control width via PaperProps
+      PaperProps={{
+        sx: {
+          bgcolor: 'background.paper', // solid background
+          borderRadius: 2,
+          m: 1,
+          width: {
+            xs: '95%',
+            sm: '80%',
+            md: '600px',
+          },
+          maxWidth: '100%',
+        },
+      }}
     >
-      <DialogTitle sx={{ fontSize: "1rem", fontWeight: 600, p: 2, pb: 0 }}>
+      <DialogTitle
+        sx={{
+          fontSize: { xs: '1rem', sm: '1.25rem' },
+          fontWeight: 600,
+          p: { xs: 2, sm: 3 },
+          pb: 0,
+        }}
+      >
         {getTitle()}
       </DialogTitle>
-      <DialogContent sx={{ p: 2, pt: 1 }}>
-        <Grid container spacing={1}>
+      <DialogContent
+        sx={{
+          p: { xs: 2, sm: 3 },
+          pt: 1,
+        }}
+      >
+        <Grid container spacing={{ xs: 1, sm: 2 }}>
           {/* Customer Edit */}
           {isCustomerEdit && (
             <>
@@ -98,7 +122,6 @@ const EditProductModal = ({
                             name={`${field}`}
                             value={data.addresses.find(a => a._id === data.selectedAddress)?.[field] || ""}
                             onChange={(e) => {
-                              // Build a synthetic event to update the specific address field
                               const addrIndex = data.addresses.findIndex(a => a._id === data.selectedAddress);
                               const updatedAddresses = [...data.addresses];
                               updatedAddresses[addrIndex] = { ...updatedAddresses[addrIndex], [field]: e.target.value };
@@ -277,11 +300,28 @@ const EditProductModal = ({
           )}
         </Grid>
       </DialogContent>
-      <DialogActions sx={{ p: 1.5, pt: 0, gap: 0.5 }}>
-        <Button onClick={onClose} size="small" color="secondary" sx={{ fontSize: "0.75rem" }}>
+      <DialogActions
+        sx={{
+          p: { xs: 1.5, sm: 2 },
+          pt: 0,
+          gap: 0.5,
+        }}
+      >
+        <Button
+          onClick={onClose}
+          size="small"
+          color="secondary"
+          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+        >
           Cancel
         </Button>
-        <Button onClick={onSave} variant="contained" color="primary" size="small" sx={{ fontSize: "0.75rem" }}>
+        <Button
+          onClick={onSave}
+          variant="contained"
+          color="primary"
+          size="small"
+          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+        >
           Save
         </Button>
       </DialogActions>

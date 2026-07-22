@@ -13,7 +13,7 @@ const expressAsyncHandler = require("express-async-handler");
 // =============================================================================
 const ADMIN_DISPLAY_IDENTITY = {
   name: "AbuadSupply Admin",
-  avatar: { url: "/admin-avatar.png" }, // neutral default; replace with your logo path
+  avatar: { url: "/logo.png" },
   email: "admin@abuadsupply.com",
   role: "Admin",
   participantType: "Admin",

@@ -68,7 +68,7 @@ const SubscriptionPage = () => {
     if (status) {
       router.replace("/vendor/subscription", undefined, { shallow: true });
     }
-  }, [router.query]);
+  }, [router]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);

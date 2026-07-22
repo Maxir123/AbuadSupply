@@ -221,7 +221,9 @@ const vendorSchema = new mongoose.Schema(
       bankName: { type: String, default: '' },
       bankAccountNumber: { type: String, default: '' },
       iban: { type: String, default: '' },
+      recipientCode: { type: String, default: '' },
     },
+    bankDetailsLastUpdatedAt: { type: Date },
 
     isBlocked: {
       type: Boolean,

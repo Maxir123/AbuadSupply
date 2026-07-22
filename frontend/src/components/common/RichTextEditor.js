@@ -41,9 +41,10 @@ const RichTextEditor = ({ value, onChange, className }) => {
       });
     });
 
+    const container = containerRef.current;
     return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = '';
+      if (container) {
+        container.innerHTML = '';
       }
       quillInstance.current = null;
     };

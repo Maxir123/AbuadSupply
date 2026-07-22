@@ -33,9 +33,12 @@ const SaleProductManager = ({
   useEffect(() => {
     if (isAdmin) { d(fetchSalesThunk()); d(fetchVendorsThunk()); } else if (vid) d(fetchSalesThunk(vid));
     d(fetchCategoriesThunk()); d(fetchBrandsThunk());
-  }, []);
-  useEffect(() => { if (f.main) d(fetchSubcategoriesThunk(f.main)); }, [f.main]);
-  useEffect(() => { if (f.sub) d(fetchSubSubcategoriesThunk(f.sub)); }, [f.sub]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, vid]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (f.main) d(fetchSubcategoriesThunk(f.main)); }, [f.main, d]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (f.sub) d(fetchSubSubcategoriesThunk(f.sub)); }, [f.sub, d]);
   useEffect(() => {
     let res = [...sales];
     if (f.main) res = res.filter(s => s.mainCategory === f.main);

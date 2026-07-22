@@ -199,6 +199,10 @@ app.use('/api/stripe', stripePaymentRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/admin', adminRoutes);
+
+const adminFinanceRoutes = require('./routes/adminFinanceRoutes');
+app.use('/api/admin/finance', adminFinanceRoutes);
+
 const superAdminRoutes = require("./routes/superAdminRoutes");
 app.use('/api/superadmin', superAdminRoutes);
 
@@ -345,6 +349,12 @@ io.on('connection', (socket) => {
 // ======================
 const startSubscriptionCron = require('./utils/subscriptionCron');
 startSubscriptionCron();
+
+// ======================
+// START PAYOUT CRON
+// ======================
+const startPayoutJobs = require('./cron/payoutJobs');
+startPayoutJobs();
 
 // ======================
 // 404 HANDLER

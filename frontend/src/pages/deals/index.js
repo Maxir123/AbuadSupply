@@ -100,7 +100,7 @@ const SaleProductsPage = ({ categories }) => {
         products.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
     return products;
-  }, [activeSales, filters]);
+  }, [activeSales, filters, categories]);
 
   const handleFilterChange = (newFilters) => {
     setFilters(newFilters);

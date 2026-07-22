@@ -79,49 +79,53 @@ const { siteSettings: settings, isLoading: loading, error } = useSelector(
 
 import { ClerkProvider } from "@clerk/nextjs";
 
-function MyApp({ Component, pageProps, router }) {
+function MyApp({ Component, ...rest }) {
+  const { store, props } = wrapper.useWrappedStore(rest);
+  const { pageProps, router } = props;
   const isVendorRoute = router.pathname.startsWith("/vendor");
 
   return (
-    <div className={inter.className}>
-      <ClerkProvider 
-        {...pageProps}
-        appearance={{
-          layout: {
-            logoImageUrl: '/logo.png',
-            applicationName: 'AbuadSupply'
-          },
-          variables: {
-            colorPrimary: "#f97316", // Orange for primary actions
-            colorText: "#1f2937",    // Dark gray text
-            colorBackground: "#ffffff", // White background
-            colorSuccess: "#22c55e", // Green for success/links
-          },
-          elements: {
-            formButtonPrimary: "bg-orange-500 hover:bg-orange-600 text-white font-bold",
-            footerActionLink: "text-green-600 hover:text-green-700 font-semibold",
-          }
-        }}
-      >
-        {isVendorRoute ? (
-          <ErrorBoundary>
-            <AuthSync />
-            <InnerApp Component={Component} pageProps={pageProps} />
-            <ToastContainer />
-          </ErrorBoundary>
-        ) : (
-          <SessionProvider session={pageProps.session}>
+    <Provider store={store}>
+      <div className={inter.className}>
+        <ClerkProvider 
+          {...pageProps}
+          appearance={{
+            layout: {
+              logoImageUrl: '/logo.png',
+              applicationName: 'AbuadSupply'
+            },
+            variables: {
+              colorPrimary: "#f97316", // Orange for primary actions
+              colorText: "#1f2937",    // Dark gray text
+              colorBackground: "#ffffff", // White background
+              colorSuccess: "#22c55e", // Green for success/links
+            },
+            elements: {
+              formButtonPrimary: "bg-orange-500 hover:bg-orange-600 text-white font-bold",
+              footerActionLink: "text-green-600 hover:text-green-700 font-semibold",
+            }
+          }}
+        >
+          {isVendorRoute ? (
             <ErrorBoundary>
               <AuthSync />
               <InnerApp Component={Component} pageProps={pageProps} />
               <ToastContainer />
             </ErrorBoundary>
-          </SessionProvider>
-        )}
-      </ClerkProvider>
-    </div>
+          ) : (
+            <SessionProvider session={pageProps.session}>
+              <ErrorBoundary>
+                <AuthSync />
+                <InnerApp Component={Component} pageProps={pageProps} />
+                <ToastContainer />
+              </ErrorBoundary>
+            </SessionProvider>
+          )}
+        </ClerkProvider>
+      </div>
+    </Provider>
   );
 }
 
-export default wrapper.withRedux(MyApp);
+export default MyApp;
 

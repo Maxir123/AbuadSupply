@@ -16,13 +16,11 @@ const SalesCarousel = dynamic(() =>
 );
 
 const HeroPage = dynamic(
-  () => import('@/components/routes/HeroPage').then((mod) => mod.default),
-  { ssr: false }
+  () => import('@/components/routes/HeroPage').then((mod) => mod.default)
 );
 
 const SurpriseDealsBanner = dynamic(
-  () => import('@/components/routes/SurpriseDealsBanner').then((mod) => mod.default),
-  { ssr: false }
+  () => import('@/components/routes/SurpriseDealsBanner').then((mod) => mod.default)
 );
 
 const SignUpForm = dynamic(

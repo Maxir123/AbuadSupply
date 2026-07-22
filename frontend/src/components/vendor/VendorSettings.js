@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 // Third-party library imports
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';

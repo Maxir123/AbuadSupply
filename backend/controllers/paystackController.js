@@ -345,6 +345,10 @@ exports.handleWebhook = async (req, res) => {
 
           await existingOrder.save();
 
+          // Process commission and pending wallet balance
+          const { processOrderPaymentCommission } = require('../services/commissionService');
+          await processOrderPaymentCommission(existingOrder);
+
           // Notify customer
           const Notification = require('../models/notificationModel');
           await Notification.create({
@@ -391,7 +395,50 @@ exports.handleWebhook = async (req, res) => {
     } catch (dbErr) {
       console.error('DB update error:', dbErr);
     }
+  } else if (event.event === 'transfer.success' || event.event === 'transfer.failed' || event.event === 'transfer.reversed') {
+    try {
+      const { reference, status } = event.data;
+      // We stored our internal reference on the transfer
+      const WithdrawalRequest = require('../models/withdrawalRequestModel');
+      const WalletTransaction = require('../models/walletTransactionModel');
+      const Wallet = require('../models/walletModel');
+
+      const withdrawal = await WithdrawalRequest.findOne({ reference });
+      if (withdrawal) {
+        if (event.event === 'transfer.success') {
+          withdrawal.status = 'paid';
+          
+          const transaction = await WalletTransaction.findOne({ referenceId: withdrawal._id.toString() });
+          if (transaction) {
+            transaction.status = 'completed';
+            await transaction.save();
+          }
+        } else if (event.event === 'transfer.failed' || event.event === 'transfer.reversed') {
+          withdrawal.status = 'failed';
+          withdrawal.adminNotes = `Transfer failed/reversed via Paystack: ${event.data.reason || 'Unknown reason'}`;
+
+          const transaction = await WalletTransaction.findOne({ referenceId: withdrawal._id.toString() });
+          if (transaction) {
+            transaction.status = 'failed';
+            await transaction.save();
+          }
+
+          // Refund the vendor's wallet
+          const wallet = await Wallet.findOne({ vendor: withdrawal.vendorId });
+          if (wallet) {
+            wallet.balance += withdrawal.amount;
+            wallet.totalWithdrawn -= withdrawal.amount;
+            await wallet.save();
+          }
+        }
+        await withdrawal.save();
+        console.log(`Withdrawal ${reference} updated to ${withdrawal.status} via Webhook`);
+      }
+    } catch (err) {
+      console.error('Transfer webhook error:', err);
+    }
   }
+
   // Acknowledge receipt of webhook
   res.sendStatus(200);
 };
@@ -463,6 +510,10 @@ exports.verifyOrderPayment = async (req, res) => {
         }
 
         await existingOrder.save();
+
+        const { processOrderPaymentCommission } = require('../services/commissionService');
+        await processOrderPaymentCommission(existingOrder);
+
         return res.status(200).json({ success: true, message: 'Payment verified and order updated' });
       }
       return res.status(200).json({ success: true, message: 'Payment verified (already processed)' });

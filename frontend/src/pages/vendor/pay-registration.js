@@ -42,7 +42,7 @@ const PayRegistration = () => {
       );
       setVerifying(false);
     }
-  }, [reference, router]);
+  }, [reference]);
 
   useEffect(() => {
     if (reference) {

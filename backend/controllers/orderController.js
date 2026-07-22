@@ -439,31 +439,10 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     
     await order.save();
 
-    // Credit vendor wallet on delivery
+    // Escrow trigger on delivery
     if (status === "delivered" && previousStatus !== "delivered") {
-      // Lookup vendor subscription to apply commission reduction
-      let commissionRate = 0.10; // Base 10%
-      try {
-        const vendorSub = await VendorSubscription.findOne({ vendor: vendorId, status: "active" }).populate("plan");
-        if (vendorSub && vendorSub.plan && vendorSub.plan.commissionReduction) {
-          const reduction = vendorSub.plan.commissionReduction / 100; // e.g., 2.0 -> 0.02
-          commissionRate = Math.max(0, commissionRate - reduction); // Prevent negative commission
-        }
-      } catch (err) {
-        console.error("Error fetching vendor subscription for commission:", err);
-      }
-
-      const commissionAmount = Math.round(order.totalPrice * commissionRate);
-      const vendorPayout     = order.totalPrice - commissionAmount;
-
-      order.commission = {
-        marketplaceFee:   commissionAmount,
-        commissionRate,
-        commissionAmount,
-        vendorPayout,
-        payoutStatus: "pending",
-      };
       order.escrow = { isEnabled: true, status: "held", releasedToVendor: false };
+      order.deliveredAt = new Date();
       await order.save();
 
       // Award loyalty points to buyer (1 point per 100 Naira spent)
@@ -477,25 +456,6 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
           'order_reward'
         );
       }
-
-      let wallet = await Wallet.findOne({ vendor: vendorId });
-      if (!wallet) wallet = await Wallet.create({ vendor: vendorId });
-
-      wallet.balance                 += vendorPayout;
-      wallet.totalEarned             += vendorPayout;
-      wallet.totalCommissionDeducted += commissionAmount;
-      wallet.transactions.push({
-        type:        "sale",
-        amount:      vendorPayout,
-        fee:         commissionAmount,
-        netAmount:   vendorPayout,
-        reference:   order.orderNumber || order._id.toString(),
-        description: `Payout for Order #${order.orderNumber || order._id} (${commissionRate * 100}% commission deducted)`,
-        status:      "completed",
-        balance:     wallet.balance,
-      });
-      wallet.lastTransactionAt = new Date();
-      await wallet.save();
       
       const badgeService = require("../services/badgeService");
       if (order.items && order.items.length > 0) {

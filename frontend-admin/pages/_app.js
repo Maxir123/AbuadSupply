@@ -5,6 +5,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import '../styles/globals.css';
 import { wrapper } from '@/redux/store';
 import { ThemeProvider, useTheme } from "next-themes";
+import { useRouter } from 'next/router';
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 
@@ -53,6 +54,31 @@ function AdminAuthSync() {
 /**
  * Wraps Clerk in ThemeProvider so Clerk's baseTheme matches the app's theme
  */
+const publicPages = ['/auth/login', '/auth/register'];
+
+function AuthGuard({ children }) {
+  const { isLoaded, isSignedIn } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded && !isSignedIn && !publicPages.includes(router.pathname)) {
+      router.replace('/auth/login?next=' + encodeURIComponent(router.asPath));
+    }
+  }, [isLoaded, isSignedIn, router.pathname, router.asPath]);
+
+  if (!isLoaded) return null;
+
+  if (publicPages.includes(router.pathname)) {
+    return <>{children}</>;
+  }
+
+  if (!isSignedIn) {
+    return null; // Return null while redirecting
+  }
+
+  return <>{children}</>;
+}
+
 function ClerkThemeWrapper({ children, pageProps }) {
   const { resolvedTheme } = useTheme();
 
@@ -76,7 +102,7 @@ function ClerkThemeWrapper({ children, pageProps }) {
       }}
     >
       <AdminAuthSync />
-      {children}
+      <AuthGuard>{children}</AuthGuard>
     </ClerkProvider>
   );
 }

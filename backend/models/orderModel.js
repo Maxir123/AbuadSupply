@@ -111,11 +111,16 @@ const orderSchema = new mongoose.Schema({
 
   // Commission & Payouts
   commission: {
-    marketplaceFee: { type: Number, default: 0 },
-    commissionRate: { type: Number },
-    commissionAmount: { type: Number, default: 0 },
-    vendorPayout: { type: Number, default: 0 },
-    payoutStatus: { type: String, enum: ["pending", "processing", "paid", "failed"], default: "pending" },
+    marketplaceFee: { type: Number, default: 0 }, // Any flat fee
+    commissionRate: { type: Number }, // The percentage
+    commissionAmount: { type: Number, default: 0 }, // Actual deducted
+    vendorEarnedAmount: { type: Number, default: 0 }, // Net to vendor
+    vendorPayout: { type: Number, default: 0 }, // Legacy/alias
+    payoutStatus: { 
+      type: String, 
+      enum: ["pending", "processing", "cleared", "paid", "refunded", "failed"], 
+      default: "pending" 
+    },
     payoutDate: Date,
     payoutReference: String,
   },

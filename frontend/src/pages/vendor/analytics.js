@@ -87,7 +87,7 @@ const AnalyticsContent = () => {
             <FiBarChart2 className="text-blue-500 text-xl sm:text-2xl" /> 
             Analytics Overview
           </h1>
-          <p className="text-[11px] sm:text-sm text-gray-500 mt-0.5 sm:mt-1">Track your store's performance and growth</p>
+          <p className="text-[11px] sm:text-sm text-gray-500 mt-0.5 sm:mt-1">Track your store&apos;s performance and growth</p>
         </div>
         <TimeFilter active={timeRange} onChange={setTimeRange} />
       </div>

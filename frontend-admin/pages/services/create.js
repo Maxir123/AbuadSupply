@@ -7,7 +7,7 @@ import { createAdminService, resetServiceStatus } from '../../redux/slices/admin
 import AdminLayout from '@/components/admin/AdminLayout';
 import { ArrowLeft, Save, UploadCloud } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,59 +91,63 @@ const CreateService = () => {
         <title>Create Service | AbuadSupply Admin</title>
       </Head>
 
-      <div className="p-6 max-w-4xl mx-auto">
-        <div className="flex items-center gap-4 mb-6">
-          <Link href="/services">
-            <Button variant="outline" size="icon">
+      <div className="p-3 sm:p-6 max-w-3xl mx-auto space-y-4 sm:space-y-6">
+        {/* ── Header Section ── */}
+        <div className="flex items-center gap-2.5 sm:gap-4">
+          <Link href="/services" className="shrink-0">
+            <Button variant="outline" size="icon" className="h-8 w-8 sm:h-10 sm:w-10">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Create Campus Service</h1>
-            <p className="text-muted-foreground mt-1">Add a new service offering to the platform.</p>
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-gray-900">Create Campus Service</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Add a new service offering to the platform.</p>
           </div>
         </div>
 
+        {/* ── Form Card ── */}
         <form onSubmit={handleSubmit}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Service Details</CardTitle>
+          <Card className="border-gray-200/80 shadow-sm">
+            <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4 border-b border-gray-100/60">
+              <CardTitle className="text-base sm:text-lg">Service Details</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">Fill in the core information for this campus service.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-4 sm:pt-6">
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Title *</Label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="title" className="text-xs sm:text-sm font-medium">Title *</Label>
                   <Input
                     id="title"
                     name="title"
                     placeholder="e.g. Birthday Surprise Package"
                     value={formData.title}
                     onChange={handleChange}
+                    className="h-9 sm:h-10 text-xs sm:text-sm"
                     required
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category *</Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="category" className="text-xs sm:text-sm font-medium">Category *</Label>
                   <Select
                     value={formData.category}
                     onValueChange={(value) => setFormData((prev) => ({ ...prev, category: value }))}
                     required
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="h-9 sm:h-10 text-xs sm:text-sm">
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
                       {categories.map((cat) => (
-                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                        <SelectItem key={cat} value={cat} className="text-xs sm:text-sm">{cat}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="startingPrice">Starting Price (₦) *</Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="startingPrice" className="text-xs sm:text-sm font-medium">Starting Price (₦) *</Label>
                   <Input
                     id="startingPrice"
                     name="startingPrice"
@@ -152,49 +156,56 @@ const CreateService = () => {
                     placeholder="e.g. 15000"
                     value={formData.startingPrice}
                     onChange={handleChange}
+                    className="h-9 sm:h-10 text-xs sm:text-sm"
                     required
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="phoneNumber">WhatsApp Phone Number *</Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="phoneNumber" className="text-xs sm:text-sm font-medium">WhatsApp Phone Number *</Label>
                   <Input
                     id="phoneNumber"
                     name="phoneNumber"
                     placeholder="e.g. 08012345678 or 2348012345678"
                     value={formData.phoneNumber}
                     onChange={handleChange}
+                    className="h-9 sm:h-10 text-xs sm:text-sm"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">Will be formatted for WhatsApp automatically.</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Will be formatted for WhatsApp automatically.</p>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description">Description *</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="description" className="text-xs sm:text-sm font-medium">Description *</Label>
                 <Textarea
                   id="description"
                   name="description"
                   placeholder="Provide full details about the service..."
-                  rows={5}
+                  rows={4}
                   value={formData.description}
                   onChange={handleChange}
+                  className="text-xs sm:text-sm resize-none"
                   required
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label>Service Image *</Label>
-                <div className="border-2 border-dashed rounded-md p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-gray-50 transition-colors"
-                     onClick={() => document.getElementById('image-upload').click()}
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label className="text-xs sm:text-sm font-medium">Service Image *</Label>
+                <div 
+                  className="border-2 border-dashed border-gray-200 rounded-lg p-4 sm:p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-gray-50/80 transition-colors bg-gray-50/30"
+                  onClick={() => document.getElementById('image-upload').click()}
                 >
                   {imagePreview ? (
-                    <img src={imagePreview} alt="Preview" className="h-48 object-contain rounded-md" />
+                    <div className="space-y-2 w-full flex flex-col items-center">
+                      <img src={imagePreview} alt="Preview" className="h-36 sm:h-48 object-contain rounded-md border border-gray-100 bg-white p-1" />
+                      <p className="text-[11px] sm:text-xs text-blue-600 font-medium hover:underline">Click to change image</p>
+                    </div>
                   ) : (
-                    <div className="flex flex-col items-center">
-                      <UploadCloud className="h-10 w-10 text-gray-400 mb-2" />
-                      <p className="text-sm font-medium">Click to upload an image</p>
-                      <p className="text-xs text-muted-foreground mt-1">JPEG, PNG, WEBP up to 5MB</p>
+                    <div className="flex flex-col items-center py-2 sm:py-4">
+                      <UploadCloud className="h-8 w-8 sm:h-10 sm:w-10 text-gray-400 mb-1.5 sm:mb-2" />
+                      <p className="text-xs sm:text-sm font-medium text-gray-700">Click to upload an image</p>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">JPEG, PNG, WEBP up to 5MB</p>
                     </div>
                   )}
                   <input
@@ -207,10 +218,14 @@ const CreateService = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-4">
-                <Button type="submit" className="bg-blue-600 hover:bg-blue-700 w-full md:w-auto" disabled={loading}>
+              <div className="flex justify-end pt-2 sm:pt-4 border-t border-gray-100">
+                <Button 
+                  type="submit" 
+                  className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto text-xs sm:text-sm h-9 sm:h-10 font-medium shadow-sm" 
+                  disabled={loading}
+                >
                   {loading ? 'Creating...' : (
-                    <><Save className="mr-2 h-4 w-4" /> Create Service</>
+                    <><Save className="mr-1.5 h-4 w-4" /> Create Service</>
                   )}
                 </Button>
               </div>

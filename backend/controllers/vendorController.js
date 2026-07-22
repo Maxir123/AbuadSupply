@@ -409,7 +409,36 @@ const createOrUpdateBankInfo = expressAsyncHandler(async (req, res) => {
     const vendor = await Vendor.findById(vendorId);
     if (!vendor) return res.status(404).json({ message: "Vendor not found." });
 
-    vendor.vendorBankInfo = { accountHolderName, bankName, bankAccountNumber, iban };
+    const { createTransferRecipient } = require('../utils/paystack');
+    
+    // Convert generic bank name to Paystack bank_code if needed.
+    // For now, assuming bankName comes as bank_code from frontend, or we just pass it to paystack.
+    // If not, we might need a bank resolution step. Assuming it's already a code or paystack handles it if name is exact.
+    // The spec says: we pass the fields directly.
+    let recipientCode = vendor.vendorBankInfo?.recipientCode || null;
+    
+    try {
+      const recipient = await createTransferRecipient({
+        name: accountHolderName,
+        account_number: bankAccountNumber,
+        bank_code: bankName, // We expect frontend to pass the 3-digit bank code here
+      });
+      recipientCode = recipient.recipient_code;
+    } catch (paystackError) {
+      console.error("Paystack recipient error:", paystackError.message);
+      // We'll still save the details even if paystack fails, but warn the user.
+      // But actually, it's safer to fail the update if recipient creation fails.
+      return res.status(400).json({ message: "Failed to verify bank details with Paystack", error: paystackError.message });
+    }
+
+    vendor.vendorBankInfo = { 
+      accountHolderName, 
+      bankName, 
+      bankAccountNumber, 
+      iban,
+      recipientCode 
+    };
+    vendor.bankDetailsLastUpdatedAt = new Date();
     await vendor.save();
 
     res.status(200).json(vendor);

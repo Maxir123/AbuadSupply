@@ -91,7 +91,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
         ) : (
           <div className="py-2">
             <p className="mb-4 sm:mb-6 text-sm sm:text-base text-gray-600 font-medium">
-              Choose a tier to increase your product's ranking.
+              Choose a tier to increase your product&apos;s ranking.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               {Object.entries(boostTiers).map(([key, tier]) => (

@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import dynamic from "next/dynamic";
+import Slider from "react-slick";
 
 // Smooth CSS import for slick carousel
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
-
-const Slider = dynamic(() => import("react-slick"), { ssr: false });
 
 // --- Configuration Data (Condensed & Punchy for Mobile Retail Vibe) ---
 const bannerData = [

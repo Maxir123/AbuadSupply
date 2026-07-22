@@ -75,6 +75,19 @@ const nextConfig = {
     minimumCacheTTL: 60,
   },
 
+  // Added as a workaround for OneDrive sync interfering with webpack file watchers on Windows
+  // This helps prevent the Fast Refresh 404 hot-update loop by forcing polling and ignoring heavy directories.
+  webpack: (config, { dev }) => {
+    if (dev) {
+      config.watchOptions = {
+        poll: 1000,
+        aggregateTimeout: 300,
+        ignored: ['**/node_modules/**', '**/.git/**'],
+      };
+    }
+    return config;
+  },
+
   async rewrites() {
     return [
       {

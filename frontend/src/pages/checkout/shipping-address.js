@@ -56,7 +56,6 @@ const formatNaira = (amount) =>
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
 
 const TAX_AMOUNT = 200;
-
 const SHIPPING_COST = 8000;
 const CAMPUS_DELIVERY_FEE = 1000;
 
@@ -81,25 +80,17 @@ const ABUAD_HOSTELS = [
   "Staff Quarters",
 ];
 
-// ── Smaller stepper labels ──
+// ── Even smaller stepper labels on mobile ──
 const CustomStepLabel = styled(StepLabel)(({ theme }) => ({
   "& .MuiStepLabel-label": {
-    fontSize: "0.6rem",
+    fontSize: "0.5rem",
     fontWeight: "600",
     color: "#9E9E9E",
+    [theme.breakpoints.up("sm")]: { fontSize: "0.65rem" },
+    [theme.breakpoints.up("md")]: { fontSize: "0.875rem" },
   },
   "& .Mui-active .MuiStepLabel-label": { color: "#E44343" },
   "& .Mui-completed .MuiStepLabel-label": { color: "#4CAF50" },
-  [theme.breakpoints.up("sm")]: {
-    "& .MuiStepLabel-label": {
-      fontSize: "0.75rem",
-    },
-  },
-  [theme.breakpoints.up("md")]: {
-    "& .MuiStepLabel-label": {
-      fontSize: "0.875rem",
-    },
-  },
 }));
 
 // ─────────────────────────────────────────────
@@ -288,11 +279,11 @@ const ShippingAddress = ({ categories }) => {
   if (!isMounted) return null;
 
   return (
-     <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex flex-col h-screen bg-gray-50">
       <Header categories={categories} />
 
-      {/* ── Stepper – compact ── */}
-      <div className="flex justify-center py-2 sm:py-6 px-2 sm:px-4">
+      {/* ── Stepper – extra compact on mobile ── */}
+      <div className="flex justify-center py-1 sm:py-6 px-1 sm:px-4">
         <Stepper activeStep={1} alternativeLabel className="w-full max-w-2xl">
           {steps.map((label) => (
             <Step key={label}>
@@ -302,33 +293,33 @@ const ShippingAddress = ({ categories }) => {
         </Stepper>
       </div>
 
-      <div className="container mx-auto px-2 sm:px-4 py-3 sm:py-8 flex flex-col lg:flex-row gap-3 sm:gap-6">
-        <div className="flex-1 space-y-3 sm:space-y-5">
+      <div className="container mx-auto px-1 sm:px-4 py-1 sm:py-8 flex flex-col lg:flex-row gap-1 sm:gap-6">
+        <div className="flex-1 space-y-1 sm:space-y-5">
 
           {/* ── DELIVERY TYPE TOGGLE – compact ── */}
           <Card className="shadow-md rounded-xl border border-gray-100">
-            <CardContent className="p-3 sm:p-5">
-              <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-2 sm:mb-4">
+            <CardContent className="p-2 sm:p-5">
+              <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-1 sm:mb-4">
                 Delivery Method
               </h3>
-              <div className="grid grid-cols-2 gap-1.5 sm:gap-3">
+              <div className="grid grid-cols-2 gap-1 sm:gap-3">
                 <button
                   onClick={() => handleDeliveryTypeChange("campus")}
-                  className={`flex flex-col items-center justify-center gap-0.5 sm:gap-1 p-1.5 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
+                  className={`flex flex-col items-center justify-center gap-0 p-1 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
                     deliveryType === "campus"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
                   <MdApartment className="w-4 h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
-                  <span className="font-semibold text-[10px] sm:text-xs md:text-sm text-center leading-tight">
+                  <span className="font-semibold text-[8px] sm:text-xs md:text-sm text-center leading-tight">
                     Campus
                   </span>
-                  <span className="text-[8px] sm:text-[10px] md:text-xs text-gray-500 text-center">
+                  <span className="text-[7px] sm:text-[10px] md:text-xs text-gray-500 text-center">
                     {formatNaira(CAMPUS_DELIVERY_FEE)}
                   </span>
                   {deliveryType === "campus" && (
-                    <span className="text-[8px] sm:text-[10px] bg-blue-600 text-white px-1.5 sm:px-2 py-0.5 rounded-full">
+                    <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-1 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
                   )}
@@ -336,21 +327,21 @@ const ShippingAddress = ({ categories }) => {
 
                 <button
                   onClick={() => handleDeliveryTypeChange("external")}
-                  className={`flex flex-col items-center justify-center gap-0.5 sm:gap-1 p-1.5 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
+                  className={`flex flex-col items-center justify-center gap-0 p-1 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
                     deliveryType === "external"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
                   <MdLocationOn className="w-4 h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
-                  <span className="font-semibold text-[10px] sm:text-xs md:text-sm text-center leading-tight">
+                  <span className="font-semibold text-[8px] sm:text-xs md:text-sm text-center leading-tight">
                     External
                   </span>
-                  <span className="text-[8px] sm:text-[10px] md:text-xs text-gray-500 text-center">
+                  <span className="text-[7px] sm:text-[10px] md:text-xs text-gray-500 text-center">
                     {formatNaira(SHIPPING_COST)}
                   </span>
                   {deliveryType === "external" && (
-                    <span className="text-[8px] sm:text-[10px] bg-blue-600 text-white px-1.5 sm:px-2 py-0.5 rounded-full">
+                    <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-1 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
                   )}
@@ -362,16 +353,16 @@ const ShippingAddress = ({ categories }) => {
           {/* ── CAMPUS DELIVERY FORM – compact ── */}
           {deliveryType === "campus" && (
             <Card className="shadow-md rounded-xl border border-gray-100">
-              <CardContent className="p-3 sm:p-5">
-                <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-1">
+              <CardContent className="p-2 sm:p-5">
+                <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-0.5">
                   Campus Delivery Details
                 </h3>
-                <p className="text-[10px] sm:text-xs md:text-sm text-gray-500 mb-2 sm:mb-4">
+                <p className="text-[8px] sm:text-xs md:text-sm text-gray-500 mb-1 sm:mb-4">
                   Your order will be delivered to your hostel room.
                 </p>
 
                 <FormControl fullWidth margin="dense" size="small">
-                  <InputLabel className="text-xs sm:text-sm">Hostel Name *</InputLabel>
+                  <InputLabel className="text-[10px] sm:text-sm">Hostel Name *</InputLabel>
                   <MSelect
                     label="Hostel Name *"
                     value={campusForm.hostelName}
@@ -379,10 +370,10 @@ const ShippingAddress = ({ categories }) => {
                       handleCampusFormChange("hostelName", e.target.value)
                     }
                     size="small"
-                    className="text-xs sm:text-sm"
+                    className="text-[10px] sm:text-sm"
                   >
                     {ABUAD_HOSTELS.map((h) => (
-                      <MenuItem key={h} value={h} className="text-xs sm:text-sm">
+                      <MenuItem key={h} value={h} className="text-[10px] sm:text-sm">
                         {h}
                       </MenuItem>
                     ))}
@@ -399,8 +390,8 @@ const ShippingAddress = ({ categories }) => {
                   onChange={(e) =>
                     handleCampusFormChange("roomNumber", e.target.value)
                   }
-                  InputLabelProps={{ className: "text-xs sm:text-sm" }}
-                  inputProps={{ className: "text-xs sm:text-sm" }}
+                  InputLabelProps={{ className: "text-[10px] sm:text-sm" }}
+                  inputProps={{ className: "text-[10px] sm:text-sm" }}
                 />
 
                 <TextField
@@ -414,13 +405,13 @@ const ShippingAddress = ({ categories }) => {
                     handleCampusFormChange("phoneNumber", e.target.value)
                   }
                   helperText="Vendor will call this number."
-                  FormHelperTextProps={{ className: "text-[10px] sm:text-xs" }}
-                  InputLabelProps={{ className: "text-xs sm:text-sm" }}
-                  inputProps={{ className: "text-xs sm:text-sm" }}
+                  FormHelperTextProps={{ className: "text-[8px] sm:text-xs" }}
+                  InputLabelProps={{ className: "text-[10px] sm:text-sm" }}
+                  inputProps={{ className: "text-[10px] sm:text-sm" }}
                 />
 
                 {campusForm.hostelName && campusForm.roomNumber && (
-                  <div className="mt-3 sm:mt-5 bg-blue-50 border border-blue-100 rounded-lg p-2 sm:p-4 text-[11px] sm:text-sm text-blue-800">
+                  <div className="mt-2 sm:mt-5 bg-blue-50 border border-blue-100 rounded-lg p-1.5 sm:p-4 text-[9px] sm:text-sm text-blue-800">
                     <p className="font-semibold mb-0.5">📍 Delivery Location</p>
                     <p>
                       {campusForm.hostelName}, Room {campusForm.roomNumber}
@@ -437,14 +428,14 @@ const ShippingAddress = ({ categories }) => {
           {/* ── EXTERNAL ADDRESS – compact ── */}
           {deliveryType === "external" && userInfo && (
             <Card className="shadow-md rounded-xl border border-gray-100">
-              <CardContent className="p-3 sm:p-5">
-                <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-2">
+              <CardContent className="p-2 sm:p-5">
+                <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-1">
                   Shipping Address
                 </h3>
                 <Button
                   variant="outline"
                   size="small"
-                  className="mb-3 border-gray-300 text-gray-700 hover:bg-gray-50 text-xs sm:text-sm"
+                  className="mb-2 border-gray-300 text-gray-700 hover:bg-gray-50 text-[9px] sm:text-sm"
                   onClick={() => {
                     if (!userInfo?._id) {
                       toast.info("Please sign in to add a shipping address.");
@@ -460,8 +451,8 @@ const ShippingAddress = ({ categories }) => {
                 </Button>
 
                 {addresses.length > 1 && (
-                  <div className="mb-3">
-                    <Typography className="text-gray-700 font-medium text-xs sm:text-sm mb-1">
+                  <div className="mb-2">
+                    <Typography className="text-gray-700 font-medium text-[9px] sm:text-sm mb-0.5">
                       Select Address
                     </Typography>
                     <MSelect
@@ -474,10 +465,10 @@ const ShippingAddress = ({ categories }) => {
                         );
                         handleAddressSelection(addr);
                       }}
-                      className="text-xs sm:text-sm"
+                      className="text-[10px] sm:text-sm"
                     >
                       {addresses.map((addr) => (
-                        <MenuItem key={addr._id} value={addr.addressType} className="text-xs sm:text-sm">
+                        <MenuItem key={addr._id} value={addr.addressType} className="text-[10px] sm:text-sm">
                           {addr.addressType} – {addr.street}
                         </MenuItem>
                       ))}
@@ -486,23 +477,23 @@ const ShippingAddress = ({ categories }) => {
                 )}
 
                 {selectedAddress ? (
-                  <div className="bg-gray-50 p-3 rounded-lg text-xs sm:text-sm">
+                  <div className="bg-gray-50 p-2 rounded-lg text-[9px] sm:text-sm">
                     <p className="font-medium">{userInfo?.name}</p>
-                    <p className="text-gray-600 text-xs">{userInfo?.email}</p>
-                    <p className="text-gray-700 mt-2">
+                    <p className="text-gray-600 text-[8px] sm:text-xs">{userInfo?.email}</p>
+                    <p className="text-gray-700 mt-1">
                       {selectedAddress.street}, {selectedAddress.zipCode},{" "}
                       {selectedAddress.city}, {selectedAddress.country}
                     </p>
                     <Button
                       variant="outline"
                       size="small"
-                      className="mt-3 border-gray-300 text-xs"
+                      className="mt-2 border-gray-300 text-[9px] sm:text-xs"
                     >
                       Edit
                     </Button>
                   </div>
                 ) : (
-                  <Typography className="text-gray-500 text-xs sm:text-sm">
+                  <Typography className="text-gray-500 text-[9px] sm:text-sm">
                     No saved addresses. Click <b>Add New</b> to enter one.
                   </Typography>
                 )}
@@ -510,85 +501,87 @@ const ShippingAddress = ({ categories }) => {
             </Card>
           )}
 
-          {/* ── ORDER ITEMS – compact ── */}
+          {/* ── ORDER ITEMS – strictly one line on mobile ── */}
           {orderItems.length > 0 ? (
             <Card className="shadow-md rounded-xl border border-gray-100">
-              <CardContent className="p-3 sm:p-5">
-                <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-3">
+              <CardContent className="p-2 sm:p-5">
+                <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-2">
                   Order Items
                 </h3>
-                <div className="hidden md:grid grid-cols-4 gap-3 pb-2 border-b text-gray-500 text-xs font-medium">
+                {/* Header – visible only on md+ */}
+                <div className="hidden md:grid grid-cols-4 gap-3 pb-1 border-b text-gray-500 text-[9px] font-medium">
                   <span>Item</span>
                   <span className="text-center">Qty</span>
                   <span className="text-right">Price</span>
                   <span className="text-right">Action</span>
                 </div>
+
                 {orderItems.map((item) => (
                   <div
                     key={item._id}
-                    className="flex flex-col md:grid md:grid-cols-4 gap-2 sm:gap-4 py-3 border-b last:border-0"
+                    className="flex items-center gap-0.5 py-2 border-b last:border-0 overflow-hidden flex-nowrap md:grid md:grid-cols-4 md:gap-3 md:py-3"
                   >
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      <Link href={`/product/${item._id}`} passHref>
-                        <div className="relative w-12 h-12 sm:w-14 sm:h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
-                          <Image
-                            src={item.images?.[0]?.url || fallbackImage}
-                            alt={item.name}
-                            fill
-                            className="object-contain p-0.5"
-                            sizes="(max-width: 640px) 48px, 64px"
-                          />
-                        </div>
-                      </Link>
-                      <span className="text-[10px] sm:text-xs md:text-sm font-medium line-clamp-2">
-                        {item.name}
-                      </span>
-                    </div>
+                    {/* Image – fixed size, never shrinks */}
+                    <Link href={`/product/${item._id}`} passHref>
+                      <div className="relative w-8 h-8 sm:w-14 sm:h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+                        <Image
+                          src={item.images?.[0]?.url || fallbackImage}
+                          alt={item.name}
+                          fill
+                          className="object-contain p-0.5"
+                          sizes="(max-width: 640px) 32px, 64px"
+                        />
+                      </div>
+                    </Link>
 
-                    <div className="flex items-center justify-start md:justify-center gap-1.5">
+                    {/* Name – shrinks, truncates with ellipsis */}
+                    <span className="flex-1 min-w-0 truncate text-[8px] sm:text-xs md:text-sm font-medium md:line-clamp-2">
+                      {item.name}
+                    </span>
+
+                    {/* Quantity controls – fixed width, no shrink */}
+                    <div className="flex items-center gap-0.5 flex-shrink-0 md:justify-center">
                       <button
                         onClick={() => item.qty > 1 && handleDecrement(item._id)}
                         disabled={item.qty <= 1}
-                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center disabled:opacity-50 transition"
+                        className="w-4 h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center disabled:opacity-50 transition text-[8px]"
                       >
-                        <HiOutlineMinus size={12} className="sm:text-sm" />
+                        <HiOutlineMinus size={8} className="sm:text-sm" />
                       </button>
-                      <span className="w-6 sm:w-8 text-center text-xs sm:text-sm font-medium">
+                      <span className="w-4 sm:w-8 text-center text-[8px] sm:text-sm font-medium">
                         {item.qty}
                       </span>
                       <button
                         onClick={() => handleIncrement(item._id)}
-                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
+                        className="w-4 h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-[8px]"
                       >
-                        <HiPlus size={12} className="sm:text-sm" />
+                        <HiPlus size={8} className="sm:text-sm" />
                       </button>
                     </div>
 
-                    <div className="text-right">
-                      <span className="font-semibold text-gray-800 text-xs sm:text-sm">
-                        {formatNaira(
-                          (parseFloat(item.price ?? item.discountPrice) || 0) * item.qty
-                        )}
-                      </span>
-                    </div>
+                    {/* Price – fixed width, no shrink, right-aligned */}
+                    <span className="flex-shrink-0 text-right text-[8px] sm:text-sm font-semibold text-gray-800 whitespace-nowrap">
+                      {formatNaira(
+                        (parseFloat(item.price ?? item.discountPrice) || 0) * item.qty
+                      )}
+                    </span>
 
-                    <div className="flex justify-end">
-                      <button
-                        onClick={() => handleRemoveItem(item._id)}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        <HiOutlineTrash size={15} className="sm:text-lg" />
-                      </button>
-                    </div>
+                    {/* Delete – fixed width, no shrink */}
+                    <button
+                      onClick={() => handleRemoveItem(item._id)}
+                      className="flex-shrink-0 text-red-500 hover:text-red-700 ml-0.5"
+                    >
+                      <HiOutlineTrash size={12} className="sm:text-lg" />
+                    </button>
                   </div>
                 ))}
               </CardContent>
             </Card>
           ) : (
-            <div className="text-center py-8">
-              <p className="text-gray-500 text-sm">Your cart is empty.</p>
+            <div className="text-center py-4">
+              <p className="text-gray-500 text-xs sm:text-sm">Your cart is empty.</p>
               <Link href="/">
-                <Button className="mt-3 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm">
+                <Button className="mt-2 bg-blue-600 hover:bg-blue-700 text-white text-[10px] sm:text-sm">
                   Continue Shopping
                 </Button>
               </Link>
@@ -599,11 +592,11 @@ const ShippingAddress = ({ categories }) => {
         {/* ── ORDER SUMMARY – compact ── */}
         <div className="w-full lg:w-1/3">
           <Card className="shadow-md rounded-xl border border-gray-100 sticky top-24">
-            <CardContent className="p-3 sm:p-5">
-              <h3 className="text-sm sm:text-lg md:text-xl font-semibold mb-3">
+            <CardContent className="p-2 sm:p-5">
+              <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-2">
                 Order Summary
               </h3>
-              <div className="space-y-2 text-xs sm:text-sm">
+              <div className="space-y-1 text-[9px] sm:text-sm">
                 <div className="flex justify-between text-gray-600">
                   <span>Items</span>
                   <span>{formatNaira(totalItemPrice)}</span>
@@ -624,12 +617,12 @@ const ShippingAddress = ({ categories }) => {
                 </div>
 
                 {deliveryType === "campus" && (
-                  <p className="text-[10px] sm:text-xs text-blue-600 bg-blue-50 px-2 py-1.5 rounded-lg">
+                  <p className="text-[8px] sm:text-xs text-blue-600 bg-blue-50 px-1.5 py-1 rounded-lg">
                     🏠 Delivering to your hostel room.
                   </p>
                 )}
 
-                <div className="border-t pt-2 flex justify-between font-bold text-gray-800">
+                <div className="border-t pt-1 flex justify-between font-bold text-gray-800">
                   <span>Total</span>
                   <span>{formatNaira(finalTotal)}</span>
                 </div>
@@ -639,11 +632,11 @@ const ShippingAddress = ({ categories }) => {
                 <Button
                   onClick={handleContinueToPayment}
                   disabled={isContinuing}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-1.5 sm:py-2 rounded-lg mt-4 disabled:opacity-70 text-xs sm:text-sm"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-1 sm:py-2 rounded-lg mt-2 disabled:opacity-70 text-[10px] sm:text-sm"
                 >
                   {isContinuing ? (
-                    <span className="flex items-center">
-                      <svg className="animate-spin -ml-1 mr-2 h-3 w-3 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <span className="flex items-center justify-center">
+                      <svg className="animate-spin -ml-1 mr-1 h-3 w-3 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
@@ -662,9 +655,9 @@ const ShippingAddress = ({ categories }) => {
       {/* ── ADD EXTERNAL ADDRESS MODAL – responsive ── */}
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle className="text-sm sm:text-base">Add New Address</DialogTitle>
-        <DialogContent dividers className="p-3 sm:p-5">
+        <DialogContent dividers className="p-2 sm:p-5">
           <FormControl fullWidth margin="dense" size="small">
-            <InputLabel className="text-xs sm:text-sm">Country</InputLabel>
+            <InputLabel className="text-[10px] sm:text-sm">Country</InputLabel>
             <MSelect
               label="Country"
               value={addrForm.country?.isoCode || ""}
@@ -682,10 +675,10 @@ const ShippingAddress = ({ categories }) => {
                 });
               }}
               size="small"
-              className="text-xs sm:text-sm"
+              className="text-[10px] sm:text-sm"
             >
               {countryOptions.map((c) => (
-                <MenuItem key={c.isoCode} value={c.isoCode} className="text-xs sm:text-sm">
+                <MenuItem key={c.isoCode} value={c.isoCode} className="text-[10px] sm:text-sm">
                   {c.name}
                 </MenuItem>
               ))}
@@ -693,7 +686,7 @@ const ShippingAddress = ({ categories }) => {
           </FormControl>
 
           <FormControl fullWidth margin="dense" size="small" disabled={!addrForm.country}>
-            <InputLabel className="text-xs sm:text-sm">State/Region</InputLabel>
+            <InputLabel className="text-[10px] sm:text-sm">State/Region</InputLabel>
             <MSelect
               label="State/Region"
               value={addrForm.state?.isoCode || ""}
@@ -702,10 +695,10 @@ const ShippingAddress = ({ categories }) => {
                 setAddrForm((prev) => ({ ...prev, state, city: null }));
               }}
               size="small"
-              className="text-xs sm:text-sm"
+              className="text-[10px] sm:text-sm"
             >
               {stateOptions.map((s) => (
-                <MenuItem key={s.isoCode} value={s.isoCode} className="text-xs sm:text-sm">
+                <MenuItem key={s.isoCode} value={s.isoCode} className="text-[10px] sm:text-sm">
                   {s.name}
                 </MenuItem>
               ))}
@@ -713,7 +706,7 @@ const ShippingAddress = ({ categories }) => {
           </FormControl>
 
           <FormControl fullWidth margin="dense" size="small" disabled={!addrForm.state}>
-            <InputLabel className="text-xs sm:text-sm">City</InputLabel>
+            <InputLabel className="text-[10px] sm:text-sm">City</InputLabel>
             <MSelect
               label="City"
               value={addrForm.city?.name || ""}
@@ -722,10 +715,10 @@ const ShippingAddress = ({ categories }) => {
                 setAddrForm((prev) => ({ ...prev, city }));
               }}
               size="small"
-              className="text-xs sm:text-sm"
+              className="text-[10px] sm:text-sm"
             >
               {cityOptions.map((c) => (
-                <MenuItem key={c.name} value={c.name} className="text-xs sm:text-sm">
+                <MenuItem key={c.name} value={c.name} className="text-[10px] sm:text-sm">
                   {c.name}
                 </MenuItem>
               ))}
@@ -741,8 +734,8 @@ const ShippingAddress = ({ categories }) => {
             onChange={(e) =>
               setAddrForm((prev) => ({ ...prev, street: e.target.value }))
             }
-            InputLabelProps={{ className: "text-xs sm:text-sm" }}
-            inputProps={{ className: "text-xs sm:text-sm" }}
+            InputLabelProps={{ className: "text-[10px] sm:text-sm" }}
+            inputProps={{ className: "text-[10px] sm:text-sm" }}
           />
           <TextField
             fullWidth
@@ -753,12 +746,12 @@ const ShippingAddress = ({ categories }) => {
             onChange={(e) =>
               setAddrForm((prev) => ({ ...prev, zipCode: e.target.value }))
             }
-            InputLabelProps={{ className: "text-xs sm:text-sm" }}
-            inputProps={{ className: "text-xs sm:text-sm" }}
+            InputLabelProps={{ className: "text-[10px] sm:text-sm" }}
+            inputProps={{ className: "text-[10px] sm:text-sm" }}
           />
 
           <FormControl fullWidth margin="dense" size="small">
-            <InputLabel className="text-xs sm:text-sm">Address Type</InputLabel>
+            <InputLabel className="text-[10px] sm:text-sm">Address Type</InputLabel>
             <MSelect
               label="Address Type"
               value={addrForm.addressType}
@@ -766,10 +759,10 @@ const ShippingAddress = ({ categories }) => {
                 setAddrForm((prev) => ({ ...prev, addressType: e.target.value }))
               }
               size="small"
-              className="text-xs sm:text-sm"
+              className="text-[10px] sm:text-sm"
             >
               {["Home", "Work", "Other"].map((t) => (
-                <MenuItem key={t} value={t} className="text-xs sm:text-sm">
+                <MenuItem key={t} value={t} className="text-[10px] sm:text-sm">
                   {t}
                 </MenuItem>
               ))}
@@ -777,8 +770,8 @@ const ShippingAddress = ({ categories }) => {
           </FormControl>
         </DialogContent>
 
-        <DialogActions className="p-3 sm:p-5">
-          <Button variant="outline" onClick={() => setAddOpen(false)} className="text-xs sm:text-sm">
+        <DialogActions className="p-2 sm:p-5">
+          <Button variant="outline" onClick={() => setAddOpen(false)} className="text-[10px] sm:text-sm">
             Cancel
           </Button>
           <Button
@@ -818,7 +811,7 @@ const ShippingAddress = ({ categories }) => {
                 toast.error(result.payload || "Failed to add address");
               }
             }}
-            className="text-xs sm:text-sm"
+            className="text-[10px] sm:text-sm"
           >
             Add Address
           </Button>
@@ -831,7 +824,6 @@ const ShippingAddress = ({ categories }) => {
 };
 
 export async function getServerSideProps() {
-  
   try {
     const categoriesRes = await axios.get(`/api/categories`);
     return { props: { categories: categoriesRes?.data?.categories || [] } };

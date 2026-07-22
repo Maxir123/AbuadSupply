@@ -104,9 +104,6 @@ const ServicesPage = () => {
                           {service.title}
                         </h3>
                       </Link>
-                      <p className="text-[11px] sm:text-sm text-gray-500 line-clamp-2 mb-3 sm:mb-4 flex-1">
-                        {service.description}
-                      </p>
                       <div className="mt-auto">
                         <div className="text-xs sm:text-lg font-bold text-gray-900 mb-2 sm:mb-4">
                           From ₦{service.startingPrice.toLocaleString()}

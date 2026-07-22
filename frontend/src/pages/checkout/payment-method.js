@@ -10,10 +10,10 @@ import { setPaymentMethod } from "@/redux/slices/checkoutSlice";
 
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
 
-// ── Smaller stepper labels ──
+// ── Even smaller stepper labels on mobile ──
 const CustomStepLabel = styled(StepLabel)(({ theme }) => ({
   "& .MuiStepLabel-label": {
-    fontSize: "0.65rem", // smaller on mobile
+    fontSize: "0.5rem",
     fontWeight: "600",
     color: "#9E9E9E",
   },
@@ -21,7 +21,7 @@ const CustomStepLabel = styled(StepLabel)(({ theme }) => ({
   "& .Mui-completed .MuiStepLabel-label": { color: "#4CAF50" },
   [theme.breakpoints.up("sm")]: {
     "& .MuiStepLabel-label": {
-      fontSize: "0.75rem",
+      fontSize: "0.65rem",
     },
   },
   [theme.breakpoints.up("md")]: {
@@ -48,9 +48,9 @@ const PaymentMethod = ({ categories }) => {
     <div className="flex flex-col min-h-screen bg-gray-100">
       <Header categories={categories} />
 
-      {/* ── Stepper – compact on mobile ── */}
-      <div className="flex justify-center py-2 sm:py-4">
-        <Stepper activeStep={2} alternativeLabel className="w-full max-w-2xl px-2">
+      {/* ── Stepper – extra compact on mobile ── */}
+      <div className="flex justify-center py-1 sm:py-4">
+        <Stepper activeStep={2} alternativeLabel className="w-full max-w-2xl px-1 sm:px-4">
           {steps.map((label) => (
             <Step key={label}>
               <CustomStepLabel>{label}</CustomStepLabel>
@@ -59,18 +59,18 @@ const PaymentMethod = ({ categories }) => {
         </Stepper>
       </div>
 
-      {/* ── Main content – tighter ── */}
-      <div className="flex-grow flex flex-col items-center justify-center p-3 sm:p-4">
-        <h2 className="text-lg sm:text-xl md:text-2xl font-bold mb-3 sm:mb-6 text-gray-800">
+      {/* ── Main content – tighter on mobile ── */}
+      <div className="flex-grow flex flex-col items-center justify-center p-2 sm:p-4">
+        <h2 className="text-sm sm:text-xl md:text-2xl font-bold mb-2 sm:mb-6 text-gray-800">
           Choose Payment Method
         </h2>
 
         <form
           onSubmit={handleSubmit}
-          className="bg-white p-4 sm:p-6 md:p-8 rounded-xl shadow-md w-full max-w-lg space-y-4 sm:space-y-6"
+          className="bg-white p-3 sm:p-6 md:p-8 rounded-xl shadow-md w-full max-w-lg space-y-3 sm:space-y-6"
         >
           {/* Cash On Delivery */}
-          <label className="flex items-center p-3 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+          <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
             <input
               type="radio"
               name="payment"
@@ -79,18 +79,18 @@ const PaymentMethod = ({ categories }) => {
               onChange={(e) => setSelectedPayment(e.target.value)}
               className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
             />
-            <div className="ml-3 sm:ml-4">
-              <span className="block text-sm sm:text-base font-semibold text-gray-700">
+            <div className="ml-2 sm:ml-4">
+              <span className="block text-xs sm:text-base font-semibold text-gray-700">
                 Cash On Delivery
               </span>
-              <span className="text-xs sm:text-sm text-gray-500">
+              <span className="text-[10px] sm:text-sm text-gray-500">
                 Pay when your order is delivered
               </span>
             </div>
           </label>
 
           {/* Paystack */}
-          <label className="flex items-center p-3 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+          <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
             <input
               type="radio"
               name="payment"
@@ -99,11 +99,11 @@ const PaymentMethod = ({ categories }) => {
               onChange={(e) => setSelectedPayment(e.target.value)}
               className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
             />
-            <div className="ml-3 sm:ml-4">
-              <span className="block text-sm sm:text-base font-semibold text-gray-700">
+            <div className="ml-2 sm:ml-4">
+              <span className="block text-xs sm:text-base font-semibold text-gray-700">
                 Paystack (Card/Transfer)
               </span>
-              <span className="text-xs sm:text-sm text-gray-500">
+              <span className="text-[10px] sm:text-sm text-gray-500">
                 Secure online payment via Paystack
               </span>
             </div>
@@ -113,11 +113,11 @@ const PaymentMethod = ({ categories }) => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-blue-600 text-white font-bold py-2.5 sm:py-3 md:py-4 rounded-lg hover:bg-blue-700 transition-transform active:scale-95 disabled:opacity-70 disabled:pointer-events-none flex justify-center items-center text-sm sm:text-base"
+            className="w-full bg-blue-600 text-white font-bold py-2 sm:py-3 md:py-4 rounded-lg hover:bg-blue-700 transition-transform active:scale-95 disabled:opacity-70 disabled:pointer-events-none flex justify-center items-center text-xs sm:text-base"
           >
             {isSubmitting ? (
               <>
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg className="animate-spin -ml-1 mr-1 h-3 w-3 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
@@ -136,8 +136,6 @@ const PaymentMethod = ({ categories }) => {
 };
 
 export async function getServerSideProps() {
-  
-
   try {
     const categoriesRes = await axios
       .get(`/api/categories`)

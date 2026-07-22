@@ -7,7 +7,6 @@ import { useRouter } from 'next/router';
 import { ArrowLeft, Loader2, PackageOpen, ChevronRight } from 'lucide-react';
 
 import { getUserAllOrders } from '@/redux/slices/orderSlice';
-import { setOrderItems } from '@/redux/slices/checkoutSlice';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -58,7 +57,6 @@ const AllOrders = () => {
   useEffect(() => {
     if (userInfo?._id && !hasFetched && !isLoading) {
       dispatch(getUserAllOrders(userInfo._id));
-      dispatch(setOrderItems([]));
       setHasFetched(true);
     }
   }, [dispatch, userInfo?._id, hasFetched, isLoading]);

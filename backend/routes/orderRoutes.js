@@ -9,10 +9,12 @@ const {
   createOrder, 
   getUserOrders,
   getSubOrdersForVendor,
+  cancelPendingOrder,
 } = require("../controllers/orderController");
 const { isVendor, isAuthenticated } = require("../middleware/authMiddleware");
 
 router.post("/", isAuthenticated, createOrder);
+router.put("/:orderId/cancel", isAuthenticated, cancelPendingOrder);
 router.get("/vendor-orders/:vendorId", isVendor, getVendorOrders);
 // Customer route
 router.get("/my/:orderId", isAuthenticated, getMyOrderById);

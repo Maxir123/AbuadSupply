@@ -42,7 +42,8 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
 
   // 2. Fetch all relevant orders for this vendor
   const allOrders = await Order.find({
-    $or: [{ vendorId }, { "subOrders.vendorId": vendorId }]
+    $or: [{ vendorId }, { "subOrders.vendorId": vendorId }],
+    status: { $ne: 'payment_pending' }
   }).populate('user', 'name').lean();
 
   // Helper to parse order validity & totals
@@ -52,13 +53,13 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
     let items = [];
     if (order.subOrders && order.subOrders.length > 0) {
       const sub = order.subOrders.find(s => s.vendorId && s.vendorId.toString() === vendorId.toString());
-      if (sub && !["rejected_by_vendor", "cancelled"].includes(sub.status)) {
+      if (sub && !["rejected_by_vendor", "cancelled", "payment_pending"].includes(sub.status)) {
         isValid = true;
         rev = sub.subtotal || 0;
         items = sub.items || [];
       }
     } else if (order.vendorId && order.vendorId.toString() === vendorId.toString()) {
-      if (!["cancelled", "failed"].includes(order.status) && 
+      if (!["cancelled", "failed", "payment_pending"].includes(order.status) && 
           !["cancelled", "payment_failed"].includes(order.parentStatus)) {
         isValid = true;
         rev = order.totalPrice || 0;
@@ -248,7 +249,8 @@ const getVendorSalesAnalytics = expressAsyncHandler(async (req, res) => {
     $or: [
       { vendorId: vendorObjectId },
       { "subOrders.vendorId": vendorObjectId }
-    ]
+    ],
+    status: { $ne: 'payment_pending' }
   };
 
   const orders = await Order.find(matchStage).lean();

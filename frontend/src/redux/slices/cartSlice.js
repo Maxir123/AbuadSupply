@@ -85,6 +85,12 @@ const cartSlice = createSlice({
       }
       state.cartItems = [...state.cartItems]; // Force update
     },
+    clearCart: (state) => {
+      state.cartItems = [];
+      if (isBrowser()) {
+        localStorage.removeItem("cartItems");
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -119,6 +125,6 @@ const cartSlice = createSlice({
   },
 });
 
-export const { addItemToCart, removeItemFromCart } = cartSlice.actions;
+export const { addItemToCart, removeItemFromCart, clearCart } = cartSlice.actions;
 
 export default cartSlice.reducer;

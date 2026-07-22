@@ -6,7 +6,7 @@ import { useRouter } from "next/router";
 import dynamic from "next/dynamic";
 import { IoIosMenu } from "react-icons/io";
 import { CgProfile } from "react-icons/cg";
-import { SearchIcon, ShoppingCartIcon } from "@heroicons/react/solid";
+import { MagnifyingGlassIcon as SearchIcon, ShoppingCartIcon } from "@heroicons/react/24/solid";
 import { 
   X, ChevronRight, Package, MessageSquare, Gift, Heart, 
   Smartphone, Tv, Monitor, ShoppingBag, Shirt, Baby, 

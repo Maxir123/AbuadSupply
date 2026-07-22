@@ -358,9 +358,6 @@ const adminGetApplications = expressAsyncHandler(async (req, res) => {
     .skip((page - 1) * limit)
     .limit(parseInt(limit))
     .select("-studentIdCard.publicId");
-
-  require('fs').writeFileSync('c:/Users/maxBuisness/.gemini/antigravity/brain/b7ab76d5-1ea7-4f07-ac55-8eeb5aff0b82/scratch/db_log.json', JSON.stringify({ count: applications.length, apps: applications }, null, 2));
-
   res.status(200).json({
     success: true,
     applications,

@@ -18,7 +18,7 @@ import {
   setShippingAddress,
 } from "@/redux/slices/checkoutSlice";
 import { createOrder } from "@/redux/slices/orderSlice";
-import { removeItemFromCart } from "@/redux/slices/cartSlice";
+import { removeItemFromCart, clearCart } from "@/redux/slices/cartSlice";
 
 import fallbackImage from "../../../public/images/fallbackImage.jpg";
 import Footer from "@/components/layout/Footer";
@@ -157,6 +157,7 @@ const PlaceOrder = ({ categories }) => {
     try {
       await dispatch(createOrder(orderData)).unwrap();
       toast.success("Order placed successfully!");
+      dispatch(clearCart());
       dispatch(resetCheckout());
       router.push("/order-success");
     } catch (error) {
@@ -206,11 +207,18 @@ const PlaceOrder = ({ categories }) => {
             console.error("Payment verification failed:", err);
             toast.warning("Payment logged, but verification delayed. It will be confirmed shortly.");
           }
+          dispatch(clearCart());
           dispatch(resetCheckout());
           router.push("/order-success");
         },
-        onCancel: () => {
-          toast.info("Payment cancelled. Your order has been saved as 'Pending'.");
+        onCancel: async () => {
+          try {
+            await axios.put(`/api/orders/${createdOrder._id}/cancel`);
+            toast.info("Payment cancelled. Your order has been cancelled.");
+          } catch (err) {
+            console.error("Failed to cancel order:", err);
+            toast.warning("Payment cancelled, but order cancellation failed.");
+          }
           router.push("/user/orders");
           setIsPlacingOrder(false);
         },

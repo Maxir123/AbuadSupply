@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useSelector } from "react-redux";
 import { AiOutlineShoppingCart, AiOutlineHeart } from "react-icons/ai";
 import { CgProfile } from "react-icons/cg";
-import { SearchIcon, XIcon } from "@heroicons/react/solid";
+import { MagnifyingGlassIcon as SearchIcon, XMarkIcon as XIcon } from "@heroicons/react/24/solid";
 import { debounce } from "lodash";
 
 const Cart = dynamic(() => import("../cart/Cart"), { ssr: false });

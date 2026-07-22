@@ -357,6 +357,11 @@ const startPayoutJobs = require('./cron/payoutJobs');
 startPayoutJobs();
 
 // ======================
+// START ORDER CRON
+// ======================
+require('./cron/orderCron');
+
+// ======================
 // 404 HANDLER
 // ======================
 app.use(notFound);

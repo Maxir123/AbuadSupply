@@ -1095,16 +1095,25 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
 
     return false;
   }).length;
-  const todaySales = todayOrders.reduce((sum,o)=> sum+o.totalPrice,0);
-  const yesterdaySales = yesterdayOrders.reduce((sum,o)=> sum+o.totalPrice,0);
-  const thisMonthSales = orders.filter(o=> new Date(o.createdAt).getMonth() === new Date().getMonth()).reduce((sum,o)=> sum+o.totalPrice,0);
-  const allTimeSales = orders.reduce((sum,o)=> sum+o.totalPrice,0);
-  const totalDeliveryFees = orders.reduce((sum,o)=> sum+(o.shippingCost || 0),0);
-  const avgOrderValue = orders.length ? (allTimeSales/orders.length).toFixed(2) : 0;
+  const validRevenueOrders = orders.filter(order => 
+    !["cancelled", "failed", "payment_pending"].includes(order.status) && 
+    !["cancelled", "payment_failed"].includes(order.parentStatus)
+  );
+
+  const todaySales = validRevenueOrders.filter(order => new Date(order.createdAt) >= today).reduce((sum,o)=> sum+o.totalPrice,0);
+  const yesterdaySales = validRevenueOrders.filter(order => new Date(order.createdAt) >= yesterday && new Date(order.createdAt) < today).reduce((sum,o)=> sum+o.totalPrice,0);
+  const thisMonthSales = validRevenueOrders.filter(o=> new Date(o.createdAt).getMonth() === new Date().getMonth()).reduce((sum,o)=> sum+o.totalPrice,0);
+  const allTimeSales = validRevenueOrders.reduce((sum,o)=> sum+o.totalPrice,0);
+  const totalDeliveryFees = validRevenueOrders.reduce((sum,o)=> sum+(o.shippingCost || 0),0);
+  const avgOrderValue = validRevenueOrders.length ? (allTimeSales/validRevenueOrders.length).toFixed(2) : 0;
+  
   const validProductIds = await Product.find().distinct("_id");
-  const validProductIdSet = new Set(validProductIds.map(id=>id.toString()));
+  const Sale = require("../models/saleModel");
+  const validSaleIds = await Sale.find().distinct("_id");
+  
+  const validProductIdSet = new Set([...validProductIds, ...validSaleIds].map(id=>id.toString()));
   const productCountMap = {};
-  for (const order of orders) {
+  for (const order of validRevenueOrders) {
     for (const item of order.items) {
       const productIdStr = item.productId?.toString();
       if (productIdStr && validProductIdSet.has(productIdStr)) productCountMap[productIdStr] = (productCountMap[productIdStr]||0)+item.quantity;
@@ -1113,9 +1122,19 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
   let bestProductId=null, maxCount=0;
   for (const id in productCountMap) if (productCountMap[id]>maxCount) { bestProductId=id; maxCount=productCountMap[id]; }
   let bestSellingProductName="N/A";
-  if (bestProductId) { const product = await Product.findById(bestProductId).select("name"); if(product) bestSellingProductName=product.name; }
+  if (bestProductId) { 
+    let product = await Product.findById(bestProductId).select("name"); 
+    if(!product) product = await Sale.findById(bestProductId).select("name");
+    if(product) bestSellingProductName=product.name; 
+  }
   const officialProductCount = await Product.countDocuments({ isOfficialProduct: true, isActive: true });
   const officialRevenuePipeline = await Order.aggregate([
+    { 
+      $match: {
+        status: { $nin: ["cancelled", "failed", "payment_pending"] },
+        parentStatus: { $nin: ["cancelled", "payment_failed"] }
+      }
+    },
     { $unwind: "$items" },
     { $lookup: { from: "products", localField: "items.productId", foreignField: "_id", as: "prod" } },
     { $unwind: "$prod" },

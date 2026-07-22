@@ -73,7 +73,7 @@ const orderSchema = new mongoose.Schema({
   status: {
     type: String,
     enum: [
-      "pending", "confirmed", "processing", "shipped", "in_transit",
+      "pending", "payment_pending", "confirmed", "processing", "shipped", "in_transit",
       "delivered", "cancelled", "refunded", "partially_refunded",
       "on_hold", "return_requested", "returned", "failed"
     ],
@@ -194,7 +194,7 @@ const orderSchema = new mongoose.Schema({
     status: {
       type: String,
       enum: [
-        'pending_acceptance', 'accepted', 'processing', 'out_for_delivery',
+        'payment_pending', 'pending_acceptance', 'accepted', 'processing', 'out_for_delivery',
         'delivered', 'completed', 'rejected_by_vendor', 'cancelled',
         'returned', 'refunded', 'refund_pending', 'refund_approved', 'refund_rejected'
       ],

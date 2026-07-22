@@ -83,6 +83,10 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       vendorOrdersMap.get(vendorId).push(item);
     }
 
+    const isCOD = (paymentMethod || paymentInfo?.method || '').toLowerCase() === 'cash on delivery' || (paymentMethod || paymentInfo?.method || '').toLowerCase() === 'cod';
+    const mainOrderStatus = isCOD ? 'pending' : 'payment_pending';
+    const subOrderStatus = isCOD ? 'pending_acceptance' : 'payment_pending';
+
     const subOrders = [];
     let grandTotalPrice = 0;
 
@@ -106,8 +110,8 @@ const createOrder = expressAsyncHandler(async (req, res) => {
           sku:       item.sku || undefined,
         })),
         subtotal: vendorTotalPrice,
-        status: 'pending_acceptance',
-        statusHistory: [{ status: 'pending_acceptance', timestamp: new Date(), note: 'Order created' }],
+        status: subOrderStatus,
+        statusHistory: [{ status: subOrderStatus, timestamp: new Date(), note: 'Order created' }],
       });
     }
 
@@ -127,7 +131,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       subtotal: grandTotalPrice,
       taxAmount: 200,
       totalPrice: grandTotalPrice + (shippingCost || 0) + 200,
-      status: "pending",
+      status: mainOrderStatus,
       parentStatus: isPaid ? "paid" : "awaiting_payment",
       paymentInfo,
       isPaid:  isPaid  || false,
@@ -145,6 +149,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
 
     // ── Emails: admin notification + buyer confirmation (fire-and-forget) ──
     // These run in the background via .then().catch() — never block the response
+    if (isCOD) {
     (async () => {
       try {
         // --- 1. Fetch buyer email (req.user may not always carry it) ---
@@ -252,6 +257,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       }
     })();
     // ────────────────────────────────────────────────────────────────────────────
+    }
 
     // Decrement stock for all items
     for (const item of items) {
@@ -282,20 +288,22 @@ const createOrder = expressAsyncHandler(async (req, res) => {
     }
 
     // Send notifications to all vendors
-    for (const [vendorId, vendorItems] of vendorOrdersMap) {
-      await VendorNotification.create({
-        vendor:  vendorId,
+    if (isCOD) {
+      for (const [vendorId, vendorItems] of vendorOrdersMap) {
+        await VendorNotification.create({
+          vendor:  vendorId,
+          type:    "new_order",
+          message: `📦 You received a new sub-order with ${vendorItems.length} item(s)!`,
+        });
+      }
+
+      await Notification.create({
         type:    "new_order",
-        message: `📦 You received a new sub-order with ${vendorItems.length} item(s)!`,
+        message: `📦 New parent order placed with ${items.length} item(s) across ${subOrders.length} vendor(s)!`,
+        relatedEntityId: savedOrder._id,
+        relatedEntityType: 'order',
       });
     }
-
-    await Notification.create({
-      type:    "new_order",
-      message: `📦 New parent order placed with ${items.length} item(s) across ${subOrders.length} vendor(s)!`,
-      relatedEntityId: savedOrder._id,
-      relatedEntityType: 'order',
-    });
 
     res.status(201).json({ success: true, orders: [savedOrder], message: "Order created successfully" });
   } catch (error) {
@@ -315,7 +323,7 @@ const getVendorOrders = expressAsyncHandler(async (req, res) => {
       return res.status(403).json({ message: "Unauthorised: you can only view your own orders." });
     }
 
-    const parentOrders = await Order.find({ 'subOrders.vendorId': vendorId }).sort({ createdAt: -1 }).lean();
+    const parentOrders = await Order.find({ 'subOrders.vendorId': vendorId, status: { $ne: 'payment_pending' } }).sort({ createdAt: -1 }).lean();
     
     const vendorOrders = [];
     for (const order of parentOrders) {
@@ -615,7 +623,7 @@ const getSubOrdersForVendor = expressAsyncHandler(async (req, res) => {
   const { status, page = 1, limit = 20 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
 
-  const filter = { 'subOrders.vendorId': vendorId };
+  const filter = { 'subOrders.vendorId': vendorId, status: { $ne: 'payment_pending' } };
   const orders = await Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean();
 
   // Flatten to just this vendor's sub-orders
@@ -638,7 +646,80 @@ const getSubOrdersForVendor = expressAsyncHandler(async (req, res) => {
   res.status(200).json({ success: true, subOrders, total: subOrders.length });
 });
 
+
+// ─── cancelPendingOrder ───────────────────────────────────────────────────────
+const cancelPendingOrder = expressAsyncHandler(async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const userId = req.user._id.toString();
+
+    const order = await Order.findById(orderId);
+    if (!order) return res.status(404).json({ message: "Order not found." });
+
+    if (order.user.toString() !== userId) {
+      return res.status(403).json({ message: "Unauthorised: this is not your order." });
+    }
+
+    if (order.status !== 'pending' && order.status !== 'payment_pending' && order.parentStatus !== 'awaiting_payment') {
+      return res.status(400).json({ message: "Order cannot be cancelled at this stage." });
+    }
+
+    // Restore stock
+    const Product = require("../models/productModel");
+    const Sale = require("../models/saleModel");
+    for (const item of order.items) {
+      let updatedProduct = await Product.findByIdAndUpdate(
+        item.productId,
+        {
+          $inc: {
+            stock:        item.quantity,
+            totalSales:   -item.quantity,
+            totalRevenue: -(item.price * item.quantity),
+          },
+        },
+        { new: true }
+      );
+
+      if (!updatedProduct) {
+        updatedProduct = await Sale.findByIdAndUpdate(
+          item.productId,
+          { $inc: { stock: item.quantity } },
+          { new: true }
+        );
+      }
+    }
+
+    order.status = 'cancelled';
+    order.parentStatus = 'cancelled';
+    if (order.subOrders && order.subOrders.length > 0) {
+      order.subOrders.forEach(sub => {
+        sub.status = 'cancelled';
+        sub.statusHistory.push({
+          status: 'cancelled',
+          changedBy: userId,
+          changedByModel: 'User',
+          timestamp: new Date(),
+          note: 'Customer cancelled the order before payment.'
+        });
+      });
+    }
+
+    order.statusHistory = order.statusHistory || [];
+    order.statusHistory.push({
+      status: 'cancelled',
+      timestamp: new Date(),
+      note: 'Customer cancelled the order before payment.'
+    });
+
+    await order.save();
+    res.json({ message: "Order cancelled successfully." });
+  } catch (error) {
+    res.status(500).json({ message: "Server error." });
+  }
+});
+
 module.exports = {
+  cancelPendingOrder,
   createOrder,
   getVendorOrders,
   getSingleOrder,

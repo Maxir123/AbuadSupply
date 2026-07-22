@@ -316,32 +316,28 @@ exports.handleWebhook = async (req, res) => {
             note: `Payment confirmed via Paystack. Ref: ${reference}`,
           });
 
-          // Build sub-orders from items if they don't exist yet
-          if (!existingOrder.subOrders || existingOrder.subOrders.length === 0) {
-            const vendorMap = new Map();
-            for (const item of existingOrder.items) {
-              const vid = item.vendorId?.toString();
-              if (vid) {
-                if (!vendorMap.has(vid)) vendorMap.set(vid, []);
-                vendorMap.get(vid).push(item);
-              }
+          existingOrder.status = 'pending';
+
+          // Update sub-orders and send vendor notifications
+          const VendorNotification = require('../models/vendorNotificationModel');
+          if (existingOrder.subOrders && existingOrder.subOrders.length > 0) {
+            for (const sub of existingOrder.subOrders) {
+              sub.status = 'pending_acceptance';
+              sub.statusHistory.push({ status: 'pending_acceptance', timestamp: new Date(), note: 'Order paid - awaiting vendor acceptance' });
+              
+              await VendorNotification.create({
+                vendor: sub.vendorId,
+                type: "new_order",
+                message: `📦 You received a new sub-order with ${sub.items.length} item(s)!`,
+              });
             }
-            existingOrder.subOrders = [...vendorMap.entries()].map(([vendorId, items]) => ({
-              vendorId,
-              items: items.map((i) => ({
-                productId: i.productId,
-                name: i.name,
-                quantity: i.quantity,
-                price: i.price,
-                total: i.price * i.quantity,
-                image: i.image,
-                sku: i.sku,
-              })),
-              subtotal: items.reduce((sum, i) => sum + i.price * i.quantity, 0),
-              status: 'pending_acceptance',
-              statusHistory: [{ status: 'pending_acceptance', timestamp: new Date(), note: 'Order paid - awaiting vendor acceptance' }],
-            }));
           }
+          await Notification.create({
+            type:    "new_order",
+            message: `📦 New parent order paid with ${existingOrder.items.length} item(s)!`,
+            relatedEntityId: existingOrder._id,
+            relatedEntityType: 'order',
+          });
 
           await existingOrder.save();
 
@@ -484,30 +480,28 @@ exports.verifyOrderPayment = async (req, res) => {
           note: `Payment confirmed via Paystack API (Frontend verify). Ref: ${reference}`,
         });
 
-        // Build sub-orders from items if they don't exist yet
-        if (!existingOrder.subOrders || existingOrder.subOrders.length === 0) {
-          const vendorMap = new Map();
-          for (const item of existingOrder.items) {
-            const vid = item.vendorId?.toString();
-            if (vid) {
-              if (!vendorMap.has(vid)) vendorMap.set(vid, []);
-              vendorMap.get(vid).push(item);
-            }
+        existingOrder.status = 'pending';
+
+        // Update sub-orders and send vendor notifications
+        const VendorNotification = require('../models/vendorNotificationModel');
+        if (existingOrder.subOrders && existingOrder.subOrders.length > 0) {
+          for (const sub of existingOrder.subOrders) {
+            sub.status = 'pending_acceptance';
+            sub.statusHistory.push({ status: 'pending_acceptance', timestamp: new Date(), note: 'Order paid - awaiting vendor acceptance' });
+            
+            await VendorNotification.create({
+              vendor: sub.vendorId,
+              type: "new_order",
+              message: `📦 You received a new sub-order with ${sub.items.length} item(s)!`,
+            });
           }
-          existingOrder.subOrders = [...vendorMap.entries()].map(([vendorId, items]) => ({
-            vendorId,
-            items: items.map((i) => ({
-              productId: i.productId,
-              name: i.name,
-              quantity: i.quantity,
-              image: i.image,
-              sku: i.sku,
-            })),
-            subtotal: items.reduce((sum, i) => sum + i.price * i.quantity, 0),
-            status: 'pending_acceptance',
-            statusHistory: [{ status: 'pending_acceptance', timestamp: new Date(), note: 'Order paid - awaiting vendor acceptance' }],
-          }));
         }
+        await Notification.create({
+          type:    "new_order",
+          message: `📦 New parent order paid with ${existingOrder.items.length} item(s)!`,
+          relatedEntityId: existingOrder._id,
+          relatedEntityType: 'order',
+        });
 
         await existingOrder.save();
 

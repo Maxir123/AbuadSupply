@@ -32,7 +32,7 @@ const SponsoredDeals = ({ products }) => {
           const price = product.discountPrice || product.compareAtPrice || product.originalPrice || product.price;
 
           return (
-            <Link key={product._id} href={`/product/${product._id}`} passHref>
+            <Link key={product._id} href={`/deals/${product._id}`} passHref>
               <Box 
                 sx={{ 
                   bgcolor: '#fff', 

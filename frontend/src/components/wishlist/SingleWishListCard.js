@@ -22,7 +22,7 @@ const SingleWishListCard = ({
       />
 
       {/* Image – smaller */}
-      <Link href={`/product/${data._id}`} className="shrink-0">
+      <Link href={`/deals/${data._id}`} className="shrink-0">
         <Image
           src={data?.images?.[0]?.url || "/images/fallbackImage.jpg"}
           alt={data?.name || "Product image"}

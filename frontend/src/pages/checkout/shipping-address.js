@@ -522,7 +522,7 @@ const ShippingAddress = ({ categories }) => {
                     className="flex items-center gap-0.5 py-2 border-b last:border-0 overflow-hidden flex-nowrap md:grid md:grid-cols-4 md:gap-3 md:py-3"
                   >
                     {/* Image – fixed size, never shrinks */}
-                    <Link href={`/product/${item._id}`} passHref>
+                    <Link href={`/deals/${item._id}`} passHref>
                       <div className="relative w-8 h-8 sm:w-14 sm:h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
                         <Image
                           src={item.images?.[0]?.url || fallbackImage}

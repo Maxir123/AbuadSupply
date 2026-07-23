@@ -5,6 +5,7 @@ const orderModel = require('../models/orderModel');
 const Vendor = require('../models/vendorModel');
 const VendorPayment = require('../models/vendorPaymentModel');
 const Notification = require('../models/notificationModel');
+const { sendRegistrationPaymentEmails, sendSubscriptionPaymentEmails, sendBoostPaymentEmails } = require('../utils/vendorEmailHelper');
 
 // Initialize Paystack transaction
 exports.initializePayment = async (req, res) => {
@@ -104,12 +105,28 @@ exports.handlePaymentCallback = async (req, res) => {
       });
 
       console.log('✅ VendorPayment created:', vendorPayment._id);
+      
+      // --- NEW: Send Vendor Payment Emails ---
+      if (type === 'registration_fee') {
+        sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
+      } else {
+        sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+      }
     } else {
+      const wasPending = vendorPayment.paymentStatus !== 'completed';
       vendorPayment.paymentStatus = 'completed';
       vendorPayment.paystackResponse = paymentData;
       await vendorPayment.save();
-      console.log('✅ VendorPayment updated:', vendorPayment._id);
-    }
+
+      // --- NEW: Send Vendor Payment Emails ---
+      if (wasPending) {
+        if (type === 'registration_fee') {
+          sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
+        } else {
+          sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+        }
+      }
+    }  console.log('✅ VendorPayment updated:', vendorPayment._id);
 
     // Update vendor registration fee status
     if (type === 'registration_fee' || !type) {
@@ -197,11 +214,27 @@ exports.verifyVendorPayment = async (req, res) => {
           paymentCycle: type === 'subscription' ? 'renewal' : 'registration',
         },
       });
+      // --- NEW: Send Vendor Payment Emails ---
+      if (type === 'registration_fee') {
+        sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
+      } else {
+        sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
+      }
     } else {
-      // Update existing payment record
+      // Update existing payment record if it wasn't already completed
+      const wasPending = vendorPayment.paymentStatus !== 'completed';
       vendorPayment.paymentStatus = 'completed';
       vendorPayment.paystackResponse = paymentData;
       await vendorPayment.save();
+
+      // --- NEW: Send Vendor Payment Emails ---
+      if (wasPending) {
+        if (type === 'registration_fee') {
+          sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
+        } else {
+          sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
+        }
+      }
     }
 
     // Update vendor registration fee status
@@ -288,6 +321,12 @@ exports.handleWebhook = async (req, res) => {
               await product.save();
            }
            console.log(`Product/Sale ${productId} boosted successfully via Paystack`);
+
+           // --- NEW: Send Boost Payment Emails ---
+           const vendor = await Vendor.findById(vendorId);
+           if (vendor) {
+             sendBoostPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
+           }
         }
         return res.sendStatus(200);
       }
@@ -383,6 +422,27 @@ exports.handleWebhook = async (req, res) => {
                 paymentCycle: type === 'subscription' ? 'renewal' : 'registration',
               },
             });
+
+            // --- NEW: Send Vendor Payment Emails ---
+            if (type === 'registration_fee') {
+              sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
+            } else {
+              sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
+            }
+          } else {
+            const wasPending = vendorPayment.paymentStatus !== 'completed';
+            vendorPayment.paymentStatus = 'completed';
+            vendorPayment.paystackResponse = event.data;
+            await vendorPayment.save();
+
+            // --- NEW: Send Vendor Payment Emails ---
+            if (wasPending) {
+              if (type === 'registration_fee') {
+                sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
+              } else {
+                sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
+              }
+            }
           }
 
           console.log(`Vendor payment recorded for ${vendor.name}`);
@@ -508,6 +568,10 @@ exports.verifyOrderPayment = async (req, res) => {
         const { processOrderPaymentCommission } = require('../services/commissionService');
         await processOrderPaymentCommission(existingOrder);
 
+        // --- NEW: Send Confirmation Emails ---
+        const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
+        sendOrderConfirmationEmails(existingOrder._id).catch(err => console.error('[verifyOrderPayment] Email error:', err.message));
+
         return res.status(200).json({ success: true, message: 'Payment verified and order updated' });
       }
       return res.status(200).json({ success: true, message: 'Payment verified (already processed)' });
@@ -547,6 +611,11 @@ exports.verifyBoostPayment = async (req, res) => {
         vendorId, productId, tier, pricePaid, rankingBonus,
         paidWith: 'paystack', paystackReference: reference, expiresAt, status: 'active'
       });
+      // --- NEW: Send Boost Payment Emails ---
+      const vendor = await Vendor.findById(vendorId);
+      if (vendor) {
+        sendBoostPaymentEmails(vendor.email, vendor.name, pricePaid).catch(err => console.error(err));
+      }
     }
 
     const expiresAt = existingBoost ? existingBoost.expiresAt : new Date(Date.now() + parseInt(durationDays || 7, 10) * 24 * 60 * 60 * 1000);

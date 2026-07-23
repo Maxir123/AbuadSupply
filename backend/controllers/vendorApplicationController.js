@@ -11,6 +11,9 @@ const fs = require("fs");
 const sharp = require("sharp");
 const axios = require("axios");
 const { rewardVendorConversion } = require("./referralController");
+const Wallet = require("../models/walletModel");
+const WalletTransaction = require("../models/walletTransactionModel");
+const { sendApplicationReceivedEmail, sendVendorApprovedEmail } = require("../utils/vendorEmailHelper");
 
 const sendEmail = require("../utils/sendEmail");
 const { buildEmailTemplate } = require("../utils/emailTemplate");
@@ -149,6 +152,10 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
     html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
   });
+
+  // --- NEW: Notify the Vendor that their application was received ---
+  sendApplicationReceivedEmail(application.email, application.fullName).catch(err => console.error(err));
+  
   // ────────────────────────────────────────────────────────────────────────────
 
   await AuditLog.create({
@@ -467,6 +474,9 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     description: `Vendor application approved for ${application.fullName}`,
     changes: { after: { vendorId: vendor._id } },
   });
+
+  // --- NEW: Send Vendor Approved Email ---
+  sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
 
   res.status(200).json({
     success: true,

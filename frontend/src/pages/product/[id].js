@@ -789,7 +789,19 @@ export async function getServerSideProps({ params }) {
 
   try {
     const productRes = await axios.get(`${baseURL}/api/products/${id}`).catch(() => null);
-    if (!productRes?.data?.product) return { notFound: true };
+    if (!productRes?.data?.product) {
+      // It might be a deal instead of a product
+      const saleRes = await axios.get(`${baseURL}/api/sales/${id}`).catch(() => null);
+      if (saleRes?.data?.sale) {
+        return {
+          redirect: {
+            destination: `/deals/${id}`,
+            permanent: false,
+          },
+        };
+      }
+      return { notFound: true };
+    }
     const product = productRes.data.product;
 
     let vendor = null;

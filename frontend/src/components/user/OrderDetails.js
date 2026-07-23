@@ -170,7 +170,7 @@ const OrderDetails = () => {
 
   const handleBuyAgain = (item) => {
     const targetId = item.productId || item._id;
-    router.push(`/product/${targetId}`);
+    router.push(`/deals/${targetId}`);
   };
 
   if (isLoading) {

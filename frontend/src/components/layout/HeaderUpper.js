@@ -129,7 +129,7 @@ const HeaderUpper = () => {
             </h3>
             {searchResults.map((product) => (
               <Link
-                href={`/product/${product._id}`}
+                href={`/deals/${product._id}`}
                 key={product._id}
                 className="flex items-center px-4 py-3 hover:bg-gray-50 transition-colors"
                 onClick={() => setIsDropdownOpen(false)}

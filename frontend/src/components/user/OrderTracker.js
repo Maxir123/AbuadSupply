@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { format } from 'date-fns';
-import { Route, Check, ArrowLeft, X, Loader2 } from 'lucide-react';
+import { Route, Check, ArrowLeft, X, Loader2, ShoppingCart } from 'lucide-react';
 import { getUserAllOrders } from '@/redux/slices/orderSlice';
 
 const formatNaira = (amount) =>
@@ -250,11 +250,20 @@ const OrderTracker = () => {
                     </div>
 
                     {/* Action */}
-                    <div className="shrink-0 flex flex-col items-end gap-0.5 sm:gap-1">
+                    <div className="shrink-0 flex flex-col items-end gap-1 sm:gap-1.5">
                       <Link href={`/user/orders/track/${id}`} className="text-blue-600 hover:text-blue-800 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium flex items-center gap-0.5">
                         Track <Route className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                       </Link>
-                      <span className="text-[6px] sm:text-[7px] md:text-[8px] lg:text-[10px] text-slate-400 hidden sm:block">{pay}</span>
+                      <button 
+                        onClick={() => {
+                          const targetId = order?.items?.[0]?.productId || order?.items?.[0]?._id;
+                          if (targetId) router.push(`/deals/${targetId}`);
+                        }}
+                        className="text-orange-600 hover:text-orange-800 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium flex items-center gap-0.5"
+                      >
+                        Buy again <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                      </button>
+                      <span className="text-[6px] sm:text-[7px] md:text-[8px] lg:text-[10px] text-slate-400 hidden sm:block mt-0.5">{pay}</span>
                     </div>
                   </div>
 

@@ -16,7 +16,7 @@ const safeImageSrc = (img, fallback = "/images/placeholder.jpg") => {
 
 const safeProductLink = (product) => {
   if (!product) return "#";
-  return `/product/${product.slug || product._id || ""}`;
+  return `/deals/${product.slug || product._id || ""}`;
 };
 
 const CategoriesRow = ({ categories = [] }) => {

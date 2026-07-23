@@ -64,7 +64,7 @@ const CategoryShowcaseGrid = ({ title, category }) => {
       <div className="grid grid-cols-2 gap-1.5 p-2">
         {products.map((product) => (
           <Link
-            href={`/product/${product._id}`}
+            href={`/deals/${product._id}`}
             key={product._id}
             className="group block space-y-0.5"
           >

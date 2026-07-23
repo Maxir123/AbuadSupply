@@ -75,6 +75,10 @@ const registerUser = expressAsyncHandler(async (req, res) => {
       message: `👤 New user registered: ${name}`,
     });
 
+    // --- NEW: Send Welcome Email ---
+    const { sendWelcomeEmail } = require('../utils/userEmailHelper');
+    sendWelcomeEmail(user.email, user.name).catch(err => console.error('[registerUser] Welcome email error:', err.message));
+
     res.status(201).json({ success: true, user, token, message: "User registered successfully" });
   } catch (error) {
     console.error(error);
@@ -435,6 +439,10 @@ const googleLogin = expressAsyncHandler(async (req, res) => {
       type: "new_user",
       message: `👤 New Google user registered: ${name}`,
     });
+
+    // --- NEW: Send Welcome Email ---
+    const { sendWelcomeEmail } = require('../utils/userEmailHelper');
+    sendWelcomeEmail(user.email, user.name).catch(err => console.error('[googleLogin] Welcome email error:', err.message));
   }
 
   // Issue cookie
@@ -537,6 +545,10 @@ const syncUser = expressAsyncHandler(async (req, res) => {
         type: "new_user",
         message: `👤 New user registered via Clerk: ${user.name}`,
       });
+
+      // --- NEW: Send Welcome Email ---
+      const { sendWelcomeEmail } = require('../utils/userEmailHelper');
+      sendWelcomeEmail(user.email, user.name).catch(err => console.error('[syncClerkUser] Welcome email error:', err.message));
     }
 
     res.status(200).json({

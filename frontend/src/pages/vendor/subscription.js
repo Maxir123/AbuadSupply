@@ -61,9 +61,9 @@ const SubscriptionPage = () => {
   useEffect(() => {
     const { status, plan: planSlug, message } = router.query;
     if (status === "success") {
-      toast.success(`✅ Subscription activated: ${planSlug?.toUpperCase() || ""}`);
+      toast.success(`✅ Subscription activated: ${planSlug?.toUpperCase() || ""}`, { toastId: "sub-success" });
     } else if (status === "failed") {
-      toast.error(message || "Subscription activation failed");
+      toast.error(message || "Subscription activation failed", { toastId: "sub-error" });
     }
     if (status) {
       router.replace("/vendor/subscription", undefined, { shallow: true });

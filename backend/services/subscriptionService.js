@@ -11,6 +11,7 @@ const VendorSubscription = require("../models/vendorSubscriptionModel");
 const SubscriptionPayment = require("../models/subscriptionPaymentModel");
 const SubscriptionHistory = require("../models/subscriptionHistoryModel");
 const badgeService = require("./badgeService");
+const { sendSubscriptionPaymentEmails } = require("../utils/vendorEmailHelper");
 const Product = require("../models/productModel");
 const Vendor = require("../models/vendorModel");
 
@@ -312,6 +313,9 @@ class SubscriptionService {
 
     // Phase 4.2 - Automatic Badge Trigger
     await badgeService.refreshVendorBadges(vendorId);
+
+    // --- NEW: Send Vendor Subscription Payment Emails ---
+    sendSubscriptionPaymentEmails(vendor.email, vendor.name, plan.name, amount).catch(err => console.error(err));
 
     return { vendorSub: vendorSub.toObject(), payment: payment.toObject() };
   }

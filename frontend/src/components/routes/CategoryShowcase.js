@@ -40,7 +40,7 @@ const CategoryShowcase = ({ products = [] }) => {
           {/* Image Grid */}
           <div className="grid grid-cols-2 gap-3">
             {category.items.map((item) => (
-              <Link key={item._id} href={`/product/${item._id}`}>
+              <Link key={item._id} href={`/deals/${item._id}`}>
                 <div className="cursor-pointer">
                   <div className="relative w-full h-[110px] bg-gray-100 rounded-lg overflow-hidden">
                     <Image

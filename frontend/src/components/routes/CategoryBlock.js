@@ -15,7 +15,7 @@ const CategoryBlock = ({ title, products, filterFn, linkUrl }) => {
 
       <div className="grid grid-cols-2 gap-3 flex-grow">
         {items.map((item) => (
-          <Link key={item._id} href={`/product/${item._id}`}>
+          <Link key={item._id} href={`/deals/${item._id}`}>
             <div className="cursor-pointer group flex flex-col h-full">
               <div className="relative w-full h-[120px] bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
                 <Image

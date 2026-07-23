@@ -9,6 +9,7 @@ const { AUTH_MESSAGES } = require("../utils/errorMessages");
 const skuGenerator = require("../services/skuGenerator");
 const { getSystemVendorByStoreType } = require("../utils/systemVendorInit");
 const uploadImages = require("../utils/uploadImages");
+const { sendVendorApprovedEmail } = require("../utils/vendorEmailHelper");
 
 const Admin = require("../models/adminModel");
 const User = require("../models/userModel");
@@ -1283,6 +1284,10 @@ const approveVendor = expressAsyncHandler(async (req, res) => {
     }
     try { await VendorNotification.create({ vendor: vendor._id, type: "account_approved", message: "✅ Account approved! You can now upgrade your subscription to start selling." }); } catch(e) { console.log("VendorNotification error:", e.message); }
     try { await Notification.create({ type: "vendor_approved", message: `${vendor.name} approved — FREE subscription assigned` }); } catch(e) { console.log("Notification error:", e.message); }
+
+    // --- NEW: Send Vendor Approved Email ---
+    sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
+
     res.status(200).json({ success: true, message: "Vendor approved with FREE plan", vendor: { _id: vendor._id, status: vendor.status } });
   } catch (error) { console.error("🔥 approveVendor CRASH:", error); res.status(500).json({ success: false, error: error.message }); }
 });

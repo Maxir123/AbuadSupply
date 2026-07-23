@@ -110,7 +110,7 @@ const MinimalProductCard = ({ product }) => {
 
   return (
     <Link 
-      href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/product/${product._id}`} 
+      href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`} 
       className="block group select-none"
       title={productName}
     >

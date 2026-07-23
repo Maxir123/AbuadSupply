@@ -339,9 +339,21 @@ export async function getServerSideProps({ params }) {
   const { id } = params;
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   try {
-    const saleRes = await axios.get(`${baseURL}/api/sales/${id}`);
+    const saleRes = await axios.get(`${baseURL}/api/sales/${id}`).catch(() => null);
+    if (!saleRes?.data?.sale) {
+      // It might be a product instead of a deal
+      const productRes = await axios.get(`${baseURL}/api/products/${id}`).catch(() => null);
+      if (productRes?.data?.product) {
+        return {
+          redirect: {
+            destination: `/product/${id}`,
+            permanent: false,
+          },
+        };
+      }
+      return { notFound: true };
+    }
     const sale = saleRes.data.sale;
-    if (!sale) return { notFound: true };
 
     const relRes = await axios.get(
       `${baseURL}/api/sales?subSubCategory=${encodeURIComponent(sale.subSubCategory)}`

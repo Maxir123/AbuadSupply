@@ -462,9 +462,7 @@ const ProductDetailPage = ({
                       ? `✓ In Stock (${product.stock} left)`
                       : "✗ Out of Stock"}
                   </span>
-                  <span className="flex items-center text-gray-500 text-[10px] sm:text-sm">
-                    <MdOutlineLocalShipping className="mr-1" /> Free over ₦50k
-                  </span>
+                 
                 </div>
 
                 {/* Description */}

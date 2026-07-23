@@ -192,6 +192,20 @@ const updateUserProfile = expressAsyncHandler(async (req, res) => {
 
     await user.save();
 
+    // --- NEW: Sync profile changes to Vendor and Admin models if they exist ---
+    if (user.clerkUserId) {
+      try {
+        const Vendor = require("../models/vendorModel");
+        const Admin = require("../models/adminModel");
+        const updateData = { name: user.name, email: user.email, phoneNumber: user.phoneNumber };
+        await Vendor.updateMany({ clerkUserId: user.clerkUserId }, { $set: updateData });
+        await Admin.updateMany({ clerkUserId: user.clerkUserId }, { $set: updateData });
+      } catch (syncError) {
+        console.error("Profile Sync Error:", syncError);
+        return res.status(500).json({ error: "Failed to sync profile updates to all roles: " + syncError.message });
+      }
+    }
+
     res.status(200).json({
       success: true,
       user,
@@ -253,6 +267,19 @@ const updateUserAvatar = expressAsyncHandler(async (req, res) => {
     }
 
     await user.save();
+
+    // --- NEW: Sync avatar changes to Vendor and Admin models if they exist ---
+    if (user.clerkUserId && user.avatar) {
+      try {
+        const Vendor = require("../models/vendorModel");
+        const Admin = require("../models/adminModel");
+        await Vendor.updateMany({ clerkUserId: user.clerkUserId }, { $set: { "avatar.url": user.avatar.url } });
+        await Admin.updateMany({ clerkUserId: user.clerkUserId }, { $set: { "avatar.url": user.avatar.url } });
+      } catch (syncError) {
+        console.error("Avatar Sync Error:", syncError);
+        return res.status(500).json({ error: "Failed to sync avatar updates to all roles: " + syncError.message });
+      }
+    }
 
     res.status(200).json({
       success: true,

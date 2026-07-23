@@ -1,4 +1,5 @@
 const expressAsyncHandler = require('express-async-handler');
+const axios = require('axios');
 const CustomerWallet = require('../models/customerWalletModel');
 
 // ─── Internal helper: add credit to a customer wallet ────────────────────────
@@ -95,6 +96,40 @@ const deductFromWallet = expressAsyncHandler(async (req, res) => {
   }
 });
 
+// ── POST /api/customer-wallet/fund ─────────────────────────────────────────────
+const fundWallet = expressAsyncHandler(async (req, res) => {
+  const { reference } = req.body;
+  if (!reference) {
+    return res.status(400).json({ success: false, message: 'Payment reference is required' });
+  }
+
+  try {
+    const response = await axios.get(
+      `https://api.paystack.co/transaction/verify/${reference}`,
+      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+    );
+
+    const paymentData = response.data.data;
+    if (paymentData.status === 'success') {
+      const amount = paymentData.amount / 100;
+      
+      // Check idempotency: Ensure this reference hasn't been used for funding already
+      const wallet = await CustomerWallet.findOne({ userId: req.user._id });
+      if (wallet && wallet.transactions.some(tx => tx.relatedOrderId === reference)) {
+        return res.status(400).json({ success: false, message: 'Transaction already processed' });
+      }
+
+      const updatedWallet = await addToCustomerWallet(req.user._id, amount, 'checkout_payment', reference, 'Wallet Funding via Paystack');
+      return res.status(200).json({ success: true, message: 'Wallet funded successfully', balance: updatedWallet.balance });
+    } else {
+      return res.status(400).json({ success: false, message: 'Payment verification failed' });
+    }
+  } catch (error) {
+    console.error('Wallet funding verification error:', error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error' });
+  }
+});
+
 // ── GET /api/admin/customer-wallets ──────────────────────────────────────────
 const adminGetAllCustomerWallets = expressAsyncHandler(async (req, res) => {
   const { page = 1, limit = 20 } = req.query;
@@ -151,6 +186,7 @@ module.exports = {
   getCustomerWallet,
   getWalletTransactions,
   deductFromWallet,
+  fundWallet,
   adminGetAllCustomerWallets,
   adminAdjustCustomerWallet,
 };

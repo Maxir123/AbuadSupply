@@ -72,13 +72,32 @@ const startSubscriptionCron = () => {
             $gte: now,
             $lte: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
           },
-        });
+        }).populate("vendor", "name email storeName");
 
         for (const sub of expiringSoon) {
           const daysLeft = Math.ceil((sub.expiresAt - now) / (1000 * 60 * 60 * 24));
-          console.log(`  ⚠️ Subscription ${sub._id} expires in ${daysLeft} days (vendor ${sub.vendor})`);
-          // VendorNotification is created by the controller on payment page load
-          // (We could add notification creation here in the future)
+          console.log(`  ⚠️ Subscription ${sub._id} expires in ${daysLeft} days (vendor ${sub.vendor?._id})`);
+          
+          if (sub.vendor && sub.vendor.email) {
+            const vendorName = sub.vendor.storeName || sub.vendor.name || 'Vendor';
+            const bodyHtml = `
+              <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${vendorName}</strong>,</p>
+              <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">Your <strong>${sub.planSlug}</strong> subscription will expire in <strong>${daysLeft} days</strong>.</p>
+              <div style="background:#fffbeb;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+                <p style="margin:0;color:#b45309;font-size:14px;">Please renew your subscription to avoid any disruption to your store and product listings.</p>
+              </div>
+              <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/vendor/subscription" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Renew Subscription →</a>
+            `;
+            sendEmail({
+              to: sub.vendor.email,
+              subject: `Subscription Expiring Soon — ${daysLeft} Days Left!`,
+              html: buildEmailTemplate({ 
+                title: 'Subscription Expiring', 
+                body: bodyHtml, 
+                preheader: `Your subscription expires in ${daysLeft} days. Renew now to avoid disruption.` 
+              })
+            }).catch(err => console.error(`Failed to send expiry warning to ${sub.vendor.email}`, err));
+          }
         }
 
         console.log("✅ [SubscriptionCron] Hourly check complete");

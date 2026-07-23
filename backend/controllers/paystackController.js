@@ -450,6 +450,13 @@ exports.handleWebhook = async (req, res) => {
       }
     } catch (dbErr) {
       console.error('DB update error:', dbErr);
+      const FailedWebhook = require('../models/failedWebhookModel');
+      await FailedWebhook.create({
+        event: event.event,
+        payload: event,
+        error: dbErr.message || dbErr.toString()
+      });
+      return res.status(500).send('Webhook processing failed, flagged for retry');
     }
   } else if (event.event === 'transfer.success' || event.event === 'transfer.failed' || event.event === 'transfer.reversed') {
     try {
@@ -492,6 +499,13 @@ exports.handleWebhook = async (req, res) => {
       }
     } catch (err) {
       console.error('Transfer webhook error:', err);
+      const FailedWebhook = require('../models/failedWebhookModel');
+      await FailedWebhook.create({
+        event: event.event,
+        payload: event,
+        error: err.message || err.toString()
+      });
+      return res.status(500).send('Webhook processing failed, flagged for retry');
     }
   }
 

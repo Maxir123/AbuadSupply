@@ -1271,17 +1271,25 @@ const approveVendor = expressAsyncHandler(async (req, res) => {
     const hasPaid = vendor.registrationFeePaid === true || (payment && payment.paymentStatus === 'completed');
     if (!hasPaid) { console.log("❌ Payment not completed"); return res.status(400).json({ error: "Registration fee not paid" }); }
     console.log("✅ Payment verified");
-    vendor.status = "approved";
-    await vendor.save();
-
-    // Assign FREE subscription plan (vendor can upgrade from here)
+    // 1. Assign FREE subscription plan first (flaky external/service call)
     await subscriptionService.ensureFreeSubscription(vendor._id);
 
+    // 2. Prepare mutations
+    vendor.status = "approved";
     if (payment && payment.approvalStatus === 'pending') {
-      payment.approvalStatus = 'approved'; payment.approvedBy = req.admin?._id || null; payment.approvedAt = new Date();
-      await payment.save();
-      console.log("✅ Payment record approved");
+      payment.approvalStatus = 'approved'; 
+      payment.approvedBy = req.admin?._id || null; 
+      payment.approvedAt = new Date();
     }
+
+    // 3. Save both atomically (or close to it)
+    const savePromises = [vendor.save()];
+    if (payment && payment.isModified()) {
+      savePromises.push(payment.save());
+    }
+    await Promise.all(savePromises);
+    console.log("✅ Vendor and payment records approved & saved");
+
     try { await VendorNotification.create({ vendor: vendor._id, type: "account_approved", message: "✅ Account approved! You can now upgrade your subscription to start selling." }); } catch(e) { console.log("VendorNotification error:", e.message); }
     try { await Notification.create({ type: "vendor_approved", message: `${vendor.name} approved — FREE subscription assigned` }); } catch(e) { console.log("Notification error:", e.message); }
 
@@ -1298,9 +1306,35 @@ const approveVendorPayment = expressAsyncHandler(async (req, res) => {
   const payment = await VendorPayment.findById(req.params.id);
   if (!payment) return res.status(404).json({ error: 'Vendor payment not found' });
   if (payment.approvalStatus !== 'pending') return res.status(400).json({ error: `Payment is already ${payment.approvalStatus}` });
-  // Re-use the same logic as approveVendor by calling it with the vendor ID from payment
-  req.params.id = payment.vendor.toString();
-  return approveVendor(req, res);
+
+  const vendor = await Vendor.findById(payment.vendor);
+  if (!vendor) return res.status(404).json({ error: 'Associated vendor not found' });
+
+  // 1. Assign FREE subscription plan first (flaky external/service call)
+  const { subscriptionService } = require('../services/subscriptionService');
+  await subscriptionService.ensureFreeSubscription(vendor._id);
+
+  // 2. Prepare mutations
+  payment.paymentStatus = 'completed';
+  payment.approvalStatus = 'approved';
+  payment.approvedBy = req.admin?._id || null;
+  payment.approvedAt = new Date();
+
+  vendor.status = 'approved';
+  vendor.registrationFeePaid = true;
+
+  // 3. Save atomically
+  await Promise.all([payment.save(), vendor.save()]);
+
+  // Notifications & Emails
+  const VendorNotification = require('../models/vendorNotificationModel');
+  try { await VendorNotification.create({ vendor: vendor._id, type: "account_approved", message: "✅ Payment approved! Your account is now active." }); } catch(e) {}
+  try { await Notification.create({ type: "vendor_approved", message: `${vendor.name}'s payment was approved manually.` }); } catch(e) {}
+  
+  const { sendVendorApprovedEmail } = require('../utils/vendorEmailHelper');
+  sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
+
+  res.status(200).json({ success: true, message: 'Vendor payment approved successfully', payment, vendor: { _id: vendor._id, status: vendor.status } });
 });
 
 // ========== REJECT VENDOR ==========

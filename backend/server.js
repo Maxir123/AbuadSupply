@@ -161,7 +161,6 @@ const adminRoutes = require("./routes/adminRoutes");
 const siteSettingRoutes = require("./routes/siteSettingRoutes");
 const contactRoutes = require('./routes/contactRoutes');
 const paystackRoutes = require('./routes/paystackRoutes');
-const stripePaymentRoutes = require('./routes/stripePaymentRoutes');
 const vendorAnalyticsRoutes = require("./routes/vendorAnalyticsRoutes");
 const vendorConversationRoutes = require("./routes/vendorConversationRoutes");
 const walletRoutes = require("./routes/walletRoutes");
@@ -186,7 +185,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/vendors', vendorRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
-app.use("/api/payments", stripePaymentRoutes);
+
 app.use("/debug", require("./routes/debugRoutes"));
 app.use('/api/categories', mainCategoryRoutes);
 app.use('/api/subcategories', subCategoryRoutes);
@@ -195,7 +194,7 @@ app.use('/api/sales', saleRoutes);
 app.use('/api/brands', brandRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/paystack', paystackRoutes);
-app.use('/api/stripe', stripePaymentRoutes);
+
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/admin', adminRoutes);

@@ -204,6 +204,16 @@ app.use('/api/admin/finance', adminFinanceRoutes);
 const superAdminRoutes = require("./routes/superAdminRoutes");
 app.use('/api/superadmin', superAdminRoutes);
 
+// ======================
+// HEALTH CHECK
+// ======================
+app.get('/', (req, res) => {
+  res.status(200).send('API is running.');
+});
+app.head('/', (req, res) => {
+  res.status(200).end();
+});
+
 // TEMP DEBUG ROUTE
 app.get('/api/debug-gross-sales', async (req, res) => {
   try {

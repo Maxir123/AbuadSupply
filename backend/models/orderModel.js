@@ -230,7 +230,6 @@ orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ "paymentInfo.status": 1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ "escrow.status": 1 });
-orderSchema.index({ paymentReference: 1 });
 orderSchema.index({ parentStatus: 1, createdAt: -1 });
 
 // Pre-save: auto-generate order number

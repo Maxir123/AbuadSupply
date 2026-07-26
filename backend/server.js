@@ -186,7 +186,6 @@ app.use('/api/vendors', vendorRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 
-app.use("/debug", require("./routes/debugRoutes"));
 app.use('/api/categories', mainCategoryRoutes);
 app.use('/api/subcategories', subCategoryRoutes);
 app.use('/api/sub-subcategories', subSubCategoryRoutes);

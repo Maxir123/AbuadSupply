@@ -146,7 +146,7 @@ const PlaceOrder = ({ categories }) => {
     shippingCost: shippingCost,
     status: "processing",
     paymentInfo: {
-      method: paymentMethod || "Cash on Delivery",
+      method: paymentMethod || "paystack",
       status: "Pending",
     },
   });
@@ -376,15 +376,7 @@ const PlaceOrder = ({ categories }) => {
                 <h3 className="text-xs sm:text-xl font-semibold mb-1 sm:mb-4">
                   Payment Method
                 </h3>
-                <p className="text-gray-700 text-[9px] sm:text-base">{paymentMethod}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-2 sm:mt-4 border-gray-300 text-[9px] sm:text-sm"
-                  onClick={() => router.push("/checkout/payment-method")}
-                >
-                  Edit
-                </Button>
+                <p className="text-gray-700 text-[9px] sm:text-base capitalize">{paymentMethod}</p>
               </CardContent>
             </Card>
           )}

@@ -222,11 +222,19 @@ const getVendorProfile = expressAsyncHandler(async (req, res) => {
   const vendor = await Vendor.findById(req.vendor._id).select("-password").lean(); 
   if (vendor) {
     const subscriptionInfo = await SubscriptionService.getVendorDashboardDetails(req.vendor._id);
+    const Wallet = require("../models/walletModel");
+    let wallet = await Wallet.findOne({ vendor: vendor._id }).lean();
+    if (!wallet) {
+      // Create empty wallet fallback if not exists
+      const newWallet = await Wallet.create({ vendor: vendor._id });
+      wallet = newWallet.toObject();
+    }
     res.status(200).json({ 
       success: true, 
       vendor: {
         ...vendor,
-        subscriptionDetails: subscriptionInfo
+        subscriptionDetails: subscriptionInfo,
+        wallet
       }
     });
   } else {
@@ -418,11 +426,11 @@ const createOrUpdateBankInfo = expressAsyncHandler(async (req, res) => {
     let recipientCode = vendor.vendorBankInfo?.recipientCode || null;
     
     try {
-      const recipient = await createTransferRecipient({
-        name: accountHolderName,
-        account_number: bankAccountNumber,
-        bank_code: bankName, // We expect frontend to pass the 3-digit bank code here
-      });
+      const recipient = await createTransferRecipient(
+        accountHolderName,
+        bankAccountNumber,
+        bankName
+      );
       recipientCode = recipient.recipient_code;
     } catch (paystackError) {
       console.error("Paystack recipient error:", paystackError.message);

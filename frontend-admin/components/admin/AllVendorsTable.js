@@ -576,7 +576,7 @@ const AllVendorsTable = () => {
                 <div className="flex flex-col items-end gap-1">
                   <span className="text-[10px] uppercase font-bold text-muted-foreground block">Commission Tier</span>
                   <Badge variant="outline" className="text-xs bg-indigo-50 text-indigo-700 border-indigo-200">
-                    {selectedVendor.commissionTier || 'Standard (5%)'}
+                    {selectedVendor.commissionTier || 'Free (5%)'}
                   </Badge>
                 </div>
               </div>
@@ -598,7 +598,7 @@ const AllVendorsTable = () => {
                     <span className="text-[10px] uppercase font-bold">Platform Rev.</span>
                   </div>
                   <p className="font-bold text-sm sm:text-base text-blue-600">
-                    ₦{((selectedVendor.totalSales || 0) * 0.05).toLocaleString()}
+                    ₦{(selectedVendor.platformRevenue || 0).toLocaleString()}
                   </p>
                 </div>
                 <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">

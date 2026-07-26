@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken')
 
 const createVendorToken = (res, id) => {
   const token = jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: '3d',
+    expiresIn: '30d',
   });
 
   // Set JWT as an HTTP-Only cookie

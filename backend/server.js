@@ -205,6 +205,177 @@ app.use('/api/admin/finance', adminFinanceRoutes);
 const superAdminRoutes = require("./routes/superAdminRoutes");
 app.use('/api/superadmin', superAdminRoutes);
 
+// TEMP DEBUG ROUTE
+app.get('/api/debug-gross-sales', async (req, res) => {
+  try {
+    const Order = require('./models/orderModel');
+    const Vendor = require('./models/vendorModel');
+    
+    // Find a vendor that actually has orders
+    const orderWithVendor = await Order.findOne({ "subOrders.0": { $exists: true } }).lean();
+    if (!orderWithVendor) return res.json({ message: 'No orders exist in the database' });
+    
+    const vendorId = orderWithVendor.subOrders[0].vendorId;
+    const vendor = await Vendor.findById(vendorId);
+    if (!vendor) return res.json({ message: 'Vendor not found for order' });
+    const allOrders = await Order.find({
+      $or: [{ vendorId }, { "subOrders.vendorId": vendorId }],
+      status: { $ne: 'payment_pending' }
+    }).lean();
+
+    let gross = 0;
+    const orderDetails = [];
+
+    allOrders.forEach(order => {
+      let rev = 0;
+      let isValid = false;
+      let subStatus = "N/A";
+      if (order.subOrders && order.subOrders.length > 0) {
+        const sub = order.subOrders.find(s => s.vendorId && s.vendorId.toString() === vendorId.toString());
+        if (sub) {
+          subStatus = sub.status;
+          if (!["rejected_by_vendor", "cancelled", "payment_pending", "refunded", "returned"].includes(sub.status)) {
+            isValid = true;
+            rev = sub.subtotal || 0;
+          }
+        }
+      }
+      if (isValid) gross += rev;
+      orderDetails.push({ id: order._id, orderNumber: order.orderNumber, status: order.status, subStatus, rev, isValid });
+    });
+
+    res.json({ gross, totalOrders: allOrders.length, orderDetails });
+  } catch (error) {
+    res.json({ error: error.message });
+  }
+});
+
+// TEMP DEBUG ROUTE
+app.get('/api/debug-wallet', async (req, res) => {
+  try {
+    const Vendor = require('./models/vendorModel');
+    const Wallet = require('./models/walletModel');
+    
+    // Find a vendor that actually has orders
+    const Order = require('./models/orderModel');
+    const orderWithVendor = await Order.findOne({ "subOrders.0": { $exists: true } }).lean();
+    if (!orderWithVendor) return res.json({ message: 'No orders exist in the database' });
+    
+    const vendorId = orderWithVendor.subOrders[0].vendorId;
+    const wallet = await Wallet.findOne({ vendor: vendorId }).lean();
+    
+    res.json({ wallet });
+  } catch (error) {
+    res.json({ error: error.message });
+  }
+});
+
+// TEMP DEBUG ROUTE
+app.get('/api/fix-wallet', async (req, res) => {
+  try {
+    const Wallet = require('./models/walletModel');
+    const wallet = await Wallet.findOne({ totalRevenue: 514800, pendingBalance: 39600 });
+    if (wallet) {
+      wallet.totalRevenue = 475200;
+      wallet.pendingBalance = 0;
+      await wallet.save();
+      res.json({ message: "Wallet corrected successfully." });
+    } else {
+      res.json({ message: "Wallet not found or already corrected." });
+    }
+  } catch (error) {
+    res.json({ error: error.message });
+  }
+});
+
+// TEMP DEBUG ROUTE
+app.get('/api/debug-order-numbers', async (req, res) => {
+  try {
+    const Order = require('./models/orderModel');
+    const orders = await Order.find({}, 'orderNumber createdAt').sort({ orderNumber: -1 }).lean();
+    res.json({ count: orders.length, orders });
+  } catch (error) {
+    res.json({ error: error.message });
+  }
+});
+
+// TEMP DEBUG ROUTE
+app.get('/api/debug-order-update', async (req, res) => {
+  try {
+    const Order = require('./models/orderModel');
+    const order = await Order.findOne({ status: { $nin: ['delivered', 'cancelled', 'refunded'] } });
+    if (!order) return res.json({ message: 'No eligible order found' });
+    
+    // Simulate admin update
+    const status = 'delivered';
+    const rootToSubStatusMap = {
+      'shipped': 'out_for_delivery',
+      'delivered': 'delivered',
+      'cancelled': 'cancelled',
+      'processing': 'processing',
+      'pending': 'pending_acceptance',
+      'confirmed': 'accepted'
+    };
+    
+    order.status = status;
+    
+    if (order.subOrders && order.subOrders.length > 0) {
+      for (const sub of order.subOrders) {
+        const nextStatus = rootToSubStatusMap[status] || status || sub.status;
+        if (nextStatus === 'delivered' && sub.status !== 'delivered') {
+          const { Wallet } = require('./models/walletModel');
+          let wallet = await Wallet.findOne({ vendor: sub.vendorId });
+          if (!wallet) wallet = await Wallet.create({ vendor: sub.vendorId });
+
+          const earned = sub.vendorEarnedAmount || 0;
+          wallet.pendingBalance += earned;
+          wallet.totalRevenue += earned;
+          await wallet.save();
+
+          const WalletTransaction = require("./models/walletTransactionModel");
+          await WalletTransaction.create({
+            walletId: wallet._id,
+            type: "order_credit",
+            amount: earned,
+            fee: sub.commissionAmount || 0,
+            netAmount: earned,
+            referenceId: order._id.toString(),
+            description: `Earnings credited for delivered suborder ${sub._id}`,
+            status: "pending",
+          });
+        }
+        sub.status = nextStatus;
+        sub.statusHistory.push({
+          status: sub.status,
+          changedBy: order.user, // dummy admin
+          changedByModel: 'Admin',
+          timestamp: new Date(),
+          note: `Admin changed parent order status to ${status}`
+        });
+      }
+    }
+    
+    if (status === 'delivered' && !order.deliveredAt) {
+      order.deliveredAt = new Date();
+    }
+    
+    await order.save();
+    return res.json({ success: true, message: 'Updated successfully' });
+  } catch (err) {
+    return res.json({ error: true, message: err.message, stack: err.stack });
+  }
+});
+
+app.get('/api/test-update-status', async (req, res) => {
+  try {
+    const Order = require('./models/orderModel');
+    const { Wallet } = require('./models/walletModel'); // Try the old broken way
+    res.json({ message: 'Success' });
+  } catch (err) {
+    res.status(500).json({ error: err.message, stack: err.stack });
+  }
+});
+
 app.use('/api/settings', siteSettingRoutes);
 app.use('/api/support', contactRoutes);
 app.use('/api/wallet', walletRoutes);

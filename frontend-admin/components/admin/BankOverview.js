@@ -1,7 +1,10 @@
-import React, { useState } from "react";
-import { Landmark, Wallet, TrendingUp, CreditCard, CheckCircle, XCircle, ChevronRight, Download } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import { Landmark, Wallet, TrendingUp, CreditCard, CheckCircle, XCircle, ChevronRight, Download, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getFinanceSummary, getWithdrawalRequests, getLedger, approveWithdrawal, rejectWithdrawal } from "@/redux/slices/financeSlice";
 
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -11,28 +14,52 @@ const formatNaira = (amount) => {
   }).format(amount);
 };
 
-// Mock Data for Finance
-const platformStats = {
-  totalRevenue: 15400000,
-  platformCommission: 1540000, // 10%
-  pendingPayoutsTotal: 450000,
-  availableBalance: 1090000
-};
-
-const mockPayoutRequests = [
-  { id: "PAY-001", vendorName: "Smatz Store", amount: 150000, status: "pending", date: "2026-07-16T10:30:00Z", bankDetails: "GTBank - 0123456789" },
-  { id: "PAY-002", vendorName: "Campus Bites", amount: 75000, status: "pending", date: "2026-07-15T14:20:00Z", bankDetails: "UBA - 9876543210" },
-  { id: "PAY-003", vendorName: "Afe Tech Hub", amount: 320000, status: "approved", date: "2026-07-14T09:45:00Z", bankDetails: "First Bank - 1122334455" },
-];
-
-const mockRecentTransactions = [
-  { id: "TRX-101", type: "commission", amount: 1500, description: "Commission from Order #10294", date: "2026-07-17T08:15:00Z" },
-  { id: "TRX-102", type: "payout", amount: -320000, description: "Payout to Afe Tech Hub", date: "2026-07-14T10:00:00Z" },
-  { id: "TRX-103", type: "refund", amount: -15000, description: "Refund for Order #10290", date: "2026-07-13T16:45:00Z" },
-];
-
 const BankOverview = () => {
+  const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState("payouts"); // 'payouts' or 'transactions'
+  const [processingId, setProcessingId] = useState(null);
+
+  const {
+    summary,
+    withdrawalRequests,
+    ledger,
+    loading
+  } = useSelector((state) => state.finance);
+
+  useEffect(() => {
+    dispatch(getFinanceSummary());
+    dispatch(getWithdrawalRequests({ page: 1, limit: 50, status: 'all' }));
+    dispatch(getLedger({ page: 1, limit: 50, type: 'all' }));
+  }, [dispatch]);
+
+  const handleApprove = async (id) => {
+    setProcessingId(id);
+    try {
+      await dispatch(approveWithdrawal(id)).unwrap();
+      toast.success("Withdrawal approved and transfer initiated.");
+      dispatch(getFinanceSummary());
+    } catch (err) {
+      toast.error(err || "Failed to approve withdrawal");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleReject = async (id) => {
+    const reason = window.prompt("Reason for rejection:");
+    if (!reason) return;
+    setProcessingId(id);
+    try {
+      await dispatch(rejectWithdrawal({ id, reason })).unwrap();
+      toast.success("Withdrawal rejected.");
+      dispatch(getFinanceSummary());
+    } catch (err) {
+      toast.error(err || "Failed to reject withdrawal");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
 
   return (
     <div className="p-1 sm:p-2 md:p-3 bg-gray-50 min-h-screen space-y-3">
@@ -59,7 +86,7 @@ const BankOverview = () => {
             <Wallet className="h-3.5 w-3.5" />
             <span className="text-[10px] sm:text-xs uppercase font-bold tracking-wider">Total Revenue</span>
           </div>
-          <p className="font-bold text-lg sm:text-xl text-gray-900">{formatNaira(platformStats.totalRevenue)}</p>
+          <p className="font-bold text-lg sm:text-xl text-gray-900">{formatNaira(summary?.totalRevenue || 0)}</p>
         </div>
         
         <div className="bg-white p-3 sm:p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-center relative overflow-hidden">
@@ -69,7 +96,7 @@ const BankOverview = () => {
               <TrendingUp className="h-3.5 w-3.5" />
               <span className="text-[10px] sm:text-xs uppercase font-bold tracking-wider">Platform Commission</span>
             </div>
-            <p className="font-bold text-lg sm:text-xl text-emerald-600">{formatNaira(platformStats.platformCommission)}</p>
+            <p className="font-bold text-lg sm:text-xl text-emerald-600">{formatNaira(summary?.availablePlatformBalance || 0)}</p>
           </div>
         </div>
 
@@ -78,7 +105,7 @@ const BankOverview = () => {
             <CreditCard className="h-3.5 w-3.5" />
             <span className="text-[10px] sm:text-xs uppercase font-bold tracking-wider">Pending Payouts</span>
           </div>
-          <p className="font-bold text-lg sm:text-xl text-orange-600">{formatNaira(platformStats.pendingPayoutsTotal)}</p>
+          <p className="font-bold text-lg sm:text-xl text-orange-600">{formatNaira(summary?.pendingPayouts || 0)}</p>
         </div>
 
         <div className="bg-white p-3 sm:p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-center">
@@ -86,7 +113,7 @@ const BankOverview = () => {
             <Landmark className="h-3.5 w-3.5" />
             <span className="text-[10px] sm:text-xs uppercase font-bold tracking-wider">Available Balance</span>
           </div>
-          <p className="font-bold text-lg sm:text-xl text-blue-600">{formatNaira(platformStats.availableBalance)}</p>
+          <p className="font-bold text-lg sm:text-xl text-blue-600">{formatNaira(summary?.availablePlatformBalance || 0)}</p>
         </div>
       </div>
 
@@ -123,25 +150,25 @@ const BankOverview = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {mockPayoutRequests.map((req) => (
-                    <tr key={req.id} className="hover:bg-gray-50/50 transition">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{req.id}</td>
-                      <td className="px-4 py-3 font-medium text-gray-900">{req.vendorName}</td>
+                  {withdrawalRequests?.map((req) => (
+                    <tr key={req._id} className="hover:bg-gray-50/50 transition">
+                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{req.reference || req._id}</td>
+                      <td className="px-4 py-3 font-medium text-gray-900">{req.vendorId?.name || "Unknown"}</td>
                       <td className="px-4 py-3 font-bold text-gray-900">{formatNaira(req.amount)}</td>
-                      <td className="px-4 py-3 text-xs text-gray-600">{req.bankDetails}</td>
+                      <td className="px-4 py-3 text-xs text-gray-600">{req.bankAccountDetails?.bankName} - {req.bankAccountDetails?.accountNumber}</td>
                       <td className="px-4 py-3">
-                        <Badge variant={req.status === 'approved' ? 'default' : 'secondary'} className={req.status === 'pending' ? 'bg-orange-100 text-orange-800 hover:bg-orange-100 border-orange-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200'}>
+                        <Badge variant={req.status === 'approved' || req.status === 'paid' ? 'default' : 'secondary'} className={req.status === 'pending' ? 'bg-orange-100 text-orange-800 hover:bg-orange-100 border-orange-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200'}>
                           {req.status}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-right">
                         {req.status === 'pending' ? (
                           <div className="flex justify-end gap-1">
-                            <Button size="sm" variant="outline" className="h-7 text-xs bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800">
-                              <CheckCircle className="w-3 h-3 mr-1" /> Approve
+                            <Button disabled={processingId === req._id} onClick={() => handleApprove(req._id)} size="sm" variant="outline" className="h-7 text-xs bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800">
+                              {processingId === req._id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <CheckCircle className="w-3 h-3 mr-1" />} Approve
                             </Button>
-                            <Button size="sm" variant="outline" className="h-7 text-xs bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800">
-                              <XCircle className="w-3 h-3 mr-1" /> Reject
+                            <Button disabled={processingId === req._id} onClick={() => handleReject(req._id)} size="sm" variant="outline" className="h-7 text-xs bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800">
+                              {processingId === req._id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <XCircle className="w-3 h-3 mr-1" />} Reject
                             </Button>
                           </div>
                         ) : (
@@ -168,10 +195,10 @@ const BankOverview = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {mockRecentTransactions.map((trx) => (
-                    <tr key={trx.id} className="hover:bg-gray-50/50 transition">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{trx.id}</td>
-                      <td className="px-4 py-3 text-xs text-gray-500">{new Date(trx.date).toLocaleString()}</td>
+                  {ledger?.map((trx) => (
+                    <tr key={trx._id} className="hover:bg-gray-50/50 transition">
+                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{trx._id}</td>
+                      <td className="px-4 py-3 text-xs text-gray-500">{new Date(trx.createdAt).toLocaleString()}</td>
                       <td className="px-4 py-3 text-gray-700">{trx.description}</td>
                       <td className="px-4 py-3">
                         <Badge variant="outline" className="text-[10px] uppercase">

@@ -6,7 +6,7 @@ import siteSettingsReducer from './siteSettingsSlice';
 import deliveryReducer from './slices/deliverySlice';
 import adminServiceReducer from './slices/adminServiceSlice';
 import superAdminReducer from './slices/superAdminSlice';
-
+import financeReducer from './slices/financeSlice';
 
 import { createWrapper } from 'next-redux-wrapper';
 
@@ -20,7 +20,7 @@ export function makeStore(preloadedState) {
       delivery: deliveryReducer,
       adminService: adminServiceReducer,
       superAdmin: superAdminReducer,
-
+      finance: financeReducer,
     },
     preloadedState, // For server-side rendering
   });

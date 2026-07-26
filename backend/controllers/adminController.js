@@ -23,6 +23,7 @@ const MainCategory = require("../models/mainCategory");
 const SubCategory = require('../models/subCategory');
 const SubSubCategory = require('../models/subSubCategory');
 const CouponCode = require("../models/couponCodeModel");
+const VendorPayment = require("../models/vendorPaymentModel");
 const Notification = require("../models/notificationModel");
 const { createUserNotification } = require("./userNotificationController");
 const VendorNotification = require("../models/vendorNotificationModel");
@@ -203,7 +204,6 @@ const deleteUser = expressAsyncHandler(async (req, res) => {
 
 // ---------- VENDOR MANAGEMENT ----------
 const getAllVendors = expressAsyncHandler(async (req, res) => {
-  const VendorPayment = require('../models/vendorPaymentModel');
   try {
     const vendors = await Vendor.find().lean();
     const vendorsWithPaymentStatus = await Promise.all(vendors.map(async (vendor) => {
@@ -230,8 +230,6 @@ const getAllVendors = expressAsyncHandler(async (req, res) => {
 });
 
 const getVendorById = expressAsyncHandler(async (req, res) => {
-  const VendorPayment = require('../models/vendorPaymentModel');
-  const Order = require('../models/orderModel');
   try {
     const vendor = await Vendor.findById(req.params.id);
     if (!vendor) return res.status(404).json({ message: "Vendor not found" });
@@ -271,11 +269,36 @@ const getVendorById = expressAsyncHandler(async (req, res) => {
 
     console.log("VENDOR JS CALC:", "SALES:", totalSales, "ORDERS:", totalOrders);
 
+    // Get Subscription and Wallet data for exact commission stats
+    const VendorSubscription = require('../models/vendorSubscriptionModel');
+    const Wallet = require('../models/walletModel');
+    const COMMISSION_RATES = { premium: 0.01, business: 0.02, growth: 0.03, starter: 0.04, free: 0.05 };
+    
+    let commissionTier = 'Free (5%)';
+    try {
+      const vendorSub = await VendorSubscription.findOne({ vendor: vendor._id, status: 'active' }).populate('plan').lean();
+      if (vendorSub && vendorSub.planSlug) {
+        const rate = (COMMISSION_RATES[vendorSub.planSlug] || 0.05) * 100;
+        const name = vendorSub.planSlug.charAt(0).toUpperCase() + vendorSub.planSlug.slice(1);
+        commissionTier = `${name} (${rate}%)`;
+      }
+    } catch (e) { /* ignore */ }
+
+    let platformRevenue = 0;
+    try {
+      const wallet = await Wallet.findOne({ vendor: vendor._id }).lean();
+      if (wallet) {
+        platformRevenue = wallet.totalCommissionDeducted || 0;
+      }
+    } catch (e) { /* ignore */ }
+
     const payment = await VendorPayment.findOne({ vendor: vendor._id, type: 'registration_fee' }).sort({ createdAt: -1 }).populate('approvedBy', 'name email');
     const vendorWithPayment = { 
       ...vendor.toObject(), 
       totalSales,
       totalOrders,
+      commissionTier,
+      platformRevenue,
       paymentStatus: payment?.paymentStatus || 'not_paid', 
       approvalStatus: payment?.approvalStatus || null, 
       hasPaid: !!payment, 
@@ -380,7 +403,7 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     const mappedStatus = statusMap[status] || status;
 
     if (mappedStatus === 'refund_approved') {
-      const { Wallet } = require('../models/walletModel');
+      const Wallet = require('../models/walletModel');
       const { addToCustomerWallet } = require('./customerWalletController');
 
       const amount = refundAmount || subOrder.subtotal;
@@ -398,22 +421,50 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
         const refundRatio = amount / subOrder.subtotal;
         const deduction = vendorNetPayout * refundRatio;
 
-        wallet.balance = Math.max(0, wallet.balance - deduction);
-        wallet.transactions.push({
-          type: "refund",
+        wallet.refundClawbacks += deduction;
+        await wallet.save();
+        const WalletTransaction = require("../models/walletTransactionModel");
+        await WalletTransaction.create({
+          walletId: wallet._id,
+          type: "refund_clawback",
           amount: -deduction,
           fee: 0,
           netAmount: -deduction,
-          reference: order._id.toString(),
+          referenceId: order._id.toString(),
           description: `Refund clawback for suborder ${subOrder._id}`,
           status: "completed",
-          balance: wallet.balance,
+          balanceAfter: wallet.availableBalance,
         });
-        await wallet.save();
       }
       
       subOrder.status = amount >= subOrder.subtotal ? 'refunded' : 'partially_refunded';
     } else {
+      if (mappedStatus === 'delivered' && subOrder.status !== 'delivered') {
+        const Wallet = require('../models/walletModel');
+        let wallet = await Wallet.findOne({ vendor: subOrder.vendorId });
+        if (!wallet) wallet = await Wallet.create({ vendor: subOrder.vendorId });
+        
+        const earned = subOrder.vendorEarnedAmount || 0;
+        const commission = subOrder.commissionAmount || 0;
+        
+        // Release from escrow: decrease pendingBalance so availableBalance rises
+        wallet.pendingBalance = Math.max(0, wallet.pendingBalance - earned);
+        wallet.lastTransactionAt = new Date();
+        await wallet.save();
+
+        const WalletTransaction = require("../models/walletTransactionModel");
+        await WalletTransaction.create({
+          walletId: wallet._id,
+          type: "escrow_release",
+          amount: earned,
+          fee: commission,
+          netAmount: earned,
+          referenceId: order._id.toString(),
+          description: `Escrow released — sub-order delivered (Order #${order.orderNumber || order._id})`,
+          status: "cleared",
+          balanceAfter: wallet.availableBalance,
+        });
+      }
       subOrder.status = mappedStatus;
     }
     
@@ -446,8 +497,35 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     
     // Propagate root status update to all suborders so vendors see it
     if (order.subOrders && order.subOrders.length > 0) {
-      order.subOrders.forEach(sub => {
-        sub.status = rootToSubStatusMap[status] || status || sub.status;
+      for (const sub of order.subOrders) {
+        const nextStatus = rootToSubStatusMap[status] || status || sub.status;
+        if (nextStatus === 'delivered' && sub.status !== 'delivered') {
+          const Wallet = require('../models/walletModel');
+          let wallet = await Wallet.findOne({ vendor: sub.vendorId });
+          if (!wallet) wallet = await Wallet.create({ vendor: sub.vendorId });
+
+          const earned = sub.vendorEarnedAmount || 0;
+          const commission = sub.commissionAmount || 0;
+
+          // Release from escrow: decrease pendingBalance so availableBalance rises
+          wallet.pendingBalance = Math.max(0, wallet.pendingBalance - earned);
+          wallet.lastTransactionAt = new Date();
+          await wallet.save();
+
+          const WalletTransaction = require("../models/walletTransactionModel");
+          await WalletTransaction.create({
+            walletId: wallet._id,
+            type: "escrow_release",
+            amount: earned,
+            fee: commission,
+            netAmount: earned,
+            referenceId: order._id.toString(),
+            description: `Escrow released — sub-order delivered (Order #${order.orderNumber || order._id})`,
+            status: "cleared",
+            balanceAfter: wallet.availableBalance,
+          });
+        }
+        sub.status = nextStatus;
         sub.statusHistory.push({
           status: sub.status,
           changedBy: req.admin._id,
@@ -455,7 +533,7 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
           timestamp: new Date(),
           note: `Admin changed parent order status to ${status}`
         });
-      });
+      }
     }
     
     if (status === 'cancelled' && order.paymentStatus === 'paid') {
@@ -470,7 +548,7 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
   const statusFormatted = status?.replace(/_/g, " ")?.replace(/\b\w/g, (char) => char.toUpperCase());
 
   await createUserNotification(
-    order.userId,
+    order.user,
     "order_update",
     `Your order #${order.orderNumber || order._id.toString().substring(0, 8)} status was updated to: ${statusFormatted}`,
     order._id,

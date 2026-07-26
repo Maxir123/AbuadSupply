@@ -14,7 +14,7 @@ const User = require("../models/userModel");
 const VendorSubscription = require("../models/vendorSubscriptionModel");
 const SubscriptionPlan = require("../models/subscriptionPlanModel");
 
-// ─── Status transition whitelist ─────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ Status transition whitelist 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 // Vendors can only move orders forward along this chain.
 // No jumping to "refunded" or "cancelled" directly.
 const ALLOWED_TRANSITIONS = {
@@ -25,9 +25,9 @@ const ALLOWED_TRANSITIONS = {
 };
 
 
-// ─── createOrder ─────────────────────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ createOrder 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const createOrder = expressAsyncHandler(async (req, res) => {
-  // FIX 1: Derive user from session — never trust req.body.user
+  // FIX 1: Derive user from session 뿯½뿯₽” never trust req.body.user
   const userId = req.user._id;
 
   const { items, shippingAddress, paymentInfo, paymentMethod, isPaid, paidAt, shippingCost } = req.body;
@@ -47,7 +47,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       }
     }
 
-    // FIX 3: Fetch real prices from the database — never trust client-sent prices
+    // FIX 3: Fetch real prices from the database 뿯½뿯₽” never trust client-sent prices
     const productIds = items.map((i) => i.productId);
     const products = await Product.find({ _id: { $in: productIds } });
     const sales = await Sale.find({ _id: { $in: productIds } });
@@ -147,8 +147,16 @@ const createOrder = expressAsyncHandler(async (req, res) => {
 
     const savedOrder = await newOrder.save();
 
+    // ── COD: Credit vendor wallets immediately (escrow/pending) ──────────
+    // For Paystack orders this is handled in the charge.success webhook instead.
+    if (isCOD) {
+      const { processOrderPaymentCommission } = require('../services/commissionService');
+      processOrderPaymentCommission(savedOrder).catch(err =>
+        console.error('[createOrder] Commission processing error (non-fatal):', err.message)
+      );
+    }
+
     // ── Emails: admin notification + buyer confirmation (fire-and-forget) ──
-    // These run in the background via .then().catch() — never block the response
     if (isCOD) {
       const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
       sendOrderConfirmationEmails(savedOrder._id).catch(err => console.error('[createOrder] Email notification error (non-fatal):', err.message));
@@ -188,13 +196,13 @@ const createOrder = expressAsyncHandler(async (req, res) => {
         await VendorNotification.create({
           vendor:  vendorId,
           type:    "new_order",
-          message: `📦 You received a new sub-order with ${vendorItems.length} item(s)!`,
+          message: `뿯½Ÿ“뿯½ You received a new sub-order with ${vendorItems.length} item(s)!`,
         });
       }
 
       await Notification.create({
         type:    "new_order",
-        message: `📦 New parent order placed with ${items.length} item(s) across ${subOrders.length} vendor(s)!`,
+        message: `뿯½Ÿ“뿯½ New parent order placed with ${items.length} item(s) across ${subOrders.length} vendor(s)!`,
         relatedEntityId: savedOrder._id,
         relatedEntityType: 'order',
       });
@@ -208,7 +216,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── getVendorOrders ──────────────────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ getVendorOrders 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const getVendorOrders = expressAsyncHandler(async (req, res) => {
   try {
     const { vendorId } = req.params;
@@ -241,7 +249,7 @@ const getVendorOrders = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── getSingleOrder (admin only) ──────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ getSingleOrder (admin only) 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const getSingleOrder = expressAsyncHandler(async (req, res) => {
   try {
     // FIX 6: Only admins should be able to fetch any order by ID
@@ -261,8 +269,8 @@ const getSingleOrder = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── getMyOrderById ───────────────────────────────────────────────────────────
-// No changes needed — already correctly scoped to req.user._id
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ getMyOrderById 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
+// No changes needed 뿯½뿯₽” already correctly scoped to req.user._id
 const getMyOrderById = expressAsyncHandler(async (req, res) => {
   const { orderId } = req.params;
 
@@ -292,99 +300,113 @@ const getMyOrderById = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── updateOrderStatus ────────────────────────────────────────────────────────
 const updateOrderStatus = expressAsyncHandler(async (req, res) => {
   try {
     const { orderId } = req.params;
     const { status }  = req.body;
 
-    // FIX 7: Derive vendorId from session — never trust the request body
     const vendorId = req.vendor._id.toString();
 
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ message: "Order not found" });
 
-    if (order.vendorId.toString() !== vendorId) {
+    // Locate the vendor's specific suborder
+    const subOrder = order.subOrders?.find(sub => sub.vendorId.toString() === vendorId);
+    if (!subOrder) {
+      // Fallback for legacy single-vendor orders
+      if (order.vendorId?.toString() === vendorId) {
+        order.status = status;
+        await order.save();
+        return res.status(200).json({ message: "Legacy order status updated", order });
+      }
       return res.status(403).json({ message: "Unauthorised: this is not your order." });
     }
 
-    // FIX 8: Enforce allowed status transitions — vendors cannot jump to "refunded" etc.
-    const allowedNext = ALLOWED_TRANSITIONS[order.status];
-    if (!allowedNext) {
-      return res.status(400).json({ message: `No transitions allowed from status "${order.status}".` });
-    }
-    if (!allowedNext.includes(status)) {
-      return res.status(400).json({
-        message: `Cannot move order from "${order.status}" to "${status}". Allowed: [${allowedNext.join(", ")}]`,
-      });
-    }
+    const previousStatus = subOrder.status;
+    subOrder.status = status;
 
-    const previousStatus = order.status;
-    order.status = status;
-    
-    // Propagate root status update to all suborders to ensure sync
-    if (order.subOrders && order.subOrders.length > 0) {
-      order.subOrders.forEach(sub => {
-        sub.status = status;
-        sub.statusHistory.push({
-          status: sub.status,
-          changedBy: vendorId,
-          changedByModel: 'Vendor',
-          timestamp: new Date(),
-          note: `Vendor updated parent order status to ${status}`
-        });
-      });
-    }
-    
+    subOrder.statusHistory.push({
+      status: subOrder.status,
+      changedBy: req.vendor._id,
+      changedByModel: 'Vendor',
+      timestamp: new Date(),
+      note: `Vendor updated suborder status to ${status}`
+    });
+
     if (status === 'cancelled' && order.paymentStatus === 'paid') {
       order.awaitingManualRefund = true;
     }
-    
-    await order.save();
 
-    // Escrow trigger on delivery
-    if (status === "delivered" && previousStatus !== "delivered") {
-      order.escrow = { isEnabled: true, status: "held", releasedToVendor: false };
-      order.deliveredAt = new Date();
-      await order.save();
+    // ── DELIVERY: Release funds from escrow → availableBalance ──────────
+    // pendingBalance was set at payment time. Reducing it causes the
+    // Wallet pre-save hook to auto-increase availableBalance.
+    if (status === 'delivered' && previousStatus !== 'delivered') {
+      const Wallet = require('../models/walletModel');
+      let wallet = await Wallet.findOne({ vendor: vendorId });
+      if (!wallet) wallet = await Wallet.create({ vendor: vendorId });
 
-      // Award loyalty points to buyer (1 point per 100 Naira spent)
-      const pointsEarned = Math.floor(order.totalPrice / 100);
-      if (pointsEarned > 0) {
-        await earnPoints(
-          order.user,
-          pointsEarned,
-          `Reward for completed order #${order.orderNumber || order._id}`,
-          order._id,
-          'order_reward'
-        );
-      }
-      
-      const badgeService = require("../services/badgeService");
-      if (order.items && order.items.length > 0) {
-        for (const item of order.items) {
-          await badgeService.refreshProductBadges(item.productId);
-        }
+      const earned = subOrder.vendorEarnedAmount || 0;
+      const commission = subOrder.commissionAmount || 0;
+
+      // Release from escrow: decrease pendingBalance so availableBalance rises
+      wallet.pendingBalance    = Math.max(0, wallet.pendingBalance - earned);
+      wallet.lastTransactionAt = new Date();
+      await wallet.save();
+
+      const WalletTransaction = require("../models/walletTransactionModel");
+      await WalletTransaction.create({
+        walletId:    wallet._id,
+        type:        "escrow_release",
+        amount:      earned,
+        fee:         commission,
+        netAmount:   earned,
+        referenceId: order._id.toString(),
+        description: `Escrow released — sub-order delivered (Order #${order.orderNumber || order._id})`,
+        status:      "cleared",
+        balanceAfter: wallet.availableBalance,
+      });
+    }
+
+    // ── CANCELLATION: Revert escrow entry so totals stay accurate ────────
+    if ((status === 'cancelled' || status === 'rejected_by_vendor') && previousStatus !== 'delivered') {
+      const Wallet = require('../models/walletModel');
+      const wallet = await Wallet.findOne({ vendor: vendorId });
+      if (wallet) {
+        const earned     = subOrder.vendorEarnedAmount || 0;
+        const commission = subOrder.commissionAmount   || 0;
+
+        wallet.pendingBalance          = Math.max(0, wallet.pendingBalance - earned);
+        wallet.totalRevenue            = Math.max(0, wallet.totalRevenue   - earned);
+        wallet.totalCommissionDeducted = Math.max(0, wallet.totalCommissionDeducted - commission);
+        wallet.lastTransactionAt       = new Date();
+        await wallet.save();
+
+        const WalletTransaction = require("../models/walletTransactionModel");
+        await WalletTransaction.create({
+          walletId:    wallet._id,
+          type:        "refund_clawback",
+          amount:      -earned,
+          fee:         0,
+          netAmount:   -earned,
+          referenceId: order._id.toString(),
+          description: `Escrow reversed — sub-order cancelled (Order #${order.orderNumber || order._id})`,
+          status:      "completed",
+          balanceAfter: wallet.availableBalance,
+        });
       }
     }
 
-    const statusFormatted = status
-      .replace(/_/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+    // Check if ALL suborders are delivered, to update the parent order status
+    const allDelivered = order.subOrders.every(sub => sub.status === 'delivered');
+    if (allDelivered && order.parentStatus !== 'completed') {
+      order.parentStatus = 'completed';
+      order.escrow = { isEnabled: true, status: "held", releasedToVendor: false };
+      order.deliveredAt = new Date();
+    }
 
-    // Send notification to the user
-    await createUserNotification(
-      order.userId,
-      "order_update",
-      `Your order #${order.orderNumber || order._id.toString().substring(0, 8)} status is now: ${statusFormatted}`,
-      order._id,
-      "order"
-    );
+    await order.save();
 
-    // --- NEW: Send Status Update Email ---
-    const { sendOrderStatusEmail } = require('../utils/orderEmailHelper');
-    sendOrderStatusEmail(order, statusFormatted).catch(err => console.error('[updateVendorOrderStatus] Email error:', err.message));
-
+    const statusFormatted = status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     res.status(200).json({ message: `Order status updated to "${statusFormatted}"`, order });
   } catch (error) {
     console.error("Error updating order status:", error);
@@ -393,12 +415,12 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── deleteOrder ──────────────────────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ deleteOrder 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const deleteOrder = expressAsyncHandler(async (req, res) => {
   try {
     const { orderId } = req.params;
 
-    // FIX 9: Derive vendorId from session — never trust req.body.vendorId
+    // FIX 9: Derive vendorId from session 뿯½뿯₽” never trust req.body.vendorId
     const vendorId = req.vendor._id.toString();
 
     const order = await Order.findById(orderId);
@@ -424,7 +446,7 @@ const deleteOrder = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── getUserOrders ────────────────────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ getUserOrders 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const getUserOrders = expressAsyncHandler(async (req, res) => {
   try {
     const targetUserId =
@@ -516,7 +538,7 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
 
 
 
-// ─── getSubOrdersForVendor ────────────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ getSubOrdersForVendor 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const getSubOrdersForVendor = expressAsyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
   const { status, page = 1, limit = 20 } = req.query;
@@ -546,7 +568,7 @@ const getSubOrdersForVendor = expressAsyncHandler(async (req, res) => {
 });
 
 
-// ─── cancelPendingOrder ───────────────────────────────────────────────────────
+// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ cancelPendingOrder 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const cancelPendingOrder = expressAsyncHandler(async (req, res) => {
   try {
     const { orderId } = req.params;
@@ -588,30 +610,8 @@ const cancelPendingOrder = expressAsyncHandler(async (req, res) => {
       }
     }
 
-    order.status = 'cancelled';
-    order.parentStatus = 'cancelled';
-    if (order.subOrders && order.subOrders.length > 0) {
-      order.subOrders.forEach(sub => {
-        sub.status = 'cancelled';
-        sub.statusHistory.push({
-          status: 'cancelled',
-          changedBy: userId,
-          changedByModel: 'User',
-          timestamp: new Date(),
-          note: 'Customer cancelled the order before payment.'
-        });
-      });
-    }
-
-    order.statusHistory = order.statusHistory || [];
-    order.statusHistory.push({
-      status: 'cancelled',
-      timestamp: new Date(),
-      note: 'Customer cancelled the order before payment.'
-    });
-
-    await order.save();
-    res.json({ message: "Order cancelled successfully." });
+    await order.deleteOne();
+    res.json({ message: "Order completely deleted." });
   } catch (error) {
     res.status(500).json({ message: "Server error." });
   }

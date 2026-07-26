@@ -1,7 +1,10 @@
 const expressAsyncHandler = require("express-async-handler");
-const { Wallet, Withdrawal } = require("../models/walletModel");
+const Wallet = require("../models/walletModel");
+const WalletTransaction = require("../models/walletTransactionModel");
+const Withdrawal = require("../models/withdrawalRequestModel");
 const Vendor = require("../models/vendorModel");
 const AuditLog = require("../models/auditLogModel");
+const payoutService = require("../services/payoutService");
 
 // ============= GET VENDOR WALLET =============
 const getVendorWallet = expressAsyncHandler(async (req, res) => {
@@ -12,19 +15,24 @@ const getVendorWallet = expressAsyncHandler(async (req, res) => {
     wallet = await Wallet.create({ vendor: vendorId });
   }
 
+  // Get recent transactions from the correct model
+  const recentTransactions = await WalletTransaction.find({ walletId: wallet._id })
+    .sort({ createdAt: -1 })
+    .limit(10);
+
   res.status(200).json({
     success: true,
     wallet: {
       _id: wallet._id,
-      balance: wallet.balance,
+      totalRevenue: wallet.totalRevenue,
       pendingBalance: wallet.pendingBalance,
       availableBalance: wallet.availableBalance,
-      totalEarned: wallet.totalEarned,
       totalWithdrawn: wallet.totalWithdrawn,
+      refundClawbacks: wallet.refundClawbacks,
       totalCommissionDeducted: wallet.totalCommissionDeducted,
       currency: wallet.currency,
       lastTransactionAt: wallet.lastTransactionAt,
-      recentTransactions: wallet.transactions.slice(-10).reverse(),
+      recentTransactions: recentTransactions,
     },
   });
 });
@@ -39,21 +47,21 @@ const getWalletTransactions = expressAsyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: "Wallet not found" });
   }
 
-  let transactions = wallet.transactions;
+  const query = { walletId: wallet._id };
   if (type) {
-    transactions = transactions.filter((t) => t.type === type);
+    query.type = type;
   }
 
-  // Sort by newest first
-  transactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-  const total = transactions.length;
+  const total = await WalletTransaction.countDocuments(query);
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const paginated = transactions.slice(skip, skip + parseInt(limit));
+  const transactions = await WalletTransaction.find(query)
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(parseInt(limit));
 
   res.status(200).json({
     success: true,
-    transactions: paginated,
+    transactions,
     pagination: {
       page: parseInt(page),
       limit: parseInt(limit),
@@ -77,53 +85,55 @@ const requestWithdrawal = expressAsyncHandler(async (req, res) => {
     return res.status(404).json({ error: "Wallet not found" });
   }
 
-  // Minimum withdrawal
-  const minWithdrawal = 1000; // ₦1,000
+  const minWithdrawal = 1000;
   if (amount < minWithdrawal) {
     return res.status(400).json({ error: `Minimum withdrawal amount is ₦${minWithdrawal.toLocaleString()}` });
   }
 
-  if (amount > wallet.availableBalance) {
-    return res.status(400).json({ error: "Insufficient available balance" });
+  // Calculate total pending withdrawals to ensure they don't overdraw availableBalance
+  const pendingWithdrawals = await Withdrawal.find({ vendorId, status: { $in: ["pending", "processing"] } });
+  const totalPendingAmount = pendingWithdrawals.reduce((sum, w) => sum + w.amount, 0);
+
+  if (amount + totalPendingAmount > wallet.availableBalance) {
+    return res.status(400).json({ error: "Insufficient available balance considering your pending withdrawals" });
   }
 
-  // Check vendor has bank info
   const vendor = await Vendor.findById(vendorId);
   if (!vendor.vendorBankInfo?.bankAccountNumber) {
     return res.status(400).json({ error: "Please set up your bank information before withdrawing" });
   }
 
-  const fee = Math.max(50, amount * 0.01); // 1% fee, min ₦50
+  const fee = Math.max(50, amount * 0.01);
   const netAmount = amount - fee;
 
   const withdrawal = await Withdrawal.create({
-    vendor: vendorId,
+    vendorId: vendorId, // Use correct field vendorId
     amount,
     fee: Math.round(fee),
     netAmount: Math.round(netAmount),
-    accountName: vendor.vendorBankInfo.accountHolderName,
-    bankName: vendor.vendorBankInfo.bankName,
-    accountNumber: vendor.vendorBankInfo.bankAccountNumber,
+    bankAccountDetails: {
+      accountName: vendor.vendorBankInfo.accountHolderName,
+      bankName: vendor.vendorBankInfo.bankName,
+      accountNumber: vendor.vendorBankInfo.bankAccountNumber,
+      recipientCode: vendor.vendorBankInfo.recipientCode,
+    },
     status: "pending",
   });
 
-  // Deduct from wallet
-  wallet.balance -= amount;
-  wallet.pendingBalance += amount;
-  wallet.transactions.push({
-    type: "withdrawal",
+  // We do NOT deduct balances yet! They will be deducted via webhook/payout flow.
+  
+  await WalletTransaction.create({
+    walletId: wallet._id,
+    type: "withdrawal_requested",
     amount: -amount,
     fee: Math.round(fee),
     netAmount: -Math.round(netAmount),
-    reference: withdrawal._id.toString(),
-    description: "Withdrawal request",
+    referenceId: withdrawal._id.toString(),
+    description: "Withdrawal request created (Pending)",
     status: "pending",
-    balance: wallet.balance,
+    balanceAfter: wallet.availableBalance, // Snapshot
   });
-  wallet.lastTransactionAt = new Date();
-  await wallet.save();
 
-  // Audit log
   await AuditLog.create({
     action: "withdrawal_requested",
     entity: "Withdrawal",
@@ -144,7 +154,7 @@ const getWithdrawals = expressAsyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
   const { status, page = 1, limit = 20 } = req.query;
 
-  const query = { vendor: vendorId };
+  const query = { vendorId }; // Use correct vendorId field
   if (status) query.status = status;
 
   const total = await Withdrawal.countDocuments(query);
@@ -174,7 +184,7 @@ const adminGetAllWithdrawals = expressAsyncHandler(async (req, res) => {
 
   const total = await Withdrawal.countDocuments(query);
   const withdrawals = await Withdrawal.find(query)
-    .populate("vendor", "name email phoneNumber")
+    .populate("vendorId", "name email phoneNumber")
     .sort({ createdAt: -1 })
     .skip((parseInt(page) - 1) * parseInt(limit))
     .limit(parseInt(limit));
@@ -194,9 +204,8 @@ const adminGetAllWithdrawals = expressAsyncHandler(async (req, res) => {
 // ============= ADMIN: APPROVE WITHDRAWAL =============
 const adminApproveWithdrawal = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const adminId = req.admin._id;
-
-  const withdrawal = await Withdrawal.findById(id).populate("vendor");
+  
+  const withdrawal = await Withdrawal.findById(id);
   if (!withdrawal) {
     return res.status(404).json({ error: "Withdrawal not found" });
   }
@@ -205,39 +214,13 @@ const adminApproveWithdrawal = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: `Withdrawal is already ${withdrawal.status}` });
   }
 
-  withdrawal.status = "approved";
-  withdrawal.processedBy = adminId;
-  withdrawal.processedAt = new Date();
-  await withdrawal.save();
-
-  // Update wallet: release pending balance to withdrawn
-  const wallet = await Wallet.findOne({ vendor: withdrawal.vendor._id });
-  if (wallet) {
-    wallet.pendingBalance -= withdrawal.amount;
-    wallet.totalWithdrawn += withdrawal.netAmount;
-    wallet.lastTransactionAt = new Date();
-    await wallet.save();
-  }
-
-  // Update the transaction in wallet history
-  const tx = wallet.transactions.id(withdrawal._id);
-  if (tx) {
-    tx.status = "completed";
-    await wallet.save();
-  }
-
-  await AuditLog.create({
-    action: "withdrawal_approved",
-    entity: "Withdrawal",
-    entityId: withdrawal._id,
-    performedBy: { type: "admin", id: adminId },
-    description: `Withdrawal of ₦${withdrawal.amount} approved`,
-  });
+  // Delegate to payoutService
+  const updatedWithdrawal = await payoutService.approveWithdrawalCore(withdrawal, req.admin, req);
 
   res.status(200).json({
     success: true,
-    message: "Withdrawal approved",
-    withdrawal,
+    message: "Withdrawal approved and Paystack transfer initiated",
+    withdrawal: updatedWithdrawal,
   });
 });
 
@@ -251,7 +234,7 @@ const adminRejectWithdrawal = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Rejection reason is required" });
   }
 
-  const withdrawal = await Withdrawal.findById(id).populate("vendor");
+  const withdrawal = await Withdrawal.findById(id);
   if (!withdrawal) {
     return res.status(404).json({ error: "Withdrawal not found" });
   }
@@ -261,28 +244,19 @@ const adminRejectWithdrawal = expressAsyncHandler(async (req, res) => {
   }
 
   withdrawal.status = "failed";
-  withdrawal.adminNote = reason;
+  withdrawal.adminNotes = reason; // Note: Model field is adminNotes (plural)
   withdrawal.processedBy = adminId;
   withdrawal.processedAt = new Date();
   await withdrawal.save();
 
-  // Restore funds to wallet
-  const wallet = await Wallet.findOne({ vendor: withdrawal.vendor._id });
+  // Mark the requested transaction as failed
+  const wallet = await Wallet.findOne({ vendor: withdrawal.vendorId });
   if (wallet) {
-    wallet.balance += withdrawal.amount;
-    wallet.pendingBalance -= withdrawal.amount;
-    wallet.transactions.push({
-      type: "adjustment",
-      amount: withdrawal.amount,
-      fee: 0,
-      netAmount: withdrawal.amount,
-      reference: `REJECT-${withdrawal._id}`,
-      description: `Withdrawal rejected: ${reason}`,
-      status: "completed",
-      balance: wallet.balance,
-    });
-    wallet.lastTransactionAt = new Date();
-    await wallet.save();
+    const tx = await WalletTransaction.findOne({ referenceId: withdrawal._id.toString(), type: "withdrawal_requested" });
+    if (tx) {
+      tx.status = "failed";
+      await tx.save();
+    }
   }
 
   await AuditLog.create({
@@ -295,7 +269,7 @@ const adminRejectWithdrawal = expressAsyncHandler(async (req, res) => {
 
   res.status(200).json({
     success: true,
-    message: "Withdrawal rejected and funds returned to vendor wallet",
+    message: "Withdrawal rejected (no funds were deducted)",
     withdrawal,
   });
 });

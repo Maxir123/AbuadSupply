@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import React, { useState, useEffect } from "react";
 import { Upload, Store, GraduationCap, Loader2 } from "lucide-react";
 import { useRouter } from "next/router";
@@ -49,6 +48,7 @@ const VendorRegister = () => {
   const [guarantorName, setGuarantorName] = useState("");
   const [guarantorPhone, setGuarantorPhone] = useState("");
   const [guarantorRelationship, setGuarantorRelationship] = useState("");
+  const [applicationNote, setApplicationNote] = useState("");
 
   const formatNaira = (amount) =>
     new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0 }).format(amount);
@@ -127,6 +127,7 @@ const VendorRegister = () => {
       formData.append("guarantorRelationship", guarantorRelationship);
       formData.append("governmentId", govIdFile);
     }
+    formData.append("applicationNote", applicationNote);
 
     try {
       const token = await getToken();
@@ -138,11 +139,6 @@ const VendorRegister = () => {
 
       if (applyRes.data.success && applyRes.data.vendorId) {
         setStep(2);
-        const payRes = await axiosInstance.post(
-          `/api/vendors/apply/pay/${applyRes.data.vendorId}`,
-          {}
-        );
-        window.location.href = payRes.data.paymentUrl;
       } else {
         toast.error(applyRes.data.error || "Registration failed.");
         setLoading(false);
@@ -174,8 +170,7 @@ const VendorRegister = () => {
                 </div>
                 <h3 className="text-[9px] sm:text-lg md:text-xl font-bold text-gray-900">Student</h3>
                 <p className="text-[7px] sm:text-xs md:text-sm text-gray-400">For ABUAD students</p>
-                <span className="text-xs sm:text-base md:text-xl font-bold text-gray-900">{formatNaira(studentFee)}</span>
-                <span className="text-[6px] sm:text-[10px] md:text-xs text-gray-400">once</span>
+                <span className="text-xs sm:text-base md:text-xl font-bold text-green-600 mt-2">Free</span>
               </CardContent>
             </Card>
 
@@ -189,8 +184,7 @@ const VendorRegister = () => {
                 </div>
                 <h3 className="text-[9px] sm:text-lg md:text-xl font-bold text-gray-900">External</h3>
                 <p className="text-[7px] sm:text-xs md:text-sm text-gray-400">Businesses & non-students</p>
-                <span className="text-xs sm:text-base md:text-xl font-bold text-gray-900">{formatNaira(externalFee)}</span>
-                <span className="text-[6px] sm:text-[10px] md:text-xs text-gray-400">once</span>
+                <span className="text-xs sm:text-base md:text-xl font-bold text-green-600 mt-2">Free</span>
               </CardContent>
             </Card>
 
@@ -340,6 +334,20 @@ const VendorRegister = () => {
                   </>
                 )}
 
+                <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 mt-2 sm:mt-4">
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="applicationNote" className="text-[7px] sm:text-xs md:text-sm font-medium">Why should you be a vendor? Why should we trust you? *</Label>
+                    <textarea 
+                      id="applicationNote" 
+                      required 
+                      value={applicationNote} 
+                      onChange={(e) => setApplicationNote(e.target.value)} 
+                      className="w-full mt-1 p-2 border border-gray-300 rounded text-[8px] sm:text-sm md:text-base min-h-[80px]" 
+                      placeholder="Tell us about yourself and your business plans..."
+                    />
+                  </div>
+                </div>
+
                 <Button
                   type="submit"
                   disabled={loading}
@@ -352,22 +360,27 @@ const VendorRegister = () => {
                       <Loader2 className="mr-1 h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 animate-spin" />
                       Processing...
                     </>
-                  ) : `Pay ${formatNaira(vendorType === "student" ? studentFee : externalFee)} & Apply`}
+                  ) : `Submit Application`}
                 </Button>
               </form>
             </CardContent>
           </Card>
         )}
 
-        {/* Step 2: Payment Processing */}
+        {/* Step 2: Success Message */}
         {step === 2 && (
           <Card className="border-0 shadow-sm rounded-lg sm:rounded-xl">
             <CardContent className="p-2 sm:p-4 md:p-6 text-center">
               <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-1 sm:mb-2 md:mb-3">
-                <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 text-green-600 animate-spin" />
+                <svg className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
               </div>
-              <h3 className="text-[9px] sm:text-base md:text-xl font-bold text-gray-900">Redirecting to Paystack...</h3>
-              <p className="text-[7px] sm:text-xs md:text-sm text-gray-400">Please do not close this window.</p>
+              <h3 className="text-[9px] sm:text-base md:text-xl font-bold text-gray-900">Application Submitted!</h3>
+              <p className="text-[7px] sm:text-xs md:text-sm text-gray-600 mt-2">
+                Your vendor application has been successfully submitted for review. You will receive an email once it is approved.
+              </p>
+              <div className="mt-4">
+                <Link href="/" className="text-blue-600 font-medium hover:underline text-xs sm:text-sm">Return Home</Link>
+              </div>
             </CardContent>
           </Card>
         )}

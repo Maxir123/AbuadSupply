@@ -39,11 +39,6 @@ const BuyerLandingPage = () => {
                   Start Shopping <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
                 </button>
               </Link>
-              <Link href="#rewards" className="w-full sm:w-auto">
-                <button className="w-full sm:w-auto bg-blue-800/50 hover:bg-blue-800 border border-blue-400/30 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-bold text-[10px] sm:text-sm backdrop-blur-md flex items-center justify-center">
-                  Rewards
-                </button>
-              </Link>
             </div>
           </div>
         </section>
@@ -89,69 +84,6 @@ const BuyerLandingPage = () => {
           </div>
         </section>
 
-        {/* ── Rewards – compressed ── */}
-        <section id="rewards" className="py-6 sm:py-12 md:py-16 bg-slate-50 border-y border-slate-200">
-          <div className="container mx-auto px-3 sm:px-4">
-            <div className="text-center mb-4 sm:mb-8">
-              <h2 className="text-base sm:text-2xl md:text-3xl font-bold text-slate-900 mb-1 sm:mb-2">Earn as you spend</h2>
-              <p className="text-[10px] sm:text-sm text-slate-600 max-w-2xl mx-auto">Turn everyday spending into rewards.</p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-5 max-w-6xl mx-auto">
-              {/* Points */}
-              <div className="bg-white p-3 sm:p-6 rounded-2xl shadow-md border border-slate-100 relative overflow-hidden group">
-                <div className="hidden sm:block absolute top-0 right-0 p-2 opacity-5 group-hover:opacity-10">
-                  <Gift className="w-16 sm:w-20 h-16 sm:h-20 text-indigo-500" />
-                </div>
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-indigo-100 flex items-center justify-center mb-2 sm:mb-3">
-                  <Gift className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-indigo-600" />
-                </div>
-                <h3 className="text-xs sm:text-lg font-bold text-slate-900 mb-1 sm:mb-2">Reward Points</h3>
-                <p className="text-[10px] sm:text-sm text-slate-600 leading-tight">
-                  Earn points on every purchase. Use them for discounts or even free items!
-                </p>
-              </div>
-
-              {/* Leaderboard – still prominent but compact */}
-              <div className="bg-gradient-to-br from-amber-400 to-orange-500 p-3 sm:p-6 rounded-2xl shadow-lg relative overflow-hidden text-white group md:-translate-y-0 lg:-translate-y-2">
-                <div className="hidden sm:block absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20">
-                  <Trophy className="w-20 sm:w-28 h-20 sm:h-28 text-white" />
-                </div>
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/20 flex items-center justify-center mb-2 sm:mb-3 backdrop-blur-sm">
-                  <Trophy className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-white" />
-                </div>
-                <h3 className="text-xs sm:text-lg font-bold text-white mb-1 sm:mb-2">Leaderboard</h3>
-                <p className="text-[10px] sm:text-sm text-white/90 mb-3 sm:mb-4 leading-tight">
-                  Compete for prizes and badges as top buyer of the month!
-                </p>
-                <Link href="/leaderboard">
-                  <button className="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold py-1 px-3 sm:py-2 sm:px-4 rounded-xl text-[10px] sm:text-sm flex items-center gap-1 w-full sm:w-auto justify-center">
-                    View <ArrowRight className="w-3 h-3" />
-                  </button>
-                </Link>
-              </div>
-
-              {/* Referrals */}
-              <div className="bg-white p-3 sm:p-6 rounded-2xl shadow-md border border-slate-100 relative overflow-hidden group">
-                <div className="hidden sm:block absolute top-0 right-0 p-2 opacity-5 group-hover:opacity-10">
-                  <UserPlus className="w-16 sm:w-20 h-16 sm:h-20 text-emerald-500" />
-                </div>
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-100 flex items-center justify-center mb-2 sm:mb-3">
-                  <UserPlus className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-emerald-600" />
-                </div>
-                <h3 className="text-xs sm:text-lg font-bold text-slate-900 mb-1 sm:mb-2">Refer & Earn</h3>
-                <p className="text-[10px] sm:text-sm text-slate-600 leading-tight">
-                  Share your code. Earn points when friends buy. Get bonuses if they become vendors.
-                </p>
-                <Link href="/user/referrals">
-                  <button className="text-emerald-600 font-bold hover:text-emerald-700 text-[10px] sm:text-sm flex items-center gap-1 mt-1">
-                    Get code <ArrowRight className="w-3 h-3" />
-                  </button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* ── How it works – super compact ── */}
         <section className="py-6 sm:py-10 md:py-16 bg-white">

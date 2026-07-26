@@ -180,18 +180,21 @@ const adminDecideDispute = expressAsyncHandler(async (req, res) => {
         const refundRatio = amount / subOrder.subtotal;
         const deduction = vendorNetPayout * refundRatio;
 
-        wallet.balance = Math.max(0, wallet.balance - deduction);
-        wallet.transactions.push({
-          type: "refund",
+        wallet.refundClawbacks += deduction;
+        await wallet.save();
+
+        const WalletTransaction = require("../models/walletTransactionModel");
+        await WalletTransaction.create({
+          walletId: wallet._id,
+          type: "refund_clawback",
           amount: -deduction,
           fee: 0,
           netAmount: -deduction,
-          reference: order._id.toString(),
+          referenceId: order._id.toString(),
           description: `Refund clawback for dispute ${dispute._id}`,
           status: "completed",
-          balance: wallet.balance,
+          balanceAfter: wallet.availableBalance,
         });
-        await wallet.save();
       }
 
       // 3. Update Order Suborder Status

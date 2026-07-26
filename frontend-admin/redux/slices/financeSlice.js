@@ -65,7 +65,7 @@ export const approveWithdrawal = createAsyncThunk(
       return data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || "Failed to approve withdrawal"
+        error.response?.data?.error || error.response?.data?.message || "Failed to approve withdrawal"
       );
     }
   }

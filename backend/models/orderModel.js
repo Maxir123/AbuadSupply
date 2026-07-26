@@ -191,6 +191,8 @@ const orderSchema = new mongoose.Schema({
       image: { type: String },
     }],
     subtotal: { type: Number, default: 0 },
+    commissionAmount: { type: Number, default: 0 },
+    vendorEarnedAmount: { type: Number, default: 0 },
     status: {
       type: String,
       enum: [
@@ -236,7 +238,21 @@ orderSchema.pre("save", async function (next) {
   if (!this.orderNumber) {
     const date = new Date();
     const prefix = `ORD-${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const count = await this.constructor.countDocuments();
+    
+    // Find the absolute highest order number for this prefix
+    const lastOrder = await this.constructor.findOne({ orderNumber: new RegExp(`^${prefix}`) })
+      .sort({ orderNumber: -1 })
+      .select('orderNumber');
+      
+    let count = 0;
+    if (lastOrder && lastOrder.orderNumber) {
+      const parts = lastOrder.orderNumber.split('-');
+      if (parts.length === 3) {
+        count = parseInt(parts[2], 10) || 0;
+      }
+    }
+    
+    // Increment and format
     this.orderNumber = `${prefix}-${String(count + 1).padStart(6, "0")}`;
   }
   next();

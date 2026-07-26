@@ -37,6 +37,7 @@ import {
   resetCheckout,
   setOrderItems,
   setShippingAddress,
+  setPaymentMethod,
 } from "@/redux/slices/checkoutSlice";
 import { removeItemFromCart } from "@/redux/slices/cartSlice";
 import { addUserAddress } from "@/redux/slices/userSlice";
@@ -224,7 +225,8 @@ const ShippingAddress = ({ categories }) => {
       localStorage.setItem("shippingAddress", JSON.stringify(payload));
     }
     setIsContinuing(true);
-    router.push("/checkout/payment-method");
+    dispatch(setPaymentMethod("paystack"));
+    router.push("/checkout/place-order");
   };
 
   const handleIncrement = (itemId) => {

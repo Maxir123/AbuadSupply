@@ -1,26 +1,22 @@
 const mongoose = require('mongoose');
-const User = require('./models/userModel');
-require('dotenv').config();
+const dotenv = require('dotenv');
+dotenv.config();
 
-async function run() {
-  await mongoose.connect(process.env.DB_URI || process.env.MONGO_URI || 'mongodb://localhost:27017/abuadsupply');
+mongoose.connect(process.env.MONGO_URI).then(async () => {
+  const User = require('./models/userModel.js');
+  const Vendor = require('./models/vendorModel.js');
   
-  const user = await User.findOne();
-  console.log("Found user:", user?.email);
+  const users = await User.countDocuments();
+  const vendors = await Vendor.countDocuments();
   
-  if (user && !user.referralCode) {
-    console.log("No referral code. Generating...");
-    user.referralCode = 'TEST1234';
-    try {
-      await user.save();
-      console.log("Saved successfully");
-    } catch (e) {
-      console.error("Save failed:", e.message);
-    }
-  } else if (user) {
-    console.log("User already has referral code:", user.referralCode);
-  }
+  console.log('Total Users:', users);
+  console.log('Total Vendors:', vendors);
+  
+  const recentUser = await User.findOne().sort({ createdAt: -1 });
+  console.log('Most recent user:', recentUser ? recentUser.email : 'None');
   
   process.exit(0);
-}
-run();
+}).catch(err => {
+  console.error('DB Error:', err.message);
+  process.exit(1);
+});

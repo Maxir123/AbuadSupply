@@ -486,10 +486,9 @@ exports.handleWebhook = async (req, res) => {
             await transaction.save();
           }
 
-          // Refund the vendor's wallet
+          // Refund the vendor's wallet (availableBalance will auto-recalculate)
           const wallet = await Wallet.findOne({ vendor: withdrawal.vendorId });
           if (wallet) {
-            wallet.balance += withdrawal.amount;
             wallet.totalWithdrawn -= withdrawal.amount;
             await wallet.save();
           }

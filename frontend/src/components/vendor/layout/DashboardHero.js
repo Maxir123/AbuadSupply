@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   Clock, IdCard, Star, StarHalf, RefreshCw, CreditCard,
   BadgeCheck, Bell, AlertCircle, XCircle, TrendingUp,
-  PackageOpen, ShoppingBag, DollarSign
+  PackageOpen, ShoppingBag, DollarSign, Wallet
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import Link from "next/link";
@@ -35,9 +35,13 @@ const DashboardHero = () => {
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
   const [period, setPeriod] = useState("day");
   const [startDate, setStartDate] = useState(() => {
-    const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().split("T")[0];
+    const d = new Date(); 
+    d.setDate(d.getDate() - 30); 
+    return d.toLocaleDateString('en-CA'); // YYYY-MM-DD local
   });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [endDate, setEndDate] = useState(() => {
+    return new Date().toLocaleDateString('en-CA');
+  });
 
   console.log("DashboardHero mounted");
 
@@ -212,9 +216,22 @@ const DashboardHero = () => {
           ) : (
             <>
               {/* KPI Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 sm:gap-2 md:gap-3 mb-2 sm:mb-3 md:mb-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 sm:gap-2 md:gap-3 mb-2 sm:mb-3 md:mb-4">
                 {[
-                  { label: "Revenue", value: formatNaira(analytics?.salesSummary?.totalRevenue || 0), icon: <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-600" /> },
+                  { label: "Gross Sales", value: formatNaira(analytics?.salesSummary?.totalRevenue || 0), icon: <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-600" /> },
+                  { 
+                    label: "Net Earnings", 
+                    value: formatNaira((vendorInfo?.wallet?.totalRevenue || 0) - (vendorInfo?.wallet?.pendingBalance || 0)), 
+
+                    icon: <Wallet className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-green-600" />,
+                    subtitle: `After ${
+                      vendorInfo?.subscriptionDetails?.plan === 'premium' ? '1%' 
+                      : vendorInfo?.subscriptionDetails?.plan === 'business' ? '2%'
+                      : vendorInfo?.subscriptionDetails?.plan === 'growth' ? '3%'
+                      : vendorInfo?.subscriptionDetails?.plan === 'starter' ? '4%'
+                      : '5%'
+                    } Platform Commission`
+                  },
                   { label: "Orders", value: analytics?.salesSummary?.totalOrders || 0, icon: <ShoppingBag className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-emerald-600" /> },
                   { label: "Items Sold", value: analytics?.salesSummary?.totalQuantitySold || 0, icon: <PackageOpen className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-amber-500" /> },
                   { label: "Avg Order", value: formatNaira(analytics?.salesSummary?.averageOrderValue || 0), icon: <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-indigo-500" /> },
@@ -226,6 +243,7 @@ const DashboardHero = () => {
                       {k.icon}
                     </div>
                     <span className="text-[10px] sm:text-sm md:text-base lg:text-lg font-bold truncate">{k.value}</span>
+                    {k.subtitle && <span className="text-[7px] sm:text-[9px] md:text-[10px] text-gray-500 mt-0.5 leading-tight">{k.subtitle}</span>}
                   </div>
                 ))}
               </div>

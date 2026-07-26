@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { formatNaira } from "@/utils/format";
+import { requestWithdrawal, getWithdrawals } from "@/redux/slices/vendorSlice";
+import Link from "next/link";
 
 // Shadcn UI components
 import { Button } from "@/components/ui/button";
@@ -18,25 +20,24 @@ import {
 } from "@/components/ui/table";
 
 // Icons
-import { Wallet, Send, Loader2 } from "lucide-react";
-
-// Mock data
-const mockWithdrawals = [
-  { id: 1, amount: 50000, createdAt: "2022-10-12T10:00:00Z", status: "denied" },
-  { id: 2, amount: 60000, createdAt: "2022-10-12T11:30:00Z", status: "approved" },
-  { id: 3, amount: 50000, createdAt: "2022-10-12T14:15:00Z", status: "pending" },
-];
+import { Wallet, Send, Loader2, ArrowUpRight, Clock, DollarSign } from "lucide-react";
 
 const VendorWithdraw = () => {
   const dispatch = useDispatch();
 
-  const { vendorInfo } = useSelector((state) => state.vendors);
-  const withdrawals = useSelector((state) => state.withdrawals?.list) || mockWithdrawals;
+  const { vendorInfo, withdrawals, isLoading } = useSelector((state) => state.vendors);
 
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const withdrawableBalance = vendorInfo?.wallet?.balance || 0;
+  // Fetch withdrawals on mount
+  useEffect(() => {
+    dispatch(getWithdrawals());
+  }, [dispatch]);
+
+  const withdrawableBalance = vendorInfo?.wallet?.availableBalance || 0;
+  const pendingBalance = vendorInfo?.wallet?.pendingBalance || 0;
+  const totalRevenue = vendorInfo?.wallet?.totalRevenue || 0;
 
   const handleAmountChange = (e) => {
     const value = e.target.value;
@@ -67,11 +68,11 @@ const VendorWithdraw = () => {
     setIsSubmitting(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await dispatch(requestWithdrawal(amount)).unwrap();
       toast.success("Withdrawal request submitted!");
       setWithdrawAmount("");
     } catch (error) {
-      toast.error("Something went wrong.");
+      toast.error(error || "Something went wrong.");
     } finally {
       setIsSubmitting(false);
     }
@@ -80,8 +81,12 @@ const VendorWithdraw = () => {
   const getStatusBadge = (status) => {
     const map = {
       approved: { label: "Approved", className: "text-green-600 border-green-200 bg-green-50" },
+      paid: { label: "Paid", className: "text-green-600 border-green-200 bg-green-50" },
       pending: { label: "Pending", className: "text-yellow-600 border-yellow-200 bg-yellow-50" },
+      processing: { label: "Processing", className: "text-blue-600 border-blue-200 bg-blue-50" },
       denied: { label: "Denied", className: "text-red-600 border-red-200 bg-red-50" },
+      cancelled: { label: "Cancelled", className: "text-red-600 border-red-200 bg-red-50" },
+      failed: { label: "Failed", className: "text-red-600 border-red-200 bg-red-50" },
     };
 
     const item = map[status] || { label: status, className: "text-gray-600 border-gray-200 bg-gray-50" };
@@ -114,6 +119,54 @@ const VendorWithdraw = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Wallet Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 md:gap-4 lg:gap-6">
+        <Card className="border-gray-100 shadow-sm bg-blue-50/50">
+          <CardContent className="p-3 md:p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] md:text-xs font-medium text-blue-600 mb-1">Total Earnings (Net)</p>
+                <h3 className="text-sm md:text-xl font-bold text-gray-900">{formatNaira(totalRevenue)}</h3>
+              </div>
+              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                <DollarSign className="w-4 h-4 md:w-5 md:h-5 text-blue-600" />
+              </div>
+            </div>
+            <p className="text-[8px] md:text-xs text-gray-500 mt-2">Total amount earned from delivered orders</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-gray-100 shadow-sm bg-orange-50/50">
+          <CardContent className="p-3 md:p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] md:text-xs font-medium text-orange-600 mb-1">Pending Balance</p>
+                <h3 className="text-sm md:text-xl font-bold text-gray-900">{formatNaira(pendingBalance)}</h3>
+              </div>
+              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-orange-100 flex items-center justify-center">
+                <Clock className="w-4 h-4 md:w-5 md:h-5 text-orange-600" />
+              </div>
+            </div>
+            <p className="text-[8px] md:text-xs text-gray-500 mt-2">Funds in escrow awaiting release</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-gray-100 shadow-sm bg-green-50/50">
+          <CardContent className="p-3 md:p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] md:text-xs font-medium text-green-600 mb-1">Available to Withdraw</p>
+                <h3 className="text-sm md:text-xl font-bold text-gray-900">{formatNaira(withdrawableBalance)}</h3>
+              </div>
+              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-green-100 flex items-center justify-center">
+                <ArrowUpRight className="w-4 h-4 md:w-5 md:h-5 text-green-600" />
+              </div>
+            </div>
+            <p className="text-[8px] md:text-xs text-gray-500 mt-2">Funds cleared and ready for payout</p>
+          </CardContent>
+        </Card>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-0.5 sm:gap-2 md:gap-4 lg:gap-6">
         {/* Left – Withdrawal Form */}
@@ -150,15 +203,16 @@ const VendorWithdraw = () => {
                       value={withdrawAmount}
                       onChange={handleAmountChange}
                       placeholder="Enter amount"
-                      className="pl-4 sm:pl-5 md:pl-6 h-6 sm:h-8 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg"
+                      className="pl-4 sm:pl-5 md:pl-6 h-6 sm:h-8 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg disabled:opacity-50 disabled:bg-gray-100"
+                      disabled={!vendorInfo?.vendorBankInfo?.bankAccountNumber}
                     />
                   </div>
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full h-6 sm:h-8 md:h-10 text-[8px] sm:text-sm md:text-base bg-blue-600 hover:bg-blue-700"
-                  disabled={isSubmitting}
+                  className="w-full h-6 sm:h-8 md:h-10 text-[8px] sm:text-sm md:text-base bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isSubmitting || !vendorInfo?.vendorBankInfo?.bankAccountNumber}
                 >
                   {isSubmitting ? (
                     <>
@@ -175,9 +229,14 @@ const VendorWithdraw = () => {
               </form>
 
               {!vendorInfo?.vendorBankInfo?.bankAccountNumber && (
-                <p className="text-[6px] sm:text-xs md:text-sm text-red-400">
-                  * Add bank details first.
-                </p>
+                <div className="mt-2 p-2 sm:p-3 bg-red-50 border border-red-100 rounded-lg flex items-center justify-between">
+                  <p className="text-[10px] sm:text-xs md:text-sm text-red-600 font-medium">
+                    ⚠️ Bank details missing
+                  </p>
+                  <Link href="/vendor/bank-info" className="text-[10px] sm:text-xs text-red-700 font-bold hover:underline">
+                    Add Now &rarr;
+                  </Link>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -192,7 +251,7 @@ const VendorWithdraw = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              {withdrawals.length === 0 ? (
+              {!withdrawals?.length ? (
                 <div className="text-center py-4 sm:py-6 md:py-8 text-[8px] sm:text-xs md:text-sm text-gray-400">
                   No requests.
                 </div>
@@ -216,8 +275,8 @@ const VendorWithdraw = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {withdrawals.map((item) => (
-                        <TableRow key={item.id} className="hover:bg-gray-50/50">
+                      {withdrawals?.map((item) => (
+                        <TableRow key={item._id || item.id} className="hover:bg-gray-50/50">
                           <TableCell className="text-[8px] sm:text-sm md:text-base font-medium px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3">
                             {formatNaira(item.amount)}
                           </TableCell>

@@ -101,7 +101,7 @@ const AnalyticsContent = () => {
           {/* ── KPI Stat Cards ── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
             {[
-              { label: 'Total Revenue', value: formatNaira(data.totalRevenue), icon: FiDollarSign, bg: 'bg-green-50', color: 'text-green-600', change: data.revenueChange },
+              { label: 'Gross Sales', value: formatNaira(data.totalRevenue), icon: FiDollarSign, bg: 'bg-green-50', color: 'text-green-600', change: data.revenueChange },
               { label: 'Total Orders', value: data.totalOrders, icon: FiShoppingBag, bg: 'bg-blue-50', color: 'text-blue-600', change: data.ordersChange },
               { label: 'Products Sold', value: data.totalProducts, icon: FiPackage, bg: 'bg-purple-50', color: 'text-purple-600', change: data.productsChange },
               { label: 'Avg Order Value', value: formatNaira(data.avgOrderValue), icon: FiBarChart2, bg: 'bg-orange-50', color: 'text-orange-600', change: data.avgOrderChange },

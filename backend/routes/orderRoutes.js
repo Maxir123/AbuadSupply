@@ -18,7 +18,8 @@ router.put("/:orderId/cancel", isAuthenticated, cancelPendingOrder);
 router.get("/vendor-orders/:vendorId", isVendor, getVendorOrders);
 // Customer route
 router.get("/my/:orderId", isAuthenticated, getMyOrderById);
-// Vendor route (unchanged)
+// Vendor route
+router.put("/update-status/:orderId", isVendor, updateOrderStatus);
 router.get("/:orderId", isVendor, getSingleOrder);
 router.delete("/:orderId", isVendor, deleteOrder);
 router.get("/user-orders/:userId", isAuthenticated, getUserOrders);

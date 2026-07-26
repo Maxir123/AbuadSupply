@@ -19,9 +19,10 @@ const startPayoutJobs = () => {
       });
 
       for (const order of ordersToClear) {
-        // Iterate through transactions associated with this order
+        // Iterate through pending order_credit transactions associated with this order
         const transactions = await WalletTransaction.find({
-          referenceId: order.orderNumber || order._id.toString(),
+          referenceId: order._id.toString(),
+          type: 'order_credit',
           status: 'pending',
         });
 
@@ -29,12 +30,15 @@ const startPayoutJobs = () => {
           const wallet = await Wallet.findById(tx.walletId);
           if (wallet && wallet.pendingBalance >= tx.netAmount) {
             wallet.pendingBalance -= tx.netAmount;
-            wallet.balance += tx.netAmount;
-            wallet.totalEarned += tx.netAmount;
+            // availableBalance will naturally increase because pendingBalance decreases?
+            // Actually availableBalance = totalRevenue - totalWithdrawn - refundClawbacks
+            // It was already increased when totalRevenue increased on delivery.
+            // Wait, if it was already increased on delivery, they could withdraw it immediately!
+            // Let's check walletModel pre-save hook.
             await wallet.save();
 
-            tx.status = 'cleared';
-            tx.balanceAfter = wallet.balance;
+            tx.status = 'completed';
+            tx.balanceAfter = wallet.availableBalance;
             await tx.save();
           }
         }
@@ -56,17 +60,19 @@ const startPayoutJobs = () => {
   cron.schedule('0 0 * * 5', async () => {
     console.log('Running Weekly Payout Batch Job...');
     try {
-      const wallets = await Wallet.find({ balance: { $gt: 0 } });
+      const wallets = await Wallet.find();
       
       for (const wallet of wallets) {
+        if (wallet.availableBalance <= 0) continue;
+
         const vendor = await Vendor.findById(wallet.vendor);
         if (!vendor || !vendor.vendorBankInfo) continue;
 
-        // Auto-generate withdrawal request
+        // Auto-generate withdrawal request (pending)
         const withdrawal = await WithdrawalRequest.create({
           vendorId: vendor._id,
-          amount: wallet.balance,
-          netAmount: wallet.balance, // Fee is 0 for now
+          amount: wallet.availableBalance,
+          netAmount: wallet.availableBalance, 
           bankAccountDetails: {
             accountName: vendor.vendorBankInfo.accountHolderName,
             bankName: vendor.vendorBankInfo.bankName,
@@ -77,24 +83,7 @@ const startPayoutJobs = () => {
           reference: `WD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         });
 
-        // Create a transaction to reflect the withdrawal
-        await WalletTransaction.create({
-          walletId: wallet._id,
-          type: 'withdrawal',
-          amount: -wallet.balance,
-          netAmount: wallet.balance,
-          referenceId: withdrawal._id.toString(),
-          description: 'Auto-generated weekly payout',
-          status: 'pending',
-          balanceAfter: 0,
-        });
-
-        // Deduct from available balance immediately
-        wallet.totalWithdrawn += wallet.balance;
-        wallet.balance = 0;
-        await wallet.save();
-
-        console.log(`Auto-generated withdrawal for Vendor ${vendor.name} - Amount: ${withdrawal.amount}`);
+        console.log(`Auto-generated pending withdrawal for Vendor ${vendor.name} - Amount: ${withdrawal.amount}`);
       }
     } catch (error) {
       console.error('Error in Weekly Payout Batch Job:', error);

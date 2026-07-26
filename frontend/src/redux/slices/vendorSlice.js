@@ -317,6 +317,33 @@ export const deleteVendorNotification = createAsyncThunk(
   }
 );
 
+// Wallet Withdrawals
+export const requestWithdrawal = createAsyncThunk(
+  "vendor/requestWithdrawal",
+  async (amount, { rejectWithValue, dispatch }) => {
+    try {
+      const { data } = await axiosInstance.post("/api/wallet/withdraw", { amount }, { withCredentials: true });
+      await dispatch(getWithdrawals()).unwrap();
+      await dispatch(fetchVendorProfile()).unwrap(); // refresh balance
+      return data;
+    } catch (error) {
+      return rejectWithValue(error?.response?.data?.message || error?.response?.data?.error || "Failed to request withdrawal");
+    }
+  }
+);
+
+export const getWithdrawals = createAsyncThunk(
+  "vendor/getWithdrawals",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get("/api/wallet/withdrawals", { withCredentials: true });
+      return data.data; // data.data contains the list based on standard response formatting
+    } catch (error) {
+      return rejectWithValue(error?.response?.data?.message || error?.response?.data?.error || "Failed to fetch withdrawals");
+    }
+  }
+);
+
 // ================= Initial State =================
 // ❌ No more reading from localStorage – we start empty and rely on API calls.
 const initialState = {
@@ -326,6 +353,7 @@ const initialState = {
   vendorStatistics: {},
   notificationCount: 0,
   notifications: [],
+  withdrawals: [],
   error: null,
   success: false,
   status: "idle",
@@ -568,6 +596,11 @@ const vendorSlice = createSlice({
       .addCase(deleteVendorNotification.fulfilled, (state, action) => {
         state.notifications = state.notifications.filter((n) => n._id !== action.payload);
         state.notificationCount = state.notifications.filter((n) => !n.isRead).length;
+      })
+      
+      // Withdrawals
+      .addCase(getWithdrawals.fulfilled, (state, action) => {
+        state.withdrawals = action.payload || [];
       });
   },
 });

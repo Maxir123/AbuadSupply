@@ -20,7 +20,7 @@ const { buildEmailTemplate } = require("../utils/emailTemplate");
 
 // ============= SUBMIT VENDOR APPLICATION =============
 const submitApplication = expressAsyncHandler(async (req, res) => {
-  const { vendorType = "student", name, fullName, email, password, matricNumber, department, level, faculty, phoneNumber, businessName, businessType, cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship } = req.body;
+  const { vendorType = "student", name, fullName, email, password, matricNumber, department, level, faculty, phoneNumber, businessName, businessType, cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship, applicationNote } = req.body;
   
   const finalName = fullName || name;
 
@@ -108,23 +108,21 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     if (files.utilityBill) application.utilityBill = await uploadFile(files.utilityBill);
     if (files.cacCertificate) application.cacCertificate = await uploadFile(files.cacCertificate);
   }
+  
+  if (applicationNote) {
+    application.applicationNote = applicationNote;
+  }
 
-  application.status = "pending_payment";
+  application.status = "pending_verification";
   application.submittedAt = new Date();
 
-  // Fetch fee from settings
-  const settings = await SiteSetting.findOne();
-  let fee = 5000;
-  if (settings && settings.vendorRegistration && settings.vendorRegistration.fees) {
-     fee = vendorType === "external" ? settings.vendorRegistration.fees.external : settings.vendorRegistration.fees.student;
-  } else {
-     fee = vendorType === "external" ? 15000 : 5000;
-  }
+  // Registration is currently free
+  let fee = 0;
   
   application.registrationFee = {
     amount: fee,
     currency: "NGN",
-    status: "pending"
+    status: "paid"
   };
 
   await application.save();
@@ -168,7 +166,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: "Application submitted successfully. Please complete payment.",
+    message: "Application submitted successfully.",
     vendorId: userId,
     application: {
       _id: application._id,
@@ -419,7 +417,7 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     clerkUserId: user.clerkUserId,
     vendorType: application.vendorType,
     name: application.businessName || application.fullName,
-    email: application.user.email,
+    email: application.user?.email || application.email,
     phoneNumber: application.phoneNumber,
     matricNumber: application.matricNumber,
     department: application.department,
@@ -476,7 +474,10 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
   });
 
   // --- NEW: Send Vendor Approved Email ---
-  sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
+  const emailToSend = vendor.email || application.email || application.user?.email;
+  if (emailToSend) {
+    sendVendorApprovedEmail(emailToSend, vendor.name).catch(err => console.error(err));
+  }
 
   res.status(200).json({
     success: true,

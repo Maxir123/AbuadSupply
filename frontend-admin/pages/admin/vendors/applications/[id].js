@@ -237,6 +237,17 @@ const ApplicationDetail = () => {
                   </CardContent>
                 </Card>
 
+                {application.applicationNote && (
+                  <Card className="shadow-sm border-gray-200">
+                    <CardHeader className="p-1 pb-0 md:p-3 md:pb-1">
+                      <CardTitle className="text-[8px] font-bold md:text-sm">Why should we trust you?</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-1 text-[8px] md:p-3 md:text-sm whitespace-pre-wrap text-gray-700">
+                      {application.applicationNote}
+                    </CardContent>
+                  </Card>
+                )}
+
                 {application.vendorType === "student" && (
                   <Card className="shadow-sm border-gray-200">
                     <CardHeader className="p-1 pb-0 md:p-3 md:pb-1">

@@ -87,4 +87,4 @@ const vendorPaymentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('VendorPayment', vendorPaymentSchema);
+module.exports = mongoose.models.VendorPayment || mongoose.model('VendorPayment', vendorPaymentSchema);

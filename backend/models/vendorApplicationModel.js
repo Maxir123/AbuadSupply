@@ -60,6 +60,9 @@ const vendorApplicationSchema = new mongoose.Schema({
     originalName: { type: String },
     fileSize: { type: Number },
   },
+  
+  // Application notes (why they should be trusted)
+  applicationNote: { type: String },
 
   // Payment
   registrationFee: {

@@ -9,7 +9,7 @@ const walletTransactionSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ["sale", "commission", "withdrawal", "refund", "adjustment", "sponsored_fee", "registration_fee", "payout"],
+    enum: ["sale", "commission", "withdrawal", "refund", "adjustment", "sponsored_fee", "registration_fee", "payout", "order_credit", "escrow_release", "withdrawal_requested", "withdrawal_paid", "withdrawal_failed", "refund_clawback", "reconciliation_adjustment"],
     required: true,
   },
   amount: { type: Number, required: true }, // Negative for deductions, positive for additions
@@ -19,7 +19,7 @@ const walletTransactionSchema = new mongoose.Schema({
   description: { type: String },
   status: {
     type: String,
-    enum: ["pending", "cleared", "failed", "cancelled", "completed"],
+    enum: ["pending", "processing", "cleared", "failed", "cancelled", "completed"],
     default: "pending", 
   },
   balanceAfter: { type: Number }, // Snapshot of balance after transaction

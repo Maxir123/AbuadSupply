@@ -48,13 +48,6 @@ const NAV_GROUPS = [
     ],
   },
   {
-    title: 'Rewards & Referrals',
-    items: [
-      { id: 'loyalty', label: 'My Loyalty', link: '/user/loyalty', icon: Star },
-      { id: 'referrals', label: 'Referrals', link: '/user/referrals', icon: Users },
-    ],
-  },
-  {
     title: 'Payments',
     items: [
       { id: 'payment-methods', label: 'Payment Methods', link: '/user/payment-method', icon: CreditCard },

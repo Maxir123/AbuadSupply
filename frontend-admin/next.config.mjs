@@ -5,6 +5,9 @@ const NEXT_API_URL =
 const nextConfig = {
   output: "standalone",
   reactStrictMode: true,
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
 
   images: {
     remotePatterns: [

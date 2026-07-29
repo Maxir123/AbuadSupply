@@ -1,4 +1,5 @@
 const expressAsyncHandler = require("express-async-handler");
+const { verifyAndCreateTransferRecipient } = require("./paystackController");
 const VendorApplication = require("../models/vendorApplicationModel");
 const Vendor = require("../models/vendorModel");
 const User = require("../models/userModel");
@@ -14,18 +15,29 @@ const { rewardVendorConversion } = require("./referralController");
 const Wallet = require("../models/walletModel");
 const WalletTransaction = require("../models/walletTransactionModel");
 const { sendApplicationReceivedEmail, sendVendorApprovedEmail } = require("../utils/vendorEmailHelper");
+const subscriptionService = require("../services/subscriptionService");
 
 const sendEmail = require("../utils/sendEmail");
 const { buildEmailTemplate } = require("../utils/emailTemplate");
 
 // ============= SUBMIT VENDOR APPLICATION =============
 const submitApplication = expressAsyncHandler(async (req, res) => {
-  const { vendorType = "student", name, fullName, email, password, matricNumber, department, level, faculty, phoneNumber, businessName, businessType, cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship, applicationNote } = req.body;
+  const { 
+    vendorType = "student", name, fullName, email, password, matricNumber, 
+    department, level, faculty, phoneNumber, businessName, businessType, 
+    cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship, 
+    applicationNote, bankName, bankCode, accountNumber, accountName 
+  } = req.body;
   
   const finalName = fullName || name;
 
   if (!finalName || !phoneNumber) {
     return res.status(400).json({ error: "Name and phone number are required" });
+  }
+
+  // Ensure payout details are provided
+  if (!bankName || !bankCode || !accountNumber) {
+    return res.status(400).json({ error: "Bank payout details are required" });
   }
 
   if (vendorType === "student" && (!matricNumber || !department || !level)) {
@@ -43,9 +55,26 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     return res.status(401).json({ error: "Authentication required to apply as a vendor" });
   }
 
-  const existing = await VendorApplication.findOne({ user: userId });
-  if (existing && !["rejected", "pending_payment"].includes(existing.status)) {
-    return res.status(400).json({ error: "You already have a pending or approved application" });
+  const finalEmail = (email || req.user?.email || "").toLowerCase().trim();
+
+  // 1. Check if a Vendor account already exists with this email
+  if (finalEmail) {
+    const existingVendor = await Vendor.findOne({ email: finalEmail });
+    if (existingVendor && existingVendor.status !== "rejected") {
+      return res.status(409).json({ error: "A vendor account already exists with this email" });
+    }
+  }
+
+  // 2. Check for an existing VendorApplication by email OR user
+  const query = { $or: [{ user: userId }] };
+  if (finalEmail) {
+    query.$or.push({ email: finalEmail });
+  }
+  
+  const existingApp = await VendorApplication.findOne(query);
+
+  if (existingApp && !["rejected", "pending_payment"].includes(existingApp.status)) {
+    return res.status(409).json({ error: "An application is already in progress or approved for this email/user" });
   }
 
   // Upload helper
@@ -82,12 +111,12 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Government ID is required for external vendors" });
   }
 
-  const application = existing || new VendorApplication({ user: userId });
+  const application = existingApp || new VendorApplication({ user: userId });
   
   application.vendorType = vendorType;
   application.fullName = finalName;
   application.phoneNumber = phoneNumber;
-  application.email = email || req.user?.email;
+  application.email = finalEmail;
 
   if (vendorType === "student") {
     application.matricNumber = matricNumber;
@@ -111,6 +140,23 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
   
   if (applicationNote) {
     application.applicationNote = applicationNote;
+  }
+
+  // --- SERVER-SIDE TRUST: Re-verify Bank Account with Paystack ---
+  try {
+    const paystackRes = await axios.get(`https://api.paystack.co/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`, {
+      headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
+    });
+    
+    // Forcefully use the verified account name from Paystack instead of the client's submitted name
+    const verifiedName = paystackRes.data.data.account_name;
+    application.bankName = bankName;
+    application.bankCode = bankCode;
+    application.accountNumber = accountNumber;
+    application.accountName = verifiedName;
+  } catch (error) {
+    console.error("Server-Side Bank Verification Failed:", error.response?.data || error.message);
+    return res.status(400).json({ error: "Bank account verification failed. Please check the account number and bank." });
   }
 
   application.status = "pending_verification";
@@ -412,6 +458,16 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
   // Fetch the user to get their clerkUserId and password (for migration safety)
   const user = await User.findById(application.user._id).select("+password");
 
+  // Create Paystack Transfer Recipient
+  let recipientCode = "";
+  if (application.accountNumber && application.bankCode) {
+    recipientCode = await verifyAndCreateTransferRecipient(
+      application.accountName, 
+      application.accountNumber, 
+      application.bankCode
+    ) || "";
+  }
+
   // Create vendor account
   const vendor = await Vendor.create({
     clerkUserId: user.clerkUserId,
@@ -435,6 +491,11 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     guarantorName: application.guarantorName,
     guarantorPhone: application.guarantorPhone,
     guarantorRelationship: application.guarantorRelationship,
+    bankName: application.bankName,
+    bankCode: application.bankCode,
+    accountNumber: application.accountNumber,
+    accountName: application.accountName,
+    recipientCode: recipientCode,
     status: "approved",
     registrationFeePaid: true,
     isVerified: true,
@@ -460,7 +521,15 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
   // Update user role
   await User.findByIdAndUpdate(application.user._id, { role: "vendor" });
 
-  // ── Referral reward: if this user was referred, credit the referrer ──
+  // --- NEW: Automatically provision FREE subscription ---
+  try {
+    await subscriptionService.ensureFreeSubscription(vendor._id);
+  } catch (subErr) {
+    console.error("Failed to provision free subscription during approval:", subErr);
+    // Non-fatal, admin can still approve them
+  }
+
+  // 🎁 Referral reward: if this user was referred, credit the referrer 🎁
   await rewardVendorConversion(application.user._id);
 
 

@@ -10,7 +10,7 @@ import Image from "next/image";
 import { 
   User, ChevronDown, MessageSquare, LogOut, Search,
   CreditCard, Navigation, Gavel, Wallet, RefreshCcw, ShoppingBag, 
-  MapPin, Lock, Bell, Star, Users, Menu
+  MapPin, Lock, Bell, Star, Users, Menu, Store
 } from "lucide-react";
 
 import {
@@ -74,12 +74,27 @@ const ProfileSideBar = ({ active }) => {
     setSheetOpen(false);
   }, [router.asPath]);
 
+  const isVendor = userInfo?.vendorStatus === "approved" || userInfo?.role === "vendor";
+
+  const dynamicNavGroups = React.useMemo(() => {
+    const groups = [...NAV_GROUPS];
+    if (isVendor) {
+      groups.push({
+        title: 'Vendor Account',
+        items: [
+          { id: 'vendor-dashboard', label: 'Vendor Dashboard', link: '/vendor/dashboard', icon: Store },
+        ],
+      });
+    }
+    return groups;
+  }, [isVendor]);
+
   // ─── Smart Auto-Expand Logic ────────────────────────────────────────────────
   useEffect(() => {
     setOpenGroups((prev) => {
       const nextState = { ...prev };
 
-      NAV_GROUPS.forEach((group, index) => {
+      dynamicNavGroups.forEach((group, index) => {
         const hasActiveItem = group.items.some(
           (item) => item.id === active || router.pathname.startsWith(item.link)
         );
@@ -98,7 +113,7 @@ const ProfileSideBar = ({ active }) => {
 
       return nextState;
     });
-  }, [active, router.pathname, searchTerm]);
+  }, [active, router.pathname, searchTerm, dynamicNavGroups]);
 
   const toggleGroup = useCallback((index) => {
     setOpenGroups((prev) => ({ ...prev, [index]: !prev[index] }));
@@ -114,7 +129,7 @@ const ProfileSideBar = ({ active }) => {
     }
   };
 
-  const filteredGroups = NAV_GROUPS.map((group) => ({
+  const filteredGroups = dynamicNavGroups.map((group) => ({
     ...group,
     items: group.items.filter((item) =>
       item.label.toLowerCase().includes(searchTerm.toLowerCase())

@@ -83,8 +83,7 @@ const updateBankDetails = expressAsyncHandler(async (req, res) => {
       accountHolderName: accountName,
       bankName: bankName,
       bankAccountNumber: accountNumber,
-      recipientCode: recipientCode,
-      iban: ""
+      recipientCode: recipientCode
     };
 
     vendor.bankDetailsLastChangedAt = new Date();

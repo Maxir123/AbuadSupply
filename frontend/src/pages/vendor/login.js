@@ -1,12 +1,16 @@
-import { SignIn } from "@clerk/nextjs";
+import { SignIn, useAuth, SignOutButton } from "@clerk/nextjs";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Store } from "lucide-react";
+import { useSelector } from "react-redux";
+import Link from "next/link";
 
 const VendorLoginPage = () => {
   const router = useRouter();
   const [showExpired, setShowExpired] = useState(false);
+  const { isSignedIn, isLoaded } = useAuth();
+  const { userInfo } = useSelector((state) => state.user);
 
   useEffect(() => {
     if (router.query.reason === "expired") {
@@ -15,6 +19,10 @@ const VendorLoginPage = () => {
       router.replace("/vendor/login", undefined, { shallow: true });
     }
   }, [router.query]);
+
+  // If we are signed in, have userInfo, and they are NOT a vendor
+  const isApprovedVendor = userInfo?.vendorStatus === "approved" || userInfo?.role === "vendor";
+  const showNotVendorMessage = isLoaded && isSignedIn && userInfo && !isApprovedVendor;
 
   return (
     <>
@@ -37,7 +45,31 @@ const VendorLoginPage = () => {
         )}
 
         <div className="w-full max-w-sm sm:max-w-md">
-          <SignIn routing="hash" fallbackRedirectUrl="/vendor/dashboard" />
+          {showNotVendorMessage ? (
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 text-center">
+              <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Store className="w-6 h-6 text-orange-600" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Not a Vendor Yet</h3>
+              <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+                This account isn't registered as a vendor yet. Apply to become one, or sign out and sign in with the account you applied with.
+              </p>
+              <div className="flex flex-col gap-3">
+                <Link href="/vendor/register">
+                  <button className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg transition shadow-sm">
+                    Apply to become a Vendor
+                  </button>
+                </Link>
+                <SignOutButton redirectUrl="/vendor/login">
+                  <button className="w-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-lg transition">
+                    Sign out
+                  </button>
+                </SignOutButton>
+              </div>
+            </div>
+          ) : (
+            <SignIn routing="hash" fallbackRedirectUrl="/vendor/dashboard" />
+          )}
         </div>
       </div>
     </>

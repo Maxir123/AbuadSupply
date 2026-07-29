@@ -412,7 +412,7 @@ const createOrUpdateBankInfo = expressAsyncHandler(async (req, res) => {
 
   try {
     const { vendorId } = req.params;
-    const { accountHolderName, bankName, bankAccountNumber, iban } = req.body;
+    const { accountHolderName, bankName, bankAccountNumber } = req.body;
 
     const vendor = await Vendor.findById(vendorId);
     if (!vendor) return res.status(404).json({ message: "Vendor not found." });
@@ -443,7 +443,6 @@ const createOrUpdateBankInfo = expressAsyncHandler(async (req, res) => {
       accountHolderName, 
       bankName, 
       bankAccountNumber, 
-      iban,
       recipientCode 
     };
     vendor.bankDetailsLastUpdatedAt = new Date();

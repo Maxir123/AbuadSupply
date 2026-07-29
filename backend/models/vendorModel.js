@@ -51,6 +51,13 @@ const vendorSchema = new mongoose.Schema(
       default: "#111827", // Default tailwind gray-900
     },
 
+    // Payout Details
+    bankName: { type: String },
+    bankCode: { type: String },
+    accountNumber: { type: String },
+    accountName: { type: String },
+    recipientCode: { type: String },
+
     role: {
       type: String,
       default: 'Vendor',
@@ -220,7 +227,6 @@ const vendorSchema = new mongoose.Schema(
       accountHolderName: { type: String, default: '' },
       bankName: { type: String, default: '' },
       bankAccountNumber: { type: String, default: '' },
-      iban: { type: String, default: '' },
       recipientCode: { type: String, default: '' },
     },
     bankDetailsLastUpdatedAt: { type: Date },

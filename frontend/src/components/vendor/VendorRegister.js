@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { Upload, Store, GraduationCap, Loader2 } from "lucide-react";
+import { Upload, Store, GraduationCap, Loader2, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify";
 import axiosInstance from "@/utils/axiosInstance";
 import Link from "next/link";
 import { useSelector } from "react-redux";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useUser } from "@clerk/nextjs";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +50,13 @@ const VendorRegister = () => {
   const [guarantorRelationship, setGuarantorRelationship] = useState("");
   const [applicationNote, setApplicationNote] = useState("");
 
+  const [banks, setBanks] = useState([]);
+  const [bankCode, setBankCode] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [accountName, setAccountName] = useState("");
+  const [resolvingAccount, setResolvingAccount] = useState(false);
+
   const formatNaira = (amount) =>
     new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0 }).format(amount);
 
@@ -62,7 +69,44 @@ const VendorRegister = () => {
         }
       })
       .catch(() => {});
+
+    // Fetch banks
+    axiosInstance.get(`/api/paystack/banks`)
+      .then((res) => {
+        if (res.data?.success) setBanks(res.data.data);
+      })
+      .catch(() => toast.error("Could not load bank list"));
   }, []);
+
+  // Debounced Account Resolution
+  useEffect(() => {
+    if (accountNumber.length === 10 && bankCode) {
+      const selectedBank = banks.find(b => b.code === bankCode);
+      if (selectedBank) setBankName(selectedBank.name);
+
+      setResolvingAccount(true);
+      setAccountName("");
+      
+      const timeoutId = setTimeout(() => {
+        axiosInstance.get(`/api/paystack/resolve-account?account_number=${accountNumber}&bank_code=${bankCode}`)
+          .then((res) => {
+            if (res.data?.success) {
+              setAccountName(res.data.data.account_name);
+              toast.success("Account verified!");
+            }
+          })
+          .catch((err) => {
+            setAccountName("");
+            toast.error(err.response?.data?.error || "Invalid account number");
+          })
+          .finally(() => setResolvingAccount(false));
+      }, 500); // 500ms debounce
+
+      return () => clearTimeout(timeoutId);
+    } else {
+      setAccountName("");
+    }
+  }, [accountNumber, bankCode, banks]);
 
   const handleFileChange = (e, setFile, setPreview) => {
     const file = e.target.files[0];
@@ -90,6 +134,13 @@ const VendorRegister = () => {
   };
 
   const { getToken, isSignedIn } = useAuth();
+  const { user } = useUser();
+
+  useEffect(() => {
+    if (user?.primaryEmailAddress?.emailAddress) {
+      setEmail(user.primaryEmailAddress.emailAddress);
+    }
+  }, [user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -98,6 +149,14 @@ const VendorRegister = () => {
       router.push("/user/login");
       return;
     }
+    
+    // Enforce Clerk Email Verification
+    const isVerified = user?.primaryEmailAddress?.verification?.status === "verified";
+    if (!isVerified) {
+      toast.error("Please verify your email address in your profile before applying.");
+      return;
+    }
+
     if (vendorType === "student" && !idCardFile) {
       toast.error("Student ID required.");
       return;
@@ -128,6 +187,10 @@ const VendorRegister = () => {
       formData.append("governmentId", govIdFile);
     }
     formData.append("applicationNote", applicationNote);
+    formData.append("bankName", bankName);
+    formData.append("bankCode", bankCode);
+    formData.append("accountNumber", accountNumber);
+    formData.append("accountName", accountName);
 
     try {
       const token = await getToken();
@@ -150,8 +213,17 @@ const VendorRegister = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-0.5 sm:p-4 md:p-8">
-      <div className="w-full max-w-2xl">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-0.5 sm:p-4 md:p-8 relative">
+      {/* Back to Home Button - absolute positioned top-left for md+, relative above for mobile */}
+      <Link 
+        href="/" 
+        className="absolute top-4 left-4 md:top-8 md:left-8 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium text-xs md:text-sm"
+      >
+        <ArrowLeft className="w-4 h-4 mr-1 md:w-5 md:h-5 md:mr-2" />
+        Back to Home
+      </Link>
+
+      <div className="w-full max-w-2xl mt-8 md:mt-0">
         <div className="text-center mb-1 sm:mb-3 md:mb-4">
           <h2 className="text-[10px] sm:text-lg md:text-2xl font-bold text-gray-900">Become a Vendor</h2>
           <p className="text-[8px] sm:text-xs md:text-sm text-gray-400">Join AbuadSupply marketplace</p>
@@ -217,7 +289,8 @@ const VendorRegister = () => {
                   </div>
                   <div>
                     <Label htmlFor="email" className="text-[7px] sm:text-xs md:text-sm font-medium">Email *</Label>
-                    <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                    <Input id="email" type="email" required value={email} readOnly className="bg-gray-100 cursor-not-allowed h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                    <p className="text-[6px] sm:text-[9px] md:text-[10px] text-gray-500 mt-1">Vendor access uses this same login.</p>
                   </div>
                   <div>
                     <Label htmlFor="phoneNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Phone *</Label>
@@ -333,6 +406,37 @@ const VendorRegister = () => {
                     </div>
                   </>
                 )}
+
+                  {/* Payout Details */}
+                  <hr className="border-gray-100 sm:border-gray-200 mt-2 sm:mt-4" />
+                  <div className="bg-gray-50 border border-gray-100 rounded p-1 sm:p-2 md:p-3 text-[7px] sm:text-xs md:text-sm text-gray-700 mt-2 sm:mt-4">
+                    <strong>Payout Details:</strong> Enter your bank details to receive payouts.
+                  </div>
+                  <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 sm:grid-cols-2 mt-2">
+                    <div>
+                      <Label htmlFor="bankCode" className="text-[7px] sm:text-xs md:text-sm font-medium">Bank Name *</Label>
+                      <Select required value={bankCode} onValueChange={setBankCode}>
+                        <SelectTrigger id="bankCode" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
+                          <SelectValue placeholder="Select Bank" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {banks.map(b => <SelectItem key={b.code} value={b.code} className="text-[8px] sm:text-sm md:text-base">{b.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label htmlFor="accountNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Account Number *</Label>
+                      <Input id="accountNumber" type="text" maxLength="10" required value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" placeholder="10-digit account number" />
+                    </div>
+                    <div className="sm:col-span-2 relative">
+                      <Label htmlFor="accountName" className="text-[7px] sm:text-xs md:text-sm font-medium">Account Name *</Label>
+                      <div className="relative">
+                        <Input id="accountName" type="text" required readOnly value={accountName} className={`h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl bg-gray-100 ${resolvingAccount ? "opacity-50" : ""}`} placeholder={resolvingAccount ? "Verifying account..." : "Account name will appear here"} />
+                        {resolvingAccount && <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-3 w-3 sm:h-4 sm:w-4 animate-spin text-gray-400" />}
+                      </div>
+                      <p className="text-[6px] sm:text-[10px] md:text-xs text-gray-500 mt-1">This name is verified automatically and cannot be changed manually.</p>
+                    </div>
+                  </div>
 
                 <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 mt-2 sm:mt-4">
                   <div className="sm:col-span-2">

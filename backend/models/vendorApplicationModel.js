@@ -12,7 +12,7 @@ const vendorApplicationSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
   fullName: { type: String, required: true },
   phoneNumber: { type: String, required: true },
-  email: { type: String }, // For external vendors
+  email: { type: String, unique: true, sparse: true, lowercase: true, trim: true }, // For external vendors
   
   // Student Vendor fields
   matricNumber: { type: String, unique: true, sparse: true },
@@ -66,12 +66,19 @@ const vendorApplicationSchema = new mongoose.Schema({
 
   // Payment
   registrationFee: {
-    amount: { type: Number }, // Set dynamically based on vendorType
+    amount: { type: Number, default: 0 },
     currency: { type: String, default: "NGN" },
     paystackReference: { type: String },
     paidAt: { type: Date },
     status: { type: String, enum: ["pending", "paid", "failed", "refunded"], default: "pending" },
   },
+    
+  // Payout Details
+  bankName: { type: String },
+  bankCode: { type: String },
+  accountNumber: { type: String },
+  accountName: { type: String },
+
   // Status and Review
   status: {
     type: String,

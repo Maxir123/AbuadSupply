@@ -89,13 +89,8 @@ const DashboardHeader = () => {
     } catch { toast.error("An error occurred."); }
   };
 
-  const handleSubscribe = async () => {
-    if (!vendorInfo?._id) return;
-    setSubLoading(true);
-    try {
-      const { data } = await axios.post(`/api/vendors/${vendorInfo._id}/subscribe`, {}, { withCredentials: true });
-      window.location.href = data.paymentUrl;
-    } catch (err) { toast.error(err?.response?.data?.error || "Could not initiate payment."); } finally { setSubLoading(false); }
+  const handleSubscribe = () => {
+    router.push("/vendor/subscription");
   };
 
   const isActive = (path) => currentPath === path;

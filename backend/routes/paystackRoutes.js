@@ -1,13 +1,30 @@
 const express = require('express');
 const router = express.Router();
+const rateLimit = require('express-rate-limit');
+const { isAuthenticated } = require('../middleware/authMiddleware');
 
 const {
   initializePayment,
   handleWebhook,
   verifyVendorPayment,
   handlePaymentCallback,
-  verifyOrderPayment
+  verifyOrderPayment,
+  getBanks,
+  resolveAccountNumber
 } = require('../controllers/paystackController');
+
+// Rate limit for account resolution (5 per 15 min per IP)
+const resolveLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, 
+  max: 5,
+  message: { error: 'Too many account resolution attempts, please try again after 15 minutes' }
+});
+
+// Get banks
+router.get('/banks', isAuthenticated, getBanks);
+
+// Resolve account number
+router.get('/resolve-account', isAuthenticated, resolveLimiter, resolveAccountNumber);
 
 // Initialize payment
 router.post('/initialize', initializePayment);

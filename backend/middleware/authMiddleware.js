@@ -98,7 +98,10 @@ const isVendor = [
     try {
       const vendor = await Vendor.findOne({ clerkUserId: req.auth.userId }).select("-password");
       if (!vendor) {
-        return res.status(401).json({ error: "Vendor not found or session expired." });
+        return res.status(401).json({ 
+          error: "This account isn't registered as an approved vendor yet.",
+          code: "NOT_A_VENDOR" 
+        });
       }
       req.vendor = vendor;
       next();

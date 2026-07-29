@@ -42,7 +42,6 @@ const VendorBankInfo = () => {
     accountHolderName: "",
     bankName: "",
     bankAccountNumber: "",
-    iban: "",
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,7 +52,6 @@ const VendorBankInfo = () => {
         accountHolderName: vendorInfo.vendorBankInfo.accountHolderName || "",
         bankName: vendorInfo.vendorBankInfo.bankName || "",
         bankAccountNumber: vendorInfo.vendorBankInfo.bankAccountNumber || "",
-        iban: vendorInfo.vendorBankInfo.iban || "",
       });
     }
   }, [vendorInfo]);
@@ -68,10 +66,6 @@ const VendorBankInfo = () => {
       newErrors.bankAccountNumber = "Required";
     else if (!/^\d{10,}$/.test(bankDetails.bankAccountNumber))
       newErrors.bankAccountNumber = "≥10 digits required";
-    if (!bankDetails.iban.trim())
-      newErrors.iban = "Required";
-    else if (bankDetails.iban.length < 8)
-      newErrors.iban = "≥8 characters required";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -193,7 +187,7 @@ const VendorBankInfo = () => {
                 {errors.bankName && <p className="text-[11px] sm:text-xs text-red-500">{errors.bankName}</p>}
               </div>
 
-              <div className="space-y-1 sm:space-y-1.5">
+              <div className="space-y-1 sm:space-y-1.5 sm:col-span-2">
                 <Label htmlFor="bankAccountNumber" className="text-xs sm:text-sm font-medium text-gray-700">
                   Account Number
                 </Label>
@@ -213,27 +207,6 @@ const VendorBankInfo = () => {
                   />
                 </div>
                 {errors.bankAccountNumber && <p className="text-[11px] sm:text-xs text-red-500">{errors.bankAccountNumber}</p>}
-              </div>
-
-              <div className="space-y-1 sm:space-y-1.5">
-                <Label htmlFor="iban" className="text-xs sm:text-sm font-medium text-gray-700">
-                  IBAN / Routing Number
-                </Label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                    <Receipt className="h-4 w-4 text-gray-400" />
-                  </div>
-                  <Input
-                    id="iban"
-                    name="iban"
-                    value={bankDetails.iban}
-                    onChange={handleChange}
-                    className={`pl-9 h-9 sm:h-10 text-xs sm:text-sm ${errors.iban ? "border-red-500 focus-visible:ring-red-500" : ""}`}
-                    placeholder="US0000000000000"
-                    required
-                  />
-                </div>
-                {errors.iban && <p className="text-[11px] sm:text-xs text-red-500">{errors.iban}</p>}
               </div>
             </div>
 

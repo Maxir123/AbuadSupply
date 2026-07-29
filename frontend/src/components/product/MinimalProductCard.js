@@ -69,6 +69,7 @@ const MinimalProductCard = ({ product }) => {
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0);
 
+  const hasDiscount = originalPrice > currentPrice && discountPercentage > 0;
   const imageUrl    = product?.images?.[0]?.url || "/images/fallbackImage.jpg";
   const productName = product?.name || "Unknown Product";
   const badge       = resolveBadge(product);
@@ -109,31 +110,31 @@ const MinimalProductCard = ({ product }) => {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <Link 
-      href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`} 
-      className="block group select-none"
+    <Link
+      href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`}
+      className="flex flex-col h-full group select-none"
       title={productName}
     >
-      <div className="flex flex-col h-full bg-white rounded-xl border border-gray-100/80 transition-all duration-300 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50 p-2.5">
-        
+      <div className="flex flex-col h-full w-full bg-white rounded-lg sm:rounded-xl border border-gray-100/80 transition-all duration-300 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50 p-1.5 sm:p-2.5">
+
         {/* ── Image Stage ── */}
-        <div className="relative w-full aspect-square bg-gray-50/60 rounded-lg overflow-hidden mb-2.5 flex items-center justify-center transition-colors group-hover:bg-gray-50">
+        <div className="relative w-full aspect-square bg-gray-50/60 rounded-md sm:rounded-lg overflow-hidden mb-1.5 sm:mb-2.5 flex items-center justify-center transition-colors group-hover:bg-gray-50">
           <Image
             src={imageUrl}
             alt={productName}
             fill
-            className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
+            className="object-contain p-2 sm:p-3 transition-transform duration-500 group-hover:scale-105"
             sizes="(max-width: 640px) 50vw, 240px"
           />
 
-          {/* Discount Badge (circular, gradient) */}
+          {/* Discount Badge (circular, gradient) — sole source of discount % now */}
           {discountPercentage > 0 ? (
-            <div className="absolute top-2 right-2 bg-gradient-to-br from-rose-50 to-rose-100 border-2 border-red-500 text-red-600 text-[11px] sm:text-xs font-extrabold w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shadow-sm z-10 leading-none tracking-tighter">
+            <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-gradient-to-br from-rose-50 to-rose-100 border-2 border-red-500 text-red-600 text-[10px] sm:text-xs font-extrabold w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shadow-sm z-10 leading-none tracking-tighter">
               -{discountPercentage}%
             </div>
           ) : badge ? (
             /* General status badge (if no discount) */
-            <div className={`absolute top-2 right-2 border text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm z-10 ${badge.color}`}>
+            <div className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 border text-[8px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full shadow-sm z-10 ${badge.color}`}>
               {badge.label}
             </div>
           ) : null}
@@ -141,33 +142,33 @@ const MinimalProductCard = ({ product }) => {
           {/* Wishlist Heart (top-left) */}
           <button
             onClick={handleWishlist}
-            className="absolute top-2 left-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/80 backdrop-blur-sm shadow-sm border border-gray-200 flex items-center justify-center z-10 hover:scale-110 transition-all duration-200 focus:outline-none group/heart"
+            className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white/80 backdrop-blur-sm shadow-sm border border-gray-200 flex items-center justify-center z-10 hover:scale-110 transition-all duration-200 focus:outline-none group/heart"
             aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           >
             {isWishlisted ? (
-              <FaHeart className="text-[#f68b1e] text-xs sm:text-sm animate-bounce" />
+              <FaHeart className="text-[#f68b1e] text-[10px] sm:text-sm animate-bounce" />
             ) : (
-              <FaRegHeart className="text-gray-400 text-xs sm:text-sm group-hover/heart:text-[#f68b1e] transition-colors" />
+              <FaRegHeart className="text-gray-400 text-[10px] sm:text-sm group-hover/heart:text-[#f68b1e] transition-colors" />
             )}
           </button>
 
           {/* Quick Add Button (appears on hover at bottom) */}
-          <div className="absolute bottom-2 left-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto">
+          <div className="absolute bottom-1.5 left-1.5 right-1.5 sm:bottom-2 sm:left-2 sm:right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto">
             {stock > 0 ? (
               <button
                 onClick={handleAddToCart}
                 disabled={isAdding || isInCart}
-                className={`w-full py-1.5 text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center justify-center gap-1.5 ${
+                className={`w-full py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center justify-center gap-1 sm:gap-1.5 ${
                   isInCart
                     ? "bg-emerald-600 text-white cursor-default"
                     : "bg-white/90 backdrop-blur-sm text-gray-800 border border-gray-200 hover:bg-[#f68b1e] hover:text-white hover:border-[#f68b1e] active:scale-[0.97]"
                 }`}
               >
-                <FaShoppingCart size={12} />
+                <FaShoppingCart size={11} />
                 {isInCart ? "In Cart" : isAdding ? "Adding…" : "Quick Add"}
               </button>
             ) : (
-              <div className="w-full py-1.5 text-xs font-medium text-gray-400 bg-white/90 backdrop-blur-sm border border-gray-200 rounded-lg text-center">
+              <div className="w-full py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium text-gray-400 bg-white/90 backdrop-blur-sm border border-gray-200 rounded-lg text-center">
                 Out of Stock
               </div>
             )}
@@ -176,7 +177,7 @@ const MinimalProductCard = ({ product }) => {
           {/* Out of stock overlay (always visible if stock = 0) */}
           {stock <= 0 && (
             <div className="absolute inset-0 bg-black/5 backdrop-blur-[1px] flex items-center justify-center z-20">
-              <span className="bg-black/70 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-lg">
+              <span className="bg-black/70 text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-1 rounded-full shadow-lg">
                 Out of Stock
               </span>
             </div>
@@ -184,41 +185,39 @@ const MinimalProductCard = ({ product }) => {
         </div>
 
         {/* ── Content Block ── */}
-        <div className="flex flex-col px-0.5">
-          {/* Vendor Badge (Minimal) */}
-          {vendorBadge && (
-            <div className="mb-1">
-              <span className="inline-block px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[100px]" title={vendorBadge}>
+        <div className="flex flex-col px-0.5 flex-1">
+          {/* Vendor Badge — reserved row so its presence/absence doesn't shift height */}
+          <div className="h-3 sm:h-4 mb-0.5 sm:mb-1">
+            {vendorBadge && (
+              <span
+                className="inline-block px-1.5 py-[1px] rounded-full text-[7px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[100px]"
+                title={vendorBadge}
+              >
                 {vendorBadge}
-              </span>
-            </div>
-          )}
-
-          {/* Title: limited to two lines */}
-          <h4 className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 leading-snug mb-1 group-hover:text-blue-600 transition-colors">
-            {productName}
-          </h4>
-
-          {/* Price row: current price + optional save tag */}
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-sm sm:text-base font-extrabold text-gray-900 leading-none">
-              {formatNaira(currentPrice)}
-            </span>
-            {originalPrice > currentPrice && discountPercentage > 0 && (
-              <span className="text-[10px] font-semibold text-green-700 bg-green-50 px-1.5 py-0.5 rounded-full border border-green-200">
-                Save {discountPercentage}%
               </span>
             )}
           </div>
 
-          {/* Strikethrough old price (if exists) */}
-          {originalPrice > currentPrice ? (
-            <span className="text-[11px] sm:text-xs text-gray-400 line-through mt-0.5">
-              {formatNaira(originalPrice)}
+          {/* Title: one line on mobile, two lines from sm up */}
+          <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 line-clamp-1 sm:line-clamp-2 leading-tight sm:leading-snug mb-1 sm:min-h-[2.4rem] group-hover:text-blue-600 transition-colors">
+            {productName}
+          </h4>
+
+          {/* Price block, pinned to the bottom of the content area */}
+          <div className="mt-auto">
+            <span className="text-xs sm:text-base font-extrabold text-gray-900 leading-none">
+              {formatNaira(currentPrice)}
             </span>
-          ) : (
-            <span className="h-4 mt-0.5" /> /* spacer to keep layout consistent */
-          )}
+
+            {/* Old price — reserved row whether or not there's a discount */}
+            <div className="h-3 sm:h-4 mt-0.5">
+              {hasDiscount && (
+                <span className="text-[9px] sm:text-xs text-gray-400 line-through">
+                  {formatNaira(originalPrice)}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </Link>

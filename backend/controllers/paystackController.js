@@ -650,3 +650,64 @@ exports.verifyBoostPayment = async (req, res) => {
     return res.status(500).json({ error: 'Verification failed' });
   }
 };
+
+// --- Bank Resolution & Payout Logic ---
+
+let cachedBanks = null;
+let banksCacheTime = 0;
+
+exports.getBanks = async (req, res) => {
+  try {
+    const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+    if (cachedBanks && (Date.now() - banksCacheTime < CACHE_TTL)) {
+      return res.status(200).json({ success: true, data: cachedBanks });
+    }
+
+    const response = await axios.get('https://api.paystack.co/bank?country=nigeria&perPage=100', {
+      headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
+    });
+
+    cachedBanks = response.data.data;
+    banksCacheTime = Date.now();
+    return res.status(200).json({ success: true, data: cachedBanks });
+  } catch (error) {
+    console.error('Fetch Banks Error:', error.response?.data || error.message);
+    return res.status(500).json({ error: 'Failed to fetch banks' });
+  }
+};
+
+exports.resolveAccountNumber = async (req, res) => {
+  const { account_number, bank_code } = req.query;
+  
+  if (!account_number || !bank_code) {
+    return res.status(400).json({ error: 'account_number and bank_code are required' });
+  }
+
+  try {
+    const response = await axios.get(`https://api.paystack.co/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`, {
+      headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
+    });
+    return res.status(200).json({ success: true, data: response.data.data });
+  } catch (error) {
+    return res.status(400).json({ error: error.response?.data?.message || 'Could not resolve account name' });
+  }
+};
+
+exports.verifyAndCreateTransferRecipient = async (name, account_number, bank_code) => {
+  try {
+    const response = await axios.post('https://api.paystack.co/transferrecipient', {
+      type: 'nuban',
+      name,
+      account_number,
+      bank_code,
+      currency: 'NGN'
+    }, {
+      headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
+    });
+    
+    return response.data.data.recipient_code;
+  } catch (error) {
+    console.error('Create Transfer Recipient Error:', error.response?.data || error.message);
+    return null;
+  }
+};

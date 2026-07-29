@@ -81,10 +81,11 @@ const HomePage = ({
         <SalesCarousel section="deals" title="Hot Deals" icon="🔥" />
 
         {/* 3. Goal-Oriented Navigation (Visual Breaker to prevent carousel fatigue) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <CategoryShowcaseGrid title="Elevate your Electronics" category="Electronics" />
           <CategoryShowcaseGrid title="Step into Fashion" category="Fashion" />
           <CategoryShowcaseGrid title="Home Essentials" category="Home" />
+          <CategoryShowcaseGrid title="Foods & Snacks" category="Food" />
         </div>
         {/* 4. Monetization & High-Impact Breaker */}
         <RankedCarousel section="promoted" title="Sponsored Products" icon="⭐" />

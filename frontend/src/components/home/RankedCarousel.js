@@ -21,7 +21,6 @@ const RankedCarousel = ({
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        
         const { data } = await axios.get(`/api/products/ranked`, {
           params: { section, limit },
         });
@@ -45,38 +44,34 @@ const RankedCarousel = ({
     });
   };
 
-  const handleDragStart = (e) => {
-    const pageX = e.type === 'mousedown' ? e.pageX : e.touches[0].pageX;
+  // Mouse-only drag-to-scroll (desktop). Touch devices use native scrolling.
+  const handleMouseDown = (e) => {
     setIsDragging(true);
     setIsMoved(false);
-    setStartX(pageX - containerRef.current.offsetLeft);
+    setStartX(e.pageX - containerRef.current.offsetLeft);
     setScrollLeft(containerRef.current.scrollLeft);
   };
 
-  const handleDragMove = (e) => {
+  const handleMouseMove = (e) => {
     if (!isDragging) return;
-    const pageX = e.type === 'mousemove' ? e.pageX : e.touches[0].pageX;
-    const x = pageX - containerRef.current.offsetLeft;
+    e.preventDefault();
+    const x = e.pageX - containerRef.current.offsetLeft;
     const walk = (x - startX) * 1.5;
     if (Math.abs(walk) > 5) setIsMoved(true);
     containerRef.current.scrollLeft = scrollLeft - walk;
   };
 
-  const handleDragEnd = () => {
-    setIsDragging(false);
-  };
+  const handleMouseUp = () => setIsDragging(false);
 
   if (!loading && !products.length) return null;
 
   return (
     <div className="relative py-4 px-2 bg-white">
-      {/* Minimal Header */}
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-base font-semibold text-gray-700 flex items-center gap-1.5">
           <span className="text-base">{icon}</span>
           {title}
         </h2>
-        {/* Navigation Buttons – appear only on hover over the carousel area */}
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
           <button
             onClick={() => scroll('left')}
@@ -95,11 +90,10 @@ const RankedCarousel = ({
         </div>
       </div>
 
-      {/* Carousel Container */}
       <div className="relative group">
         <div
           ref={containerRef}
-          className={`flex gap-4 overflow-x-auto pb-2 hide-scrollbar ${
+          className={`flex gap-4 overflow-x-auto pb-2 hide-scrollbar select-none ${
             isDragging ? 'snap-none' : 'snap-x snap-mandatory scroll-smooth'
           }`}
           style={{
@@ -107,13 +101,10 @@ const RankedCarousel = ({
             msOverflowStyle: 'none',
             WebkitOverflowScrolling: 'touch',
           }}
-          onMouseDown={handleDragStart}
-          onMouseMove={handleDragMove}
-          onMouseUp={handleDragEnd}
-          onMouseLeave={handleDragEnd}
-          onTouchStart={handleDragStart}
-          onTouchMove={handleDragMove}
-          onTouchEnd={handleDragEnd}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
         >
           {loading
             ? Array.from({ length: 5 }).map((_, i) => (
@@ -153,5 +144,6 @@ const RankedCarousel = ({
     </div>
   );
 };
+
 
 export default RankedCarousel;

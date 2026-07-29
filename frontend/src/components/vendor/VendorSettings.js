@@ -237,7 +237,6 @@ const VendorSettings = () => {
                     { label: 'Account Holder', value: vendorInfo?.vendorBankInfo?.accountHolderName },
                     { label: 'Bank Name', value: vendorInfo?.vendorBankInfo?.bankName },
                     { label: 'Account Number', value: vendorInfo?.vendorBankInfo?.bankAccountNumber },
-                    { label: 'IBAN', value: vendorInfo?.vendorBankInfo?.iban },
                   ].map((item) => (
                     <div key={item.label} className="space-y-0.5 sm:space-y-1">
                       <p className="text-[7px] sm:text-xs md:text-sm text-gray-400">{item.label}</p>

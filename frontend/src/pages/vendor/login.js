@@ -18,7 +18,7 @@ const VendorLoginPage = () => {
       // Clean up the URL to prevent the alert from showing on refresh
       router.replace("/vendor/login", undefined, { shallow: true });
     }
-  }, [router.query]);
+  }, [router.query, router]);
 
   // If we are signed in, have userInfo, and they are NOT a vendor
   const isApprovedVendor = userInfo?.vendorStatus === "approved" || userInfo?.role === "vendor";
@@ -52,7 +52,7 @@ const VendorLoginPage = () => {
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">Not a Vendor Yet</h3>
               <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-                This account isn't registered as a vendor yet. Apply to become one, or sign out and sign in with the account you applied with.
+                This account isn&apos;t registered as a vendor yet. Apply to become one, or sign out and sign in with the account you applied with.
               </p>
               <div className="flex flex-col gap-3">
                 <Link href="/vendor/register">

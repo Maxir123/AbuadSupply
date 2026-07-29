@@ -127,7 +127,7 @@ const MinimalProductCard = ({ product }) => {
             sizes="(max-width: 640px) 50vw, 240px"
           />
 
-          {/* Discount Badge (circular, gradient) — sole source of discount % now */}
+          {/* Discount Badge (circular, gradient) — sole source of discount % */}
           {discountPercentage > 0 ? (
             <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-gradient-to-br from-rose-50 to-rose-100 border-2 border-red-500 text-red-600 text-[10px] sm:text-xs font-extrabold w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shadow-sm z-10 leading-none tracking-tighter">
               -{discountPercentage}%
@@ -204,19 +204,15 @@ const MinimalProductCard = ({ product }) => {
           </h4>
 
           {/* Price block, pinned to the bottom of the content area */}
-          <div className="mt-auto">
+          <div className="mt-auto flex items-baseline gap-1.5 flex-wrap">
             <span className="text-xs sm:text-base font-extrabold text-gray-900 leading-none">
               {formatNaira(currentPrice)}
             </span>
-
-            {/* Old price — reserved row whether or not there's a discount */}
-            <div className="h-3 sm:h-4 mt-0.5">
-              {hasDiscount && (
-                <span className="text-[9px] sm:text-xs text-gray-400 line-through">
-                  {formatNaira(originalPrice)}
-                </span>
-              )}
-            </div>
+            {hasDiscount && (
+              <span className="text-[9px] sm:text-xs text-gray-400 line-through leading-none">
+                {formatNaira(originalPrice)}
+              </span>
+            )}
           </div>
         </div>
       </div>

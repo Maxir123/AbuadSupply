@@ -176,6 +176,8 @@ const ProductCard = ({
     "bg-white rounded-xl shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden group border border-gray-100 sm:border-gray-200";
 
   // ── Layout: More from seller (compact horizontal) ─────────────────────
+  // NOTE: image here is only 56-64px, too small for a legible badge overlay —
+  // vendor badge stays inline next to the brand name for this layout.
 
   if (isMoreFromSeller) {
     return (
@@ -265,20 +267,22 @@ const ProductCard = ({
                   {badge.label}
                 </div>
               )}
-            </div>
-            {(brandName || vendorBadge) && (
-              <div className="flex items-center gap-1.5 mb-0.5">
-                {brandName && (
-                  <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none" title={brandName}>
-                    {brandName}
-                  </p>
-                )}
-                {vendorBadge && (
-                  <span className="shrink-0 px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[80px]" title={vendorBadge}>
+              {/* Vendor Badge — bottom-left of the image */}
+              {vendorBadge && (
+                <div
+                  className="absolute left-1.5 bottom-1.5 z-10 max-w-[calc(100%-0.75rem)]"
+                  title={vendorBadge}
+                >
+                  <span className="inline-block px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-white/90 backdrop-blur-sm text-blue-600 border border-blue-100 shadow-2xs leading-none truncate max-w-full">
                     {vendorBadge}
                   </span>
-                )}
-              </div>
+                </div>
+              )}
+            </div>
+            {brandName && (
+              <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none mb-0.5" title={brandName}>
+                {brandName}
+              </p>
             )}
             <h4 className="text-[11px] sm:text-xs font-medium text-gray-800 truncate leading-tight mb-1">
               {productName}
@@ -328,6 +332,18 @@ const ProductCard = ({
               {badge.label}
             </div>
           )}
+
+          {/* Vendor Badge – bottom left */}
+          {vendorBadge && (
+            <div
+              className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-10 max-w-[calc(100%-0.75rem)] sm:max-w-[calc(100%-1rem)]"
+              title={vendorBadge}
+            >
+              <span className="inline-block px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-white/90 backdrop-blur-sm text-blue-600 border border-blue-100 shadow-2xs leading-none truncate max-w-full">
+                {vendorBadge}
+              </span>
+            </div>
+          )}
         </div>
       </Link>
 
@@ -340,26 +356,16 @@ const ProductCard = ({
             className="block group-hover:text-blue-600 transition-colors"
             title={productName}
           >
+            {brandName && (
+              <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none mb-0.5 mt-0.5" title={brandName}>
+                {brandName}
+              </p>
+            )}
+
             {/* Added break-words so long SEO names wrap cleanly without pushing borders */}
             <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 line-clamp-2 break-words leading-snug mb-0.5">
               {productName}
             </h4>
-
-            {/* Brand & Vendor Badge */}
-            {(brandName || vendorBadge) && (
-              <div className="flex items-center gap-1.5 mb-0.5 mt-0.5">
-                {brandName && (
-                  <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none" title={brandName}>
-                    {brandName}
-                  </p>
-                )}
-                {vendorBadge && (
-                  <span className="shrink-0 px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[80px]" title={vendorBadge}>
-                    {vendorBadge}
-                  </span>
-                )}
-              </div>
-            )}
 
             {/* Rating */}
             <div className="mb-1 sm:mb-1.5">

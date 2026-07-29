@@ -152,6 +152,18 @@ const MinimalProductCard = ({ product }) => {
             )}
           </button>
 
+          {/* Vendor Badge — bottom-left of the image */}
+          {vendorBadge && (
+            <div
+              className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-10 max-w-[calc(100%-1.5rem)]"
+              title={vendorBadge}
+            >
+              <span className="inline-block px-1.5 py-[1px] rounded-full text-[7px] sm:text-[9px] font-semibold bg-white/90 backdrop-blur-sm text-blue-600 border border-blue-100 shadow-sm leading-none truncate max-w-full">
+                {vendorBadge}
+              </span>
+            </div>
+          )}
+
           {/* Quick Add Button (appears on hover at bottom) */}
           <div className="absolute bottom-1.5 left-1.5 right-1.5 sm:bottom-2 sm:left-2 sm:right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto">
             {stock > 0 ? (
@@ -186,18 +198,6 @@ const MinimalProductCard = ({ product }) => {
 
         {/* ── Content Block ── */}
         <div className="flex flex-col px-0.5 flex-1">
-          {/* Vendor Badge — reserved row so its presence/absence doesn't shift height */}
-          <div className="h-3 sm:h-4 mb-0.5 sm:mb-1">
-            {vendorBadge && (
-              <span
-                className="inline-block px-1.5 py-[1px] rounded-full text-[7px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[100px]"
-                title={vendorBadge}
-              >
-                {vendorBadge}
-              </span>
-            )}
-          </div>
-
           {/* Title: one line on mobile, two lines from sm up */}
           <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 line-clamp-1 sm:line-clamp-2 leading-tight sm:leading-snug mb-1 sm:min-h-[2.4rem] group-hover:text-blue-600 transition-colors">
             {productName}

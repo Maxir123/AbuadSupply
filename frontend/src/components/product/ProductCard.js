@@ -12,6 +12,7 @@ import {
   FaRegStar,
 } from "react-icons/fa";
 import { addItemToCart } from "@/redux/slices/cartSlice";
+import VendorBadge from "../vendor/VendorBadge";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -125,7 +126,6 @@ const ProductCard = ({
   const imageUrl    = product?.images?.[0]?.url;
   const productName = product?.name || "Unknown Product";
   const badge       = resolveBadge(product);
-  const vendorBadge = product?.vendorId?.vendorBadge || "";
   const isInCart    = cartItems.some((item) => item._id === product._id);
 
   // ── Cart actions ────────────────────────────────────────────────────────
@@ -206,18 +206,14 @@ const ProductCard = ({
                 )}
               </div>
               
-              {(brandName || vendorBadge) && (
+              {(brandName || product?.vendorId) && (
                 <div className="flex items-center gap-1.5 mt-0.5">
                   {brandName && (
                     <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none" title={brandName}>
                       {brandName}
                     </p>
                   )}
-                  {vendorBadge && (
-                    <span className="shrink-0 px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-100 leading-none truncate max-w-[80px]" title={vendorBadge}>
-                      {vendorBadge}
-                    </span>
-                  )}
+                  <VendorBadge vendor={product?.vendorId} />
                 </div>
               )}
 
@@ -268,16 +264,10 @@ const ProductCard = ({
                 </div>
               )}
               {/* Vendor Badge — bottom-left of the image */}
-              {vendorBadge && (
-                <div
-                  className="absolute left-1.5 bottom-1.5 z-10 max-w-[calc(100%-0.75rem)]"
-                  title={vendorBadge}
-                >
-                  <span className="inline-block px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-white/90 backdrop-blur-sm text-blue-600 border border-blue-100 shadow-2xs leading-none truncate max-w-full">
-                    {vendorBadge}
-                  </span>
-                </div>
-              )}
+              <VendorBadge 
+                vendor={product?.vendorId} 
+                className="absolute left-1.5 bottom-1.5 z-10 max-w-[calc(100%-0.75rem)]" 
+              />
             </div>
             {brandName && (
               <p className="text-[9px] sm:text-[10px] text-gray-400 truncate leading-none mb-0.5" title={brandName}>
@@ -334,16 +324,10 @@ const ProductCard = ({
           )}
 
           {/* Vendor Badge – bottom left */}
-          {vendorBadge && (
-            <div
-              className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-10 max-w-[calc(100%-0.75rem)] sm:max-w-[calc(100%-1rem)]"
-              title={vendorBadge}
-            >
-              <span className="inline-block px-1.5 py-[2px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-white/90 backdrop-blur-sm text-blue-600 border border-blue-100 shadow-2xs leading-none truncate max-w-full">
-                {vendorBadge}
-              </span>
-            </div>
-          )}
+          <VendorBadge 
+            vendor={product?.vendorId} 
+            className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-10 max-w-[calc(100%-0.75rem)] sm:max-w-[calc(100%-1rem)]" 
+          />
         </div>
       </Link>
 

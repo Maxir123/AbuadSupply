@@ -220,18 +220,12 @@ class RankingEngine {
     products = [...products, ...sales];
 
     // Score every product
-    const VENDOR_BADGES = {
-      business: "Verified Business",
-      premium: "Elite Vendor",
-    };
-
     products = products.map((p) => {
       const plan = p.vendorId?.subscription?.plan || "free";
-      const vendorBadge = VENDOR_BADGES[plan] || "";
 
       return {
         ...p,
-        vendorId: p.vendorId ? { ...p.vendorId, vendorBadge } : p.vendorId,
+        vendorId: p.vendorId,
         rankingScore: this.computeScore(
           p,
           p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
@@ -342,18 +336,12 @@ class RankingEngine {
     let products = await dbQuery.lean();
 
     // Score every product
-    const VENDOR_BADGES = {
-      business: "Verified Business",
-      premium: "Elite Vendor",
-    };
-
     products = products.map((p) => {
       const plan = p.vendorId?.subscription?.plan || "free";
-      const vendorBadge = VENDOR_BADGES[plan] || "";
 
       return {
         ...p,
-        vendorId: p.vendorId ? { ...p.vendorId, vendorBadge } : p.vendorId,
+        vendorId: p.vendorId,
         rankingScore: this.computeScore(
           p,
           p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,

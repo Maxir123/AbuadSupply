@@ -465,6 +465,7 @@ const getAllProducts = expressAsyncHandler(async (req, res) => {
 const getProductById = expressAsyncHandler(async (req, res) => {
   try {
     const product = await Product.findById(req.params.id)
+      .populate('vendorId', 'name subscription storeNameColor isSystemVendor storeType avatar role')
       .populate({ path: 'mainCategory', select: 'name' })
       .populate({ path: 'reviews.user', select: 'name username avatar' });
 
@@ -505,10 +506,12 @@ const getProductsBySubSubCategory = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id).populate({
-      path: 'reviews.user',
-      select: 'name username avatar',
-    });
+    const product = await Product.findById(req.params.id)
+      .populate('vendorId', 'name subscription storeNameColor isSystemVendor storeType avatar role')
+      .populate({
+        path: 'reviews.user',
+        select: 'name username avatar',
+      });
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
@@ -819,9 +822,9 @@ const adminGetAllReviews = expressAsyncHandler(async (req, res) => {
     }
 
     const products = await Product.find(productQuery)
-      .select('name images reviews vendorId')
-      .populate('vendorId', 'name')
-      .populate('reviews.user', 'name email')
+        .select('name images reviews vendorId price originalPrice discountPrice rating numReviews inStock')
+        .populate('vendorId', 'name subscription storeNameColor isSystemVendor storeType avatar role')
+        .populate('reviews.user', 'name email')
       .lean();
 
     // Flatten all reviews

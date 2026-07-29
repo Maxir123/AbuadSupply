@@ -10,6 +10,7 @@ import {
   FaRegHeart,
 } from "react-icons/fa";
 import { addItemToCart } from "@/redux/slices/cartSlice";
+import VendorBadge from "../vendor/VendorBadge";
 
 /** Format amount in Nigerian Naira (whole numbers, no decimals) */
 const formatNaira = (amount) => {
@@ -73,7 +74,6 @@ const MinimalProductCard = ({ product }) => {
   const imageUrl    = product?.images?.[0]?.url || "/images/fallbackImage.jpg";
   const productName = product?.name || "Unknown Product";
   const badge       = resolveBadge(product);
-  const vendorBadge = product?.vendorId?.vendorBadge || "";
   const isInCart    = cartItems.some((item) => item._id === product._id);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -152,17 +152,11 @@ const MinimalProductCard = ({ product }) => {
             )}
           </button>
 
-          {/* Vendor Badge — bottom-left of the image */}
-          {vendorBadge && (
-            <div
-              className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-10 max-w-[calc(100%-1.5rem)]"
-              title={vendorBadge}
-            >
-              <span className="inline-block px-1.5 py-[1px] rounded-full text-[7px] sm:text-[9px] font-semibold bg-white/90 backdrop-blur-sm text-blue-600 border border-blue-100 shadow-sm leading-none truncate max-w-full">
-                {vendorBadge}
-              </span>
-            </div>
-          )}
+          {/* Vendor Badge – bottom-left of the image */}
+          <VendorBadge 
+            vendor={product?.vendorId} 
+            className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-10 max-w-[calc(100%-1.5rem)]" 
+          />
 
           {/* Quick Add Button (appears on hover at bottom) */}
           <div className="absolute bottom-1.5 left-1.5 right-1.5 sm:bottom-2 sm:left-2 sm:right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto">

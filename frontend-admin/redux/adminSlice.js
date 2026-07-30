@@ -1229,6 +1229,8 @@ const adminSlice = createSlice({
       .addCase(fetchCurrentAdmin.rejected, (state, action) => {
         state.isLoading = false;
         state.isProfileLoaded = true;
+        state.adminInfo = null;
+        clearAdminInfoFromStorage();
         // Don't set error here — user might just not be an admin
         // The AdminAuthSync component handles the redirect
       })

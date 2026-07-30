@@ -308,6 +308,8 @@ const ProductDetailPage = ({
     }
   };
 
+  const isOutOfStock = product?.trackQuantity !== false && product?.stock <= 0;
+
   if (!product) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -455,12 +457,12 @@ const ProductDetailPage = ({
                 <div className="mt-2 sm:mt-4 flex flex-wrap items-center gap-2 sm:gap-4">
                   <span
                     className={`text-[10px] sm:text-sm font-medium ${
-                      product.stock > 0 ? "text-green-600" : "text-red-600"
+                      !isOutOfStock ? "text-green-600" : "text-red-600"
                     }`}
                   >
-                    {product.stock > 0
-                      ? `✓ In Stock (${product.stock} left)`
-                      : "✗ Out of Stock"}
+                    {!isOutOfStock
+                      ? `✓ In Stock ${product.trackQuantity !== false ? `(${product.stock} left)` : ''}`
+                      : "✗ Out of Store"}
                   </span>
                  
                 </div>
@@ -498,7 +500,7 @@ const ProductDetailPage = ({
                   </div>
                   <button
                     onClick={addToCartHandler}
-                    disabled={product.stock === 0}
+                    disabled={isOutOfStock}
                     className="flex items-center gap-1.5 sm:gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-lg font-medium transition disabled:bg-gray-400 text-xs sm:text-sm"
                   >
                     <AiOutlineShoppingCart size={16} className="sm:text-xl" /> Add to Cart

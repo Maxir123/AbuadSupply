@@ -65,6 +65,15 @@ const WEIGHTS = {
 // ---------------------------------------------------------------------------
 // RankingEngine class
 // ---------------------------------------------------------------------------
+
+function addStockFilter(query) {
+  if (!query.$and) query.$and = [];
+  query.$and.push({
+    $or: [{ trackQuantity: false }, { stock: { $gt: 0 } }]
+  });
+  return query;
+}
+
 class RankingEngine {
   // ─────────────────────────────────────────────────────────────────────────
   // PUBLIC: main entry point used by the /products/ranked route
@@ -100,7 +109,7 @@ class RankingEngine {
     } = options;
 
     // ── Build the base MongoDB query ────────────────────────────────────────
-    const query = { isActive: true, isApproved: true };
+    const query = addStockFilter({ isActive: true, isApproved: true });
 
     // Category filter — supports ObjectId, slug, or comma-separated list
     if (category) {
@@ -281,7 +290,7 @@ class RankingEngine {
       brand,
     } = options;
 
-    const query = { isActive: true, isApproved: true };
+    const query = addStockFilter({ isActive: true, isApproved: true });
 
     if (category) {
       const cats = Array.isArray(category)
@@ -663,7 +672,7 @@ class RankingEngine {
   // ─────────────────────────────────────────────────────────────────────────
 
   async getBestSellers(limit = 20, options = {}) {
-    const query = { isActive: true, isApproved: true, totalSales: { $gt: 0 } };
+    const query = addStockFilter({ isActive: true, isApproved: true, totalSales: { $gt: 0 } });
     if (options.category) {
       const resolvedObj = await this._resolveCategoryIds([options.category]);
       const resolved = resolvedObj.ids;
@@ -690,7 +699,7 @@ class RankingEngine {
 
   async getTrending(limit = 20, options = {}) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const query = {
+    const query = addStockFilter({
       isActive: true,
       isApproved: true,
       createdAt: { $gte: thirtyDaysAgo },
@@ -699,7 +708,7 @@ class RankingEngine {
         { wishlistCount: { $gt: 10 } },
         { totalSales: { $gt: 5 } },
       ],
-    };
+    });
     if (options.category) {
       const resolvedObj = await this._resolveCategoryIds([options.category]);
       const resolved = resolvedObj.ids;
@@ -724,12 +733,12 @@ class RankingEngine {
   }
 
   async getTopRated(limit = 20, options = {}) {
-    const query = {
+    const query = addStockFilter({
       isActive: true,
       isApproved: true,
       rating: { $gte: 4 },
       numReviews: { $gte: 5 },
-    };
+    });
     if (options.category) {
       const resolvedObj = await this._resolveCategoryIds([options.category]);
       const resolved = resolvedObj.ids;
@@ -755,11 +764,11 @@ class RankingEngine {
 
   async getNewArrivals(limit = 20, options = {}) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const query = {
+    const query = addStockFilter({
       isActive: true,
       isApproved: true,
       createdAt: { $gte: thirtyDaysAgo },
-    };
+    });
     if (options.category) {
       const resolvedObj = await this._resolveCategoryIds([options.category]);
       const resolved = resolvedObj.ids;
@@ -810,11 +819,11 @@ class RankingEngine {
 
     if (!interestCategories.size) return this.getTrending(limit);
 
-    const products = await Product.find({
+    const products = await Product.find(addStockFilter({
       isActive: true,
       isApproved: true,
       mainCategory: { $in: [...interestCategories] },
-    })
+    }))
       .select("-reviews")
       .sort({ searchScore: -1 })
       .limit(limit)
@@ -843,10 +852,10 @@ class RankingEngine {
 
     if (!sorted.length) return [];
 
-    const products = await Product.find({
+    const products = await Product.find(addStockFilter({
       _id: { $in: sorted },
       isActive: true,
-    })
+    }))
       .select("-reviews")
       .lean();
 
@@ -861,7 +870,7 @@ class RankingEngine {
 
     const priceRange = product.price * 0.3;
 
-    const similar = await Product.find({
+    const similar = await Product.find(addStockFilter({
       _id: { $ne: productId },
       isActive: true,
       isApproved: true,
@@ -873,7 +882,7 @@ class RankingEngine {
         $gte: product.price - priceRange,
         $lte: product.price + priceRange,
       },
-    })
+    }))
       .select("-reviews")
       .sort({ rating: -1, totalSales: -1 })
       .limit(limit)

@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import BestSellers from '@/components/routes/BestSellers';
+import FilteredProductGrid from '@/components/product/FilteredProductGrid';
 import axios from 'axios';
 import { Flame, ArrowLeft, TrendingUp } from 'lucide-react';
 
@@ -11,7 +11,7 @@ const BestSellersPage = ({ categories }) => {
     <div className="bg-gradient-to-b from-gray-50 to-gray-100 min-h-screen flex flex-col">
       <Header activeHeading={2} categories={categories} />
       
-      <main className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-6 flex-1 w-full">
+      <main className="max-w-[1600px] mx-auto px-2.5 sm:px-6 lg:px-10 py-3 sm:py-6 flex-1 w-full">
         {/* Back Navigation - Tightly pulled to the top */}
         <Link
           href="/"
@@ -51,10 +51,11 @@ const BestSellersPage = ({ categories }) => {
           </div>
         </div>
 
-        {/* Main BestSellers Route Component */}
-        <div className="w-full">
-          <BestSellers />
-        </div>
+        {/* Filtered Grid */}
+        <FilteredProductGrid 
+          categories={categories} 
+          baseFilters={{ sort: "best_selling" }} 
+        />
       </main>
 
       <Footer />
@@ -64,8 +65,6 @@ const BestSellersPage = ({ categories }) => {
 
 export async function getServerSideProps() {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
-  
 
   try {
     const categoriesRes = await axios.get(`${baseURL}/api/categories`);

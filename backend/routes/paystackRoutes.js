@@ -21,10 +21,10 @@ const resolveLimiter = rateLimit({
 });
 
 // Get banks
-router.get('/banks', isAuthenticated, getBanks);
+router.get('/banks', getBanks);
 
 // Resolve account number
-router.get('/resolve-account', isAuthenticated, resolveLimiter, resolveAccountNumber);
+router.get('/resolve-account', resolveLimiter, resolveAccountNumber);
 
 // Initialize payment
 router.post('/initialize', initializePayment);

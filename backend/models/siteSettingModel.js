@@ -36,7 +36,7 @@ const siteSettingSchema = new mongoose.Schema(
 
     supportPhone: {
       type: String,
-      default: "+2349039557658", // Replace with actual support number
+      default: "07041665118", // Replace with actual support number
     },
 
     notifications: {

@@ -158,7 +158,7 @@ const Footer = () => {
                 <div className="bg-green-100 p-1.5 sm:p-2 rounded-full mr-2 sm:mr-3 shrink-0">
                   <FaPhoneAlt className="text-green-600 w-3 h-3 sm:w-4 sm:h-4" />
                 </div>
-                <span>+234 903 955 7658</span>
+                <span>0704 166 5118</span>
               </li>
             </ul>
           </div>

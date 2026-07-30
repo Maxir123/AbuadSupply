@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { useRouter } from "next/router";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { useTheme } from "next-themes";
 import {
   Bell,
@@ -44,6 +44,7 @@ const DashboardHeader = () => {
   const { adminInfo, notificationCount, notifications } = useSelector(
     (state) => state.admin
   );
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchAdminNotificationCount());
@@ -57,9 +58,9 @@ const DashboardHeader = () => {
       } else {
         router.push('/auth/login');
       }
-      toast.success("Logged out");
+      setAlert({ type: "success", message: "Logged out" });
     } catch (error) {
-      toast.error("Logout failed");
+      setAlert({ type: "error", message: "Logout failed" });
     }
   };
 
@@ -76,6 +77,11 @@ const DashboardHeader = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border select-none">
+      {alert && (
+        <div className="absolute top-full left-0 right-0 z-50">
+          <InlineAlert type={alert.type} message={alert.message} onClose={() => setAlert(null)} />
+        </div>
+      )}
       <div className="flex h-12 md:h-14 items-center px-3 sm:px-4 md:px-6 gap-2 justify-between">
         {/* Left */}
         <div className="flex items-center gap-2">

@@ -92,6 +92,7 @@ class SubscriptionService {
     await Vendor.findByIdAndUpdate(vendorId, {
       "subscription.status": "active",
       "subscription.plan": "free",
+      "subscription.expiresAt": null,
       promoCredits: freePlan.promoCredits || 0,
     });
 
@@ -342,6 +343,11 @@ class SubscriptionService {
     vendorSub.status = "grace_period";
     vendorSub.gracePeriodEndsAt = graceEnd;
     await vendorSub.save();
+
+    await Vendor.findByIdAndUpdate(vendorSub.vendor, {
+      "subscription.status": "grace_period",
+      "subscription.expiresAt": graceEnd,
+    });
 
     await this.recordHistory(vendorSub.vendor, vendorSub._id, {
       action: "payment_failed",

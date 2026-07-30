@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { format } from "date-fns";
 import { UserCog, Plus, MoreVertical, Edit, UserX, Loader2, ShieldCheck, Shield } from "lucide-react";
 
@@ -84,6 +84,7 @@ const ManageAdmins = () => {
 
   const [createForm, setCreateForm] = useState({ name: "", email: "" });
   const [editForm, setEditForm] = useState({ name: "", email: "", role: "admin" });
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchAllAdminAccounts());
@@ -91,14 +92,14 @@ const ManageAdmins = () => {
 
   useEffect(() => {
     if (message) {
-      toast.success(message);
+      setAlert({ type: "success", message });
       dispatch(clearSuperAdminMessage());
     }
   }, [message, dispatch]);
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
+      setAlert({ type: "error", message: error });
       dispatch(clearSuperAdminError());
     }
   }, [error, dispatch]);
@@ -106,17 +107,17 @@ const ManageAdmins = () => {
   // ── Create ──────────────────────────────────────────────────────────────────
   const handleCreate = async () => {
     if (!createForm.name.trim() || !createForm.email.trim()) {
-      toast.error("Name and email are required");
+      setAlert({ type: "error", message: "Name and email are required" });
       return;
     }
     setIsSubmitting(true);
     const result = await dispatch(createAdminAccount(createForm));
     if (result.meta.requestStatus === "fulfilled") {
       const payload = result.payload;
-      toast.success(payload.message || "Admin created");
-      if (payload.invitationWarning) {
-        toast.warn(payload.invitationWarning, { autoClose: 8000 });
-      }
+      setAlert({ 
+        type: "success", 
+        message: `${payload.message || "Admin created"}${payload.invitationWarning ? ` - ${payload.invitationWarning}` : ""}` 
+      });
       setShowCreate(false);
       setCreateForm({ name: "", email: "" });
     }
@@ -136,7 +137,7 @@ const ManageAdmins = () => {
       updateAdminAccount({ id: selectedAdmin._id, updates: editForm })
     );
     if (result.meta.requestStatus === "fulfilled") {
-      toast.success("Admin updated");
+      setAlert({ type: "success", message: "Admin updated" });
       setShowEdit(false);
     }
     setIsSubmitting(false);
@@ -152,7 +153,7 @@ const ManageAdmins = () => {
     setIsSubmitting(true);
     const result = await dispatch(deactivateAdminAccount(selectedAdmin._id));
     if (result.meta.requestStatus === "fulfilled") {
-      toast.success("Admin account deactivated");
+      setAlert({ type: "success", message: "Admin account deactivated" });
       setShowDeactivate(false);
     }
     setIsSubmitting(false);
@@ -251,6 +252,8 @@ const ManageAdmins = () => {
           New Admin
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* Table */}
       <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">

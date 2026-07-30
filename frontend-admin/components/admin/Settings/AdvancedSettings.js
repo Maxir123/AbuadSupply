@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSiteSettings, updateSiteSettings } from "@/redux/siteSettingsSlice";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -24,6 +24,7 @@ const AdvancedSettings = () => {
     adminOnlyMode: false,
     maintenanceEndTime: "",
   });
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchSiteSettings());
@@ -56,10 +57,10 @@ const AdvancedSettings = () => {
   const handleSave = async () => {
     const result = await dispatch(updateSiteSettings({ advanced }));
     if (result.type === "settings/updateSiteSettings/fulfilled") {
-      toast.success("Advanced settings updated");
+      setAlert({ type: "success", message: "Advanced settings updated" });
       await dispatch(fetchSiteSettings());
     } else {
-      toast.error("Update failed");
+      setAlert({ type: "error", message: "Update failed" });
     }
   };
 
@@ -74,6 +75,7 @@ const AdvancedSettings = () => {
         </CardDescription>
       </CardHeader>
       <CardContent className="p-1.5 sm:p-2 md:p-3 lg:p-4 pt-0 space-y-2 md:space-y-3 lg:space-y-4">
+        <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
         <Separator className="mb-2 md:mb-3 lg:mb-4" />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">

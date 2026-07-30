@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { format } from "date-fns";
 import { Edit, Trash2, Eye, Search, Users, Loader2 , MoreVertical, Ban, Key} from 'lucide-react';
 
@@ -61,6 +61,7 @@ const AllCustomersTable = () => {
   });
   const [openOrdersModal, setOpenOrdersModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     if (adminInfo) {
@@ -105,11 +106,11 @@ const AllCustomersTable = () => {
       updateUser({ id: selectedUser._id || selectedUser.id, updatedUser })
     );
     if (result.type === "admin/updateUser/fulfilled") {
-      toast.success(result.payload?.message || "User updated");
+      setAlert({ type: "success", message: result.payload?.message || "User updated" });
       dispatch(fetchAllUsers());
       setOpenEditModal(false);
     } else {
-      toast.error("User update failed");
+      setAlert({ type: "error", message: "User update failed" });
     }
     setIsSubmitting(false);
   };
@@ -123,11 +124,11 @@ const AllCustomersTable = () => {
     setIsSubmitting(true);
     const result = await dispatch(deleteUser(selectedUser));
     if (result.type === "admin/deleteUser/fulfilled") {
-      toast.success("User deleted");
+      setAlert({ type: "success", message: "User deleted" });
       dispatch(fetchAllUsers());
       setOpenDeleteDialog(false);
     } else {
-      toast.error("Delete failed");
+      setAlert({ type: "error", message: "Delete failed" });
     }
     setIsSubmitting(false);
   };
@@ -184,10 +185,10 @@ const AllCustomersTable = () => {
               <Eye className="mr-2 h-4 w-4 text-muted-foreground" /> View Orders
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => toast.success("Password reset email sent")} className="text-xs sm:text-sm py-2 cursor-pointer">
+            <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Password reset email sent" })} className="text-xs sm:text-sm py-2 cursor-pointer">
               <Key className="mr-2 h-4 w-4 text-muted-foreground" /> Reset Password
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => toast.success("Account suspended")} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
+            <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Account suspended" })} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
               <Ban className="mr-2 h-4 w-4" /> Suspend Account
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleDeleteClick(row.original.id)} className="text-xs sm:text-sm py-2 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
@@ -280,6 +281,8 @@ const AllCustomersTable = () => {
         </div>
       </div>
 
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
+
       {/* ── Search ── */}
       <div className="bg-white p-1 rounded border border-gray-100">
         <div className="relative w-full">
@@ -322,10 +325,10 @@ const AllCustomersTable = () => {
                       <Eye className="mr-2 h-4 w-4 text-muted-foreground" /> View Orders
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => toast.success("Password reset email sent")} className="text-xs sm:text-sm py-2 cursor-pointer">
+                    <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Password reset email sent" })} className="text-xs sm:text-sm py-2 cursor-pointer">
                       <Key className="mr-2 h-4 w-4 text-muted-foreground" /> Reset Password
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => toast.success("Account suspended")} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
+                    <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Account suspended" })} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
                       <Ban className="mr-2 h-4 w-4" /> Suspend Account
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleDeleteClick(user.id)} className="text-xs sm:text-sm py-2 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">

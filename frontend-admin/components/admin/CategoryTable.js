@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createMainCategory, fetchCategories, updateMainCategory, deleteMainCategory } from '@/redux/adminSlice';
-import { toast } from 'react-toastify';
+import InlineAlert from '../common/InlineAlert';
 import { Edit, Trash2, Search, Tags } from 'lucide-react';
 import EditProductModal from '../common/ProductEditModal';
 import Image from 'next/image';
@@ -41,6 +41,7 @@ const CategoryTable = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredCategories, setFilteredCategories] = useState([]);
   const [categoryData, setCategoryData] = useState({ name: '', slug: '', imageUrl: '' });
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchCategories());
@@ -81,19 +82,19 @@ const CategoryTable = () => {
       : createMainCategory(categoryData);
     const result = await dispatch(action);
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success(`Category ${isEditMode ? 'updated' : 'created'} successfully!`);
+      setAlert({ type: 'success', message: `Category ${isEditMode ? 'updated' : 'created'} successfully!` });
       handleCloseForm();
     } else {
-      toast.error(result.payload || 'Something went wrong.');
+      setAlert({ type: 'error', message: result.payload || 'Something went wrong.' });
     }
   };
 
   const handleDeleteCategory = async () => {
     const result = await dispatch(deleteMainCategory(selectedCategoryId));
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success('Category deleted!');
+      setAlert({ type: 'success', message: 'Category deleted!' });
     } else {
-      toast.error(result.payload || 'Failed to delete.');
+      setAlert({ type: 'error', message: result.payload || 'Failed to delete.' });
     }
     setDeleteDialogOpen(false);
   };
@@ -186,6 +187,8 @@ const CategoryTable = () => {
           Create
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── Search ── */}
       <div className="p-1 bg-white rounded border border-gray-100 shadow-sm">

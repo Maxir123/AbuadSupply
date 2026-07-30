@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSiteSettings, updateSiteSettings } from "@/redux/siteSettingsSlice";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
@@ -25,6 +25,7 @@ const NotificationsSettings = () => {
     productReviewSubmitted: true,
   });
   const [saving, setSaving] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchSiteSettings());
@@ -44,11 +45,12 @@ const NotificationsSettings = () => {
     setSaving(true);
     try {
       const result = await dispatch(updateSiteSettings({ notifications }));
-      toast[result.type.includes("fulfilled") ? "success" : "error"](
-        result.type.includes("fulfilled") ? "Notification settings updated" : result.payload || "Update failed"
-      );
+      setAlert({ 
+        type: result.type.includes("fulfilled") ? "success" : "error", 
+        message: result.type.includes("fulfilled") ? "Notification settings updated" : result.payload || "Update failed" 
+      });
     } catch {
-      toast.error("An error occurred");
+      setAlert({ type: "error", message: "An error occurred" });
     } finally {
       setSaving(false);
     }
@@ -70,6 +72,8 @@ const NotificationsSettings = () => {
       <p className="text-[7px] sm:text-[8px] md:text-xs text-gray-400 mb-1 sm:mb-1.5 md:mb-2">
         Choose which events you want to be notified about
       </p>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
 

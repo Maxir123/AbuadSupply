@@ -126,6 +126,7 @@ const getAllVendors = expressAsyncHandler(async (req, res) => {
 
     // Get product stats per vendor
     const stats = await Product.aggregate([
+      { $lookup: { from: 'reviews', localField: '_id', foreignField: 'product', as: 'reviews' } },
       { $group: {
           _id: "$vendorId",
           productCount: { $sum: 1 },
@@ -174,6 +175,7 @@ const getVendorInfo = expressAsyncHandler(async (req, res) => {
     // Compute stats for this vendor
     const [stats] = await Product.aggregate([
       { $match: { vendorId: new mongoose.Types.ObjectId(req.params.id) } },
+      { $lookup: { from: 'reviews', localField: '_id', foreignField: 'product', as: 'reviews' } },
       { $unwind: { path: "$reviews", preserveNullAndEmptyArrays: false } },
       {
         $group: {
@@ -377,6 +379,7 @@ const getVendorStatistics = expressAsyncHandler(async (req, res) => {
     // Use aggregation to compute product count, total reviews, and average rating in one go
     const [stats] = await Product.aggregate([
       { $match: { vendorId: new mongoose.Types.ObjectId(vendorId) } },
+      { $lookup: { from: 'reviews', localField: '_id', foreignField: 'product', as: 'reviews' } },
       { $unwind: { path: "$reviews", preserveNullAndEmptyArrays: false } },
       {
         $group: {

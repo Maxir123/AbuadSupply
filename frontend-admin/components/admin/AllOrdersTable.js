@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import {Filter, Calendar, Clock, AlertCircle,  ShoppingCart, Eye, Edit, Trash2, CheckCircle, XCircle } from 'lucide-react';
 
 import {
@@ -65,6 +65,7 @@ const AllOrdersTable = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("all");
   const [stuckOrdersOnly, setStuckOrdersOnly] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   const [updatedOrder, setUpdatedOrder] = useState({
     status: "",
@@ -81,13 +82,13 @@ const AllOrdersTable = () => {
     try {
       const result = await dispatch(updateOrderStatus({ id: orderId, status }));
       if (result.type === "admin/updateOrderStatus/fulfilled") {
-        toast.success(result.payload?.message || "Order status updated");
+        setAlert({ type: "success", message: result.payload?.message || "Order status updated" });
         dispatch(fetchOrders());
       } else {
-        toast.error(result.payload?.message || "Failed to update order status");
+        setAlert({ type: "error", message: result.payload?.message || "Failed to update order status" });
       }
     } catch (error) {
-      toast.error("An error occurred while updating the order status.");
+      setAlert({ type: "error", message: "An error occurred while updating the order status." });
     }
   };
 
@@ -101,14 +102,14 @@ const AllOrdersTable = () => {
     try {
       const result = await dispatch(deleteOrder({ id: selectedOrderId }));
       if (result.type === "admin/deleteOrder/fulfilled") {
-        toast.success("Order deleted!");
+        setAlert({ type: "success", message: "Order deleted!" });
         dispatch(fetchOrders());
       } else {
-        toast.error("Failed to delete order.");
+        setAlert({ type: "error", message: "Failed to delete order." });
       }
       setOpenDeleteDialog(false);
     } catch (error) {
-      toast.error("An error occurred while deleting the order.");
+      setAlert({ type: "error", message: "An error occurred while deleting the order." });
     }
   };
 
@@ -117,7 +118,7 @@ const AllOrdersTable = () => {
       await dispatch(fetchSingleOrder(order.id));
       setOpenViewModal(true);
     } catch (error) {
-      toast.error("Failed to fetch order details.");
+      setAlert({ type: "error", message: "Failed to fetch order details." });
     }
   };
 
@@ -131,14 +132,14 @@ const AllOrdersTable = () => {
         })
       );
       if (result.type === "admin/updateOrder/fulfilled") {
-        toast.success("Order updated successfully!");
+        setAlert({ type: "success", message: "Order updated successfully!" });
         dispatch(fetchOrders());
         setOpenEditModal(false);
       } else {
-        toast.error("Failed to update the order.");
+        setAlert({ type: "error", message: "Failed to update the order." });
       }
     } catch (error) {
-      toast.error("An unexpected error occurred.");
+      setAlert({ type: "error", message: "An unexpected error occurred." });
     }
   };
 
@@ -147,7 +148,7 @@ const AllOrdersTable = () => {
       await dispatch(fetchSingleOrder(orderId));
       setOpenViewModal(true);
     } catch (error) {
-      toast.error("Failed to fetch order details.");
+      setAlert({ type: "error", message: "Failed to fetch order details." });
     }
   };
 
@@ -161,14 +162,14 @@ const AllOrdersTable = () => {
         })
       );
       if (result.type === "admin/updateOrderStatus/fulfilled") {
-        toast.success("Suborder status updated successfully!");
+        setAlert({ type: "success", message: "Suborder status updated successfully!" });
         dispatch(fetchSingleOrder(orderId)); // Refresh modal details
         dispatch(fetchOrders()); // Refresh table
       } else {
-        toast.error("Failed to update suborder status.");
+        setAlert({ type: "error", message: "Failed to update suborder status." });
       }
     } catch (error) {
-      toast.error("An unexpected error occurred.");
+      setAlert({ type: "error", message: "An unexpected error occurred." });
     }
   };
 
@@ -342,6 +343,8 @@ const AllOrdersTable = () => {
           </Select>
         </div>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
       <div className="block md:hidden space-y-2">

@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import Link from "next/link";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import Image from "next/image";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCategories } from "@/redux/slices/categorySlice";
@@ -10,6 +10,53 @@ const CategoriesPage = () => {
   const dispatch = useDispatch();
   const { categories, loading, error } = useSelector((state) => state.categories);
   const fallbackImage = "/images/category-placeholder.png";
+  const router = useRouter();
+
+  const [activeLevel, setActiveLevel] = useState("main"); // 'main', 'sub', 'subsub'
+  const [selectedMain, setSelectedMain] = useState(null);
+  const [selectedSub, setSelectedSub] = useState(null);
+
+  const currentList = 
+    activeLevel === "sub" ? selectedMain?.subcategories || []
+    : activeLevel === "subsub" ? selectedSub?.subsubcategories || []
+    : categories || [];
+
+  const handleCategoryClick = (category) => {
+    if (activeLevel === "main") {
+      if (category.subcategories && category.subcategories.length > 0) {
+        setSelectedMain(category);
+        setActiveLevel("sub");
+      } else {
+        router.push(`/category/${category.slug}`);
+      }
+    } else if (activeLevel === "sub") {
+      if (category.subsubcategories && category.subsubcategories.length > 0) {
+        setSelectedSub(category);
+        setActiveLevel("subsub");
+      } else {
+        router.push(`/category/${category.slug}`);
+      }
+    } else {
+      router.push(`/category/${category.slug}`);
+    }
+  };
+
+  const handleBack = () => {
+    if (activeLevel === "subsub") {
+      setActiveLevel("sub");
+      setSelectedSub(null);
+    } else if (activeLevel === "sub") {
+      setActiveLevel("main");
+      setSelectedMain(null);
+    } else {
+      router.push("/");
+    }
+  };
+
+  const breadcrumbText = 
+    activeLevel === "subsub" ? `← Back to ${selectedMain?.name}`
+    : activeLevel === "sub" ? `← Back to Categories`
+    : `← Back to Home`;
 
   useEffect(() => {
     dispatch(fetchCategories());
@@ -33,14 +80,15 @@ const CategoriesPage = () => {
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 flex-1 w-full">
         {/* Back to Home - Pulled tighter to reduce spacing */}
-        <Link
-          href="/"
-          className="inline-flex items-center text-xs sm:text-sm font-semibold text-gray-500 hover:text-indigo-600 transition-colors mb-2 sm:mb-4 group"
-          aria-label="Back to Home"
+        {/* Dynamic Breadcrumbs - Pulled tighter to reduce spacing */}
+        <button
+          onClick={handleBack}
+          className="inline-flex items-center text-xs sm:text-sm font-semibold text-gray-500 hover:text-indigo-600 transition-colors mb-2 sm:mb-4 group bg-transparent border-none p-0 cursor-pointer"
+          aria-label="Back"
         >
-          <span className="text-base sm:text-lg group-hover:-translate-x-1 transition-transform mr-1">←</span>
-          <span>Back to Home</span>
-        </Link>
+          <span className="text-base sm:text-lg group-hover:-translate-x-1 transition-transform mr-1">{breadcrumbText.split(' ')[0]}</span>
+          <span>{breadcrumbText.split(' ').slice(1).join(' ')}</span>
+        </button>
 
         {/* --- Hero Banner – ULTRA minimised on mobile --- */}
         <div className="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-xl sm:rounded-3xl overflow-hidden shadow-md mb-4 sm:mb-8">
@@ -51,7 +99,7 @@ const CategoriesPage = () => {
           <div className="relative z-10 px-4 py-2.5 sm:px-8 sm:py-10 text-white flex items-center justify-between">
             <div>
               <h1 className="text-base sm:text-4xl md:text-5xl font-black tracking-tight">
-                Categories
+                {activeLevel === "main" ? "Categories" : activeLevel === "sub" ? selectedMain?.name : selectedSub?.name}
               </h1>
               {/* Description hidden on mobile, visible from sm up */}
               <p className="hidden sm:block mt-2 text-sm sm:text-lg text-white/80 max-w-lg leading-relaxed">
@@ -60,7 +108,7 @@ const CategoriesPage = () => {
               {/* Category pill – hidden on mobile, visible from sm */}
               <div className="hidden sm:flex mt-4 items-center gap-2 text-sm text-white/80">
                 <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur-md rounded-full font-medium shadow-2xs">
-                  🛍️ {categories?.length || 0} categories
+                  🛍️ {currentList.length} categories
                 </span>
               </div>
             </div>
@@ -78,15 +126,15 @@ const CategoriesPage = () => {
           <div className="text-center py-10 bg-white rounded-xl border border-red-100 shadow-xs">
             <p className="text-xs sm:text-sm font-medium text-red-500">Failed to load categories. Please try again later.</p>
           </div>
-        ) : categories && categories.length > 0 ? (
+        ) : currentList && currentList.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-4 md:gap-6">
-            {categories.map((category) => (
-              <Link
-                href={`/category/${category.slug}`}
+            {currentList.map((category) => (
+              <button
+                onClick={() => handleCategoryClick(category)}
                 key={category._id}
-                className="group bg-white rounded-xl sm:rounded-2xl shadow-2xs hover:shadow-lg transition-all duration-300 overflow-hidden border border-gray-100 hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 flex flex-col justify-between"
+                className="group bg-white rounded-xl sm:rounded-2xl shadow-2xs hover:shadow-lg transition-all duration-300 overflow-hidden border border-gray-100 hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 flex flex-col justify-between cursor-pointer w-full text-left"
               >
-                <div className="p-2.5 sm:p-5 flex flex-col items-center flex-1 justify-center">
+                <div className="p-2.5 sm:p-5 flex flex-col items-center flex-1 justify-center w-full">
                   <div className="relative w-14 h-14 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-full overflow-hidden bg-gray-50 group-hover:bg-indigo-50/50 transition-colors duration-300 border border-gray-100 shrink-0">
                     <Image
                       src={category.imageUrl || fallbackImage}
@@ -102,7 +150,7 @@ const CategoriesPage = () => {
                   </p>
                   <div className="w-6 sm:w-8 h-0.5 bg-indigo-100 group-hover:bg-indigo-500 rounded-full transition-colors mt-1 shrink-0" />
                 </div>
-              </Link>
+              </button>
             ))}
           </div>
         ) : (

@@ -3,7 +3,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import withAdminAuth from '@/lib/withAdminAuth';
 import Head from 'next/head';
 import axiosInstance from '@/utils/axiosInstance';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { ArrowLeft, FileText, User, Phone, Mail, ExternalLink } from 'lucide-react';
@@ -26,6 +26,7 @@ const JobApplications = () => {
   const [loading, setLoading]           = useState(true);
   const [updatingId, setUpdatingId]     = useState(null);
   const [statusFilter, setStatusFilter] = useState('');
+  const [alert, setAlert]               = useState(null);
 
   const fetchData = useCallback(async () => {
     if (!jobId) return;
@@ -38,7 +39,7 @@ const JobApplications = () => {
       setJob(jobRes.data.job);
       setApplications(appsRes.data.applications || []);
     } catch {
-      toast.error('Failed to load applications');
+      setAlert({ type: 'error', message: 'Failed to load applications' });
     } finally {
       setLoading(false);
     }
@@ -56,9 +57,9 @@ const JobApplications = () => {
       setApplications((apps) =>
         apps.map((a) => (a._id === appId ? { ...a, status: data.application.status } : a))
       );
-      toast.success(`Status updated to "${newStatus}"`);
+      setAlert({ type: 'success', message: `Status updated to "${newStatus}"` });
     } catch {
-      toast.error('Failed to update status');
+      setAlert({ type: 'error', message: 'Failed to update status' });
     } finally {
       setUpdatingId(null);
     }
@@ -92,6 +93,8 @@ const JobApplications = () => {
             </p>
           </div>
         </div>
+
+        <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
         {/* Filter & count – compact on mobile, larger on bigger screens */}
         <div className="flex flex-wrap items-center gap-0.5 p-0.5 bg-white rounded border border-gray-100 shadow-sm md:gap-1.5 md:p-2 lg:gap-2 lg:p-3">

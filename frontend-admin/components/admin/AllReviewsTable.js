@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axiosInstance from '@/utils/axiosInstance';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 import { Star, Trash2, CheckCircle, RefreshCcw, User } from 'lucide-react';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ const AllReviewsTable = () => {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const [alert, setAlert] = useState(null);
 
   const fetchReviews = async () => {
     try {
@@ -19,7 +20,7 @@ const AllReviewsTable = () => {
       const res = await axiosInstance.get(`/api/admin/reviews`);
       setReviews(res.data.reviews || []);
     } catch (error) {
-      toast.error('Failed to load reviews');
+      setAlert({ type: 'error', message: 'Failed to load reviews' });
     } finally {
       setLoading(false);
     }
@@ -36,10 +37,10 @@ const AllReviewsTable = () => {
       await axiosInstance.put(`/api/admin/reviews/${productId}/${reviewId}`, {
         action
       });
-      toast.success(`Review ${action}d successfully`);
+      setAlert({ type: 'success', message: `Review ${action}d successfully` });
       fetchReviews();
     } catch (error) {
-      toast.error('Failed to update review status');
+      setAlert({ type: 'error', message: 'Failed to update review status' });
     } finally {
       setActionLoading(null);
     }
@@ -50,10 +51,10 @@ const AllReviewsTable = () => {
     try {
       setActionLoading(reviewId);
       await axiosInstance.put(`/api/admin/reviews/${productId}/${reviewId}`, { action: 'delete' });
-      toast.success('Review deleted successfully');
+      setAlert({ type: 'success', message: 'Review deleted successfully' });
       fetchReviews();
     } catch (error) {
-      toast.error('Failed to delete review');
+      setAlert({ type: 'error', message: 'Failed to delete review' });
     } finally {
       setActionLoading(null);
     }
@@ -168,6 +169,8 @@ const AllReviewsTable = () => {
           <RefreshCcw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
       <div className="block md:hidden space-y-2">

@@ -237,6 +237,7 @@ const getVendorSalesAnalytics = expressAsyncHandler(async (req, res) => {
   // 1. Review stats
   const reviewAgg = await Product.aggregate([
     { $match: { vendorId: new mongoose.Types.ObjectId(vendorId) } },
+    { $lookup: { from: 'reviews', localField: '_id', foreignField: 'product', as: 'reviews' } },
     { $unwind: { path: "$reviews", preserveNullAndEmptyArrays: false } },
     { $group: { _id: null, totalReviews: { $sum: 1 }, avgRating: { $avg: "$reviews.rating" } } }
   ]);

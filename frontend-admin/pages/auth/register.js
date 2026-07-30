@@ -5,7 +5,7 @@ import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
 import { RxAvatar } from 'react-icons/rx';
 import Link from 'next/link';
 import Image from 'next/image';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 import { useDispatch, useSelector } from 'react-redux';
 import { useRouter } from 'next/router';
 import { registerAdmin } from '@/redux/adminSlice';
@@ -21,14 +21,15 @@ const AdminSignUp = () => {
   const [password, setPassword] = useState('');
   const [avatar, setAvatar] = useState(null);
   const [visible, setVisible] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     if (success || adminInfo) {
-      toast.success(adminInfo?.message || 'Admin registered successfully');
+      setAlert({ type: 'success', message: adminInfo?.message || 'Admin registered successfully' });
       router.push('/admin/dashboard'); 
     }
     if (error) {
-      toast.error(error);
+      setAlert({ type: 'error', message: error });
     }
   }, [success, error, router, adminInfo]);
 
@@ -36,7 +37,7 @@ const AdminSignUp = () => {
     e.preventDefault();
 
     if (!name || !email || !password || !avatar || !phoneNumber) {
-      toast.error('All fields must be filled');
+      setAlert({ type: 'error', message: 'All fields must be filled' });
       return;
     }
 
@@ -73,6 +74,7 @@ const AdminSignUp = () => {
       </div>
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+          <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
           <form className="space-y-6" onSubmit={handleSubmit} encType="multipart/form-data">
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700">

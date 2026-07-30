@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { format } from "date-fns";
 import { Building2, Pencil, Save, X, Loader2 } from "lucide-react";
 
@@ -31,6 +31,7 @@ const PlatformBankingInfo = () => {
     accountHolderName: "",
     bankCode: "",
   });
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchPlatformBankInfo());
@@ -50,14 +51,14 @@ const PlatformBankingInfo = () => {
 
   useEffect(() => {
     if (message) {
-      toast.success(message);
+      setAlert({ type: "success", message });
       dispatch(clearSuperAdminMessage());
     }
   }, [message, dispatch]);
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
+      setAlert({ type: "error", message: error });
       dispatch(clearSuperAdminError());
     }
   }, [error, dispatch]);
@@ -79,7 +80,7 @@ const PlatformBankingInfo = () => {
 
   const handleSave = async () => {
     if (!form.bankName.trim() || !form.accountNumber.trim() || !form.accountHolderName.trim()) {
-      toast.error("Bank name, account number, and account holder name are required");
+      setAlert({ type: "error", message: "Bank name, account number, and account holder name are required" });
       return;
     }
     setIsSubmitting(true);
@@ -123,6 +124,8 @@ const PlatformBankingInfo = () => {
           </Button>
         )}
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* Loading state */}
       {isLoading && !bankInfo && (

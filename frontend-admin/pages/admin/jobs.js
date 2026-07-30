@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { Edit, Briefcase } from 'lucide-react';
 import axiosInstance from '@/utils/axiosInstance';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 import { useSelector } from 'react-redux';
 
 import { Button } from '../../components/ui/button';
@@ -20,6 +20,7 @@ const JobsPage = () => {
   const [isJobModalOpen, setIsJobModalOpen] = useState(false);
   const [isAppsModalOpen, setIsAppsModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
+  const [alert, setAlert] = useState(null);
   
   const [formData, setFormData] = useState({
     title: '',
@@ -36,7 +37,7 @@ const JobsPage = () => {
       const { data } = await axiosInstance.get(`/api/jobs?admin=true`);
       setJobs(data.jobs);
     } catch (error) {
-      toast.error('Failed to fetch jobs');
+      setAlert({ type: 'error', message: 'Failed to fetch jobs' });
     }
   };
 
@@ -71,15 +72,15 @@ const JobsPage = () => {
     try {
       if (editingJob) {
         await axiosInstance.put(`/api/jobs/${editingJob._id}`, formData);
-        toast.success("Job updated!");
+        setAlert({ type: 'success', message: "Job updated!" });
       } else {
         await axiosInstance.post(`/api/jobs`, formData);
-        toast.success("Job created!");
+        setAlert({ type: 'success', message: "Job created!" });
       }
       setIsJobModalOpen(false);
       fetchJobs();
     } catch (error) {
-      toast.error(error.response?.data?.message || "Error saving job");
+      setAlert({ type: 'error', message: error.response?.data?.message || "Error saving job" });
     }
   };
 
@@ -89,17 +90,17 @@ const JobsPage = () => {
       setApplications(data.applications);
       setIsAppsModalOpen(true);
     } catch (error) {
-      toast.error('Failed to fetch applications');
+      setAlert({ type: 'error', message: 'Failed to fetch applications' });
     }
   };
 
   const handleStatusChange = async (appId, newStatus) => {
     try {
       await axiosInstance.put(`/api/jobs/admin/applications/${appId}`, { status: newStatus });
-      toast.success("Status updated.");
+      setAlert({ type: 'success', message: "Status updated." });
       setApplications(apps => apps.map(app => app._id === appId ? { ...app, status: newStatus } : app));
     } catch (error) {
-      toast.error('Error updating status');
+      setAlert({ type: 'error', message: 'Error updating status' });
     }
   };
 
@@ -116,6 +117,8 @@ const JobsPage = () => {
             Post New Job
           </Button>
         </div>
+
+        <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
         {/* ─── Mobile card view (hidden on md+) ─── */}
         <div className="block md:hidden space-y-1">

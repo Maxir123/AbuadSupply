@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSiteSettings, updateSiteSettings } from "@/redux/siteSettingsSlice";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ const BoostSettings = () => {
   });
   
   const [saving, setSaving] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchSiteSettings());
@@ -30,8 +31,8 @@ const BoostSettings = () => {
   }, [siteSettings]);
 
   useEffect(() => {
-    if (successMessage) toast.success(successMessage);
-    if (error) toast.error(error);
+    if (successMessage) setAlert({ type: "success", message: successMessage });
+    if (error) setAlert({ type: "error", message: error });
   }, [successMessage, error]);
 
   const handleChange = (tier, field, value) => {
@@ -65,6 +66,8 @@ const BoostSettings = () => {
     <div className="p-1 sm:p-1.5 md:p-3 lg:p-4 rounded-lg border border-gray-100 bg-white shadow-sm">
       <h2 className="text-[9px] sm:text-xs md:text-sm font-bold mb-0.5 sm:mb-1 md:mb-1.5">Product Boost Tiers</h2>
       <p className="text-[7px] sm:text-[8px] md:text-xs text-gray-400 mb-1 sm:mb-1.5 md:mb-2">Config for vendor product boosts</p>
+      
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
 

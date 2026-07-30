@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axiosInstance from '@/utils/axiosInstance';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 import { Gavel, RefreshCcw, CheckCircle } from 'lucide-react';
 import { DataTable } from '@/components/ui/data-table';
 import {
@@ -41,6 +41,7 @@ const AllDisputesTable = () => {
   const [actionReason, setActionReason] = useState('');
   const [refundAmount, setRefundAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   const fetchDisputes = async () => {
     try {
@@ -48,7 +49,7 @@ const AllDisputesTable = () => {
       const res = await axiosInstance.get(`/api/admin/disputes`);
       setDisputes(res.data.disputes || []);
     } catch (error) {
-      toast.error('Failed to load disputes');
+      setAlert({ type: 'error', message: 'Failed to load disputes' });
     } finally {
       setLoading(false);
     }
@@ -68,11 +69,11 @@ const AllDisputesTable = () => {
         refundAmount: refundAmount ? Number(refundAmount) : 0
       });
       
-      toast.success('Dispute resolved successfully');
+      setAlert({ type: 'success', message: 'Dispute resolved successfully' });
       setSelectedDispute(null);
       fetchDisputes();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to resolve dispute');
+      setAlert({ type: 'error', message: error.response?.data?.message || 'Failed to resolve dispute' });
     } finally {
       setSubmitting(false);
     }
@@ -182,6 +183,8 @@ const AllDisputesTable = () => {
           <RefreshCcw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} /> Refresh
         </button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ─── MOBILE CARD VIEW (hidden on md+) ─── */}
       <div className="block md:hidden space-y-2">

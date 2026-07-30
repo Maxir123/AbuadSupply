@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { toast } from 'react-toastify';
+import InlineAlert from '../common/InlineAlert';
 import Image from 'next/image';
 import { Edit, Trash2, Tag, Search } from 'lucide-react';
 
@@ -43,6 +43,7 @@ const SubSubCategoryTable = () => {
     imageUrl: '',
     subCategory: '',
   });
+  const [alert, setAlert] = useState(null);
 
   const handleInputChange = (e) => {
     setSubSubCategoryData((prev) => ({
@@ -99,19 +100,19 @@ const SubSubCategoryTable = () => {
 
     const result = await dispatch(action);
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success(`Sub-subcategory ${isEditMode ? 'updated' : 'created'} successfully!`);
+      setAlert({ type: 'success', message: `Sub-subcategory ${isEditMode ? 'updated' : 'created'} successfully!` });
       handleCloseForm();
     } else {
-      toast.error(result.payload || 'Something went wrong.');
+      setAlert({ type: 'error', message: result.payload || 'Something went wrong.' });
     }
   };
 
   const handleDelete = async () => {
     const result = await dispatch(deleteSubSubcategory(selectedId));
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success('Sub-subcategory deleted!');
+      setAlert({ type: 'success', message: 'Sub-subcategory deleted!' });
     } else {
-      toast.error(result.payload || 'Failed to delete.');
+      setAlert({ type: 'error', message: result.payload || 'Failed to delete.' });
     }
     setDeleteDialogOpen(false);
   };
@@ -227,6 +228,8 @@ const SubSubCategoryTable = () => {
           Create
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── Search ── */}
       <div className="p-1 bg-white rounded border border-gray-100 shadow-sm">

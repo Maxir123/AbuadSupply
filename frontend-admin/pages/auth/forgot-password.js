@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import Head from "next/head";
 import { useDispatch } from "react-redux";
 import { forgotAdminPassword } from "@/redux/adminSlice";
@@ -8,19 +8,21 @@ const AdminForgotPassword = () => {
   const dispatch = useDispatch();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   const handleForgotPassword = async (e) => {
     e.preventDefault();
-    if (!email) return toast.error("Please enter your email");
+    setAlert(null);
+    if (!email) return setAlert({ type: "error", message: "Please enter your email" });
 
     try {
       setLoading(true);
       const result = await dispatch(forgotAdminPassword(email));
       if (result.type.includes("fulfilled")) {
-        toast.success("Password reset email sent.");
+        setAlert({ type: "success", message: "Password reset email sent." });
         setEmail("");
       } else {
-        toast.error(result.payload || "Something went wrong");
+        setAlert({ type: "error", message: result.payload || "Something went wrong" });
       }
     } finally {
       setLoading(false);
@@ -40,6 +42,11 @@ const AdminForgotPassword = () => {
           <p className="text-sm text-center text-gray-600 mb-6">
             Enter your email to receive a reset link.
           </p>
+          <InlineAlert 
+            type={alert?.type} 
+            message={alert?.message} 
+            onClose={() => setAlert(null)} 
+          />
           <form onSubmit={handleForgotPassword} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">

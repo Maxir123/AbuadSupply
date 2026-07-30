@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { format } from 'date-fns';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -98,6 +98,7 @@ const AllVendorsTable = () => {
   const [moreInfoReason, setMoreInfoReason] = useState('');
   const [editData, setEditData] = useState({ name: '', email: '', phoneNumber: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   // Fetch
   useEffect(() => {
@@ -132,7 +133,7 @@ const AllVendorsTable = () => {
           const actionFn = isBlocked ? unblockVendor : blockVendor;
           result = await dispatch(actionFn(id));
           if (result.type.endsWith('/fulfilled')) {
-            toast.success(`Vendor ${isBlocked ? 'unblocked' : 'blocked'}!`);
+            setAlert({ type: 'success', message: `Vendor ${isBlocked ? 'unblocked' : 'blocked'}!` });
             dispatch(fetchAllVendors());
           }
           break;
@@ -140,7 +141,7 @@ const AllVendorsTable = () => {
         case 'approve': {
           result = await dispatch(approveVendor(id));
           if (result.type.endsWith('/fulfilled')) {
-            toast.success('Vendor approved!');
+            setAlert({ type: 'success', message: 'Vendor approved!' });
             dispatch(fetchAllVendors());
           }
           break;
@@ -186,7 +187,7 @@ const AllVendorsTable = () => {
           break;
       }
     } catch (err) {
-      toast.error('Operation failed.');
+      setAlert({ type: 'error', message: 'Operation failed.' });
     }
     setIsSubmitting(false);
   };
@@ -194,17 +195,17 @@ const AllVendorsTable = () => {
   // Confirm reject
   const confirmReject = async () => {
     if (!rejectReason.trim()) {
-      toast.error('Please provide a reason.');
+      setAlert({ type: 'error', message: 'Please provide a reason.' });
       return;
     }
     setIsSubmitting(true);
     const result = await dispatch(rejectVendor({ id: selectedVendor, reason: rejectReason }));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Vendor rejected.');
+      setAlert({ type: 'success', message: 'Vendor rejected.' });
       dispatch(fetchAllVendors());
       setRejectOpen(false);
     } else {
-      toast.error('Failed to reject vendor.');
+      setAlert({ type: 'error', message: 'Failed to reject vendor.' });
     }
     setIsSubmitting(false);
   };
@@ -212,17 +213,17 @@ const AllVendorsTable = () => {
   // Confirm more info
   const confirmMoreInfo = async () => {
     if (!moreInfoReason.trim()) {
-      toast.error('Please provide a note.');
+      setAlert({ type: 'error', message: 'Please provide a note.' });
       return;
     }
     setIsSubmitting(true);
     const result = await dispatch(requestVendorMoreInfo({ id: selectedVendor, reason: moreInfoReason }));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Request sent.');
+      setAlert({ type: 'success', message: 'Request sent.' });
       dispatch(fetchAllVendors());
       setMoreInfoOpen(false);
     } else {
-      toast.error('Failed to send request.');
+      setAlert({ type: 'error', message: 'Failed to send request.' });
     }
     setIsSubmitting(false);
   };
@@ -232,11 +233,11 @@ const AllVendorsTable = () => {
     setIsSubmitting(true);
     const result = await dispatch(updateVendor({ id: selectedVendor, updatedVendor: editData }));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Vendor updated.');
+      setAlert({ type: 'success', message: 'Vendor updated.' });
       dispatch(fetchAllVendors());
       setEditOpen(false);
     } else {
-      toast.error('Update failed.');
+      setAlert({ type: 'error', message: 'Update failed.' });
     }
     setIsSubmitting(false);
   };
@@ -246,11 +247,11 @@ const AllVendorsTable = () => {
     setIsSubmitting(true);
     const result = await dispatch(deleteVendor(selectedVendor));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Vendor deleted.');
+      setAlert({ type: 'success', message: 'Vendor deleted.' });
       dispatch(fetchAllVendors());
       setDeleteOpen(false);
     } else {
-      toast.error('Delete failed.');
+      setAlert({ type: 'error', message: 'Delete failed.' });
     }
     setIsSubmitting(false);
   };
@@ -399,6 +400,8 @@ const AllVendorsTable = () => {
           </Badge>
         </div>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── Scrollable Tabs for Mobile ── */}
       <div className="w-full overflow-x-auto pb-1 no-scrollbar">

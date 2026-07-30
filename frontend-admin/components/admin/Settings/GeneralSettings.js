@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSiteSettings, updateSiteSettings } from "@/redux/siteSettingsSlice";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import Image from "next/image";
 import { CloudUpload, Phone, Mail, Loader2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -28,6 +28,7 @@ const AdminGeneralSettings = () => {
   });
   const [logoPreview, setLogoPreview] = useState("");
   const [saving, setSaving] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchSiteSettings());
@@ -55,8 +56,8 @@ const AdminGeneralSettings = () => {
   }, [siteSettings]);
 
   useEffect(() => {
-    if (successMessage) toast.success(successMessage);
-    if (error) toast.error(error);
+    if (successMessage) setAlert({ type: "success", message: successMessage });
+    if (error) setAlert({ type: "error", message: error });
   }, [successMessage, error]);
 
   const handleChange = (e) => {
@@ -78,11 +79,11 @@ const AdminGeneralSettings = () => {
     const file = e.target.files[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      toast.error("Logo must be < 2MB");
+      setAlert({ type: "error", message: "Logo must be < 2MB" });
       return;
     }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      toast.error("Only JPEG, PNG, WEBP allowed");
+      setAlert({ type: "error", message: "Only JPEG, PNG, WEBP allowed" });
       return;
     }
     const reader = new FileReader();
@@ -121,6 +122,7 @@ const AdminGeneralSettings = () => {
       <Separator className="mb-1.5 sm:mb-2 md:mb-3 lg:mb-4" />
 
       <CardContent className="p-1.5 sm:p-2 md:p-3 lg:p-4 space-y-2 sm:space-y-3 md:space-y-4">
+        <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">
           <div className="space-y-0.5 sm:space-y-1">
             <Label htmlFor="siteName" className="text-[8px] sm:text-xs md:text-sm">Site Name</Label>

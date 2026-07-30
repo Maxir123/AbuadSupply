@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createSubcategory, deleteSubcategory, fetchSubcategories, fetchCategories, updateSubcategory } from '@/redux/adminSlice';
-import { toast } from 'react-toastify';
+import InlineAlert from '../common/InlineAlert';
 import { Trash2, Edit, Layers, Search } from 'lucide-react';
 import EditSubcategoryModal from '../common/EditSubcategoryModal';
 import Image from 'next/image';
@@ -27,6 +27,7 @@ const SubcategoryTable = () => {
     imageUrl: '',
     mainCategory: '',
   });
+  const [alert, setAlert] = useState(null);
 
   const handleInputChange = (e) => {
     setSubcategoryData((prev) => ({
@@ -89,10 +90,10 @@ const SubcategoryTable = () => {
 
     const result = await dispatch(action);
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success(`Subcategory ${isEditMode ? 'updated' : 'created'} successfully!`);
+      setAlert({ type: 'success', message: `Subcategory ${isEditMode ? 'updated' : 'created'} successfully!` });
       handleCloseForm();
     } else {
-      toast.error(result.payload || 'Something went wrong.');
+      setAlert({ type: 'error', message: result.payload || 'Something went wrong.' });
     }
   };
 
@@ -105,9 +106,9 @@ const SubcategoryTable = () => {
   const handleDeleteSubcategory = async () => {
     const result = await dispatch(deleteSubcategory(selectedSubcategoryId));
     if (result.meta.requestStatus === 'fulfilled') {
-      toast.success('Subcategory deleted!');
+      setAlert({ type: 'success', message: 'Subcategory deleted!' });
     } else {
-      toast.error(result.payload || 'Failed to delete.');
+      setAlert({ type: 'error', message: result.payload || 'Failed to delete.' });
     }
     setDeleteDialogOpen(false);
   };
@@ -222,6 +223,8 @@ const SubcategoryTable = () => {
           Create
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── Search ── */}
       <div className="p-1 bg-white rounded border border-gray-100 shadow-sm">

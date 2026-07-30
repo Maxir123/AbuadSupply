@@ -300,7 +300,7 @@ const productSchema = new mongoose.Schema(
     isOnSale: { type: Boolean, default: false },
 
     // Aggregated Review Analytics
-    reviews: [reviewSchema],
+    // reviews array removed to use Review collection virtual
     numReviews: { type: Number, default: 0 },
     rating: { type: Number, default: 0, min: 0, max: 5 },
     ratingDistribution: {
@@ -347,8 +347,18 @@ const productSchema = new mongoose.Schema(
     relatedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
     frequentlyBoughtTogether: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
   },
-  { timestamps: true }
+  { 
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
+  }
 );
+
+productSchema.virtual('reviews', {
+  ref: 'Review',
+  localField: '_id',
+  foreignField: 'product',
+});
 
 // High-Performance Query Optimization Indexes
 productSchema.index({ name: "text", description: "text", tags: "text", brand: "text", sku: "text" });

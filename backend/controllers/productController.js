@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const expressAsyncHandler = require('express-async-handler');
 
 const Product = require('../models/productModel');
+const Review = require('../models/reviewModel');
 const Vendor = require('../models/vendorModel');
 const MainCategory = require('../models/mainCategory');
 const SubCategory = require('../models/subCategory');
@@ -467,7 +468,7 @@ const getProductById = expressAsyncHandler(async (req, res) => {
     const product = await Product.findById(req.params.id)
       .populate('vendorId', 'name subscription storeNameColor isSystemVendor storeType avatar role')
       .populate({ path: 'mainCategory', select: 'name' })
-      .populate({ path: 'reviews.user', select: 'name username avatar' });
+      .populate({ path: 'reviews', populate: { path: 'user', select: 'name username avatar' } });
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
@@ -509,8 +510,8 @@ const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
     const product = await Product.findById(req.params.id)
       .populate('vendorId', 'name subscription storeNameColor isSystemVendor storeType avatar role')
       .populate({
-        path: 'reviews.user',
-        select: 'name username avatar',
+        path: 'reviews',
+        populate: { path: 'user', select: 'name username avatar' }
       });
 
     if (!product) {
@@ -555,22 +556,9 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       return res.status(400).json({ message: 'Please provide a valid rating between 1 and 5.' });
     }
 
-    const product = await Product.findById(productId).select(
-      'reviews numReviews rating ratingDistribution'
-    );
+    const product = await Product.findById(productId).select('ratingDistribution rating numReviews');
     if (!product) {
       return res.status(404).json({ message: 'Product not found.' });
-    }
-
-    product.reviews = Array.isArray(product.reviews) ? product.reviews : [];
-
-    const alreadyReviewed = product.reviews.some((review) => {
-      const existingUserId = review?.user?._id || review?.user || review?.userId;
-      return existingUserId && String(existingUserId) === String(userId);
-    });
-
-    if (alreadyReviewed) {
-      return res.status(400).json({ message: 'You have already reviewed this product.' });
     }
 
     let reviewImages = [];
@@ -579,8 +567,9 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       reviewImages = uploadedAssets.map((img) => ({ public_id: img.public_id, url: img.url }));
     }
 
-    const newReview = {
+    const newReview = new Review({
       user: new mongoose.Types.ObjectId(userId),
+      product: new mongoose.Types.ObjectId(productId),
       name: userName,
       rating: reviewRating,
       title: title?.trim() || '',
@@ -589,37 +578,55 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       status: 'approved',
       isVerifiedPurchase: true,
       createdAt: new Date(),
-    };
+    });
 
-    const nextReviews = [
-      ...(product.reviews.toObject?.() || product.reviews),
-      newReview,
-    ];
+    try {
+      await newReview.save();
+    } catch (err) {
+      if (err.code === 11000) {
+        return res.status(400).json({ message: 'You have already reviewed this product.' });
+      }
+      throw err;
+    }
 
-    const validRatings = nextReviews
-      .map((r) => Number(r?.rating))
-      .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
+    // Recalculate product rating stats using aggregation
+    const stats = await Review.aggregate([
+      { $match: { product: product._id, status: 'approved' } },
+      {
+        $group: {
+          _id: null,
+          numReviews: { $sum: 1 },
+          avgRating: { $avg: '$rating' },
+          1: { $sum: { $cond: [{ $eq: ['$rating', 1] }, 1, 0] } },
+          2: { $sum: { $cond: [{ $eq: ['$rating', 2] }, 1, 0] } },
+          3: { $sum: { $cond: [{ $eq: ['$rating', 3] }, 1, 0] } },
+          4: { $sum: { $cond: [{ $eq: ['$rating', 4] }, 1, 0] } },
+          5: { $sum: { $cond: [{ $eq: ['$rating', 5] }, 1, 0] } },
+        },
+      },
+    ]);
 
-    const newRating =
-      validRatings.length > 0
-        ? validRatings.reduce((sum, n) => sum + n, 0) / validRatings.length
-        : 0;
+    let newRating = 0;
+    let nextReviewsLength = 0;
+    let nextDistribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
 
-    const nextDistribution = {
-      1: Number(product.ratingDistribution?.[1] || 0),
-      2: Number(product.ratingDistribution?.[2] || 0),
-      3: Number(product.ratingDistribution?.[3] || 0),
-      4: Number(product.ratingDistribution?.[4] || 0),
-      5: Number(product.ratingDistribution?.[5] || 0),
-    };
-    nextDistribution[reviewRating] = (nextDistribution[reviewRating] || 0) + 1;
+    if (stats.length > 0) {
+      nextReviewsLength = stats[0].numReviews;
+      newRating = stats[0].avgRating;
+      nextDistribution = {
+        1: stats[0][1],
+        2: stats[0][2],
+        3: stats[0][3],
+        4: stats[0][4],
+        5: stats[0][5],
+      };
+    }
 
     const updatedDoc = await Product.findOneAndUpdate(
       { _id: productId },
       {
-        $push: { reviews: newReview },
         $set: {
-          numReviews: nextReviews.length,
+          numReviews: nextReviewsLength,
           rating: newRating,
           ratingDistribution: nextDistribution,
         },
@@ -636,7 +643,7 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       success: true,
       message: 'Review posted successfully!',
       rating: newRating,
-      numReviews: nextReviews.length,
+      numReviews: nextReviewsLength,
       review: newReview,
     });
   } catch (error) {
@@ -815,45 +822,38 @@ const adminGetAllReviews = expressAsyncHandler(async (req, res) => {
   const limitNum = Math.min(100, parseInt(limit));
 
   try {
-    // Build a query for products that have reviews matching the filter
-    const productQuery = {};
+    const query = {};
+    if (status !== 'all') query.status = status;
     if (productId && mongoose.Types.ObjectId.isValid(productId)) {
-      productQuery._id = new mongoose.Types.ObjectId(productId);
+      query.product = new mongoose.Types.ObjectId(productId);
     }
 
-    const products = await Product.find(productQuery)
-        .select('name images reviews vendorId price originalPrice discountPrice rating numReviews inStock')
-        .populate('vendorId', 'name subscription storeNameColor isSystemVendor storeType avatar role')
-        .populate('reviews.user', 'name email')
+    const total = await Review.countDocuments(query);
+    const reviews = await Review.find(query)
+      .populate('user', 'name email')
+      .populate({
+        path: 'product',
+        select: 'name images vendorId',
+        populate: {
+          path: 'vendorId',
+          select: 'name subscription storeNameColor isSystemVendor storeType avatar role'
+        }
+      })
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
       .lean();
 
-    // Flatten all reviews
-    let allReviews = [];
-    for (const product of products) {
-      for (const review of (product.reviews || [])) {
-        allReviews.push({
-          ...review,
-          productId: product._id,
-          productName: product.name,
-          productImage: product.images?.[0]?.url,
-          vendorName: product.vendorId?.name,
-        });
-      }
-    }
-
-    // Filter by status
-    if (status !== 'all') {
-      allReviews = allReviews.filter((r) => r.status === status);
-    }
-
-    // Sort newest first
-    allReviews.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-    const total = allReviews.length;
-    const paginated = allReviews.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+    const formattedReviews = reviews.map(r => ({
+      ...r,
+      productId: r.product?._id,
+      productName: r.product?.name,
+      productImage: r.product?.images?.[0]?.url,
+      vendorName: r.product?.vendorId?.name,
+    }));
 
     res.json({
-      reviews: paginated,
+      reviews: formattedReviews,
       pagination: {
         total,
         page: pageNum,
@@ -879,32 +879,75 @@ const adminModerateReview = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ message: `action must be one of: ${allowedActions.join(', ')}` });
   }
 
-  const product = await Product.findById(productId);
-  if (!product) return res.status(404).json({ message: 'Product not found' });
-
-  const review = product.reviews.id(reviewId);
+  const review = await Review.findById(reviewId);
   if (!review) return res.status(404).json({ message: 'Review not found' });
 
   if (action === 'delete') {
-    product.reviews.pull(reviewId);
-    await product.save();
-    return res.json({ message: 'Review deleted successfully' });
+    await review.deleteOne();
+  } else {
+    // Map action to status
+    const statusMap = {
+      approve: 'approved',
+      reject: 'rejected',
+      feature: 'featured',
+      unflag: 'approved',
+    };
+
+    review.status = statusMap[action] || 'approved';
+    review.moderationNote = moderationNote || '';
+    review.moderatedAt = new Date();
+    review.moderatedBy = req.admin?._id;
+    await review.save();
   }
 
-  // Map action to status
-  const statusMap = {
-    approve: 'approved',
-    reject: 'rejected',
-    feature: 'featured',
-    unflag: 'approved',
-  };
+  // Recalculate product rating stats using aggregation
+  const stats = await Review.aggregate([
+    { $match: { product: new mongoose.Types.ObjectId(productId), status: 'approved' } },
+    {
+      $group: {
+        _id: null,
+        numReviews: { $sum: 1 },
+        avgRating: { $avg: '$rating' },
+        1: { $sum: { $cond: [{ $eq: ['$rating', 1] }, 1, 0] } },
+        2: { $sum: { $cond: [{ $eq: ['$rating', 2] }, 1, 0] } },
+        3: { $sum: { $cond: [{ $eq: ['$rating', 3] }, 1, 0] } },
+        4: { $sum: { $cond: [{ $eq: ['$rating', 4] }, 1, 0] } },
+        5: { $sum: { $cond: [{ $eq: ['$rating', 5] }, 1, 0] } },
+      },
+    },
+  ]);
 
-  review.status = statusMap[action] || 'approved';
-  review.moderationNote = moderationNote || '';
-  review.moderatedAt = new Date();
-  review.moderatedBy = req.admin._id;
+  let newRating = 0;
+  let nextReviewsLength = 0;
+  let nextDistribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
 
-  await product.save();
+  if (stats.length > 0) {
+    nextReviewsLength = stats[0].numReviews;
+    newRating = stats[0].avgRating;
+    nextDistribution = {
+      1: stats[0][1],
+      2: stats[0][2],
+      3: stats[0][3],
+      4: stats[0][4],
+      5: stats[0][5],
+    };
+  }
+
+  const updatedDoc = await Product.findOneAndUpdate(
+    { _id: productId },
+    {
+      $set: {
+        numReviews: nextReviewsLength,
+        rating: newRating,
+        ratingDistribution: nextDistribution,
+      },
+    },
+    { new: true }
+  );
+
+  if (updatedDoc) {
+    await badgeService.refreshProductBadges(updatedDoc);
+  }
 
   res.json({ message: `Review ${action}d successfully`, review });
 });

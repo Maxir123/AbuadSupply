@@ -22,12 +22,15 @@ const storage = multer.memoryStorage();
 
 const upload = multer({ storage: storage, limits: { fieldSize: 25 * 1024 * 1024 } });
 
+const { getReviewStatus } = require('../controllers/orderController');
+
 // ─── Clerk-synced endpoints ───────────────────────────────────────────────────
 router.get('/me', isAuthenticated, getCurrentUser);
 router.post('/sync', isAuthenticated, syncUser);
 
 // ─── Existing routes ──────────────────────────────────────────────────────────
 router.get('/get-user-info/:id', getUser);
+router.get('/reviews-status', isAuthenticated, getReviewStatus);
 router.post('/add-address', isAuthenticated, addUserAddress);
 router.delete('/delete-user-address/:id', isAuthenticated, deleteUserAddress);
 router.put('/update-user-info', isAuthenticated, updateUserProfile);

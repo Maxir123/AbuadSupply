@@ -2,8 +2,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
-
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { clearAdminUser } from "@/redux/adminSlice";
 import {
   LayoutDashboard,
@@ -70,6 +69,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
   const adminInfo = useSelector((state) => state.admin.adminInfo);
   const isSuperAdmin = adminInfo?.role === "superadmin";
   const [collapsedGroups, setCollapsedGroups] = useState({});
+  const [alert, setAlert] = useState(null);
 
 
   const toggleGroup = (groupName) => {
@@ -87,9 +87,9 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       } else {
         router.push('/auth/login');
       }
-      toast.success("You have logged out successfully!");
+      setAlert({ type: "success", message: "You have logged out successfully!" });
     } catch (error) {
-      toast.error(error || "Failed to log out.");
+      setAlert({ type: "error", message: error || "Failed to log out." });
       console.error("Logout Error:", error);
     }
   };
@@ -157,6 +157,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
           : "hidden md:flex w-48 md:w-56 lg:w-64 h-screen border-r border-border" // Desktop: fixed width & hide on mobile
       }`}
     >
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
       {/* ── Brand Area ── */}
       <div className={`sticky top-0 bg-card/95 backdrop-blur z-10 border-b border-border ${isMobile ? "p-3 sm:p-4" : "p-2 md:p-2.5 lg:p-3"}`}>
         <div className="flex items-center gap-2 md:gap-2.5">

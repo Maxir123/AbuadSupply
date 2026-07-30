@@ -73,6 +73,7 @@ const Footer = () => {
                 width={110}
                 height={36}
                 className="object-contain sm:w-[140px] sm:h-[48px]"
+                style={{ width: "auto", height: "auto" }}
               />
             </div>
             <p className="text-xs sm:text-sm text-gray-600 leading-snug sm:leading-relaxed">

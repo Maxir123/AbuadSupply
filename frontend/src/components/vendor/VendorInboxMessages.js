@@ -493,7 +493,7 @@ const VendorInboxMessages = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/30 p-0.5 sm:p-1 md:p-2 space-y-0.5 sm:space-y-1 md:space-y-2">
+    <div className="h-full flex flex-col min-h-0 bg-gray-50/30 p-0.5 sm:p-1 md:p-2 space-y-0.5 sm:space-y-1 md:space-y-2">
       {/* Top Header */}
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-1.5 sm:p-2 md:p-3 lg:p-4 flex justify-between items-center">
@@ -523,8 +523,8 @@ const VendorInboxMessages = () => {
       </Card>
 
       {/* Main Container */}
-      <Card className="shadow-sm border-gray-200 overflow-hidden h-[calc(100vh-70px)] sm:h-[calc(100vh-80px)] md:h-[calc(100vh-90px)]">
-        <div className="flex h-full">
+      <Card className="shadow-sm border-gray-200 overflow-hidden flex-1 min-h-0 flex flex-col">
+        <div className="flex flex-1 min-h-0">
           {renderConversationList()}
           {renderChatArea()}
         </div>

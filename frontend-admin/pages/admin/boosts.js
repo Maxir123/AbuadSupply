@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { TrendingUp } from 'lucide-react';
 import axiosInstance from '@/utils/axiosInstance';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 import { useSelector } from 'react-redux';
 
 import {
@@ -20,13 +20,14 @@ import { Card, CardContent } from '@/components/ui/card';
 const BoostsPage = () => {
   const { adminToken } = useSelector((state) => state.admin);
   const [boosts, setBoosts] = useState([]);
+  const [alert, setAlert] = useState(null);
 
   const fetchBoosts = async () => {
     try {
       const { data } = await axiosInstance.get(`/api/boosts`);
       setBoosts(data.boosts);
     } catch (error) {
-      toast.error('Failed to fetch boosts');
+      setAlert({ type: 'error', message: 'Failed to fetch boosts' });
     }
   };
 
@@ -38,10 +39,10 @@ const BoostsPage = () => {
     if (!window.confirm("Are you sure you want to cancel this active boost? The vendor will immediately lose ranking benefits.")) return;
     try {
       await axiosInstance.post(`/api/boosts/${boostId}/cancel`, {});
-      toast.success("Boost cancelled successfully!");
+      setAlert({ type: 'success', message: "Boost cancelled successfully!" });
       fetchBoosts();
     } catch (error) {
-      toast.error('Failed to cancel boost');
+      setAlert({ type: 'error', message: 'Failed to cancel boost' });
     }
   };
 
@@ -53,6 +54,8 @@ const BoostsPage = () => {
           <TrendingUp className="h-4 w-4 text-primary md:h-5 md:w-5 lg:h-6 lg:w-6" />
           <h1 className="text-[9px] font-bold tracking-tight md:text-base lg:text-xl">Active Product Boosts</h1>
         </div>
+
+        <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
         {/* ─── Mobile card view (hidden on md+) ─── */}
         <div className="block md:hidden space-y-1">

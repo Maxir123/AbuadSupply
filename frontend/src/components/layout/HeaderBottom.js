@@ -88,6 +88,7 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
                 width={80}
                 height={24}
                 className="object-contain"
+                style={{ width: "auto", height: "auto" }}
                 priority
                 onError={(e) => (e.currentTarget.src = "/fallback.png")}
               />
@@ -273,6 +274,7 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
                   width={100}
                   height={28}
                   className="object-contain"
+                  style={{ width: "auto", height: "auto" }}
                   onError={(e) => (e.currentTarget.src = "/fallback.png")}
                 />
               </Link>

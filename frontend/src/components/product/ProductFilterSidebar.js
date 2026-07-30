@@ -498,7 +498,7 @@ const ProductFilterSidebar = ({
 
   // ----- Desktop View (Sticky Solid White Sidebar) -----
   return (
-    <div className="w-64 lg:w-72 bg-white text-slate-900 p-4 sm:p-5 rounded-xl shadow-xs border border-slate-200 sticky top-24 h-fit max-h-[calc(100vh-8rem)] overflow-y-auto custom-scrollbar">
+    <div className="w-64 lg:w-72 bg-white text-slate-900 p-4 sm:p-5 rounded-xl shadow-xs border border-slate-200 sticky top-24 h-full flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar">
       <SidebarContent {...sidebarProps} />
     </div>
   );

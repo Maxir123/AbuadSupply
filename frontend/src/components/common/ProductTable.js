@@ -2,8 +2,9 @@ import React from "react";
 import { DataGrid } from "@mui/x-data-grid";
 
 const ProductTable = ({ rows, columns }) => (
-  <div style={{ height: "calc(100vh - 100px)", width: "100%" }}>
+  <div className="flex-1 min-h-0 w-full h-full relative" style={{ minHeight: "400px" }}>
     <DataGrid
+      className="absolute inset-0"
       rows={rows}
       columns={columns}
       rowHeight={32} // fallback, but overridden by sx

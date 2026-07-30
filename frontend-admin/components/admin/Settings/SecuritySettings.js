@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Lock, Key, CheckCircle, Loader2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { updateAdminSecurity } from "@/redux/adminSlice";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ const SecuritySettings = () => {
     confirmNewPassword: "",
   });
   const [saving, setSaving] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   const handleChange = (e) => {
     setSecurityData({ ...securityData, [e.target.name]: e.target.value });
@@ -24,30 +25,31 @@ const SecuritySettings = () => {
   const handleUpdate = async () => {
     const { currentPassword, newPassword, confirmNewPassword } = securityData;
 
+    setAlert(null);
     if (!currentPassword || !newPassword || !confirmNewPassword) {
-      toast.error("All fields are required.");
+      setAlert({ type: "error", message: "All fields are required." });
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      toast.error("Passwords do not match.");
+      setAlert({ type: "error", message: "Passwords do not match." });
       return;
     }
     if (newPassword.length < 6) {
-      toast.error("New password must be at least 6 characters.");
+      setAlert({ type: "error", message: "New password must be at least 6 characters." });
       return;
     }
 
     setSaving(true);
     try {
       await dispatch(updateAdminSecurity(securityData)).unwrap();
-      toast.success("Password updated!");
+      setAlert({ type: "success", message: "Password updated!" });
       setSecurityData({
         currentPassword: "",
         newPassword: "",
         confirmNewPassword: "",
       });
     } catch (error) {
-      toast.error(error || "Password update failed.");
+      setAlert({ type: "error", message: error || "Password update failed." });
     } finally {
       setSaving(false);
     }
@@ -61,6 +63,9 @@ const SecuritySettings = () => {
       <p className="text-[7px] sm:text-[8px] md:text-xs text-gray-400 mb-1 sm:mb-1.5 md:mb-2">
         Update your password
       </p>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
+
       <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
 
       <div className="space-y-1.5 sm:space-y-2 md:space-y-3">

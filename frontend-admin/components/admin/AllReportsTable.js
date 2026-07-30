@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { format } from "date-fns";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Search, Eye, Flag, Loader2 } from "lucide-react";
 
 import axiosInstance from "@/utils/axiosInstance";
@@ -41,6 +41,7 @@ const AllReportsTable = () => {
   const [tab, setTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
@@ -92,11 +93,11 @@ const AllReportsTable = () => {
         status: pendingStatus,
         adminNote,
       });
-      toast.success(`Report marked as ${pendingStatus}.`);
+      setAlert({ type: "success", message: `Report marked as ${pendingStatus}.` });
       setConfirmOpen(false);
       fetchReports();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Action failed.");
+      setAlert({ type: "error", message: err.response?.data?.message || "Action failed." });
     } finally {
       setIsSubmitting(false);
     }
@@ -197,6 +198,8 @@ const AllReportsTable = () => {
           )}
         </div>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── Tabs + Search ── */}
       <div className="bg-white rounded border border-gray-100 shadow-sm overflow-hidden">

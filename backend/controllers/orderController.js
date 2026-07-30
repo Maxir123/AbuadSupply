@@ -1,6 +1,7 @@
 const expressAsyncHandler = require("express-async-handler");
 const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
+const Review = require("../models/reviewModel");
 const Sale = require("../models/saleModel");
 const { Wallet } = require("../models/walletModel");
 const Notification = require("../models/notificationModel");
@@ -479,13 +480,14 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
             try {
               const product = await Product.findById(
                 item.productId
-              ).select("reviews images");
+              ).select("images");
 
-              hasReviewed =
-                product?.reviews?.some(
-                  (review) =>
-                    String(review.user) === String(targetUserId)
-                ) || false;
+              const reviewExists = await Review.exists({
+                product: item.productId,
+                user: targetUserId,
+              });
+              
+              hasReviewed = !!reviewExists;
 
               if (!itemImage || itemImage === '') {
                 if (product && product.images && product.images.length > 0) {
@@ -617,6 +619,83 @@ const cancelPendingOrder = expressAsyncHandler(async (req, res) => {
   }
 });
 
+// ─── getReviewStatus ────────────────────────────────────────────────────────
+const getReviewStatus = expressAsyncHandler(async (req, res) => {
+  try {
+    const targetUserId = req.user._id;
+
+    // Fetch all delivered orders for the user
+    const orders = await Order.find({
+      user: targetUserId,
+      status: "delivered",
+    }).sort({ deliveredAt: -1, createdAt: -1 }).lean();
+
+    const productMap = new Map();
+
+    // Deduplicate products across all delivered orders
+    for (const order of orders) {
+      const items = order.items || [];
+      for (const item of items) {
+        if (!item.productId) continue;
+        const pId = item.productId.toString();
+
+        if (!productMap.has(pId)) {
+          productMap.set(pId, {
+            productId: item.productId,
+            name: item.name,
+            image: item.image, // Will fallback to product primary image later if empty
+            orderId: order._id,
+            deliveredAt: order.deliveredAt || order.updatedAt || order.createdAt,
+          });
+        }
+      }
+    }
+
+    const pIds = Array.from(productMap.keys());
+    const existingProducts = await Product.find({ _id: { $in: pIds } }).select('_id images').lean();
+    
+    const validProductMap = new Map();
+    existingProducts.forEach(p => validProductMap.set(p._id.toString(), p));
+
+    const pending = [];
+    const reviewed = [];
+
+    // Check review status for each distinct VALID product
+    for (const [pId, pData] of productMap.entries()) {
+      if (!validProductMap.has(pId)) continue; // Skip deleted products
+
+      const reviewExists = await Review.exists({
+        product: pId,
+        user: targetUserId,
+      });
+
+      // If missing image, fetch from the pre-fetched validProductMap
+      if (!pData.image || pData.image === "") {
+        const product = validProductMap.get(pId);
+        if (product && product.images && product.images.length > 0) {
+          const primaryImage = product.images.find(img => img.isPrimary)?.url;
+          pData.image = primaryImage || product.images[0].url || "";
+        }
+      }
+
+      if (reviewExists) {
+        reviewed.push(pData);
+      } else {
+        pending.push(pData);
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      pending,
+      reviewed,
+    });
+  } catch (error) {
+    console.error("Error fetching review status:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+});
+
 module.exports = {
   cancelPendingOrder,
   createOrder,
@@ -627,4 +706,5 @@ module.exports = {
   getSubOrdersForVendor,
   deleteOrder,
   getUserOrders,
+  getReviewStatus,
 };

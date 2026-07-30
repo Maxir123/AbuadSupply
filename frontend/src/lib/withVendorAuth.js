@@ -1,5 +1,5 @@
 import { useRouter } from "next/router";
-import { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchVendorProfile, resetVendor } from "@/redux/slices/vendorSlice";
 import { useAuth } from "@clerk/nextjs";
@@ -13,6 +13,8 @@ const withVendorAuth = (Wrapped) => {
     const { vendorInfo, isLoading } = useSelector((state) => state.vendors);
     const { isLoaded, isSignedIn, getToken } = useAuth();
 
+    const fetchedRef = React.useRef(false);
+
     useEffect(() => {
       // Wait until Clerk is fully loaded
       if (!isLoaded) return;
@@ -24,7 +26,9 @@ const withVendorAuth = (Wrapped) => {
         return;
       }
 
-      if (!vendorInfo?.email && !isLoading) {
+      // Always refetch on mount to ensure fresh data (wallet, subscription, etc.)
+      if (!fetchedRef.current && !isLoading) {
+        fetchedRef.current = true;
         getToken().then((clerkToken) => {
           dispatch(fetchVendorProfile(clerkToken)).unwrap().catch((error) => {
             const errorMessage = typeof error === 'string' 
@@ -41,7 +45,7 @@ const withVendorAuth = (Wrapped) => {
           });
         });
       }
-    }, [isLoaded, isSignedIn, vendorInfo?.email, isLoading, getToken, dispatch, router]);
+    }, [isLoaded, isSignedIn, isLoading, getToken, dispatch, router]);
 
     if (!isLoaded || (!vendorInfo?.email && isLoading)) {
       return (

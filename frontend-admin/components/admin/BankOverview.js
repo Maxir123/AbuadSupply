@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Landmark, Wallet, TrendingUp, CreditCard, CheckCircle, XCircle, ChevronRight, Download, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ const BankOverview = () => {
   const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState("payouts"); // 'payouts' or 'transactions'
   const [processingId, setProcessingId] = useState(null);
+  const [alert, setAlert] = useState(null);
 
   const {
     summary,
@@ -36,10 +37,10 @@ const BankOverview = () => {
     setProcessingId(id);
     try {
       await dispatch(approveWithdrawal(id)).unwrap();
-      toast.success("Withdrawal approved and transfer initiated.");
+      setAlert({ type: "success", message: "Withdrawal approved and transfer initiated." });
       dispatch(getFinanceSummary());
     } catch (err) {
-      toast.error(err || "Failed to approve withdrawal");
+      setAlert({ type: "error", message: err || "Failed to approve withdrawal" });
     } finally {
       setProcessingId(null);
     }
@@ -51,10 +52,10 @@ const BankOverview = () => {
     setProcessingId(id);
     try {
       await dispatch(rejectWithdrawal({ id, reason })).unwrap();
-      toast.success("Withdrawal rejected.");
+      setAlert({ type: "success", message: "Withdrawal rejected." });
       dispatch(getFinanceSummary());
     } catch (err) {
-      toast.error(err || "Failed to reject withdrawal");
+      setAlert({ type: "error", message: err || "Failed to reject withdrawal" });
     } finally {
       setProcessingId(null);
     }
@@ -78,6 +79,8 @@ const BankOverview = () => {
           <Download className="w-3.5 h-3.5" /> Export Report
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── KPI Cards ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">

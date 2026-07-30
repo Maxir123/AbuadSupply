@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAdminProfile, updateAdminProfile } from "@/redux/adminSlice";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import Image from "next/image";
 import { Upload, User, Mail, Phone, Lock, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ const ProfileSettings = () => {
   });
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     dispatch(fetchAdminProfile());
@@ -39,8 +40,8 @@ const ProfileSettings = () => {
   }, [adminInfo]);
 
   useEffect(() => {
-    if (successMessage) toast.success(successMessage);
-    if (error) toast.error(error);
+    if (successMessage) setAlert({ type: "success", message: successMessage });
+    if (error) setAlert({ type: "error", message: error });
   }, [successMessage, error]);
 
   const handleChange = (e) => {
@@ -51,11 +52,11 @@ const ProfileSettings = () => {
     const file = e.target.files[0];
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      toast.error("Only JPEG, PNG, or WEBP images are allowed");
+      setAlert({ type: "error", message: "Only JPEG, PNG, or WEBP images are allowed" });
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error("Avatar must be less than 2MB");
+      setAlert({ type: "error", message: "Avatar must be less than 2MB" });
       return;
     }
     const reader = new FileReader();
@@ -99,6 +100,7 @@ const ProfileSettings = () => {
           Manage your personal account information and security credentials
         </p>
       </div>
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
       <hr className="border-border" />
 
       {/* ── Form Fields Grid ── */}

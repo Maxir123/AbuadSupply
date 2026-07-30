@@ -11,7 +11,7 @@ import {
   Download,
   Loader2
 } from "lucide-react";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import moment from "moment";
 
 import withAdminAuth from "@/lib/withAdminAuth";
@@ -47,6 +47,7 @@ const ApplicationDetail = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     if (id) {
@@ -56,7 +57,7 @@ const ApplicationDetail = () => {
       } else {
         dispatch(fetchVendorApplicationById(id)).then((res) => {
           if (res.payload) setApplication(res.payload);
-          else toast.error("Failed to load application details.");
+          else setAlert({ type: "error", message: "Failed to load application details." });
         });
       }
     }
@@ -65,47 +66,47 @@ const ApplicationDetail = () => {
   const handleApprove = async () => {
     const res = await dispatch(approveVendor(application._id));
     if (res.type === "admin/approveVendor/fulfilled") {
-      toast.success("Application approved successfully.");
+      setAlert({ type: "success", message: "Application approved successfully." });
     } else {
-      toast.error(res.payload || "Failed to approve application.");
+      setAlert({ type: "error", message: res.payload || "Failed to approve application." });
     }
   };
 
   const handleReject = async () => {
     if (!rejectReason.trim()) {
-      toast.error("Please provide a reason for rejection.");
+      setAlert({ type: "error", message: "Please provide a reason for rejection." });
       return;
     }
     const res = await dispatch(rejectVendor({ id: application._id, reason: rejectReason }));
     if (res.type === "admin/rejectVendor/fulfilled") {
-      toast.success("Application rejected.");
+      setAlert({ type: "success", message: "Application rejected." });
       setRejectModalOpen(false);
     } else {
-      toast.error(res.payload || "Failed to reject application.");
+      setAlert({ type: "error", message: res.payload || "Failed to reject application." });
     }
   };
 
   const handleRequestInfo = async () => {
     if (!infoNotes.trim()) {
-      toast.error("Please specify what information is needed.");
+      setAlert({ type: "error", message: "Please specify what information is needed." });
       return;
     }
     const res = await dispatch(requestVendorMoreInfo({ id: application._id, notes: infoNotes }));
     if (res.type === "admin/requestMoreInfo/fulfilled") {
-      toast.success("Requested more info from vendor.");
+      setAlert({ type: "success", message: "Requested more info from vendor." });
       setInfoModalOpen(false);
     } else {
-      toast.error(res.payload || "Failed to request info.");
+      setAlert({ type: "error", message: res.payload || "Failed to request info." });
     }
   };
 
   const handleDelete = async () => {
     const res = await dispatch(deleteVendorApplication(application._id));
     if (res.type === "admin/deleteVendorApplication/fulfilled") {
-      toast.success("Application deleted.");
+      setAlert({ type: "success", message: "Application deleted." });
       router.push("/vendor-applications");
     } else {
-      toast.error(res.payload || "Failed to delete application.");
+      setAlert({ type: "error", message: res.payload || "Failed to delete application." });
     }
   };
 
@@ -190,6 +191,8 @@ const ApplicationDetail = () => {
               </Button>
               <h1 className="text-[10px] font-bold md:text-xl lg:text-2xl">Application Details</h1>
             </div>
+
+            <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
             {/* Quick Actions & Status */}
             <div className="p-1 mb-1 bg-white rounded border border-gray-100 shadow-sm flex flex-wrap justify-between items-center gap-1 md:p-3 md:mb-3 md:gap-2">

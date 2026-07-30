@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Trash2, Eye, Edit, Search, Package, Plus , AlertTriangle} from 'lucide-react';
 
 import {
@@ -41,6 +41,7 @@ const AllProductsTable = () => {
   const { categories, subcategories, subSubcategories } = useSelector((state) => state.categories);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [alert, setAlert] = useState(null);
 
   const [stockFilter, setStockFilter] = useState("all"); // 'all', 'low', 'out'
 
@@ -178,7 +179,8 @@ const AllProductsTable = () => {
 
   const handleUpdateProduct = async () => {
     if (!subCategory || !subSubCategory) {
-      return toast.error("Please select both sub‑category and sub‑sub‑category.");
+      setAlert({ type: "error", message: "Please select both sub‑category and sub‑sub‑category." });
+      return;
     }
     const payload = {
       id: updatedProduct.id,
@@ -194,14 +196,14 @@ const AllProductsTable = () => {
     try {
       const result = await dispatch(updateProduct({ productId: updatedProduct.id, updatedProduct: payload }));
       if (result.type === "admin/updateProduct/fulfilled") {
-        toast.success("Product updated!");
+        setAlert({ type: "success", message: "Product updated!" });
         dispatch(fetchAllProducts());
         setOpenEditModal(false);
       } else {
-        toast.error("Update failed.");
+        setAlert({ type: "error", message: "Update failed." });
       }
     } catch {
-      toast.error("An error occurred.");
+      setAlert({ type: "error", message: "An error occurred." });
     }
   };
 
@@ -213,13 +215,13 @@ const AllProductsTable = () => {
     try {
       const result = await dispatch(deleteProduct(productToDelete));
       if (result.type === "admin/deleteProduct/fulfilled") {
-        toast.success("Product deleted!");
+        setAlert({ type: "success", message: "Product deleted!" });
         dispatch(fetchAllProducts());
       } else {
-        toast.error("Deletion failed.");
+        setAlert({ type: "error", message: "Deletion failed." });
       }
     } catch {
-      toast.error("An error occurred.");
+      setAlert({ type: "error", message: "An error occurred." });
     }
     setOpenDeleteModal(false);
   };
@@ -261,14 +263,14 @@ const AllProductsTable = () => {
     try {
       const result = await dispatch(createProduct(formData));
       if (result.type === "admin/createProduct/fulfilled") {
-        toast.success("Product created!");
+        setAlert({ type: "success", message: "Product created!" });
         setOpenCreateModal(false);
         dispatch(fetchAllProducts());
       } else {
-        toast.error("Creation failed.");
+        setAlert({ type: "error", message: "Creation failed." });
       }
     } catch {
-      toast.error("An error occurred.");
+      setAlert({ type: "error", message: "An error occurred." });
     }
   };
 
@@ -362,6 +364,8 @@ const AllProductsTable = () => {
           <Plus size={14} className="mr-1" /> Create
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── Filters ── */}
       <div className="p-1 bg-white rounded border border-gray-100 shadow-sm">

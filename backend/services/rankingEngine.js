@@ -17,6 +17,7 @@ const MainCategory = require("../models/mainCategory");
 const Wishlist = require("../models/wishlistModel");
 const Order = require("../models/orderModel");
 const subscriptionService = require("./subscriptionService");
+const crypto = require("crypto");
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -95,6 +96,7 @@ class RankingEngine {
       excludeSponsored = false,
       brand,
       section,
+      flatten = false,
     } = options;
 
     // ── Build the base MongoDB query ────────────────────────────────────────
@@ -106,14 +108,10 @@ class RankingEngine {
         ? category
         : String(category).split(",").map((s) => s.trim()).filter(Boolean);
 
-      const resolved = await this._resolveCategoryIds(cats);
-      const resolvedCatIds = resolved.ids;
-      if (resolvedCatIds.length > 0) {
-        query.$or = [
-          { mainCategory: { $in: resolvedCatIds } },
-          { subCategory: { $in: resolvedCatIds } },
-          { subSubCategory: { $in: resolvedCatIds } }
-        ];
+      const isFlatten = flatten === 'true' || flatten === true;
+      const resolved = await this._resolveCategoryIds(cats, isFlatten);
+      if (resolved.queryConditions && resolved.queryConditions.length > 0) {
+        query.$or = resolved.queryConditions;
         query.__saleSlugs = resolved.slugs; // store slugs for Sale query
       } else {
         query.mainCategory = new mongoose.Types.ObjectId(); // force no match
@@ -276,6 +274,7 @@ class RankingEngine {
       page = 1,
       limit = 20,
       category,
+      flatten = false,
       minPrice,
       maxPrice,
       minRating = 0,
@@ -289,14 +288,10 @@ class RankingEngine {
         ? category
         : String(category).split(",").map((s) => s.trim()).filter(Boolean);
 
-      const resolved = await this._resolveCategoryIds(cats);
-      const resolvedCatIds = resolved.ids;
-      if (resolvedCatIds.length > 0) {
-        query.$or = [
-          { mainCategory: { $in: resolvedCatIds } },
-          { subCategory: { $in: resolvedCatIds } },
-          { subSubCategory: { $in: resolvedCatIds } }
-        ];
+      const isFlatten = flatten === 'true' || flatten === true;
+      const resolved = await this._resolveCategoryIds(cats, isFlatten);
+      if (resolved.queryConditions && resolved.queryConditions.length > 0) {
+        query.$or = resolved.queryConditions;
       } else {
         query.mainCategory = new mongoose.Types.ObjectId();
       }
@@ -336,22 +331,38 @@ class RankingEngine {
     let products = await dbQuery.lean();
 
     // Score every product
+    const todaySeed = new Date().toISOString().split("T")[0];
     products = products.map((p) => {
       const plan = p.vendorId?.subscription?.plan || "free";
 
-      return {
-        ...p,
-        vendorId: p.vendorId,
-        rankingScore: this.computeScore(
+      const scores = this.computeScore(
           p,
           p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
           plan
-        ),
+      );
+      
+      const seededHash = parseInt(crypto.createHash('md5').update(todaySeed + p._id.toString()).digest('hex').slice(0, 8), 16);
+      
+      return {
+        ...p,
+        vendorId: p.vendorId,
+        tierScore: scores.tierScore,
+        organicScore: scores.organicScore,
+        rankingScore: scores.tierScore + scores.organicScore,
+        _seededHash: seededHash,
       };
     });
 
-    // Sort descending by rank score
-    products.sort((a, b) => b.rankingScore - a.rankingScore);
+    // Sort descending by rank score (Tier -> Hash -> Organic)
+    products.sort((a, b) => {
+      if (b.tierScore !== a.tierScore) {
+        return b.tierScore - a.tierScore;
+      }
+      if (a._seededHash !== b._seededHash) {
+        return b._seededHash - a._seededHash;
+      }
+      return b.organicScore - a.organicScore;
+    });
 
     // Paginate in memory
     const total = products.length;
@@ -415,8 +426,7 @@ class RankingEngine {
   // ─────────────────────────────────────────────────────────────────────────
   // PRIVATE: Resolve slugs or ObjectIds to just ObjectIds to avoid Mongoose Cast errors
   // ─────────────────────────────────────────────────────────────────────────
-  async _resolveCategoryIds(cats) {
-    const ids = [];
+  async _resolveCategoryIds(cats, flatten = false) {
     const slugs = [];
     
     const MainCategory = require("../models/mainCategory");
@@ -435,30 +445,124 @@ class RankingEngine {
       }
     }
 
+    const fetchNodes = async (regexes, exactIds) => {
+      const q = {};
+      if (regexes) q.slug = { $in: regexes };
+      if (exactIds) q._id = { $in: exactIds };
+      if (!regexes && !exactIds) return { m: [], s: [], ss: [] };
+
+      const [m, s, ss] = await Promise.all([
+         MainCategory.find(q).select('_id slug').lean(),
+         SubCategory.find(q).select('_id slug mainCategory').lean(),
+         SubSubCategory.find(q).select('_id slug subCategory').populate('subCategory', 'mainCategory').lean()
+      ]);
+      return { m, s, ss };
+    };
+
+    let mFound = [], sFound = [], ssFound = [];
+
     if (slugsToLookup.length > 0) {
       const regexes = slugsToLookup.map(slug => new RegExp(`^${escapeRegex(slug)}$`, 'i'));
-      const [mFound, sFound, ssFound] = await Promise.all([
-         MainCategory.find({ slug: { $in: regexes } }).select('_id slug').lean(),
-         SubCategory.find({ slug: { $in: regexes } }).select('_id slug').lean(),
-         SubSubCategory.find({ slug: { $in: regexes } }).select('_id slug').lean()
-      ]);
-      [...mFound, ...sFound, ...ssFound].forEach(doc => { ids.push(doc._id); if (doc.slug) slugs.push(doc.slug.toLowerCase()); });
+      const res = await fetchNodes(regexes, null);
+      mFound.push(...res.m);
+      sFound.push(...res.s);
+      ssFound.push(...res.ss);
     }
     
     if (idsToLookup.length > 0) {
-      const [mFound, sFound, ssFound] = await Promise.all([
-         MainCategory.find({ _id: { $in: idsToLookup } }).select('_id slug').lean(),
-         SubCategory.find({ _id: { $in: idsToLookup } }).select('_id slug').lean(),
-         SubSubCategory.find({ _id: { $in: idsToLookup } }).select('_id slug').lean()
-      ]);
-      [...mFound, ...sFound, ...ssFound].forEach(doc => { ids.push(doc._id); if (doc.slug) slugs.push(doc.slug.toLowerCase()); });
-      
-      idsToLookup.forEach(id => {
-         if (!ids.find(i => i.equals(id))) ids.push(id);
-      });
+      const res = await fetchNodes(null, idsToLookup);
+      mFound.push(...res.m);
+      sFound.push(...res.s);
+      ssFound.push(...res.ss);
     }
 
-    return { ids, slugs: [...new Set(slugs)] };
+    const nodeMap = new Map();
+    mFound.forEach(doc => nodeMap.set(doc._id.toString(), { ...doc, level: 'mainCategory' }));
+    sFound.forEach(doc => nodeMap.set(doc._id.toString(), { ...doc, level: 'subCategory' }));
+    ssFound.forEach(doc => nodeMap.set(doc._id.toString(), { ...doc, level: 'subSubCategory' }));
+    
+    const allFoundNodes = Array.from(nodeMap.values());
+    const uniqueIds = [];
+    
+    allFoundNodes.forEach(doc => {
+      uniqueIds.push(doc._id);
+      if (doc.slug) slugs.push(doc.slug.toLowerCase());
+    });
+
+    const defaultQueryConditions = [
+        { mainCategory: { $in: uniqueIds } },
+        { subCategory: { $in: uniqueIds } },
+        { subSubCategory: { $in: uniqueIds } }
+    ];
+
+    if (flatten || allFoundNodes.length === 0) {
+        return { ids: uniqueIds, slugs: [...new Set(slugs)], queryConditions: defaultQueryConditions };
+    }
+
+    // --- Connected Components Logic ---
+    const inputNodes = allFoundNodes.map(doc => {
+        const ancestors = [doc._id.toString()];
+        if (doc.level === 'subCategory' && doc.mainCategory) {
+            ancestors.push(doc.mainCategory.toString());
+        }
+        if (doc.level === 'subSubCategory' && doc.subCategory) {
+            ancestors.push(doc.subCategory._id.toString());
+            if (doc.subCategory.mainCategory) {
+                ancestors.push(doc.subCategory.mainCategory.toString());
+            }
+        }
+        return { id: doc._id.toString(), level: doc.level, ancestors };
+    });
+
+    function shareAncestry(nodeA, nodeB) {
+        return nodeA.ancestors.includes(nodeB.id) || nodeB.ancestors.includes(nodeA.id);
+    }
+
+    const components = [];
+    for (const node of inputNodes) {
+        components.push([node]);
+    }
+
+    let changed = true;
+    while(changed) {
+        changed = false;
+        for (let i = 0; i < components.length; i++) {
+            for (let j = i + 1; j < components.length; j++) {
+                const connected = components[i].some(ni => components[j].some(nj => shareAncestry(ni, nj)));
+                if (connected) {
+                    components[i] = components[i].concat(components[j]);
+                    components.splice(j, 1);
+                    changed = true;
+                    break;
+                }
+            }
+            if(changed) break;
+        }
+    }
+
+    const finalQueryConditions = [];
+    for (const comp of components) {
+        const deepestInComp = comp.filter(node => {
+            return !comp.some(otherNode => 
+                otherNode.id !== node.id && otherNode.ancestors.includes(node.id)
+            );
+        });
+        
+        const levelGroups = { mainCategory: [], subCategory: [], subSubCategory: [] };
+        deepestInComp.forEach(n => {
+            levelGroups[n.level].push(new mongoose.Types.ObjectId(n.id));
+        });
+        
+        if (levelGroups.mainCategory.length) finalQueryConditions.push({ mainCategory: { $in: levelGroups.mainCategory } });
+        if (levelGroups.subCategory.length) finalQueryConditions.push({ subCategory: { $in: levelGroups.subCategory } });
+        if (levelGroups.subSubCategory.length) finalQueryConditions.push({ subSubCategory: { $in: levelGroups.subSubCategory } });
+    }
+
+    return { 
+        ids: uniqueIds, 
+        slugs: [...new Set(slugs)], 
+        queryConditions: finalQueryConditions 
+    };
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -548,8 +652,10 @@ class RankingEngine {
     const tierMultiplier = subscriptionService.getRankingMultiplier(vendorPlan);
     organicScore *= tierMultiplier;
 
-    score += organicScore;
-    return Math.round(score);
+    return {
+      tierScore: score,
+      organicScore: Math.round(organicScore)
+    };
   }
 
   // ─────────────────────────────────────────────────────────────────────────

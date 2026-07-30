@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { format } from 'date-fns';
-import { toast } from 'react-toastify';
+import InlineAlert from '@/components/common/InlineAlert';
 import { useRouter } from 'next/router';
 
 // shadcn/ui components
@@ -98,6 +98,7 @@ const AllVendorApplicationsTable = () => {
   const [moreInfoReason, setMoreInfoReason] = useState('');
   const [editData, setEditData] = useState({ name: '', email: '', phoneNumber: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   useEffect(() => {
     if (adminInfo) dispatch(fetchVendorApplications());
@@ -126,7 +127,7 @@ const AllVendorApplicationsTable = () => {
         case 'approve': {
           result = await dispatch(approveVendor(id));
           if (result.type.endsWith('/fulfilled')) {
-            toast.success('Vendor approved!');
+            setAlert({ type: 'success', message: 'Vendor approved!' });
             dispatch(fetchVendorApplications());
           }
           break;
@@ -168,41 +169,41 @@ const AllVendorApplicationsTable = () => {
           break;
       }
     } catch (err) {
-      toast.error('Operation failed.');
+      setAlert({ type: 'error', message: 'Operation failed.' });
     }
     setIsSubmitting(false);
   };
 
   const confirmReject = async () => {
     if (!rejectReason.trim()) {
-      toast.error('Please provide a reason.');
+      setAlert({ type: 'error', message: 'Please provide a reason.' });
       return;
     }
     setIsSubmitting(true);
     const result = await dispatch(rejectVendor({ id: selectedVendor, reason: rejectReason }));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Vendor rejected.');
+      setAlert({ type: 'success', message: 'Vendor rejected.' });
       dispatch(fetchVendorApplications());
       setRejectOpen(false);
     } else {
-      toast.error('Failed to reject vendor.');
+      setAlert({ type: 'error', message: 'Failed to reject vendor.' });
     }
     setIsSubmitting(false);
   };
 
   const confirmMoreInfo = async () => {
     if (!moreInfoReason.trim()) {
-      toast.error('Please provide a note.');
+      setAlert({ type: 'error', message: 'Please provide a note.' });
       return;
     }
     setIsSubmitting(true);
     const result = await dispatch(requestVendorMoreInfo({ id: selectedVendor, reason: moreInfoReason }));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Request sent.');
+      setAlert({ type: 'success', message: 'Request sent.' });
       dispatch(fetchVendorApplications());
       setMoreInfoOpen(false);
     } else {
-      toast.error('Failed to send request.');
+      setAlert({ type: 'error', message: 'Failed to send request.' });
     }
     setIsSubmitting(false);
   };
@@ -211,11 +212,11 @@ const AllVendorApplicationsTable = () => {
     setIsSubmitting(true);
     const result = await dispatch(updateVendor({ id: selectedVendor, updatedVendor: editData }));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Vendor updated.');
+      setAlert({ type: 'success', message: 'Vendor updated.' });
       dispatch(fetchVendorApplications());
       setEditOpen(false);
     } else {
-      toast.error('Update failed.');
+      setAlert({ type: 'error', message: 'Update failed.' });
     }
     setIsSubmitting(false);
   };
@@ -224,11 +225,11 @@ const AllVendorApplicationsTable = () => {
     setIsSubmitting(true);
     const result = await dispatch(deleteVendorApplication(selectedVendor));
     if (result.type.endsWith('/fulfilled')) {
-      toast.success('Vendor application deleted.');
+      setAlert({ type: 'success', message: 'Vendor application deleted.' });
       dispatch(fetchVendorApplications());
       setDeleteOpen(false);
     } else {
-      toast.error('Delete failed.');
+      setAlert({ type: 'error', message: 'Delete failed.' });
     }
     setIsSubmitting(false);
   };
@@ -361,6 +362,8 @@ const AllVendorApplicationsTable = () => {
           </Badge>
         </div>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* ── Scrollable Tabs for Mobile ── */}
       <div className="w-full overflow-x-auto pb-1 no-scrollbar">

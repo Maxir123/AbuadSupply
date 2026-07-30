@@ -16,7 +16,7 @@ const ReviewsPage = () => {
   const router = useRouter();
   const dispatch = useDispatch();
   const { userInfo } = useSelector((s) => s.user);
-  const { orders, isLoading, error } = useSelector((s) => s.orders);
+
 
   const [isClient, setIsClient] = useState(false);
   const [openModal, setOpenModal] = useState(false);
@@ -28,14 +28,41 @@ const ReviewsPage = () => {
   const [previews, setPreviews] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [pending, setPending] = useState([]);
+  const [reviewed, setReviewed] = useState([]);
+  const [isLoadingReviews, setIsLoadingReviews] = useState(false);
+  const [error, setError] = useState(null);
+
+  const fetchReviewStatus = async () => {
+    try {
+      setIsLoadingReviews(true);
+      const { data } = await axiosInstance.get('/api/users/reviews-status');
+      if (data.success) {
+        const mapToRow = (r) => ({
+          order: { _id: r.orderId, deliveredAt: r.deliveredAt },
+          item: { _id: r.productId, productId: r.productId, name: r.name, image: r.image },
+        });
+        setPending((data.pending || []).map(mapToRow));
+        setReviewed((data.reviewed || []).map(mapToRow));
+      } else {
+        setError(data.message || 'Failed to fetch reviews');
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err?.response?.data?.message || err.message || 'Something went wrong.');
+    } finally {
+      setIsLoadingReviews(false);
+    }
+  };
+
   useEffect(() => {
     setIsClient(true);
     if (!userInfo?.email) router.push('/user/login');
   }, [userInfo, router]);
 
   useEffect(() => {
-    if (userInfo?._id) dispatch(getUserAllOrders(userInfo._id));
-  }, [dispatch, userInfo?._id]);
+    if (userInfo?._id) fetchReviewStatus();
+  }, [userInfo?._id]);
 
   useEffect(() => () => previews.forEach(URL.revokeObjectURL), [previews]);
 
@@ -60,19 +87,6 @@ const ReviewsPage = () => {
     setPreviews(prev => { URL.revokeObjectURL(prev[idx]); return prev.filter((_, i) => i !== idx); });
   };
 
-  const isReviewed = (item) => Boolean(item?.hasReviewed || item?.reviewedByCurrentUser || item?.reviewId || item?.reviewExists);
-
-  const rows = useMemo(() => {
-    if (!orders?.length) return [];
-    return orders.flatMap(order => {
-      const isDelivered = String(order.status).toLowerCase() === 'delivered';
-      return (order.items || order.orderItems || []).map(item => ({ order, item, isDelivered, reviewed: isReviewed(item) }));
-    });
-  }, [orders]);
-
-  const pending = rows.filter(r => r.isDelivered && !r.reviewed);
-  const reviewed = rows.filter(r => r.isDelivered && r.reviewed);
-
   const formatOrder = (order) => order?.orderNo || order?._id?.slice(-10).toUpperCase() || 'N/A';
   const formatDate = (order) => {
     const d = order?.deliveredAt || order?.updatedAt || order?.createdAt;
@@ -96,7 +110,7 @@ const ReviewsPage = () => {
       await axiosInstance.post('/api/products/reviews', fd, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      await dispatch(getUserAllOrders(userInfo._id));
+      await fetchReviewStatus();
       handleClose();
     } catch (err) { 
       alert(err?.response?.data?.message || err.message || 'Something went wrong.'); 
@@ -106,7 +120,7 @@ const ReviewsPage = () => {
   };
 
   if (!isClient || !userInfo) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" /></div>;
-  if (isLoading) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" /></div>;
+  if (isLoadingReviews) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 animate-spin text-blue-600" /></div>;
 
   return (
     <div className="max-w-5xl sm:max-w-6xl md:max-w-7xl mx-auto px-0.5 sm:px-3 md:px-4 lg:px-6 py-1 sm:py-2 md:py-4 lg:py-6 space-y-1.5 sm:space-y-2 md:space-y-3 lg:space-y-4">
@@ -278,8 +292,10 @@ const ReviewsPage = () => {
 
               {/* Comment */}
               <div>
-                <label className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700">Review</label>
+                <label htmlFor="comment" className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700">Review</label>
                 <Textarea
+                  id="comment"
+                  name="comment"
                   rows={3}
                   placeholder="What did you think?"
                   value={comment}
@@ -291,13 +307,13 @@ const ReviewsPage = () => {
               {/* Images */}
               <div>
                 <div className="flex items-center justify-between">
-                  <label className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700">Photos</label>
+                  <label htmlFor="photos" className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-gray-700">Photos</label>
                   <span className="text-[6px] sm:text-[7px] md:text-[8px] lg:text-[10px] text-gray-400">Max 5</span>
                 </div>
-                <label className="flex items-center justify-center w-full p-2 sm:p-3 md:p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 cursor-pointer transition">
+                <label htmlFor="photos" className="flex items-center justify-center w-full p-2 sm:p-3 md:p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 cursor-pointer transition">
                   <Upload className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400 mr-1" />
                   <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs text-gray-500">Upload</span>
-                  <input hidden type="file" accept="image/*" multiple onChange={handleImageChange} />
+                  <input id="photos" name="photos" hidden type="file" accept="image/*" multiple onChange={handleImageChange} />
                 </label>
                 {previews.length > 0 && (
                   <div className="flex gap-1.5 sm:gap-2 mt-1.5 sm:mt-2 flex-wrap">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import InlineAlert from "@/components/common/InlineAlert";
 import { Edit, Trash2, Search, Plus, Tag, ImageIcon, Ticket } from "lucide-react";
 import { fetchAllCoupons, adminUpdateCoupon, deleteCoupon, createCoupon } from "@/redux/adminSlice";
 import Loader from "../admin/layout/Loader";
@@ -25,6 +25,7 @@ const AllCouponsTable = () => {
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [selectedCoupon, setSelectedCoupon] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   const [updatedCoupon, setUpdatedCoupon] = useState({
     name: "",
@@ -69,10 +70,10 @@ const AllCouponsTable = () => {
     const updated = { ...coupon, status: newStatus };
     const result = await dispatch(adminUpdateCoupon({ couponId: id, couponData: updated }));
     if (result.type === "admin/adminUpdateCoupon/fulfilled") {
-      toast.success("Status updated");
+      setAlert({ type: "success", message: "Status updated" });
       dispatch(fetchAllCoupons());
     } else {
-      toast.error("Failed to update status");
+      setAlert({ type: "error", message: "Failed to update status" });
     }
   };
 
@@ -103,18 +104,18 @@ const AllCouponsTable = () => {
     };
     const result = await dispatch(adminUpdateCoupon({ couponId: selectedCoupon.id, couponData: payload }));
     if (result.type === "admin/adminUpdateCoupon/fulfilled") {
-      toast.success("Coupon updated");
+      setAlert({ type: "success", message: "Coupon updated" });
       dispatch(fetchAllCoupons());
       setOpenEditModal(false);
     } else {
-      toast.error("Update failed");
+      setAlert({ type: "error", message: "Update failed" });
     }
     setIsSubmitting(false);
   };
 
   const handleCreateSubmit = async () => {
     if (!newCoupon.code || !newCoupon.discount || !newCoupon.validityStart || !newCoupon.validityEnd) {
-      toast.error("Please fill all required fields");
+      setAlert({ type: "error", message: "Please fill all required fields" });
       return;
     }
     setIsSubmitting(true);
@@ -125,12 +126,12 @@ const AllCouponsTable = () => {
     };
     const result = await dispatch(createCoupon(payload));
     if (result.type === "admin/createCoupon/fulfilled") {
-      toast.success("Coupon created");
+      setAlert({ type: "success", message: "Coupon created" });
       dispatch(fetchAllCoupons());
       setOpenCreateModal(false);
       setNewCoupon({ code: "", discount: "", type: "Purchase", status: "active", validityStart: "", validityEnd: "" });
     } else {
-      toast.error("Creation failed");
+      setAlert({ type: "error", message: "Creation failed" });
     }
     setIsSubmitting(false);
   };
@@ -143,10 +144,10 @@ const AllCouponsTable = () => {
     setIsSubmitting(true);
     const result = await dispatch(deleteCoupon(selectedCoupon));
     if (result.type === "admin/deleteCoupon/fulfilled") {
-      toast.success("Coupon deleted");
+      setAlert({ type: "success", message: "Coupon deleted" });
       dispatch(fetchAllCoupons());
     } else {
-      toast.error("Delete failed");
+      setAlert({ type: "error", message: "Delete failed" });
     }
     setOpenDeleteDialog(false);
     setIsSubmitting(false);
@@ -244,6 +245,8 @@ const AllCouponsTable = () => {
           <Plus className="w-4 h-4" /> {activeTab === 'coupons' ? 'Add Coupon' : 'Add Banner'}
         </Button>
       </div>
+
+      <InlineAlert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {/* Tabs */}
       <div className="flex border-b border-gray-100 mt-2 bg-white rounded-t-xl overflow-hidden shadow-sm">

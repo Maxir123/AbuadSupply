@@ -74,7 +74,7 @@ const SaleProductManager = ({
   const rows = filtered.map(s => ({ ...s, id: s._id }));
 
   return (
-    <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8">
+    <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 flex flex-col h-full min-h-[500px]">
       {loading ? <CircularProgress /> : (
         <>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
@@ -113,7 +113,7 @@ const SaleProductManager = ({
             <SearchProducts searchQuery={f.search} handleSearchChange={e => setF({ ...f, search: e.target.value })} />
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-2 sm:p-3 md:p-4">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-2 sm:p-3 md:p-4 flex-1 min-h-0 flex flex-col">
             <ProductTable rows={rows} columns={cols} />
           </div>
 

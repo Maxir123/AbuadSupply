@@ -127,7 +127,7 @@ const DashboardHeader = () => {
       )}
       <header className="w-full h-[48px] sm:h-[56px] lg:h-[68px] bg-white shadow-sm sticky top-0 left-0 z-30 flex items-center justify-between px-2 sm:px-3 md:px-5">
         <Link href="/vendor/dashboard" className="flex-shrink-0">
-          <Image src="/logo.png" alt="Logo" width={80} height={28} className="sm:w-[110px] sm:h-[38px] md:w-[140px] md:h-[48px] object-contain" priority />
+          <Image src="/logo.png" alt="Logo" width={80} height={28} className="sm:w-[110px] sm:h-[38px] md:w-[140px] md:h-[48px] object-contain" style={{ width: "auto", height: "auto" }} priority />
         </Link>
         <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
           {NAV_ITEMS.map(({ path, label, icon: Icon }) => {

@@ -20,6 +20,7 @@ const AnalyticsOverview = () => {
   const [salesData, setSalesData] = useState([]);
   const [categoriesData, setCategoriesData] = useState([]);
   const [userGrowthData, setUserGrowthData] = useState([]);
+  const [totalCommissionProfit, setTotalCommissionProfit] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -30,6 +31,7 @@ const AnalyticsOverview = () => {
           setSalesData(data.data.salesData);
           setCategoriesData(data.data.categoriesData);
           setUserGrowthData(data.data.userGrowthData);
+          setTotalCommissionProfit(data.data.totalCommissionProfit || 0);
         }
       } catch (error) {
         console.error("Error fetching analytics data:", error);
@@ -69,9 +71,15 @@ const AnalyticsOverview = () => {
             <p className="text-xs text-muted-foreground">Platform performance metrics</p>
           </div>
         </div>
-        <Button variant="outline" size="sm" className="h-9 gap-2">
-          <Download className="w-4 h-4" /> Export Data
-        </Button>
+        <div className="flex items-center gap-4">
+          <div className="text-right hidden sm:block">
+            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Total Commission Profit</p>
+            <p className="text-sm font-bold text-emerald-600">{formatNaira(totalCommissionProfit)}</p>
+          </div>
+          <Button variant="outline" size="sm" className="h-9 gap-2">
+            <Download className="w-4 h-4" /> Export Data
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

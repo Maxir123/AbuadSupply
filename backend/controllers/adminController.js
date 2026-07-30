@@ -1686,9 +1686,24 @@ const getAnalyticsOverview = expressAsyncHandler(async (req, res) => {
       { name: 'Week 4', ...growthMap[4] },
     ];
 
+    // 4. Total Commission Profit
+    const commissionAggr = await Order.aggregate([
+      { $match: { status: { $nin: ['cancelled', 'failed', 'refunded', 'returned'] } } },
+      { $project: { 
+          legacyCommission: "$commission.commissionAmount",
+          subOrderCommissions: { $sum: "$subOrders.commissionAmount" }
+      }},
+      { $group: {
+          _id: null,
+          total: { $sum: { $add: [{ $ifNull: ["$legacyCommission", 0] }, { $ifNull: ["$subOrderCommissions", 0] }] } }
+      }}
+    ]);
+    const totalCommissionProfit = commissionAggr[0]?.total || 0;
+
     res.status(200).json({
       success: true,
       data: {
+        totalCommissionProfit,
         salesData,
         categoriesData,
         userGrowthData

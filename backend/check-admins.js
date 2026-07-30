@@ -7,7 +7,7 @@ async function checkAdmins() {
   await mongoose.connect(process.env.MONGO_URI);
   const Admin = require('./models/adminModel');
   
-  const emails = ['maxiroegbulam@gmail.com', 'maxchibugom@gmail.com'];
+  const emails = ['abuadsupply@gmail.com', 'maxchibugom@gmail.com'];
   
   console.log('--- DB Check for Admins ---');
   for (const email of emails) {

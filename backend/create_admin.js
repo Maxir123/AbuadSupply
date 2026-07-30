@@ -24,7 +24,7 @@ async function createAdmin() {
     await mongoose.connect(process.env.MONGO_URI);
     console.log("Connected to MongoDB");
 
-    const email = "maxiroegbulam@gmail.com";
+    const email = "abuadsupply@gmail.com";
     let admin = await Admin.findOne({ email });
 
     if (!admin) {

@@ -19,7 +19,7 @@ if (process.platform === "win32") {
 require("dotenv").config({ path: require("path").resolve(__dirname, "../.env") });
 const mongoose = require("mongoose");
 
-const TARGET_EMAIL = process.env.SUPERADMIN_EMAIL || "maxiroegbulam@gmail.com";
+const TARGET_EMAIL = process.env.SUPERADMIN_EMAIL || "abuadsupply@gmail.com";
 
 async function migrate() {
   if (!process.env.MONGO_URI) {

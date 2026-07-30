@@ -10,7 +10,7 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const Admin = require("./models/adminModel");
 
-const ADMIN_EMAIL = "maxiroegbulam@gmail.com";
+const ADMIN_EMAIL = "abuadsupply@gmail.com";
 const ADMIN_NAME  = "Max";
 
 (async () => {

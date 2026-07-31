@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import {
   FaFacebookF,
-  FaTwitter,
   FaInstagram,
-  FaLinkedinIn,
   FaPhoneAlt,
   FaEnvelope,
   FaMapMarkerAlt,
   FaPaperPlane,
 } from 'react-icons/fa';
+import { FaXTwitter, FaTiktok } from 'react-icons/fa6';
 import Link from 'next/link';
 import Image from 'next/image';
 import axios from '@/utils/axiosInstance';
@@ -47,10 +46,17 @@ const Footer = () => {
             📱 Connect with us
           </span>
           <div className="flex space-x-2 sm:space-x-4">
-            {[FaFacebookF, FaTwitter, FaInstagram, FaLinkedinIn].map((Icon, idx) => (
+            {[
+              { Icon: FaInstagram, url: '#' },
+              { Icon: FaTiktok, url: '#' },
+              { Icon: FaFacebookF, url: '#' },
+              { Icon: FaXTwitter, url: '#' }
+            ].map(({ Icon, url }, idx) => (
               <a
                 key={idx}
-                href="#"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-gray-600 hover:text-white hover:bg-green-600 p-1.5 sm:p-2 rounded-full transition-all duration-300 transform hover:scale-110"
               >
                 <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />

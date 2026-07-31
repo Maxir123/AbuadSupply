@@ -1,6 +1,18 @@
 const express = require("express");
 const multer = require("multer");
 const path = require("path");
+const { getArcjet, getArcjetModule, arcjetMiddleware } = require('../config/arcjet');
+
+// Escalated protection for the vendor application submission endpoint:
+// blocks automated/scripting bots and enforces a tight rate limit to
+// prevent bulk fake applications and credential-stuffing attempts.
+const protectVendorApply = arcjetMiddleware(() => {
+  const mode = process.env.ARCJET_KEY ? 'LIVE' : 'DRY_RUN';
+  const { detectBot, slidingWindow } = getArcjetModule();
+  return getArcjet()
+    .withRule(detectBot({ mode, deny: ['AUTOMATED', 'SCRIPTING'] }))
+    .withRule(slidingWindow({ mode, interval: 60, max: 8 }));
+});
 
 const {
   getVendorInfo,
@@ -67,7 +79,7 @@ router.put("/update-avatar/:id", isVendor, upload.single("avatar"), updateVendor
 router.put("/update-banner/:id", isVendor, upload.single("banner"), updateVendorBanner);
 
 // ================= AI VERIFICATION & APPLICATION =================
-router.post("/apply", isAuthenticated, upload.fields([{ name: "studentIdCard", maxCount: 1 }, { name: "selfieHoldingId", maxCount: 1 }, { name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
+router.post("/apply", isAuthenticated, protectVendorApply, upload.fields([{ name: "studentIdCard", maxCount: 1 }, { name: "selfieHoldingId", maxCount: 1 }, { name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
 router.get("/apply/status/:id", getApplicationStatus);
 router.post("/apply/pay/:id", initiatePayment);
 router.get("/verify-payment", verifyPayment, adminDeleteApplication);

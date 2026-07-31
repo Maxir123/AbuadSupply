@@ -23,6 +23,7 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const connectDB = require('./config/db');
+const { initArcjet, arcjetMiddleware } = require('./config/arcjet');
 
 // Import models for socket auth
 const Vendor = require('./models/vendorModel');
@@ -136,6 +137,24 @@ app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
 // INPUT SANITIZATION
 // ======================
 app.use(sanitizeInput);
+
+// ======================
+// ARCJET GLOBAL PROTECTION
+// ======================
+// Applies shield (SQLi/XSS) + a sliding-window abuse rate limit to every
+// /api/* request. Webhook endpoints that receive server-to-server callbacks
+// are excluded — bot detection would flag Paystack/Clerk as automated clients.
+const ARCJET_EXCLUDED_PATHS = [
+  '/api/paystack/webhook',
+  '/api/webhooks/clerk',
+];
+app.use('/api/', (req, res, next) => {
+  const fullPath = (req.baseUrl + req.path).replace(/\/+$/, '') || '/';
+  if (ARCJET_EXCLUDED_PATHS.includes(fullPath)) {
+    return next(); // skip Arcjet for server-to-server webhooks
+  }
+  return arcjetMiddleware()(req, res, next);
+});
 
 // ======================
 // STATIC FILES
@@ -554,17 +573,27 @@ app.use(errorHandler);
 // START SERVER
 // ======================
 const PORT = process.env.PORT || 8000;
-const serverInstance = server.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`.cyan.bold);
-});
 
 // Catch Unhandled Promise Rejections
 process.on('unhandledRejection', (err) => {
   console.error('❌ UNHANDLED REJECTION! Shutting down gracefully...'.red);
   console.error(err.name, err.message);
-  // In production, we should close the server and exit, but we keep it alive for dev if preferred,
-  // or use PM2 to restart it.
-  // serverInstance.close(() => {
-  //   process.exit(1);
-  // });
+  // serverInstance.close(() => { process.exit(1); });
 });
+
+// ── Async startup: initialise Arcjet before accepting traffic ───────────────
+(async () => {
+  try {
+    await initArcjet();
+    console.log('✅ Arcjet security initialized'.green);
+  } catch (err) {
+    // Fail open — start the server even if Arcjet init fails
+    console.warn(
+      ('⚠️  Arcjet init failed, running without enforcement: ' + err.message).yellow
+    );
+  }
+
+  server.listen(PORT, () => {
+    console.log(`🚀 Server running on port ${PORT}`.cyan.bold);
+  });
+})();

@@ -11,6 +11,7 @@
   "author": "Aidarous Jibril",
   "license": "ISC",
   "dependencies": {
+    "@arcjet/node": "^1.9.1",
     "@clerk/clerk-sdk-node": "^4.13.23",
     "@google-cloud/vision": "^5.3.7",
     "@upstash/ratelimit": "^2.0.8",

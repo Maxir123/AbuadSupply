@@ -329,8 +329,26 @@ const ProductDetailPage = ({
   return (
     <>
       <Head>
-        <title>{product.name} | Nigerian Store</title>
-        <meta name="description" content={product.description?.slice(0, 160)} />
+        <title>{product.name} | Abuad Supply</title>
+        <meta name="description" content={product.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this product on Abuad Supply'} />
+        
+        {/* Open Graph / Facebook / WhatsApp */}
+        <meta property="og:type" content="product" />
+        <meta property="og:title" content={product.name} />
+        <meta property="og:description" content={product.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this product on Abuad Supply'} />
+        <meta property="og:image" content={product.images?.[0]?.url || 'https://abuadsupply.com/logo.png'} />
+        <meta property="og:url" content={`https://abuadsupply.com/product/${product._id}`} />
+        <meta property="og:site_name" content="Abuad Supply" />
+        
+        {/* Product Price Tags for rich previews */}
+        <meta property="product:price:amount" content={currentPrice} />
+        <meta property="product:price:currency" content="NGN" />
+
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={product.name} />
+        <meta name="twitter:description" content={product.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this product on Abuad Supply'} />
+        <meta name="twitter:image" content={product.images?.[0]?.url || 'https://abuadsupply.com/logo.png'} />
       </Head>
       <div className="bg-gray-50 min-h-screen">
         <Header categories={categories} />

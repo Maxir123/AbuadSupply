@@ -1,5 +1,14 @@
 const express = require('express');
 const router = express.Router();
+const { getArcjet, getArcjetModule, arcjetMiddleware } = require('../config/arcjet');
+
+const protectSync = arcjetMiddleware(() => {
+  const mode = process.env.ARCJET_KEY ? 'LIVE' : 'DRY_RUN';
+  const { slidingWindow } = getArcjetModule();
+  return getArcjet().withRule(
+    slidingWindow({ mode, interval: 60, max: 20 })
+  );
+});
 const {
   updateUserProfile,
   updateUserAvatar,
@@ -26,7 +35,7 @@ const { getReviewStatus } = require('../controllers/orderController');
 
 // ─── Clerk-synced endpoints ───────────────────────────────────────────────────
 router.get('/me', isAuthenticated, getCurrentUser);
-router.post('/sync', isAuthenticated, syncUser);
+router.post('/sync', isAuthenticated, protectSync, syncUser);
 
 // ─── Existing routes ──────────────────────────────────────────────────────────
 router.get('/get-user-info/:id', getUser);

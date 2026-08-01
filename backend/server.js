@@ -224,6 +224,13 @@ const superAdminRoutes = require("./routes/superAdminRoutes");
 app.use('/api/superadmin', superAdminRoutes);
 
 // ======================
+// ASSISTANT API (voice assistant read-only routes)
+// Protected by X-Assistant-Token header, NOT Clerk session
+// ======================
+const assistantRoutes = require("./routes/assistantRoutes");
+app.use("/api/assistant", assistantRoutes);
+
+// ======================
 // HEALTH CHECK
 // ======================
 app.get('/', (req, res) => {

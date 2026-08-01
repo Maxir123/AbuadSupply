@@ -85,8 +85,22 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
   return (
     <>
       <Head>
-        <title>{vendor.name} | Nigerian Store</title>
-        <meta name="description" content={`Shop from ${vendor.name} – quality products at great prices.`} />
+        <title>{vendor.name} | Abuad Supply</title>
+        <meta name="description" content={vendor.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || `Shop from ${vendor.name} – quality products at great prices on Abuad Supply.`} />
+        
+        {/* Open Graph / Facebook / WhatsApp */}
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={`${vendor.name} on Abuad Supply`} />
+        <meta property="og:description" content={vendor.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || `Shop from ${vendor.name} – quality products at great prices.`} />
+        <meta property="og:image" content={vendor.banner?.url || vendor.avatar?.url || 'https://abuadsupply.com/logo.png'} />
+        <meta property="og:url" content={`https://abuadsupply.com/store/${vendor._id}`} />
+        <meta property="og:site_name" content="Abuad Supply" />
+
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`${vendor.name} on Abuad Supply`} />
+        <meta name="twitter:description" content={vendor.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || `Shop from ${vendor.name} – quality products at great prices.`} />
+        <meta name="twitter:image" content={vendor.banner?.url || vendor.avatar?.url || 'https://abuadsupply.com/logo.png'} />
       </Head>
       <div className="bg-gray-50 min-h-screen">
         <Header categories={categories} />

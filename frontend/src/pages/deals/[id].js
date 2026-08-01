@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { AiFillHeart, AiOutlineHeart } from "react-icons/ai";
 import { FaStar, FaFire, FaBolt, FaShoppingCart, FaTag } from "react-icons/fa";
 import Image from "next/image";
+import Head from "next/head";
 import axios from "axios";
 import { Button, TextField, Modal, Box } from "@mui/material";
 import { addItemToCart } from "@/redux/slices/cartSlice";
@@ -104,6 +105,28 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
 
   return (
     <>
+      <Head>
+        <title>{sale.name} | Abuad Supply</title>
+        <meta name="description" content={sale.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this flash deal on Abuad Supply'} />
+        
+        {/* Open Graph / Facebook / WhatsApp */}
+        <meta property="og:type" content="product" />
+        <meta property="og:title" content={sale.name} />
+        <meta property="og:description" content={sale.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this flash deal on Abuad Supply'} />
+        <meta property="og:image" content={sale.images?.[0]?.url || 'https://abuadsupply.com/logo.png'} />
+        <meta property="og:url" content={`https://abuadsupply.com/deals/${sale._id}`} />
+        <meta property="og:site_name" content="Abuad Supply" />
+        
+        {/* Product Price Tags for rich previews */}
+        <meta property="product:price:amount" content={sale.discountPrice} />
+        <meta property="product:price:currency" content="NGN" />
+
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={sale.name} />
+        <meta name="twitter:description" content={sale.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this flash deal on Abuad Supply'} />
+        <meta name="twitter:image" content={sale.images?.[0]?.url || 'https://abuadsupply.com/logo.png'} />
+      </Head>
       <Header />
       <main className="bg-gradient-to-br from-gray-50 via-white to-red-50">
         {/* ── Flash Sale Hero Banner – compact ── */}

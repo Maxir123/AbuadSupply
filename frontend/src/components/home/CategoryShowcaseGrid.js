@@ -105,14 +105,9 @@ const CategoryShowcaseGrid = ({ title, category }) => {
                   }}
                 />
               </div>
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-[11px] leading-tight font-medium text-gray-700 line-clamp-2">
-                  {product.name}
-                </h3>
-                <div className="text-[11px] font-bold text-gray-900">
-                  ₦{product.price?.toLocaleString() || '0'}
-                </div>
-              </div>
+              <h3 className="text-[11px] leading-tight font-medium text-gray-700 line-clamp-2">
+                {product.name}
+              </h3>
             </Link>
           ))}
         </div>
@@ -151,14 +146,9 @@ const CategoryShowcaseGrid = ({ title, category }) => {
                   }}
                 />
               </div>
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-[9px] leading-tight font-medium text-gray-700 truncate group-hover:text-emerald-600 transition-colors">
-                  {product.name}
-                </h3>
-                <div className="text-[10px] font-bold text-gray-900">
-                  ₦{product.price?.toLocaleString() || '0'}
-                </div>
-              </div>
+              <h3 className="text-[9px] leading-tight font-medium text-gray-700 truncate group-hover:text-emerald-600 transition-colors">
+                {product.name}
+              </h3>
             </Link>
           ))}
         </div>

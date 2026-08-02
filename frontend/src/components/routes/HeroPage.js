@@ -16,9 +16,9 @@ const bannerData = [
     subtitle: "Top brands at unbeatable campus prices with fast delivery.",
     buttonText: "Shop Now",
     link: "/deals",
-    bg: "from-gray-100 via-gray-50 to-gray-100",
+    bg: "from-amber-100 via-yellow-50 to-orange-100",
     text: "text-slate-900",
-    badgeBg: "bg-emerald-500/10 text-emerald-800 border-emerald-200",
+    badgeBg: "bg-amber-500/10 text-amber-800 border-amber-200",
   },
   {
     src: "/images/bannerImgThre.jpg",
@@ -27,9 +27,9 @@ const bannerData = [
     subtitle: "Fashion, tech, and hostel essentials curated all in one place.",
     buttonText: "Browse All",
     link: "/categories",
-    bg: "from-gray-100 via-gray-50 to-gray-100",
+    bg: "from-sky-100 via-blue-50 to-cyan-100",
     text: "text-slate-900",
-    badgeBg: "bg-emerald-500/10 text-emerald-800 border-emerald-200",
+    badgeBg: "bg-sky-500/10 text-sky-800 border-sky-200",
   },
   {
     src: "/images/bannerImgFou.jpg",
@@ -38,9 +38,9 @@ const bannerData = [
     subtitle: "Latest innovative gadgets and smart devices for everyday use.",
     buttonText: "Shop Tech",
     link: "/category/gadgets-electronics",
-    bg: "from-gray-100 via-gray-50 to-gray-100",
-    text: "text-slate-900",
-    badgeBg: "bg-emerald-500/10 text-emerald-800 border-emerald-200",
+    bg: "from-blue-100 via-sky-50 to-indigo-100",
+    text: "text-blue-950",
+    badgeBg: "bg-blue-500/10 text-blue-800 border-blue-200",
   },
 ];
 

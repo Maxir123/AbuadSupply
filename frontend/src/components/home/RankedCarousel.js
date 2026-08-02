@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MinimalProductCard from '@/components/product/MinimalProductCard';
 
@@ -67,39 +66,31 @@ const RankedCarousel = ({
   if (!loading && !products.length) return null;
 
   return (
-    <div className="relative bg-white rounded-xl shadow-sm border border-gray-100/80 overflow-hidden group">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100/80">
-        <h2 className="text-xs font-semibold text-gray-800 tracking-tight uppercase flex items-center gap-1.5">
-          <span className="text-sm">{icon}</span>
+    <div className="relative py-4 px-2 bg-white">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-base font-semibold text-gray-700 flex items-center gap-1.5">
+          <span className="text-base">{icon}</span>
           {title}
         </h2>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/search?section=${section || 'ranked'}`}
-            className="text-xs font-medium text-emerald-600 active:text-emerald-700 transition-colors whitespace-nowrap md:hidden"
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <button
+            onClick={() => scroll('left')}
+            className="p-1 rounded-full bg-gray-100/80 hover:bg-gray-200 text-gray-600 hover:text-gray-800 transition-colors"
+            aria-label="Scroll left"
           >
-            See all →
-          </Link>
-          <div className="hidden md:flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-            <button
-              onClick={() => scroll('left')}
-              className="p-1 rounded-full bg-gray-100/80 hover:bg-gray-200 text-gray-600 hover:text-gray-800 transition-colors"
-              aria-label="Scroll left"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={() => scroll('right')}
-              className="p-1 rounded-full bg-gray-100/80 hover:bg-gray-200 text-gray-600 hover:text-gray-800 transition-colors"
-              aria-label="Scroll right"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            onClick={() => scroll('right')}
+            className="p-1 rounded-full bg-gray-100/80 hover:bg-gray-200 text-gray-600 hover:text-gray-800 transition-colors"
+            aria-label="Scroll right"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
       </div>
 
-      <div className="relative pt-3 pb-2 px-3">
+      <div className="relative group">
         <div
           ref={containerRef}
           className={`flex gap-4 overflow-x-auto pb-2 hide-scrollbar select-none ${

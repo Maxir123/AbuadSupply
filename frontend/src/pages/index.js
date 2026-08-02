@@ -74,14 +74,14 @@ const HomePage = ({
       <HeroPage />
       <FeatureBar />
 
-      {/* Main Content Container with uniform vertical spacing */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-8 space-y-12">
+      {/* Main Content Container with tightened vertical spacing */}
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-4 space-y-6">
         
         {/* 2. Immediate Urgency / High-Intent Hook */}
         <SalesCarousel section="deals" title="Hot Deals" icon="🔥" />
 
         {/* 3. Goal-Oriented Navigation (Visual Breaker to prevent carousel fatigue) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <CategoryShowcaseGrid title="Elevate your Electronics" category="Electronics" />
           <CategoryShowcaseGrid title="Step into Fashion" category="Fashion" />
           <CategoryShowcaseGrid title="Home Essentials" category="Home" />
@@ -98,7 +98,7 @@ const HomePage = ({
       </div>
 
       {/* 6. Lead Generation & Exit */}
-      <div className="mt-16">
+      <div className="mt-10">
         <SignUpForm />
       </div>
       <Footer />

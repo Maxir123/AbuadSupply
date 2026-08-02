@@ -81,39 +81,39 @@ const NextArrow = ({ onClick }) => (
 const BannerSlide = ({ item, isPriority, onBtnClick }) => (
   <div className="outline-none">
     <section
-      className={`relative w-full overflow-hidden bg-gradient-to-br ${item.bg} h-[130px] xs:h-[150px] sm:h-[380px] md:h-[480px] flex items-center`}
+      className={`relative w-full overflow-hidden bg-gradient-to-br ${item.bg} h-[220px] xs:h-[240px] sm:h-[380px] md:h-[480px] flex items-center`}
     >
       {/* Soft aesthetic background accent */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.5),transparent_60%)] pointer-events-none" />
 
-      <div className="relative z-10 w-full px-2 xs:px-3 sm:px-8 md:px-12 max-w-7xl mx-auto h-full flex items-center">
+      <div className="relative z-10 w-full px-4 xs:px-5 sm:px-8 md:px-12 max-w-7xl mx-auto h-full flex items-center">
         {/* Responsive Grid: Horizontal side-by-side on ALL screens for native app feel */}
-        <div className="grid grid-cols-12 gap-1 sm:gap-6 md:gap-12 items-center w-full">
+        <div className="grid grid-cols-12 gap-3 sm:gap-6 md:gap-12 items-center w-full">
           
           {/* Text Content Side (Spans 7 cols on mobile, 6 on desktop) */}
-          <div className="col-span-7 md:col-span-6 flex flex-col justify-center text-left z-10 py-1 sm:py-2">
+          <div className="col-span-7 md:col-span-6 flex flex-col justify-center text-left z-10 py-2 sm:py-2">
             <div
-              className={`mb-0.5 sm:mb-3.5 inline-flex items-center gap-1 w-fit rounded-full border px-1 sm:px-3 py-0 sm:py-1 text-[7px] sm:text-xs font-extrabold tracking-wider uppercase shadow-2xs ${item.badgeBg}`}
+              className={`mb-2 sm:mb-3.5 inline-flex items-center gap-1 w-fit rounded-full border px-2 sm:px-3 py-1 text-[10px] sm:text-xs font-extrabold tracking-wider uppercase shadow-2xs ${item.badgeBg}`}
             >
               <span>⚡</span>
-              <span className="truncate max-w-[100px] sm:max-w-none">{item.eyebrow}</span>
+              <span className="truncate max-w-[130px] sm:max-w-none">{item.eyebrow}</span>
             </div>
 
             <h2
-              className={`text-sm xs:text-base sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-[1.1] sm:leading-[1.12] ${item.text} line-clamp-2`}
+              className={`text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15] sm:leading-[1.12] ${item.text} line-clamp-2`}
             >
               {item.title}
             </h2>
 
             <p
-              className={`mt-0.5 sm:mt-3 text-[8px] xs:text-[9px] sm:text-sm md:text-base lg:text-lg leading-tight sm:leading-relaxed opacity-80 ${item.text} line-clamp-2 max-w-md`}
+              className={`mt-2 sm:mt-3 text-xs xs:text-sm sm:text-sm md:text-base lg:text-lg leading-snug sm:leading-relaxed opacity-80 ${item.text} line-clamp-2 max-w-md`}
             >
               {item.subtitle}
             </p>
 
             <button
               onClick={() => onBtnClick(item.link)}
-              className="mt-1.5 sm:mt-6 w-fit rounded-full bg-slate-900 px-2.5 sm:px-8 py-1 sm:py-3 text-[9px] xs:text-[10px] sm:text-sm font-bold text-white shadow-md shadow-slate-900/15 transition-all duration-300 hover:bg-slate-800 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 active:scale-98 cursor-pointer flex items-center gap-1 group"
+              className="mt-3 sm:mt-6 w-fit rounded-full bg-slate-900 px-4 sm:px-8 py-2 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-slate-900/15 transition-all duration-300 hover:bg-slate-800 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 active:scale-98 cursor-pointer flex items-center gap-1 group"
             >
               <span>{item.buttonText}</span>
               <span className="transition-transform duration-200 group-hover:translate-x-0.5 font-normal">→</span>
@@ -122,7 +122,7 @@ const BannerSlide = ({ item, isPriority, onBtnClick }) => (
 
           {/* Image Side (Spans 5 cols on mobile, 6 on desktop) */}
           <div className="col-span-5 md:col-span-6 relative flex items-center justify-center h-full pointer-events-none">
-            <div className="relative h-[80px] xs:h-[100px] sm:h-[260px] md:h-[340px] lg:h-[380px] w-full max-w-[110px] sm:max-w-xs md:max-w-md">
+            <div className="relative h-[140px] xs:h-[160px] sm:h-[260px] md:h-[340px] lg:h-[380px] w-full max-w-[150px] sm:max-w-xs md:max-w-md">
               <Image
                 src={item.src}
                 alt={item.title}
@@ -158,7 +158,7 @@ const HeroPage = () => {
     nextArrow: <NextArrow />,
     beforeChange: (_, next) => setActiveSlide(next),
     dotsClass:
-      "slick-dots !absolute bottom-2.5 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 m-0 p-0 list-none [&>li]:!w-auto [&>li]:!h-auto [&>li]:!m-0",
+      "slick-dots !absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 m-0 p-0 list-none [&>li]:!w-auto [&>li]:!h-auto [&>li]:!m-0",
     customPaging: (i) => (
       <button
         type="button"

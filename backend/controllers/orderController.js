@@ -70,8 +70,12 @@ const createOrder = expressAsyncHandler(async (req, res) => {
         });
       }
 
-      // Overwrite client price with the real server-side price
-      item.price = product.price || product.discountPrice;
+      // Overwrite client price with the real server-side price, respecting expired deals
+      const isSaleActive = product.saleEnd ? new Date(product.saleEnd) >= new Date() : true;
+      const basePrice = product.price ?? product.discountPrice ?? 0;
+      const originalPrice = product.compareAtPrice ?? product.originalPrice;
+      
+      item.price = isSaleActive ? basePrice : (originalPrice ?? basePrice);
       item.name  = product.name;
       const primaryImage = product.images?.find(img => img.isPrimary)?.url;
       item.image = primaryImage || product.images?.[0]?.url || "";

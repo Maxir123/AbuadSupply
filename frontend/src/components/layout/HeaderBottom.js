@@ -209,6 +209,7 @@ const HeaderBottom = ({ categories, handleSearchChange, isHomePage }) => {
             </ClientOnly>
           </div>
         </div>
+        </div>
       )}
 
       {/* ========== DESKTOP NAVIGATION ========== */}

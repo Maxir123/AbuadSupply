@@ -346,6 +346,7 @@ const VendorRegister = () => {
                             {idCardPreview === "PDF_DOCUMENT" ? (
                               <div className="w-full h-full bg-gray-100 flex items-center justify-center text-[8px] sm:text-xs md:text-sm text-gray-500">PDF</div>
                             ) : (
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={idCardPreview} alt="Preview" className="w-full h-full object-cover" />
                             )}
                             <Button type="button" variant="destructive" size="sm" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-0.5 right-0.5 h-5 sm:h-6 md:h-7 px-1 sm:px-1.5 md:px-2 text-[6px] sm:text-[8px] md:text-[10px]">✕</Button>
@@ -381,6 +382,7 @@ const VendorRegister = () => {
                             {govIdPreview === "PDF_DOCUMENT" ? (
                               <div className="w-full h-full bg-gray-100 flex items-center justify-center text-[8px] sm:text-xs md:text-sm text-gray-500">PDF</div>
                             ) : (
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={govIdPreview} alt="Preview" className="w-full h-full object-cover" />
                             )}
                             <Button type="button" variant="destructive" size="sm" onClick={() => { setGovIdFile(null); setGovIdPreview(null); }} className="absolute top-0.5 right-0.5 h-5 sm:h-6 md:h-7 px-1 sm:px-1.5 md:px-2 text-[6px] sm:text-[8px] md:text-[10px]">✕</Button>

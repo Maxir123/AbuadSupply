@@ -214,7 +214,7 @@ class RankingEngine {
     if (saleQuery.discountPercent) {
       delete saleQuery.discountPercent; // Sales are natively discounted
     }
-    
+
     if (saleQuery.__saleSlugs) {
       if (saleQuery.__saleSlugs.length > 0) {
         saleQuery.$or = [
@@ -228,7 +228,27 @@ class RankingEngine {
       delete saleQuery.__saleSlugs;
     }
 
-    console.log("DEBUG: saleQuery is", JSON.stringify(saleQuery));
+    // Fix: the non-expired-sale check used to live only inside the
+    // `section === "deals"` branch above, so it only ever reached `query`
+    // (and therefore `saleQuery`) on deals requests. On the general,
+    // section-less home feed — the one the fairness lottery below actually
+    // shuffles — `saleQuery` had no saleEnd condition at all, so an expired
+    // sale could still be pulled in and randomly surfaced. Apply the same
+    // "no sale window, or window still open" check unconditionally, using a
+    // fresh array so we don't mutate `query.$and` (which `saleQuery` still
+    // shares a reference to via the earlier shallow spread).
+    const saleNow = new Date();
+    saleQuery.$and = [
+      ...(Array.isArray(saleQuery.$and) ? saleQuery.$and : []),
+      {
+        $or: [
+          { saleEnd: { $exists: false } },
+          { saleEnd: null },
+          { saleEnd: { $gte: saleNow } },
+        ],
+      },
+    ];
+
     let sales = await Sale.find(saleQuery)
       .select("-reviews")
       .populate("vendorId", "role subscription name isSystemVendor storeType")
@@ -287,11 +307,13 @@ class RankingEngine {
     //                     are never vendor-capped (they earned their slot by paying).
     //   2. LOTTERY      — Organic products (tierScore == 0) enter a weighted lottery
     //                     where tickets = rankingScore (captures sales, rating, reviews,
-    //                     recency, wishlist — all of tier 4) plus a small subscription
-    //                     tier bonus (2×/3×/5× for bronze/silver/gold). Higher organic
-    //                     score means more tickets → more likely to be picked early.
-    //                     Recency penalty (4 h cooldown): products shown recently get
-    //                     only 10 % of their tickets so they rotate out naturally.
+    //                     recency, wishlist — all of tier 4) plus a subscription
+    //                     tier bonus (bronze → diamond) so paid organic vendors still
+    //                     get a fair edge in the lottery, not just free-tier sellers.
+    //                     Higher organic score means more tickets → more likely to be
+    //                     picked early. Recency penalty (4 h cooldown): products shown
+    //                     recently get only 10% of their tickets so they rotate out
+    //                     naturally.
     //   3. VENDOR CAP   — At most 2 organic products per vendor in the lottery section.
     //                     Capped-out products are appended after the lottery in tier order.
     //   4. STABLE SEED  — Shuffle uses a seeded PRNG (day + sessionSeed param) so the
@@ -305,8 +327,13 @@ class RankingEngine {
       const nowMs = Date.now();
       const RECENCY_COOLDOWN_MS = 4 * 60 * 60 * 1000; // 4 hours
       const MAX_PER_VENDOR = 2;
-      // Subscription tier bonus (small multiplier on top of organic rankingScore)
-      const SUB_BONUS = { gold: 5, silver: 3, bronze: 2 };
+      // Subscription tier bonus (small multiplier on top of organic rankingScore).
+      // Fix: previously only defined gold/silver/bronze, so platinum and diamond
+      // vendors — both valid subscriptionPlan values elsewhere in this file —
+      // silently fell through to the "|| 1" default and got zero lottery edge
+      // for the tier they're paying for. Scale kept proportional to the
+      // existing sponsorship pkgRank (bronze:1 → platinum:5) used above.
+      const SUB_BONUS = { diamond: 8, platinum: 6, gold: 5, silver: 3, bronze: 2 };
 
       // ── 1. Separate pinned (Tiers 1 & 2) from organic lottery pool ──────
       const isPinned = (p) => {

@@ -21,11 +21,26 @@ async function sendOrderConfirmationEmails(orderId) {
     const orderAdminLink    = `${adminFrontendUrl}/orders/${savedOrder._id}`;
 
     // Map order data for React Email
+    // Flatten items from subOrders (the order schema stores items inside subOrders[].items,
+    // not as a top-level items array)
+    const allItems = [];
+    if (savedOrder.subOrders && savedOrder.subOrders.length > 0) {
+      for (const sub of savedOrder.subOrders) {
+        if (sub.items && Array.isArray(sub.items)) {
+          allItems.push(...sub.items);
+        }
+      }
+    }
+    // Fallback: if top-level items exists and subOrders is empty, use it directly
+    if (allItems.length === 0 && savedOrder.items && savedOrder.items.length > 0) {
+      allItems.push(...savedOrder.items);
+    }
+
     const mappedOrder = {
       _id: savedOrder._id.toString(),
       customerName: buyerName,
       customerEmail: buyerEmail,
-      items: savedOrder.items || [],
+      items: allItems,
       shippingAddress: savedOrder.shippingAddress || {},
       summary: {
         subtotal: savedOrder.subtotal || 0,
@@ -36,7 +51,7 @@ async function sendOrderConfirmationEmails(orderId) {
         estimatedDate: savedOrder.estimatedDeliveryAt || savedOrder.estimatedDelivery || null
       },
       subOrdersCount: savedOrder.subOrders ? savedOrder.subOrders.length : 1,
-      adminOrderLink,
+      orderAdminLink,
       isPaid: savedOrder.isPaid
     };
 

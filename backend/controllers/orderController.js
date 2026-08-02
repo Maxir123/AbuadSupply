@@ -158,10 +158,12 @@ const createOrder = expressAsyncHandler(async (req, res) => {
     }
 
     // ── Emails: admin notification + buyer confirmation (fire-and-forget) ──
-    if (isCOD) {
-      const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
-      sendOrderConfirmationEmails(savedOrder._id).catch(err => console.error('[createOrder] Email notification error (non-fatal):', err.message));
-    }
+    // Intentionally runs for ALL order types (COD and Paystack) so the buyer
+    // always gets a confirmation email immediately after checkout.
+    const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
+    sendOrderConfirmationEmails(savedOrder._id).catch(err =>
+      console.error('[createOrder] Email notification error (non-fatal):', err.message)
+    );
 
     // Decrement stock for all items
     for (const item of items) {

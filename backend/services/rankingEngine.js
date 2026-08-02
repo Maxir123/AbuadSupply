@@ -157,7 +157,18 @@ class RankingEngine {
 
     // ── Section-specific filters ────────────────────────────────────────────
     if (section === "deals") {
+      // Products with a discount — but only show sale-priced products whose
+      // sale window is still active. If saleEnd is set and has passed, exclude them.
+      const now = new Date();
       query.discountPercent = { $gt: 0 };
+      if (!query.$and) query.$and = [];
+      query.$and.push({
+        $or: [
+          { saleEnd: { $exists: false } }, // no sale window — evergreen discount
+          { saleEnd: null },
+          { saleEnd: { $gte: now } },       // sale window still open
+        ]
+      });
     } else if (section === "new") {
       const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
       query.createdAt = { $gte: thirtyDaysAgo };
@@ -254,10 +265,81 @@ class RankingEngine {
       );
     }
 
-    // Paginate in memory
-    const total = products.length;
+    // ── Fairness / Weighted-Random Selection (home feed only) ──────────────
+    // Applied when there is NO explicit section filter so the home feed feels
+    // alive and fair rather than a static deterministic ranking.
+    // Section-specific feeds (deals, new, promoted, subscription) keep pure
+    // rank-score order so their curated intent is preserved.
+    // Hoist these here so both the fairness block and the paginate block below can use them.
     const pageNum = Number(page);
     const limitNum = Number(limit);
+    if (!section && Number(page) === 1) {
+      const nowMs = Date.now();
+      const RECENCY_COOLDOWN_MS = 4 * 60 * 60 * 1000; // 4 hours
+      const MAX_PER_VENDOR = 2;
+      const TIER_WEIGHT = { gold: 5, silver: 3, bronze: 2 };
+
+      // Assign a weighted ticket count per product
+      const pool = products.map((p) => {
+        const plan = p.vendorId?.subscription?.plan || 'free';
+        const tierBonus = TIER_WEIGHT[plan] || 1;
+
+        // Down-weight products featured very recently (anti-repetition)
+        const lastFeatured = p.lastFeaturedAt ? new Date(p.lastFeaturedAt).getTime() : 0;
+        const recencyPenalty = (nowMs - lastFeatured) < RECENCY_COOLDOWN_MS ? 0.1 : 1;
+
+        const tickets = tierBonus * recencyPenalty;
+        return { product: p, tickets };
+      });
+
+      // Weighted-random draw WITHOUT replacement, with per-vendor cap
+      const selected = [];
+      const vendorCount = {};
+      const remaining = [...pool];
+
+      while (selected.length < products.length && remaining.length > 0) {
+        // Build cumulative weight array
+        const total = remaining.reduce((acc, item) => acc + item.tickets, 0);
+        if (total <= 0) break;
+
+        let rand = Math.random() * total;
+        let chosenIdx = 0;
+        for (let i = 0; i < remaining.length; i++) {
+          rand -= remaining[i].tickets;
+          if (rand <= 0) { chosenIdx = i; break; }
+        }
+
+        const chosen = remaining.splice(chosenIdx, 1)[0];
+        const vid = chosen.product.vendorId?._id?.toString() || chosen.product.vendorId?.toString() || 'unknown';
+
+        // Enforce per-vendor cap
+        vendorCount[vid] = (vendorCount[vid] || 0) + 1;
+        if (vendorCount[vid] <= MAX_PER_VENDOR) {
+          selected.push(chosen.product);
+        }
+      }
+
+      // Flush any remaining vendor-capped products at the end (so nothing is lost)
+      const selectedIds = new Set(selected.map(p => p._id.toString()));
+      for (const item of pool) {
+        if (!selectedIds.has(item.product._id.toString())) {
+          selected.push(item.product);
+        }
+      }
+
+      products = selected;
+
+      // Fire-and-forget: mark lastFeaturedAt on the first page of results
+      // so anti-repetition kicks in on the next request
+      const featuredIds = products.slice(0, limitNum).map(p => p._id);
+      Product.updateMany(
+        { _id: { $in: featuredIds } },
+        { $set: { lastFeaturedAt: new Date() } }
+      ).catch(() => {}); // non-fatal
+    }
+
+    // Paginate in memory
+    const total = products.length;
     const skip = (pageNum - 1) * limitNum;
     const paginated = products.slice(skip, skip + limitNum);
 

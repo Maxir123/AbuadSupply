@@ -299,6 +299,11 @@ const productSchema = new mongoose.Schema(
     saleEnd: Date,
     isOnSale: { type: Boolean, default: false },
 
+    // Anti-repetition tracking: updated by the home-feed fairness engine
+    // each time this product appears on page 1. Used to down-weight recently
+    // featured products and give other vendors a turn.
+    lastFeaturedAt: { type: Date, index: true },
+
     // Aggregated Review Analytics
     // reviews array removed to use Review collection virtual
     numReviews: { type: Number, default: 0 },

@@ -109,7 +109,12 @@ const ProductCard = ({
   const [isAdding, setIsAdding] = useState(false);
 
   // ── Data extraction – supports both naming conventions ────────────────
-  const currentPrice = parseFloat(product?.price ?? product?.discountPrice) || 0;
+  const isSaleActive = product?.saleEnd ? new Date(product.saleEnd) >= new Date() : true;
+  
+  const currentPrice = isSaleActive 
+    ? (parseFloat(product?.price ?? product?.discountPrice) || 0) 
+    : (parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0);
+    
   const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
 
   const rating      = product?.rating     || 0;
@@ -117,11 +122,14 @@ const ProductCard = ({
   const stock       = product?.stock      || 0;
   const brandName   = product?.brand?.name || product?.brand || "";
 
-  const discountPercentage =
-    product?.discountPercent ||
-    (originalPrice > 0 && currentPrice < originalPrice
-      ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
-      : 0);
+  let discountPercentage = 0;
+  if (isSaleActive) {
+    discountPercentage =
+      product?.discountPercent ||
+      (originalPrice > 0 && currentPrice < originalPrice
+        ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
+        : 0);
+  }
 
   const imageUrl    = product?.images?.[0]?.url;
   const productName = product?.name || "Unknown Product";

@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import FeatureBar from '@/components/routes/FeatureBar';
 import CategoryShowcaseGrid from '@/components/home/CategoryShowcaseGrid';
 import RankedCarousel from '@/components/home/RankedCarousel';
+import MobileHome from '@/components/home/MobileHome';
 
 // ✅ Dynamic imports (only loading what is actively used on the page)
 const Header = dynamic(() =>
@@ -64,44 +65,64 @@ const HomePage = ({
 
   return (
     <div className="overflow-x-hidden">
+      
+      {/* =======================
+          MOBILE VIEW
+      ======================= */}
+      <div className="block md:hidden">
+        <MobileHome 
+          products={products}
+          categories={categories}
+          dealProduct={dealProduct}
+          bestSellersProducts={bestSellersProducts}
+          newestProduct={newestProduct}
+        />
+      </div>
+
+      {/* =======================
+          DESKTOP VIEW
+      ======================= */}
       <Header
         activeHeading={1}
         products={products}
         categories={categories}
+        isHomePage={true}
       />
 
-      {/* 1. Above the Fold Hook */}
-      <HeroPage />
-      <FeatureBar />
+      <div className="hidden md:block">
+        {/* 1. Above the Fold Hook */}
+        <HeroPage />
+        <FeatureBar />
 
-      {/* Main Content Container with uniform vertical spacing */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-8 space-y-12">
-        
-        {/* 2. Immediate Urgency / High-Intent Hook */}
-        <SalesCarousel section="deals" title="Hot Deals" icon="🔥" />
+        {/* Main Content Container with uniform vertical spacing */}
+        <div className="max-w-7xl mx-auto px-4 lg:px-8 w-full mt-8 space-y-12">
+          
+          {/* 2. Immediate Urgency / High-Intent Hook */}
+          <SalesCarousel section="deals" title="Hot Deals" icon="🔥" />
 
-        {/* 3. Goal-Oriented Navigation (Visual Breaker to prevent carousel fatigue) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <CategoryShowcaseGrid title="Elevate your Electronics" category="Electronics" />
-          <CategoryShowcaseGrid title="Step into Fashion" category="Fashion" />
-          <CategoryShowcaseGrid title="Home Essentials" category="Home" />
-          <CategoryShowcaseGrid title="Foods & Snacks" category="Food" />
+          {/* 3. Goal-Oriented Navigation (Visual Breaker to prevent carousel fatigue) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <CategoryShowcaseGrid title="Elevate your Electronics" category="Electronics" />
+            <CategoryShowcaseGrid title="Step into Fashion" category="Fashion" />
+            <CategoryShowcaseGrid title="Home Essentials" category="Home" />
+            <CategoryShowcaseGrid title="Foods & Snacks" category="Food" />
+          </div>
+          {/* 4. Monetization & High-Impact Breaker */}
+          <RankedCarousel section="promoted" title="Sponsored Products" icon="⭐" />
+          <SurpriseDealsBanner />
+
+          {/* 5. Fresh Content & Vendor Social Proof */}
+          <RankedCarousel section="new" title="New Arrivals" icon="🆕" />
+          <RankedCarousel section="subscription" title="Featured Sellers" icon="💎" />
+
         </div>
-        {/* 4. Monetization & High-Impact Breaker */}
-        <RankedCarousel section="promoted" title="Sponsored Products" icon="⭐" />
-        <SurpriseDealsBanner />
 
-        {/* 5. Fresh Content & Vendor Social Proof */}
-        <RankedCarousel section="new" title="New Arrivals" icon="🆕" />
-        <RankedCarousel section="subscription" title="Featured Sellers" icon="💎" />
-
+        {/* 6. Lead Generation & Exit */}
+        <div className="mt-16">
+          <SignUpForm />
+        </div>
+        <Footer />
       </div>
-
-      {/* 6. Lead Generation & Exit */}
-      <div className="mt-16">
-        <SignUpForm />
-      </div>
-      <Footer />
     </div>
   );
 };

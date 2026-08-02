@@ -8,7 +8,7 @@ import HeaderBottom from "./HeaderBottom";
 import HeaderUpper from "./HeaderUpper";
 import HeaderPromo from "./HeaderPromo";
 
-const Header = ({ products, categories: propCategories }) => {
+const Header = ({ products, categories: propCategories, isHomePage }) => {
   const dispatch = useDispatch();
   const { categories: reduxCategories } = useSelector((state) => state.categories);
   
@@ -91,6 +91,7 @@ const Header = ({ products, categories: propCategories }) => {
         handleSearchChange={handleSearchChange}
         searchData={searchData}
         setSearchData={setSearchData}
+        isHomePage={isHomePage}
       />
     </div>
   );

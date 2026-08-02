@@ -11,6 +11,7 @@ import axiosInstance from "@/utils/axiosInstance";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductCard from "@/components/product/ProductCard";
+import { FiShare2 } from "react-icons/fi";
 
 const formatNaira = (amount) => {
   return new Intl.NumberFormat("en-NG", {
@@ -57,6 +58,32 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
       toast.error(error.response?.data?.message || "Failed to update follow status");
     } finally {
       setIsFollowLoading(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    const shareData = {
+      title: vendor.name,
+      text: `Check out ${vendor.name}'s store on AbuadSupply!`,
+      url: url,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error('Error sharing:', err);
+        }
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied to clipboard!");
+      } catch (err) {
+        toast.error("Failed to copy link");
+      }
     }
   };
 
@@ -140,6 +167,13 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
                       {vendor.name}
                     </h1>
                     <div className="flex items-center gap-2 sm:gap-3">
+                      <button
+                        onClick={handleShare}
+                        className="text-gray-500 hover:text-blue-500 hover:scale-110 transition p-1"
+                        aria-label="Share Store"
+                      >
+                        <FiShare2 size={20} className="sm:text-2xl" />
+                      </button>
                       <button
                         onClick={handleFollow}
                         disabled={isFollowLoading}

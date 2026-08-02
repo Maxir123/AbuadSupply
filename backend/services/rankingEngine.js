@@ -308,9 +308,20 @@ class RankingEngine {
       // Subscription tier bonus (small multiplier on top of organic rankingScore)
       const SUB_BONUS = { gold: 5, silver: 3, bronze: 2 };
 
-      // ── 1. Separate pinned (paid tiers 1-3) from organic lottery pool ──────
-      const pinned  = products.filter(p => p.tierScore > 0);
-      const organic = products.filter(p => p.tierScore === 0);
+      // ── 1. Separate pinned (Tiers 1 & 2) from organic lottery pool ──────
+      const isPinned = (p) => {
+        const now = new Date();
+        return (
+          p.isOfficialProduct || 
+          p.isAdminProduct ||
+          p.isSponsored ||
+          (p.promotedUntil && new Date(p.promotedUntil) > now) ||
+          (p.activeBoost?.status === 'active' && new Date(p.activeBoost.expiresAt) > now)
+        );
+      };
+
+      const pinned  = products.filter(p => isPinned(p));
+      const organic = products.filter(p => !isPinned(p));
       // pinned already sorted by tier→organic from the primary sort above
 
       // ── 2. Build seeded PRNG (mulberry32 — fast, deterministic, no deps) ───

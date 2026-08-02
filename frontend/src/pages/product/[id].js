@@ -26,7 +26,7 @@ import {
   FaCheckCircle,
 } from "react-icons/fa";
 import { MdOutlineVerified, MdOutlineLocalShipping, MdOutlineFlag } from "react-icons/md";
-import { FiImage } from "react-icons/fi";
+import { FiImage, FiShare2 } from "react-icons/fi";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -308,6 +308,33 @@ const ProductDetailPage = ({
     }
   };
 
+  const handleShare = async () => {
+    const url = window.location.href;
+    const shareData = {
+      title: product.name,
+      text: `Check out ${product.name} on AbuadSupply!`,
+      url: url,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error('Error sharing:', err);
+        }
+      }
+    } else {
+      // Fallback to clipboard
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied to clipboard!");
+      } catch (err) {
+        toast.error("Failed to copy link");
+      }
+    }
+  };
+
   const isOutOfStock = product?.trackQuantity !== false && product?.stock <= 0;
 
   if (!product) {
@@ -394,20 +421,29 @@ const ProductDetailPage = ({
               {/* Right - Product Info */}
               <div className="flex flex-col">
                 <div className="flex justify-between items-start">
-                  <h1 className="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 leading-tight">
+                  <h1 className="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 leading-tight flex-1 mr-2">
                     {product.name}
                   </h1>
-                  <button
-                    onClick={toggleWishlist}
-                    className="text-red-500 hover:scale-110 transition p-1 sm:p-2"
-                    aria-label="Wishlist"
-                  >
-                    {isInWishlist ? (
-                      <AiFillHeart size={24} className="sm:text-3xl" />
-                    ) : (
-                      <AiOutlineHeart size={24} className="sm:text-3xl" />
-                    )}
-                  </button>
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <button
+                      onClick={handleShare}
+                      className="text-gray-500 hover:text-blue-500 hover:scale-110 transition p-1 sm:p-2"
+                      aria-label="Share"
+                    >
+                      <FiShare2 size={22} className="sm:text-3xl" />
+                    </button>
+                    <button
+                      onClick={toggleWishlist}
+                      className="text-red-500 hover:scale-110 transition p-1 sm:p-2"
+                      aria-label="Wishlist"
+                    >
+                      {isInWishlist ? (
+                        <AiFillHeart size={24} className="sm:text-3xl" />
+                      ) : (
+                        <AiOutlineHeart size={24} className="sm:text-3xl" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Store Name */}

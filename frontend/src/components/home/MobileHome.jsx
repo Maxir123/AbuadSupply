@@ -13,7 +13,7 @@ const MINT = "#2FA98C";
 const PAPER = "#EFF1EF";
 const CARD_IMG_BG = "#E9E7E1";
 
-export default function MobileHome({ products = [], categories = [] }) {
+export default function MobileHome({ products = [], categories = [], dealProduct }) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [wishlisted, setWishlisted] = useState({});
   const { cartItems } = useSelector((state) => state.cart);
@@ -23,8 +23,6 @@ export default function MobileHome({ products = [], categories = [] }) {
   const topCategories = ["All"];
   if (categories && categories.length > 0) {
     topCategories.push(...categories.slice(0, 5).map(c => c.name));
-  } else {
-    topCategories.push("Today's Deals", "Campus Service", "Electronics", "Fashion", "Hostel Essentials");
   }
 
   // Get a few products for Trending
@@ -50,8 +48,15 @@ export default function MobileHome({ products = [], categories = [] }) {
           <Menu className="w-5 h-5" style={{ color: "rgba(255,255,255,0.8)" }} strokeWidth={2} />
         </button>
         <div className="flex items-center gap-1.5 cursor-pointer" onClick={() => router.push("/")}>
-          <span style={{ fontSize: 17 }}>😈</span>
-          <span className="font-bold tracking-tight" style={{ fontFamily: "'Sora', sans-serif", color: "#fff", fontSize: 17 }}>Abuad Supply</span>
+          <Image
+            src="/logo.png"
+            alt="Abuad Supply"
+            width={100}
+            height={28}
+            className="object-contain invert brightness-0"
+            style={{ width: "auto", height: "30px" }}
+            onError={(e) => (e.currentTarget.src = "/fallback.png")}
+          />
         </div>
         <div className="flex items-center gap-4">
           <Link href="/products">
@@ -170,46 +175,31 @@ export default function MobileHome({ products = [], categories = [] }) {
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          {trendingProducts.length >= 2 ? (
-            trendingProducts.map((p) => (
-              <Link href={`/product/${p.slug}`} key={p._id}>
-                <div className="rounded-xl overflow-hidden bg-white cursor-pointer" style={{ border: "1px solid rgba(0,0,0,0.05)" }}>
-                  <div className="aspect-square flex items-center justify-center relative" style={{ backgroundColor: CARD_IMG_BG }}>
-                    {p.images && p.images[0] ? (
-                      <Image src={p.images[0].url} alt={p.name} layout="fill" objectFit="cover" className="mix-blend-multiply p-2" />
-                    ) : (
-                      <Shirt className="w-9 h-9" style={{ color: `${INK}40` }} strokeWidth={1} />
-                    )}
+          {trendingProducts.length > 0 ? (
+            trendingProducts.map((p) => {
+              const isSaleActive = p.saleEnd ? new Date(p.saleEnd) >= new Date() : true;
+              const currentPrice = isSaleActive ? (p.discountPrice || p.originalPrice || p.price) : (p.originalPrice || p.compareAtPrice || p.price);
+              
+              return (
+                <Link href={`/product/${p.slug}`} key={p._id}>
+                  <div className="rounded-xl overflow-hidden bg-white cursor-pointer flex flex-col h-full" style={{ border: "1px solid rgba(0,0,0,0.05)" }}>
+                    <div className="aspect-square flex items-center justify-center relative" style={{ backgroundColor: CARD_IMG_BG }}>
+                      {p.images && p.images[0] ? (
+                        <Image src={p.images[0].url} alt={p.name} layout="fill" objectFit="cover" className="mix-blend-multiply p-2" />
+                      ) : (
+                        <Shirt className="w-9 h-9" style={{ color: `${INK}40` }} strokeWidth={1} />
+                      )}
+                    </div>
+                    <div className="p-2.5 flex-1 flex flex-col justify-end">
+                      <p className="font-semibold truncate mb-0.5" style={{ fontSize: 12, color: INK }}>{p.name}</p>
+                      <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: `${INK}99` }}>₦{currentPrice}</p>
+                    </div>
                   </div>
-                  <div className="p-2.5">
-                    <p className="font-semibold truncate" style={{ fontSize: 12, color: INK }}>{p.name}</p>
-                    <p className="mt-0.5" style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: `${INK}99` }}>₦{p.discountPrice || p.originalPrice}</p>
-                  </div>
-                </div>
-              </Link>
-            ))
+                </Link>
+              );
+            })
           ) : (
-            <>
-              {/* Fallbacks if no data */}
-              <div className="rounded-xl overflow-hidden bg-white cursor-pointer" style={{ border: "1px solid rgba(0,0,0,0.05)" }}>
-                <div className="aspect-square flex items-center justify-center" style={{ backgroundColor: CARD_IMG_BG }}>
-                  <Shirt className="w-9 h-9" style={{ color: `${INK}40` }} strokeWidth={1} />
-                </div>
-                <div className="p-2.5">
-                  <p className="font-semibold" style={{ fontSize: 12, color: INK }}>Uniform jacket</p>
-                  <p className="mt-0.5" style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: `${INK}99` }}>₦8,500</p>
-                </div>
-              </div>
-              <div className="rounded-xl overflow-hidden bg-white cursor-pointer" style={{ border: "1px solid rgba(0,0,0,0.05)" }}>
-                <div className="aspect-square flex items-center justify-center" style={{ backgroundColor: CARD_IMG_BG }}>
-                  <span style={{ fontSize: 30 }}>👟</span>
-                </div>
-                <div className="p-2.5">
-                  <p className="font-semibold" style={{ fontSize: 12, color: INK }}>Air Force 1</p>
-                  <p className="mt-0.5" style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: `${INK}99` }}>₦32,000</p>
-                </div>
-              </div>
-            </>
+            <p className="text-sm text-gray-500 py-4 px-2 col-span-2">No trending products available.</p>
           )}
         </div>
       </div>
@@ -220,9 +210,9 @@ export default function MobileHome({ products = [], categories = [] }) {
           <span className="font-semibold tracking-widest" style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9.5, color: GOLD }}>HANDPICKED</span>
           <h3 className="font-bold mt-0.5" style={{ fontFamily: "'Sora', sans-serif", color: INK, fontSize: 15 }}>Sponsored for you</h3>
         </div>
-        <div className="rounded-xl overflow-hidden bg-white relative" style={{ border: "1px solid rgba(0,0,0,0.05)", width: "47%" }}>
+        <div className="rounded-xl overflow-hidden bg-white relative cursor-pointer" style={{ border: "1px solid rgba(0,0,0,0.05)", width: "47%" }}>
           <button
-            onClick={() => toggleWishlist('sponsored')}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist('sponsored'); }}
             className="absolute top-2 right-2 z-10 rounded-full flex items-center justify-center cursor-pointer"
             style={{ backgroundColor: "rgba(255,255,255,0.9)", width: 24, height: 24 }}
           >
@@ -234,16 +224,29 @@ export default function MobileHome({ products = [], categories = [] }) {
           >
             -20%
           </div>
-          <div className="aspect-square flex items-center justify-center" style={{ backgroundColor: CARD_IMG_BG }}>
-            <span style={{ fontSize: 30 }}>👟</span>
-          </div>
-          <div className="p-2.5">
-            <p className="font-semibold" style={{ fontSize: 12, color: INK }}>Elite runner</p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: INK }}>₦14,400</p>
-              <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: `${INK}66`, textDecoration: "line-through" }}>₦18,000</p>
+          <Link href={dealProduct ? `/product/${dealProduct.slug || dealProduct._id}` : "#"}>
+            <div>
+              <div className="aspect-square flex items-center justify-center relative" style={{ backgroundColor: CARD_IMG_BG }}>
+                {dealProduct?.images?.[0] ? (
+                  <Image src={dealProduct.images[0].url} alt={dealProduct.name} layout="fill" objectFit="cover" className="mix-blend-multiply p-2" />
+                ) : (
+                  <span style={{ fontSize: 30 }}>👟</span>
+                )}
+              </div>
+              <div className="p-2.5">
+                <p className="font-semibold truncate" style={{ fontSize: 12, color: INK }}>{dealProduct?.name || "Elite runner"}</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: INK }}>₦{dealProduct?.discountPrice || dealProduct?.originalPrice || "14,400"}</p>
+                  {(dealProduct?.originalPrice && dealProduct?.discountPrice) && (
+                    <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: `${INK}66`, textDecoration: "line-through" }}>₦{dealProduct.originalPrice}</p>
+                  )}
+                  {!dealProduct && (
+                    <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: `${INK}66`, textDecoration: "line-through" }}>₦18,000</p>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
+          </Link>
         </div>
       </div>
 

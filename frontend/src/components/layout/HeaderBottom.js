@@ -23,7 +23,7 @@ const ClientOnly = ({ children, fallback = null }) => {
   return mounted ? children : fallback;
 };
 
-const HeaderBottom = ({ categories, handleSearchChange }) => {
+const HeaderBottom = ({ categories, handleSearchChange, isHomePage }) => {
   const router = useRouter();
   const { userInfo } = useSelector((state) => state.user);
   const { cartItems } = useSelector((state) => state.cart);
@@ -41,6 +41,19 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
     }
     return () => (document.body.style.overflow = "");
   }, [sidebarOpen]);
+
+  useEffect(() => {
+    const handleOpenSidebar = () => setSidebarOpen(true);
+    const handleOpenCart = () => setCartOpen(true);
+    
+    window.addEventListener('open-mobile-sidebar', handleOpenSidebar);
+    window.addEventListener('open-mobile-cart', handleOpenCart);
+    
+    return () => {
+      window.removeEventListener('open-mobile-sidebar', handleOpenSidebar);
+      window.removeEventListener('open-mobile-cart', handleOpenCart);
+    };
+  }, []);
 
   // Dedicated handler for Mobile: Opens the Jumia sidebar drawer (for top-left menu icon)
   const handleMobileAllClick = useCallback((e) => {
@@ -68,7 +81,8 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
   return (
     <>
       {/* ========== MOBILE HEADER (Compact Konga/Jumia Style) ========== */}
-      <div className="block md:hidden bg-white/95 backdrop-blur-sm transition-all duration-300 shadow-xs border-b border-gray-100">
+      {!isHomePage && (
+        <div className="block md:hidden bg-white/95 backdrop-blur-sm transition-all duration-300 shadow-xs border-b border-gray-100">
         <div className="flex items-center justify-between px-2.5 py-1.5">
           {/* Left: Menu & Logo */}
           <div className="flex items-center gap-1.5">
@@ -195,7 +209,7 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
             </ClientOnly>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ========== DESKTOP NAVIGATION ========== */}
       <nav className="hidden md:block bg-white/95 backdrop-blur-sm transition-all duration-300 shadow-xs border-b border-gray-100">

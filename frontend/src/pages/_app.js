@@ -65,8 +65,6 @@ const { siteSettings: settings, isLoading: loading, error } = useSelector(
     dispatch(fetchSiteSettings());
   }, [dispatch]);
 
-  if (loading) return <Loader />; 
-  if (error) return <Component {...pageProps} />; 
 
   const isMaintenance = !!settings?.advanced?.maintenanceMode;
 

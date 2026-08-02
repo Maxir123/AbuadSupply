@@ -1,6 +1,6 @@
 import React from 'react';
 import Head from 'next/head';
-import Header from '@/components/layout/Header';
+import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 
 const TermsOfService = () => {
@@ -11,7 +11,7 @@ const TermsOfService = () => {
         <meta name="description" content="Terms of Service for Abuad Supply" />
       </Head>
 
-      <Header />
+      <Navbar />
 
       <main className="flex-grow container mx-auto px-4 py-12 md:py-20">
         <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 md:p-12">
@@ -22,7 +22,7 @@ const TermsOfService = () => {
             <section>
               <h2 className="text-xl font-semibold text-gray-900 mb-4 border-b pb-2">1. Agreement to Terms</h2>
               <p>
-                By accessing or using Abuad Supply (&quot;the Platform&quot;), you agree to be bound by these Terms of Service. 
+                By accessing or using Abuad Supply ("the Platform"), you agree to be bound by these Terms of Service. 
                 If you disagree with any part of the terms, then you may not access the service.
               </p>
             </section>
@@ -32,7 +32,7 @@ const TermsOfService = () => {
               <p>
                 The Platform provides an online marketplace connecting students (Buyers) with campus vendors (Sellers). 
                 You agree to use this service only for lawful purposes and in a manner that does not infringe the rights of, 
-                restrict or inhibit anyone else&apos;s use of the Platform.
+                restrict or inhibit anyone else's use of the Platform.
               </p>
             </section>
 

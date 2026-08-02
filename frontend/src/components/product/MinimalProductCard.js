@@ -57,26 +57,18 @@ const MinimalProductCard = ({ product }) => {
   const [isWishlisted, setIsWishlisted] = useState(false);
 
   // Extract prices safely
-  const isSaleActive = product?.saleEnd ? new Date(product.saleEnd) >= new Date() : true;
-
-  const currentPrice = isSaleActive 
-    ? (parseFloat(product?.price ?? product?.discountPrice) || 0) 
-    : (parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0);
-
+  const currentPrice  = parseFloat(product?.price ?? product?.discountPrice) || 0;
   const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
   const stock         = product?.stock || 0;
 
   // Discount math
-  let discountPercentage = 0;
-  if (isSaleActive) {
-    discountPercentage =
-      product?.discountPercent ||
-      product?.discountPercentage ||
-      product?.discount ||
-      (originalPrice > 0 && currentPrice < originalPrice
-        ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
-        : 0);
-  }
+  const discountPercentage =
+    product?.discountPercent ||
+    product?.discountPercentage ||
+    product?.discount ||
+    (originalPrice > 0 && currentPrice < originalPrice
+      ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
+      : 0);
 
   const hasDiscount = originalPrice > currentPrice && discountPercentage > 0;
   const imageUrl    = product?.images?.[0]?.url || "/images/fallbackImage.jpg";

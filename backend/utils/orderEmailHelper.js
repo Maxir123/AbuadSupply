@@ -36,11 +36,20 @@ async function sendOrderConfirmationEmails(orderId) {
       allItems.push(...savedOrder.items);
     }
 
+    // Ensure image URLs are absolute for email clients
+    const processedItems = allItems.map(item => {
+      let imageUrl = item.image;
+      if (imageUrl && !imageUrl.startsWith('http')) {
+        imageUrl = `https://abuadsupply.com${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
+      }
+      return { ...item, image: imageUrl };
+    });
+
     const mappedOrder = {
       _id: savedOrder._id.toString(),
       customerName: buyerName,
       customerEmail: buyerEmail,
-      items: allItems,
+      items: processedItems,
       shippingAddress: savedOrder.shippingAddress || {},
       summary: {
         subtotal: savedOrder.subtotal || 0,

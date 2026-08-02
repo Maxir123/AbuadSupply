@@ -170,7 +170,22 @@ const OrderConfirmationEmail = ({ order }) => {
               <Column className="text-right"><Text className="m-0 text-sm text-gray-800 font-semibold">{paymentMethodFormatted}</Text></Column>
             </Row>
           </Section>
-        </Section>
+      </Section>
+
+      {/* 3. ACTIONS */}
+      <Section className="px-4 mt-6 mb-8 text-center">
+        <Link
+          href={`https://abuadsupply.com/user/orders/${order._id}`}
+          className="bg-blue-600 text-white font-bold py-3 px-6 rounded-md text-sm no-underline inline-block mr-4"
+        >
+          Track Order
+        </Link>
+        <Link
+          href="https://abuadsupply.com/"
+          className="bg-white text-blue-600 font-bold py-3 px-6 rounded-md text-sm no-underline inline-block border border-solid border-blue-600"
+        >
+          Continue Shopping
+        </Link>
       </Section>
     </AbuadEmailLayout>
   );

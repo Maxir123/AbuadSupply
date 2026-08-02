@@ -45,13 +45,11 @@ if (missing.length) {
 // ======================
 // DATABASE CONNECTION & SEEDING
 // ======================
-const { initSystemVendors } = require('./utils/systemVendorInit');
+
 const SubscriptionPlan = require('./models/subscriptionPlanModel');
 
 connectDB().then(async () => {
-  // Phase 2: Seed the locked official university stores
-  initSystemVendors();
-  
+
   // Phase 3: Seed subscription plans if none exist
   try {
     const existingPlansCount = await SubscriptionPlan.countDocuments();

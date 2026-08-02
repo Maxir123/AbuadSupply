@@ -1,6 +1,6 @@
 import React from 'react';
 import Head from 'next/head';
-import Navbar from '@/components/layout/Navbar';
+import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 
 const TermsOfService = () => {
@@ -11,7 +11,7 @@ const TermsOfService = () => {
         <meta name="description" content="Terms of Service for Abuad Supply" />
       </Head>
 
-      <Navbar />
+      <Header />
 
       <main className="flex-grow container mx-auto px-4 py-12 md:py-20">
         <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 md:p-12">

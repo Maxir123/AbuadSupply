@@ -17,8 +17,8 @@ const {
 
 const AbuadEmailLayout = ({ previewText, title, children }) => {
   const currentYear = new Date().getFullYear();
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-  const logoUrl = `${frontendUrl}/logo.png`; // Fallback to frontend URL; should be replaced with CDN later.
+  const frontendUrl = process.env.FRONTEND_URL || 'https://abuadsupply.com';
+  const logoUrl = 'https://abuadsupply.com/logo.png';
 
   return (
     <Html>

@@ -110,12 +110,16 @@ const MinimalProductCard = ({ product }) => {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <Link
-      href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`}
-      className="flex flex-col h-full group select-none"
-      title={productName}
-    >
-      <div className="flex flex-col h-full w-full bg-white rounded-lg sm:rounded-xl border border-gray-100/80 transition-all duration-300 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50 p-1.5 sm:p-2.5">
+    <div className="relative flex flex-col h-full group select-none">
+      <Link
+        href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`}
+        className="absolute inset-0 z-10"
+        title={productName}
+      >
+        <span className="sr-only">View {productName}</span>
+      </Link>
+
+      <div className="flex flex-col h-full w-full bg-white rounded-lg sm:rounded-xl border border-gray-100/80 transition-all duration-300 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50 p-1.5 sm:p-2.5 relative z-0">
 
         {/* ── Image Stage ── */}
         <div className="relative w-full aspect-square bg-gray-50/60 rounded-md sm:rounded-lg overflow-hidden mb-1.5 sm:mb-2.5 flex items-center justify-center transition-colors group-hover:bg-gray-50">
@@ -142,7 +146,7 @@ const MinimalProductCard = ({ product }) => {
           {/* Wishlist Heart (top-left) */}
           <button
             onClick={handleWishlist}
-            className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white/80 backdrop-blur-sm shadow-sm border border-gray-200 flex items-center justify-center z-10 hover:scale-110 transition-all duration-200 focus:outline-none group/heart"
+            className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white/80 backdrop-blur-sm shadow-sm border border-gray-200 flex items-center justify-center z-20 hover:scale-110 transition-all duration-200 focus:outline-none group/heart"
             aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           >
             {isWishlisted ? (
@@ -153,13 +157,14 @@ const MinimalProductCard = ({ product }) => {
           </button>
 
           {/* Vendor Badge – bottom-left of the image */}
-          <VendorBadge 
-            vendor={product?.vendorId} 
-            className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-10 max-w-[calc(100%-1.5rem)]" 
-          />
+          <div className="absolute left-1.5 bottom-1.5 sm:left-2 sm:bottom-2 z-20 max-w-[calc(100%-1.5rem)] pointer-events-auto">
+            <VendorBadge 
+              vendor={product?.vendorId} 
+            />
+          </div>
 
           {/* Quick Add Button (appears on hover at bottom) */}
-          <div className="absolute bottom-1.5 left-1.5 right-1.5 sm:bottom-2 sm:left-2 sm:right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto">
+          <div className="absolute bottom-1.5 left-1.5 right-1.5 sm:bottom-2 sm:left-2 sm:right-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto">
             {stock > 0 ? (
               <button
                 onClick={handleAddToCart}
@@ -210,7 +215,7 @@ const MinimalProductCard = ({ product }) => {
           </div>
         </div>
       </div>
-    </Link>
+    </div>
   );
 };
 

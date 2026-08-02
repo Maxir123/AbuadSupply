@@ -3,7 +3,7 @@ const { Section, Row, Column, Text, Link, Hr } = require('@react-email/component
 const AbuadEmailLayout = require('../components/AbuadEmailLayout.js');
 
 const AdminOrderNotificationEmail = ({ order }) => {
-  if (!order || !order._id || !order.subtotal) {
+  if (!order || !order._id || !order.summary?.subtotal) {
     throw new Error('AdminOrderNotificationEmail: Missing required order object fields');
   }
 

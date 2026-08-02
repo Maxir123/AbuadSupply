@@ -4,7 +4,7 @@ const AbuadEmailLayout = require('../components/AbuadEmailLayout.js');
 
 const OrderConfirmationEmail = ({ order }) => {
   // Guard clause for essential order properties
-  if (!order || !order._id || !order.subtotal) {
+  if (!order || !order._id || !order.summary?.subtotal) {
     throw new Error('OrderConfirmationEmail: Missing required order object fields');
   }
 

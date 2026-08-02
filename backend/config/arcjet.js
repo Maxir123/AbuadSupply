@@ -92,7 +92,7 @@ function arcjetMiddleware(clientOrFactory) {
             : (clientOrFactory || getArcjet()); // pre-built client or base
       }
       const aj = _client;
-      const decision = await aj.protect(req);
+      const decision = await aj.protect(req, { requested: 1 });
 
       if (decision.isErrored()) {
         // SDK failed open — log but allow the request through

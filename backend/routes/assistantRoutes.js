@@ -14,6 +14,7 @@ const protectAssistant = arcjetMiddleware(() => {
   return getArcjet().withRule(
     tokenBucket({
       mode,
+      characteristics: ['ip.src'],
       refillRate: 10,
       interval: 60, // 10 requests per 60 seconds
       capacity: 50, // Burst up to 50

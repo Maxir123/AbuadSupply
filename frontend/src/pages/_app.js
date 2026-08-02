@@ -9,6 +9,7 @@ import "react-toastify/dist/ReactToastify.css";
 import "../styles/globals.css";
 import { Inter } from "next/font/google";
 import { useAuth, useUser } from "@clerk/nextjs";
+import { Analytics } from "@vercel/analytics/react";
 
 import { fetchSiteSettings } from "@/redux/slices/siteSettingsSlice";
 import { fetchCurrentUser, clearUser } from "@/redux/slices/userSlice";
@@ -122,6 +123,7 @@ function MyApp({ Component, ...rest }) {
             </SessionProvider>
           )}
         </ClerkProvider>
+        <Analytics />
       </div>
     </Provider>
   );

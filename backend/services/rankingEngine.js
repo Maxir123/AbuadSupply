@@ -91,6 +91,7 @@ class RankingEngine {
    * @param {boolean} [options.excludeSponsored=false]
    * @param {string}  [options.brand]               – partial brand name filter
    * @param {string}  [options.section]             – "deals"|"new"|"promoted"|"subscription"
+   * @param {string}  [options.sessionSeed="0"]
    */
   async getHomepageProducts(options = {}) {
     const {
@@ -106,6 +107,10 @@ class RankingEngine {
       brand,
       section,
       flatten = false,
+      // Opaque token from the frontend (e.g. Clerk userId or a localStorage UUID).
+      // Combined with today's date to seed the PRNG so the feed is stable
+      // within a session and across pages, but rotates daily.
+      sessionSeed = '0',
     } = options;
 
     // ── Build the base MongoDB query ────────────────────────────────────────
@@ -237,23 +242,29 @@ class RankingEngine {
 
     products = [...products, ...sales];
 
-    // Score every product
+    // Score every product — mirror searchProducts(): computeScore() returns
+    // { tierScore, organicScore }; sum them for a numeric rankingScore.
     products = products.map((p) => {
       const plan = p.vendorId?.subscription?.plan || "free";
-
+      const scores = this.computeScore(
+        p,
+        p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
+        plan
+      );
       return {
         ...p,
         vendorId: p.vendorId,
-        rankingScore: this.computeScore(
-          p,
-          p.isOfficialProduct || p.isAdminProduct || p.vendorId?.isSystemVendor || false,
-          plan
-        ),
+        tierScore:    scores.tierScore,
+        organicScore: scores.organicScore,
+        rankingScore: scores.tierScore + scores.organicScore,  // Bug 1 fix: was assigning the raw object
       };
     });
 
-    // Sort descending by rank score
-    products.sort((a, b) => b.rankingScore - a.rankingScore);
+    // Primary sort: tier first, then full rankingScore — identical to searchProducts()
+    products.sort((a, b) => {
+      if (b.tierScore !== a.tierScore) return b.tierScore - a.tierScore;
+      return b.organicScore - a.organicScore;
+    });
 
     // Optionally strip paid placements from organic listing
     if (excludeSponsored) {
@@ -265,77 +276,123 @@ class RankingEngine {
       );
     }
 
-    // ── Fairness / Weighted-Random Selection (home feed only) ──────────────
-    // Applied when there is NO explicit section filter so the home feed feels
-    // alive and fair rather than a static deterministic ranking.
-    // Section-specific feeds (deals, new, promoted, subscription) keep pure
-    // rank-score order so their curated intent is preserved.
-    // Hoist these here so both the fairness block and the paginate block below can use them.
-    const pageNum = Number(page);
+    // ── Fairness / Weighted-Random Shuffle (home feed, section-less requests only) ─
+    //
+    // Applies when sortBy === "ranked" and no section filter is active.
+    // Section feeds (deals, new, promoted, subscription) keep pure tier→organic order.
+    //
+    // Four design properties:
+    //   1. PINNED TIER  — Official/promoted/sponsored products (tierScore > 0) are
+    //                     sorted first by their deterministic tier→organic rank and
+    //                     are never vendor-capped (they earned their slot by paying).
+    //   2. LOTTERY      — Organic products (tierScore == 0) enter a weighted lottery
+    //                     where tickets = rankingScore (captures sales, rating, reviews,
+    //                     recency, wishlist — all of tier 4) plus a small subscription
+    //                     tier bonus (2×/3×/5× for bronze/silver/gold). Higher organic
+    //                     score means more tickets → more likely to be picked early.
+    //                     Recency penalty (4 h cooldown): products shown recently get
+    //                     only 10 % of their tickets so they rotate out naturally.
+    //   3. VENDOR CAP   — At most 2 organic products per vendor in the lottery section.
+    //                     Capped-out products are appended after the lottery in tier order.
+    //   4. STABLE SEED  — Shuffle uses a seeded PRNG (day + sessionSeed param) so the
+    //                     ordering is identical across all pages for the same session.
+    //                     Passing page=2 gives the *next slice* of the same sequence,
+    //                     not a re-shuffle. Feed rotates when the day changes.
+    const pageNum  = Number(page);
     const limitNum = Number(limit);
-    if (!section && Number(page) === 1) {
+
+    if (!section && sortBy === "ranked") {
       const nowMs = Date.now();
       const RECENCY_COOLDOWN_MS = 4 * 60 * 60 * 1000; // 4 hours
       const MAX_PER_VENDOR = 2;
-      const TIER_WEIGHT = { gold: 5, silver: 3, bronze: 2 };
+      // Subscription tier bonus (small multiplier on top of organic rankingScore)
+      const SUB_BONUS = { gold: 5, silver: 3, bronze: 2 };
 
-      // Assign a weighted ticket count per product
-      const pool = products.map((p) => {
-        const plan = p.vendorId?.subscription?.plan || 'free';
-        const tierBonus = TIER_WEIGHT[plan] || 1;
+      // ── 1. Separate pinned (paid tiers 1-3) from organic lottery pool ──────
+      const pinned  = products.filter(p => p.tierScore > 0);
+      const organic = products.filter(p => p.tierScore === 0);
+      // pinned already sorted by tier→organic from the primary sort above
 
-        // Down-weight products featured very recently (anti-repetition)
-        const lastFeatured = p.lastFeaturedAt ? new Date(p.lastFeaturedAt).getTime() : 0;
+      // ── 2. Build seeded PRNG (mulberry32 — fast, deterministic, no deps) ───
+      // Seed = today's date string + caller's sessionSeed (opaque token from
+      // the frontend; defaults to '0' so server-side renders stay consistent).
+      const todaySeed = new Date().toISOString().split('T')[0]; // 'YYYY-MM-DD'
+      const seedStr   = todaySeed + String(sessionSeed || '0');
+      const seedInt   = parseInt(
+        crypto.createHash('md5').update(seedStr).digest('hex').slice(0, 8),
+        16
+      );
+      // mulberry32: standard fast 32-bit seeded PRNG
+      let   _seed = seedInt >>> 0;
+      const prng  = () => {
+        _seed  += 0x6D2B79F5;
+        let t   = _seed;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+
+      // ── 3. Assign weighted tickets to each organic product ────────────────
+      const pool = organic.map((p) => {
+        const plan      = p.vendorId?.subscription?.plan || 'free';
+        const subBonus  = SUB_BONUS[plan] || 1;
+
+        // Recency anti-repetition: down-weight recently featured products
+        const lastFeatured   = p.lastFeaturedAt ? new Date(p.lastFeaturedAt).getTime() : 0;
         const recencyPenalty = (nowMs - lastFeatured) < RECENCY_COOLDOWN_MS ? 0.1 : 1;
 
-        const tickets = tierBonus * recencyPenalty;
+        // Ticket weight: full rankingScore (tier 4 signals) × sub bonus × recency
+        const tickets = Math.max(1, p.rankingScore) * subBonus * recencyPenalty;
         return { product: p, tickets };
       });
 
-      // Weighted-random draw WITHOUT replacement, with per-vendor cap
-      const selected = [];
+      // ── 4. Seeded weighted-random draw WITHOUT replacement, vendor-capped ─
+      const selected   = [];
+      const capped     = []; // overflow: vendor-capped products get appended after
       const vendorCount = {};
-      const remaining = [...pool];
+      const remaining  = [...pool];
 
-      while (selected.length < products.length && remaining.length > 0) {
-        // Build cumulative weight array
+      while (remaining.length > 0) {
         const total = remaining.reduce((acc, item) => acc + item.tickets, 0);
         if (total <= 0) break;
 
-        let rand = Math.random() * total;
-        let chosenIdx = 0;
+        // Seeded random pick
+        let rand     = prng() * total;
+        let chosenIdx = remaining.length - 1; // fallback to last if floating point drifts
         for (let i = 0; i < remaining.length; i++) {
           rand -= remaining[i].tickets;
           if (rand <= 0) { chosenIdx = i; break; }
         }
 
         const chosen = remaining.splice(chosenIdx, 1)[0];
-        const vid = chosen.product.vendorId?._id?.toString() || chosen.product.vendorId?.toString() || 'unknown';
+        const vid    = chosen.product.vendorId?._id?.toString()
+                    || chosen.product.vendorId?.toString()
+                    || 'unknown';
 
-        // Enforce per-vendor cap
         vendorCount[vid] = (vendorCount[vid] || 0) + 1;
         if (vendorCount[vid] <= MAX_PER_VENDOR) {
           selected.push(chosen.product);
+        } else {
+          capped.push(chosen.product); // re-append after lottery
         }
       }
 
-      // Flush any remaining vendor-capped products at the end (so nothing is lost)
-      const selectedIds = new Set(selected.map(p => p._id.toString()));
-      for (const item of pool) {
-        if (!selectedIds.has(item.product._id.toString())) {
-          selected.push(item.product);
-        }
+      // ── 5. Assemble final order: pinned → lottery winners → capped overflow ─
+      products = [
+        ...pinned,
+        ...selected,
+        ...capped,  // capped are still in their primary-sort tier→organic order
+      ];
+
+      // ── 6. Fire-and-forget: stamp lastFeaturedAt on products in the
+      //       first page of this session's order so 4-hour cooldown fires ────
+      if (pageNum === 1) {
+        const featuredIds = products.slice(0, limitNum).map(p => p._id);
+        Product.updateMany(
+          { _id: { $in: featuredIds } },
+          { $set: { lastFeaturedAt: new Date() } }
+        ).catch(() => {}); // non-fatal
       }
-
-      products = selected;
-
-      // Fire-and-forget: mark lastFeaturedAt on the first page of results
-      // so anti-repetition kicks in on the next request
-      const featuredIds = products.slice(0, limitNum).map(p => p._id);
-      Product.updateMany(
-        { _id: { $in: featuredIds } },
-        { $set: { lastFeaturedAt: new Date() } }
-      ).catch(() => {}); // non-fatal
     }
 
     // Paginate in memory

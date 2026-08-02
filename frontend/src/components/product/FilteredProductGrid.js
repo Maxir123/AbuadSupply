@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
 import { FaFilter } from "react-icons/fa";
 import ProductCard from "@/components/product/ProductCard";
@@ -42,6 +42,27 @@ const FilteredProductGrid = ({ categories = [], baseFilters = {} }) => {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [showMobileFilter, setShowMobileFilter] = useState(false);
 
+  // ── Stable session seed ───────────────────────────────────────────────────
+  // Passed to the backend so the seeded PRNG produces the same feed order for
+  // this session across page 1, page 2, … and across reloads within the day.
+  // On first visit we write a random UUID to localStorage; on subsequent visits
+  // we reuse it. Logged-in users could instead send their Clerk userId (not
+  // done here to avoid leaking it as a plain query param).
+  const sessionSeedRef = useRef('0');
+  useEffect(() => {
+    try {
+      const KEY = 'abuad_feed_seed';
+      let seed = localStorage.getItem(KEY);
+      if (!seed) {
+        seed = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem(KEY, seed);
+      }
+      sessionSeedRef.current = seed;
+    } catch {
+      // localStorage blocked (private mode) — fall back to '0'
+    }
+  }, []);
+
   const LIMIT = 20;
 
   // ── Build query string ────────────────────────────────────────────────────
@@ -64,6 +85,9 @@ const FilteredProductGrid = ({ categories = [], baseFilters = {} }) => {
     if (currentFilters.rating > 0) params.set("rating", String(currentFilters.rating));
     
     params.set("sort", baseFilters.sort || currentFilters.sortBy);
+
+    // Stable session seed — keeps the seeded PRNG consistent across all pages
+    params.set("seed", sessionSeedRef.current);
 
     if (baseFilters.isFeatured) {
         params.set("isFeatured", "true");

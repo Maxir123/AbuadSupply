@@ -79,6 +79,9 @@ const getRankedProducts = expressAsyncHandler(async (req, res) => {
       excludeSponsored: excludeSponsored === 'true',
       brand: brand || undefined,
       section: section || undefined,
+      // Session seed for stable PRNG across pages/reloads within a session.
+      // Frontend passes Clerk userId (logged in) or a localStorage UUID (guest).
+      sessionSeed: req.query.seed || '0',
     });
 
     return res.status(200).json({

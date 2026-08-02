@@ -22,7 +22,7 @@ const TermsOfService = () => {
             <section>
               <h2 className="text-xl font-semibold text-gray-900 mb-4 border-b pb-2">1. Agreement to Terms</h2>
               <p>
-                By accessing or using Abuad Supply ("the Platform"), you agree to be bound by these Terms of Service. 
+                By accessing or using Abuad Supply (&quot;the Platform&quot;), you agree to be bound by these Terms of Service. 
                 If you disagree with any part of the terms, then you may not access the service.
               </p>
             </section>
@@ -32,7 +32,7 @@ const TermsOfService = () => {
               <p>
                 The Platform provides an online marketplace connecting students (Buyers) with campus vendors (Sellers). 
                 You agree to use this service only for lawful purposes and in a manner that does not infringe the rights of, 
-                restrict or inhibit anyone else's use of the Platform.
+                restrict or inhibit anyone else&apos;s use of the Platform.
               </p>
             </section>
 

@@ -118,7 +118,7 @@ const MinimalProductCard = ({ product }) => {
       <div className="flex flex-col h-full w-full bg-white rounded-lg sm:rounded-xl border border-gray-100/80 transition-all duration-300 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50 p-1.5 sm:p-2.5">
 
         {/* ── Image Stage ── */}
-        <div className="relative w-full aspect-square bg-gray-50/60 rounded-md sm:rounded-lg overflow-hidden mb-1.5 sm:mb-2.5 flex items-center justify-center transition-colors group-hover:bg-gray-50">
+        <div className="relative w-full aspect-square bg-gray-50 rounded-md sm:rounded-lg overflow-hidden mb-1.5 sm:mb-2.5 flex items-center justify-center">
           <Image
             src={imageUrl}
             alt={productName}

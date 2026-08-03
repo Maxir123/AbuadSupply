@@ -5,7 +5,8 @@ const Vendor = require("../models/vendorModel");
 const createVendorToken = require("../utils/vendorToken");
 const cloudinary = require("../utils/cloudinary");
 const crypto = require("crypto");
-const sendEmail = require("../utils/sendMail");
+const sendEmail = require("../utils/sendEmail");
+const { buildEmailTemplate } = require("../utils/emailTemplate");
 const Product = require("../models/productModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel"); 
@@ -75,13 +76,18 @@ const forgotVendorPassword = expressAsyncHandler(async (req, res) => {
   vendor.resetPasswordExpire = Date.now() + 15 * 60 * 1000; // 15 mins
   await vendor.save();
 
-  const resetUrl = `http://localhost:3000/vendor/reset-password/${resetToken}`;
-  const message = `You requested a password reset. Click to reset: ${resetUrl}`;
+  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/vendor/reset-password/${resetToken}`;
+  const bodyHtml = `
+    <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${vendor.name || 'Vendor'}</strong>,</p>
+    <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">You requested a password reset for your AbuadSupply vendor account. Click below to set a new password.</p>
+    <a href="${resetUrl}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Reset Password →</a>
+    <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;">If you didn't request this, you can safely ignore this email.</p>
+  `;
 
   await sendEmail({
     to: vendor.email,
     subject: "Vendor Password Reset",
-    text: message,
+    html: buildEmailTemplate({ title: 'Reset Your Password', body: bodyHtml, preheader: 'Reset your AbuadSupply vendor password.' }),
   });
 
   res.status(200).json({ message: "Vendor password reset email sent" });

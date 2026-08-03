@@ -5,7 +5,8 @@ const validator = require("validator");
 const User = require("../models/userModel");
 const Notification = require("../models/notificationModel");
 const crypto = require("crypto");
-const sendEmail = require("../utils/sendMail");
+const sendEmail = require("../utils/sendEmail");
+const { buildEmailTemplate } = require("../utils/emailTemplate");
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
 const Wishlist = require("../models/wishlistModel");
 const badgeService = require("../services/badgeService");
@@ -123,13 +124,18 @@ const forgotPassword = expressAsyncHandler(async (req, res) => {
   user.resetPasswordExpire = Date.now() + 15 * 60 * 1000; // 15 minutes
   await user.save();
 
-  const resetUrl = `http://localhost:3000/user/reset-password/${resetToken}`;
-  const message = `You requested a password reset. Click to reset: ${resetUrl}`;
+  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/user/reset-password/${resetToken}`;
+  const bodyHtml = `
+    <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${user.name || 'User'}</strong>,</p>
+    <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">You requested a password reset for your AbuadSupply account. Click below to set a new password.</p>
+    <a href="${resetUrl}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Reset Password →</a>
+    <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;">If you didn't request this, you can safely ignore this email.</p>
+  `;
 
   await sendEmail({
     to: user.email,
     subject: "Password Reset",
-    text: message,
+    html: buildEmailTemplate({ title: 'Reset Your Password', body: bodyHtml, preheader: 'Reset your AbuadSupply password.' }),
   });
 
   res.status(200).json({ message: "Password reset email sent" });

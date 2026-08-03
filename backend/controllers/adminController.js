@@ -2,7 +2,8 @@ const expressAsyncHandler = require("express-async-handler");
 const bcrypt = require("bcryptjs");
 const cloudinary = require("cloudinary").v2;
 const crypto = require("crypto");
-const sendEmail = require("../utils/sendMail");
+const sendEmail = require("../utils/sendEmail");
+const { buildEmailTemplate } = require("../utils/emailTemplate");
 const mongoose = require("mongoose");
 const createAdminToken = require("../utils/adminToken");
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
@@ -101,11 +102,17 @@ const forgotPasswordAdmin = expressAsyncHandler(async (req, res) => {
   admin.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
   admin.resetPasswordExpire = Date.now() + 15 * 60 * 1000;
   await admin.save();
-  const resetUrl = `http://localhost:3000/admin/reset-password/${resetToken}`;
+  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/admin/reset-password/${resetToken}`;
+  const bodyHtml = `
+    <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${admin.name || 'Admin'}</strong>,</p>
+    <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">You requested a password reset for your AbuadSupply admin account. Click below to set a new password.</p>
+    <a href="${resetUrl}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Reset Password →</a>
+    <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;">If you didn't request this, you can safely ignore this email.</p>
+  `;
   await sendEmail({
     to: admin.email,
     subject: "Admin Password Reset",
-    text: `You requested a password reset. Click to reset: ${resetUrl}`,
+    html: buildEmailTemplate({ title: 'Reset Your Password', body: bodyHtml, preheader: 'Reset your AbuadSupply admin password.' }),
   });
   res.status(200).json({ message: "Password reset email sent to admin" });
 });
@@ -1420,7 +1427,19 @@ const rejectVendor = expressAsyncHandler(async (req, res) => {
   const { reason } = req.body;
   const vendor = await Vendor.findByIdAndUpdate(req.params.id, { status: "rejected", rejectionReason: reason }, { new: true });
   if (!vendor) return res.status(404).json({ error: "Vendor not found" });
-  await sendEmail({ to: vendor.email, subject: "Vendor Application Update", text: `Hi ${vendor.name}, your application was not approved. Reason: ${reason}` });
+  const bodyHtml = `
+    <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${vendor.name}</strong>,</p>
+    <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">We've reviewed your vendor application and unfortunately it wasn't approved at this time.</p>
+    <div style="background:#fef2f2;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+      <p style="margin:0;color:#991b1b;font-size:14px;"><strong>Reason:</strong> ${reason}</p>
+    </div>
+    <p style="margin:0;color:#6b7280;font-size:14px;">If you believe this is an error, please contact our support team.</p>
+  `;
+  await sendEmail({
+    to: vendor.email,
+    subject: "Vendor Application Update",
+    html: buildEmailTemplate({ title: 'Application Update', body: bodyHtml, preheader: 'An update on your vendor application.' }),
+  });
   res.status(200).json({ success: true, message: "Vendor rejected", vendor });
 });
 
@@ -1480,7 +1499,19 @@ const rejectVendorPayment = expressAsyncHandler(async (req, res) => {
   await payment.save();
   const vendor = await Vendor.findById(payment.vendor);
   await VendorNotification.create({ vendor: payment.vendor, type: 'payment_rejected', message: `❌ Your registration fee payment was rejected. Reason: ${reason}\n\nPlease contact support for more information.` });
-  await sendEmail({ to: vendor.email, subject: 'Vendor Registration Fee - Under Review', text: `Hi ${vendor.name},\n\nWe have reviewed your vendor registration fee payment and decided to reject it for the following reason:\n\n${reason}\n\nIf you believe this is an error or would like to dispute this decision, please contact our support team.\n\nBest regards,\nHaad Marketplace Admin` });
+  const bodyHtml = `
+    <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${vendor.name}</strong>,</p>
+    <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">We've reviewed your vendor registration fee payment and were unable to approve it.</p>
+    <div style="background:#fef2f2;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+      <p style="margin:0;color:#991b1b;font-size:14px;"><strong>Reason:</strong> ${reason}</p>
+    </div>
+    <p style="margin:0;color:#6b7280;font-size:14px;">If you believe this is an error or would like to dispute this decision, please contact our support team.</p>
+  `;
+  await sendEmail({
+    to: vendor.email,
+    subject: 'Vendor Registration Fee - Under Review',
+    html: buildEmailTemplate({ title: 'Registration Fee Update', body: bodyHtml, preheader: 'An update on your registration fee payment.' }),
+  });
   await Notification.create({ type: 'vendor_rejected', message: `❌ Vendor ${vendor.name} payment was rejected. Reason: ${reason}` });
   res.status(200).json({ success: true, message: 'Vendor payment rejected', payment });
 });

@@ -616,6 +616,10 @@ const getCurrentUser = expressAsyncHandler(async (req, res) => {
   const Vendor = require("../models/vendorModel");
   const vendor = await Vendor.findOne({ clerkUserId: user.clerkUserId }).select("status name businessName");
 
+  // Check if user has a pending vendor application
+  const VendorApplication = require("../models/vendorApplicationModel");
+  const vendorApplication = await VendorApplication.findOne({ user: user._id }).sort({ createdAt: -1 }).select("status");
+
   res.status(200).json({
     success: true,
     user: {
@@ -631,6 +635,7 @@ const getCurrentUser = expressAsyncHandler(async (req, res) => {
       createdAt: user.createdAt,
       vendorStatus: vendor?.status || null,
       vendorName: vendor?.businessName || vendor?.name || null,
+      vendorApplicationStatus: vendorApplication?.status || null,
       followingVendors: user.followingVendors || [],
     },
   });

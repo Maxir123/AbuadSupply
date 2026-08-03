@@ -25,6 +25,7 @@ const DEPARTMENTS = [
 
 const VendorRegister = () => {
   const router = useRouter();
+  const { userInfo } = useSelector((state) => state.user);
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [vendorType, setVendorType] = useState("");
@@ -140,13 +141,20 @@ const VendorRegister = () => {
     if (user?.primaryEmailAddress?.emailAddress) {
       setEmail(user.primaryEmailAddress.emailAddress);
     }
-  }, [user]);
+    if (userInfo?.phoneNumber) {
+      setPhoneNumber(userInfo.phoneNumber);
+    }
+  }, [user, userInfo]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!isSignedIn) {
       toast.error("Please sign in first.");
       router.push("/user/login");
+      return;
+    }
+    if (!userInfo?.phoneNumber) {
+      toast.error("Please add your phone number in your profile before applying.");
       return;
     }
     

@@ -52,14 +52,18 @@ const VendorLoginPage = () => {
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">Not a Vendor Yet</h3>
               <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-                This account isn&apos;t registered as a vendor yet. Apply to become one, or sign out and sign in with the account you applied with.
+                {userInfo?.vendorApplicationStatus && ["pending_verification", "under_review", "pending_payment"].includes(userInfo.vendorApplicationStatus) 
+                  ? "You have already applied to become a vendor. Please wait while our team reviews your application, or sign out to use a different account."
+                  : "This account isn't registered as a vendor yet. Apply to become one, or sign out and sign in with the account you applied with."}
               </p>
               <div className="flex flex-col gap-3">
-                <Link href="/vendor/register">
-                  <button className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg transition shadow-sm">
-                    Apply to become a Vendor
-                  </button>
-                </Link>
+                {(!userInfo?.vendorApplicationStatus || !["pending_verification", "under_review", "pending_payment"].includes(userInfo.vendorApplicationStatus)) && (
+                  <Link href="/vendor/register">
+                    <button className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg transition shadow-sm">
+                      Apply to become a Vendor
+                    </button>
+                  </Link>
+                )}
                 <SignOutButton redirectUrl="/vendor/login">
                   <button className="w-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-lg transition">
                     Sign out

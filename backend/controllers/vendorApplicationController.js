@@ -3,6 +3,7 @@ const { verifyAndCreateTransferRecipient } = require("./paystackController");
 const VendorApplication = require("../models/vendorApplicationModel");
 const Vendor = require("../models/vendorModel");
 const User = require("../models/userModel");
+const Admin = require("../models/adminModel");
 const SiteSetting = require("../models/siteSettingModel");
 const SubscriptionPlan = require("../models/subscriptionPlanModel");
 const cloudinary = require("../utils/cloudinary");
@@ -57,11 +58,15 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
 
   const finalEmail = (email || req.user?.email || "").toLowerCase().trim();
 
-  // 1. Check if a Vendor account already exists with this email
-  if (finalEmail) {
-    const existingVendor = await Vendor.findOne({ email: finalEmail });
+  // 1. Check if a Vendor account already exists for this email or clerkUserId
+  if (finalEmail || req.user?.clerkUserId) {
+    const query = { $or: [] };
+    if (finalEmail) query.$or.push({ email: finalEmail });
+    if (req.user?.clerkUserId) query.$or.push({ clerkUserId: req.user.clerkUserId });
+    
+    const existingVendor = await Vendor.findOne(query);
     if (existingVendor && existingVendor.status !== "rejected") {
-      return res.status(409).json({ error: "A vendor account already exists with this email" });
+      return res.status(409).json({ error: "A vendor account already exists for your email or user profile." });
     }
   }
 
@@ -191,11 +196,25 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     </table>
     <a href="${adminLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Review Application →</a>
   `;
-  sendEmail({
-    to: process.env.ADMIN_EMAIL,
-    subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
-    html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
-  });
+  const superAdmins = await Admin.find({ role: "superadmin" }).select("email");
+  const adminEmails = superAdmins.map(admin => admin.email).filter(Boolean);
+  
+  if (adminEmails.length > 0) {
+    adminEmails.forEach(adminEmail => {
+      sendEmail({
+        to: adminEmail,
+        subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
+        html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
+      });
+    });
+  } else if (process.env.ADMIN_EMAIL) {
+    // Fallback if no superadmins exist yet
+    sendEmail({
+      to: process.env.ADMIN_EMAIL,
+      subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
+      html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
+    });
+  }
 
   // --- NEW: Notify the Vendor that their application was received ---
   sendApplicationReceivedEmail(application.email, application.fullName).catch(err => console.error(err));

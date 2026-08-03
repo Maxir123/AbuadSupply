@@ -67,7 +67,7 @@ async function sendEmail({ to, subject, html, text }) {
     console.log(`[sendEmail] ✉️  Sent to ${to} — messageId: ${info.messageId}`);
   } catch (err) {
     // Log but never propagate — email failure must not block business operations
-    console.error(`[sendEmail] ❌ Failed to send to ${to} (subject: "${subject}"):`, err.message);
+    console.error(`[sendEmail] ❌ Failed to send to ${to} (subject: "${subject}"):`, err);
   }
 }
 

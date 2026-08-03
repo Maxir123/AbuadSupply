@@ -31,7 +31,6 @@ const adminSchema = new mongoose.Schema(
     },
     phoneNumber: {
       type: String,
-      default: "+46720000000",
     },
     role: {
       type: String,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Camera, User, Mail, Phone, Lock, Unlock } from "lucide-react";
+import { Camera, User, Mail, Phone, Lock, Unlock, AlertTriangle } from "lucide-react";
 import { toast } from "react-toastify";
 
 import {
@@ -117,6 +117,19 @@ const ProfileContent = () => {
           </p>
         </div>
 
+        {/* Missing Phone Number Banner */}
+        {!userInfo?.phoneNumber && (
+          <div className="mx-4 mt-4 md:mx-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+            <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="text-sm font-bold text-red-800">Phone Number Required</h3>
+              <p className="text-xs text-red-700 mt-1">
+                Please add your phone number. It is required for orders, deliveries, and vendor applications.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Body */}
         <div className="p-4 md:p-6 space-y-4 md:space-y-6">
           {/* Avatar */}
@@ -163,7 +176,11 @@ const ProfileContent = () => {
                 <Input
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
-                  className="pl-9 h-9 md:h-10 text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={`pl-9 h-9 md:h-10 text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    !userInfo?.phoneNumber 
+                      ? "bg-red-50/50 border-red-300 placeholder:text-red-300" 
+                      : "bg-gray-50/50"
+                  }`}
                   placeholder="Phone Number"
                   required
                 />

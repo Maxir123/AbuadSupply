@@ -33,7 +33,6 @@ const userSchema = new mongoose.Schema(
     
     phoneNumber: {
       type: String,
-      default: 72000000
     },
     addresses: [
       {

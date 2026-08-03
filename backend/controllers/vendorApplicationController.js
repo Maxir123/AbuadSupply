@@ -149,20 +149,12 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
 
   // --- SERVER-SIDE TRUST: Re-verify Bank Account with Paystack ---
   try {
-    let verifiedName = accountName; // Fallback to submitted name
-
-    // If using test keys, skip real API call and simulate success
-    if (process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_")) {
-      console.log("[Test Mode] Bypassing real Paystack bank resolution.");
-      verifiedName = accountName || "Test Verified Account";
-    } else {
-      const paystackRes = await axios.get(`https://api.paystack.co/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`, {
-        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
-      });
-      verifiedName = paystackRes.data.data.account_name;
-    }
+    const paystackRes = await axios.get(`https://api.paystack.co/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`, {
+      headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
+    });
     
-    // Forcefully use the verified account name from Paystack (or the simulated one) instead of the client's submitted name
+    // Forcefully use the verified account name from Paystack instead of the client's submitted name
+    const verifiedName = paystackRes.data.data.account_name;
     application.bankName = bankName;
     application.bankCode = bankCode;
     application.accountNumber = accountNumber;

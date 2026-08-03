@@ -695,11 +695,6 @@ exports.resolveAccountNumber = async (req, res) => {
 
 exports.verifyAndCreateTransferRecipient = async (name, account_number, bank_code) => {
   try {
-    if (process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_")) {
-      console.log("[Test Mode] Bypassing transfer recipient creation.");
-      return "RCP_test_123456789";
-    }
-
     const response = await axios.post('https://api.paystack.co/transferrecipient', {
       type: 'nuban',
       name,

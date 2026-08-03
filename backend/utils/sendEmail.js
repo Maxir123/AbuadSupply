@@ -32,6 +32,9 @@ function getTransporter() {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
     },
+    connectionTimeout: 5000, // 5 seconds max to connect
+    greetingTimeout: 3000,
+    socketTimeout: 5000,
   });
 
   return _transporter;

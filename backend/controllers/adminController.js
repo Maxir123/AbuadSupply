@@ -1379,7 +1379,7 @@ const approveVendor = expressAsyncHandler(async (req, res) => {
     try { await Notification.create({ type: "vendor_approved", message: `${vendor.name} approved — FREE subscription assigned` }); } catch(e) { console.log("Notification error:", e.message); }
 
     // --- NEW: Send Vendor Approved Email ---
-    sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
+    await sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
 
     res.status(200).json({ success: true, message: "Vendor approved with FREE plan", vendor: { _id: vendor._id, status: vendor.status } });
   } catch (error) { console.error("🔥 approveVendor CRASH:", error); res.status(500).json({ success: false, error: error.message }); }
@@ -1417,7 +1417,7 @@ const approveVendorPayment = expressAsyncHandler(async (req, res) => {
   try { await Notification.create({ type: "vendor_approved", message: `${vendor.name}'s payment was approved manually.` }); } catch(e) {}
   
   const { sendVendorApprovedEmail } = require('../utils/vendorEmailHelper');
-  sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
+  await sendVendorApprovedEmail(vendor.email, vendor.name).catch(err => console.error(err));
 
   res.status(200).json({ success: true, message: 'Vendor payment approved successfully', payment, vendor: { _id: vendor._id, status: vendor.status } });
 });

@@ -108,9 +108,9 @@ exports.handlePaymentCallback = async (req, res) => {
       
       // --- NEW: Send Vendor Payment Emails ---
       if (type === 'registration_fee') {
-        sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
+        await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
       } else {
-        sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
       }
     } else {
       const wasPending = vendorPayment.paymentStatus !== 'completed';
@@ -121,9 +121,9 @@ exports.handlePaymentCallback = async (req, res) => {
       // --- NEW: Send Vendor Payment Emails ---
       if (wasPending) {
         if (type === 'registration_fee') {
-          sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
+          await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
         } else {
-          sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
         }
       }
     }  console.log('✅ VendorPayment updated:', vendorPayment._id);
@@ -216,9 +216,9 @@ exports.verifyVendorPayment = async (req, res) => {
       });
       // --- NEW: Send Vendor Payment Emails ---
       if (type === 'registration_fee') {
-        sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
+        await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
       } else {
-        sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
+        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
       }
     } else {
       // Update existing payment record if it wasn't already completed
@@ -230,9 +230,9 @@ exports.verifyVendorPayment = async (req, res) => {
       // --- NEW: Send Vendor Payment Emails ---
       if (wasPending) {
         if (type === 'registration_fee') {
-          sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
+          await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
         } else {
-          sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
+          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
         }
       }
     }
@@ -325,7 +325,7 @@ exports.handleWebhook = async (req, res) => {
            // --- NEW: Send Boost Payment Emails ---
            const vendor = await Vendor.findById(vendorId);
            if (vendor) {
-             sendBoostPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
+             await sendBoostPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
            }
         }
         return res.sendStatus(200);
@@ -425,9 +425,9 @@ exports.handleWebhook = async (req, res) => {
 
             // --- NEW: Send Vendor Payment Emails ---
             if (type === 'registration_fee') {
-              sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
+              await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
             } else {
-              sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
+              await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
             }
           } else {
             const wasPending = vendorPayment.paymentStatus !== 'completed';
@@ -438,9 +438,9 @@ exports.handleWebhook = async (req, res) => {
             // --- NEW: Send Vendor Payment Emails ---
             if (wasPending) {
               if (type === 'registration_fee') {
-                sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
+                await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
               } else {
-                sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
+                await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
               }
             }
           }
@@ -627,7 +627,7 @@ exports.verifyBoostPayment = async (req, res) => {
       // --- NEW: Send Boost Payment Emails ---
       const vendor = await Vendor.findById(vendorId);
       if (vendor) {
-        sendBoostPaymentEmails(vendor.email, vendor.name, pricePaid).catch(err => console.error(err));
+        await sendBoostPaymentEmails(vendor.email, vendor.name, pricePaid).catch(err => console.error(err));
       }
     }
 

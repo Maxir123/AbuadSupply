@@ -316,7 +316,7 @@ class SubscriptionService {
     await badgeService.refreshVendorBadges(vendorId);
 
     // --- NEW: Send Vendor Subscription Payment Emails ---
-    sendSubscriptionPaymentEmails(vendor.email, vendor.name, plan.name, amount).catch(err => console.error(err));
+    await sendSubscriptionPaymentEmails(vendor.email, vendor.name, plan.name, amount).catch(err => console.error(err));
 
     return { vendorSub: vendorSub.toObject(), payment: payment.toObject() };
   }

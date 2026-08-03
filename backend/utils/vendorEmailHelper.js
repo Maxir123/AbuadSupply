@@ -11,10 +11,10 @@ async function sendApplicationReceivedEmail(vendorEmail, vendorName) {
   try {
     if (!vendorEmail) return;
     const bodyHtml = `
-      <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${vendorName}</strong>, your application has been received! 🎉</p>
-      <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">Thank you for applying to become a vendor on AbuadSupply. Our admin team is currently reviewing your application.</p>
+      <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${vendorName}</strong>, thanks so much for applying! 🎉</p>
+      <p style="margin:0 0 20px;color:#6b7280;font-size:14px;">We've received your vendor application and we're genuinely excited you want to sell on AbuadSupply. Our team is looking it over now, and we'll get back to you as soon as a decision is made — usually within a couple of days.</p>
       <div style="background:#f9fafb;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
-        <p style="margin:0 0 12px;color:#6b7280;font-size:14px;">We will notify you via email as soon as a decision is made. In the meantime, you can check your application status on your dashboard.</p>
+        <p style="margin:0;color:#6b7280;font-size:14px;">In the meantime, feel free to check your application status anytime from your dashboard. No need to reapply or follow up — we'll email you the moment there's an update.</p>
       </div>
       <a href="${frontendUrl}/vendor" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Go to Dashboard →</a>
     `;
@@ -35,10 +35,10 @@ async function sendVendorApprovedEmail(vendorEmail, vendorName) {
   try {
     if (!vendorEmail) return;
     const bodyHtml = `
-      <p style="margin:0 0 16px;color:#374151;font-size:16px;">Congratulations <strong>${vendorName}</strong>, your account has been approved! 🚀</p>
-      <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">Your vendor application was successful and you have been assigned a FREE subscription plan.</p>
+      <p style="margin:0 0 16px;color:#374151;font-size:16px;">Congratulations, <strong>${vendorName}</strong> — you're officially a vendor! 🚀</p>
+      <p style="margin:0 0 20px;color:#6b7280;font-size:14px;">Welcome aboard! Your application was approved and we've set you up with a free subscription plan to get started, no strings attached. We can't wait to see what you bring to the marketplace.</p>
       <div style="background:#f9fafb;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
-        <p style="margin:0 0 12px;color:#6b7280;font-size:14px;">You can now log into your vendor dashboard to start adding products, managing your store, and making sales.</p>
+        <p style="margin:0;color:#6b7280;font-size:14px;">Head into your dashboard to add your first products, set up your store profile, and start reaching customers across campus.</p>
       </div>
       <a href="${frontendUrl}/vendor/dashboard" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Access Your Dashboard →</a>
     `;

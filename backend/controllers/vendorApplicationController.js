@@ -217,7 +217,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
   }
 
   // --- NEW: Notify the Vendor that their application was received ---
-  sendApplicationReceivedEmail(application.email, application.fullName).catch(err => console.error(err));
+  await sendApplicationReceivedEmail(application.email, application.fullName).catch(err => console.error(err));
   
   // ────────────────────────────────────────────────────────────────────────────
 
@@ -564,7 +564,7 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
   // --- NEW: Send Vendor Approved Email ---
   const emailToSend = vendor.email || application.email || application.user?.email;
   if (emailToSend) {
-    sendVendorApprovedEmail(emailToSend, vendor.name).catch(err => console.error(err));
+    await sendVendorApprovedEmail(emailToSend, vendor.name).catch(err => console.error(err));
   }
 
   res.status(200).json({

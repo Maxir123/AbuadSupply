@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { AiFillHeart, AiOutlineHeart } from "react-icons/ai";
+import { FiShare2 } from "react-icons/fi";
 import { FaStar, FaFire, FaBolt, FaShoppingCart, FaTag } from "react-icons/fa";
 import Image from "next/image";
 import Head from "next/head";
@@ -111,6 +112,33 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
       dispatch(addItemToWishList(sale));
       setIsInWishlist(true);
       toast.success("❤️ Added to wishlist");
+    }
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    const shareData = {
+      title: sale.name,
+      text: `Check out this deal for ${sale.name} on AbuadSupply!`,
+      url: url,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error('Error sharing:', err);
+        }
+      }
+    } else {
+      // Fallback to clipboard
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied to clipboard!");
+      } catch (err) {
+        toast.error("Failed to copy link");
+      }
     }
   };
 
@@ -234,17 +262,25 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
 
               {/* Right Column - Details */}
               <div className="lg:w-1/2 flex flex-col">
-                {/* Wishlist button – smaller */}
-                <button
-                  onClick={toggleWishlist}
-                  className="self-end mb-1 p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 transition"
-                >
-                  {isInWishlist ? (
-                    <AiFillHeart className="text-red-500 text-2xl sm:text-3xl" />
-                  ) : (
-                    <AiOutlineHeart className="text-gray-600 text-2xl sm:text-3xl" />
-                  )}
-                </button>
+                <div className="self-end mb-1 flex items-center gap-2">
+                  <button
+                    onClick={handleShare}
+                    className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 transition"
+                    aria-label="Share Deal"
+                  >
+                    <FiShare2 className="text-gray-600 text-2xl sm:text-3xl" />
+                  </button>
+                  <button
+                    onClick={toggleWishlist}
+                    className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 transition"
+                  >
+                    {isInWishlist ? (
+                      <AiFillHeart className="text-red-500 text-2xl sm:text-3xl" />
+                    ) : (
+                      <AiOutlineHeart className="text-gray-600 text-2xl sm:text-3xl" />
+                    )}
+                  </button>
+                </div>
 
                 <h1 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-gray-800 mb-1 leading-tight">
                   {sale.name}

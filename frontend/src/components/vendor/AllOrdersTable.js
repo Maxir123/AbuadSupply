@@ -355,6 +355,12 @@ const AllOrdersTable = () => {
                           )}
                           <div>
                             <p className="text-xs sm:text-sm font-semibold text-gray-900">{item.name}</p>
+                            {(item.size || item.color) && (
+                              <p className="text-[10px] text-gray-500 mt-0.5 flex gap-2">
+                                {item.size && <span>Size: {item.size}</span>}
+                                {item.color && <span>Color: {item.color}</span>}
+                              </p>
+                            )}
                             <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
                           </div>
                         </div>

@@ -59,7 +59,9 @@ const MinimalProductCard = ({ product }) => {
   // Extract prices safely
   const currentPrice  = parseFloat(product?.price ?? product?.discountPrice) || 0;
   const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
-  const stock         = product?.stock || 0;
+  const stock = product?.variants?.length > 0 
+    ? product.variants.reduce((acc, v) => acc + (v.quantity || 0), 0)
+    : (product?.stock || 0);
 
   // Discount math
   const discountPercentage =

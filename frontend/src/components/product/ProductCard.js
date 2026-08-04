@@ -114,7 +114,9 @@ const ProductCard = ({
 
   const rating      = product?.rating     || 0;
   const reviewCount = product?.numReviews ?? product?.reviews?.length ?? 0;
-  const stock       = product?.stock      || 0;
+  const stock       = product?.variants?.length > 0 
+    ? product.variants.reduce((acc, v) => acc + (v.quantity || 0), 0)
+    : (product?.stock || 0);
   const brandName   = product?.brand?.name || product?.brand || "";
 
   const discountPercentage =

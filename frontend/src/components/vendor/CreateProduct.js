@@ -89,6 +89,7 @@ const CreateProduct = () => {
     stock: "",
     isFeatured: false,
     attributes: {},
+    variants: [],
   });
 
   const subcategories = useMemo(() => {
@@ -138,10 +139,32 @@ const CreateProduct = () => {
     }));
   };
 
+  const addVariant = () => {
+    setProductData((prev) => ({
+      ...prev,
+      variants: [...prev.variants, { size: "", color: "", colorHex: "#000000", amount: "", quantity: 0 }]
+    }));
+  };
+
+  const removeVariant = (index) => {
+    setProductData((prev) => ({
+      ...prev,
+      variants: prev.variants.filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleVariantChange = (index, field, value) => {
+    setProductData((prev) => {
+      const newVariants = [...prev.variants];
+      newVariants[index] = { ...newVariants[index], [field]: value };
+      return { ...prev, variants: newVariants };
+    });
+  };
+
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files || []);
-    if (files.length + imageFiles.length > 10) {
-      toast.error("You can upload up to 10 images");
+    if (files.length + imageFiles.length > 5) {
+      toast.error("You can upload up to 5 images");
       return;
     }
     setImageFiles((prev) => [...prev, ...files]);
@@ -197,6 +220,7 @@ const CreateProduct = () => {
     formData.append("isFeatured", productData.isFeatured);
     formData.append("vendorId", vendorInfo?._id || "");
     formData.append("attributes", JSON.stringify(productData.attributes));
+    formData.append("variants", JSON.stringify(productData.variants));
     imageFiles.forEach((file) => formData.append("images", file));
     try {
       const result = await dispatch(createProduct(formData));
@@ -495,6 +519,81 @@ const CreateProduct = () => {
           </Card>
         )}
 
+        {/* ── Variants ── */}
+        <Card className="border-gray-100 shadow-sm rounded-lg">
+          <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
+            <div className="flex justify-between items-center mb-1.5 sm:mb-2 md:mb-3">
+              <SectionHeader icon={Tag} title="Product Variants (Optional)" />
+              <Button type="button" size="sm" variant="outline" onClick={addVariant} className="h-7 sm:h-8 text-[9px] sm:text-xs">
+                + Add Variant
+              </Button>
+            </div>
+            <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
+            
+            {productData.variants.length === 0 ? (
+              <p className="text-[9px] sm:text-xs text-gray-400">No variants added. The base price and stock will be used.</p>
+            ) : (
+              <div className="space-y-3">
+                {productData.variants.map((variant, idx) => (
+                  <div key={idx} className="grid grid-cols-6 sm:grid-cols-12 gap-2 items-end border p-2 rounded-lg bg-gray-50">
+                    <div className="col-span-3 sm:col-span-2">
+                      <Label className="text-[8px] sm:text-xs font-medium mb-1">Size</Label>
+                      <Input 
+                        placeholder="e.g. M, 42" 
+                        value={variant.size} 
+                        onChange={(e) => handleVariantChange(idx, 'size', e.target.value)} 
+                        className="h-7 sm:h-8 text-[9px] sm:text-xs" 
+                      />
+                    </div>
+                    <div className="col-span-3 sm:col-span-3">
+                      <Label className="text-[8px] sm:text-xs font-medium mb-1">Color Name</Label>
+                      <Input 
+                        placeholder="e.g. Red" 
+                        value={variant.color} 
+                        onChange={(e) => handleVariantChange(idx, 'color', e.target.value)} 
+                        className="h-7 sm:h-8 text-[9px] sm:text-xs" 
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-2">
+                      <Label className="text-[8px] sm:text-xs font-medium mb-1">Color Hex</Label>
+                      <Input 
+                        type="color" 
+                        value={variant.colorHex} 
+                        onChange={(e) => handleVariantChange(idx, 'colorHex', e.target.value)} 
+                        className="h-7 sm:h-8 p-1 w-full" 
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-2">
+                      <Label className="text-[8px] sm:text-xs font-medium mb-1">Price (₦)</Label>
+                      <Input 
+                        type="number" 
+                        placeholder="Base" 
+                        value={variant.amount} 
+                        onChange={(e) => handleVariantChange(idx, 'amount', e.target.value)} 
+                        className="h-7 sm:h-8 text-[9px] sm:text-xs" 
+                      />
+                    </div>
+                    <div className="col-span-1 sm:col-span-2">
+                      <Label className="text-[8px] sm:text-xs font-medium mb-1">Stock</Label>
+                      <Input 
+                        type="number" 
+                        value={variant.quantity} 
+                        onChange={(e) => handleVariantChange(idx, 'quantity', e.target.value)} 
+                        className="h-7 sm:h-8 text-[9px] sm:text-xs" 
+                      />
+                    </div>
+                    <div className="col-span-1 sm:col-span-1 text-right">
+                      <Button type="button" variant="destructive" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 rounded-full" onClick={() => removeVariant(idx)}>
+                        <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* ── Images ── */}
         <Card className="border-gray-100 shadow-sm rounded-lg">
           <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
@@ -522,7 +621,7 @@ const CreateProduct = () => {
                 Upload Images
               </label>
               {errors.images && <p className="text-[8px] sm:text-xs text-red-500 mt-1">{errors.images}</p>}
-              <p className="text-[7px] sm:text-[10px] md:text-xs text-gray-400 mt-0.5">Max 10 images (JPEG, PNG, WEBP)</p>
+              <p className="text-[7px] sm:text-[10px] md:text-xs text-gray-400 mt-0.5">Max 5 images (JPEG, PNG, WEBP)</p>
             </div>
 
             {imagePreviews.length > 0 && (

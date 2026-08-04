@@ -62,10 +62,11 @@ const cartSlice = createSlice({
   reducers: {
     addItemToCart: (state, action) => {
       const item = action.payload;
-      const isItemExist = state.cartItems.find((i) => i._id === item._id);
+      const itemId = item.variantSku || item._id;
+      const isItemExist = state.cartItems.find((i) => (i.variantSku || i._id) === itemId);
       if (isItemExist) {
         state.cartItems = state.cartItems.map((i) =>
-          i._id === isItemExist._id ? item : i
+          (i.variantSku || i._id) === isItemExist.variantSku || (i.variantSku || i._id) === isItemExist._id ? item : i
         );
       } else {
         state.cartItems.push(item);
@@ -75,7 +76,7 @@ const cartSlice = createSlice({
       }
     },
     removeItemFromCart: (state, action) => {
-      state.cartItems = state.cartItems.filter((i) => i._id !== action.payload);
+      state.cartItems = state.cartItems.filter((i) => (i.variantSku || i._id) !== action.payload);
       if (isBrowser()) {
         if (state.cartItems.length === 0) {
           localStorage.removeItem("cartItems"); // Clear localStorage when empty

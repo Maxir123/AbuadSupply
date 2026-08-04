@@ -216,6 +216,8 @@ const ProductDetailPage = ({
   const [sortOrder, setSortOrder] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [selectedSize, setSelectedSize] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
   const reviewsPerPage = 10;
 
   useEffect(() => {
@@ -226,13 +228,41 @@ const ProductDetailPage = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lightboxImage]);
 
-  const currentPrice = parseFloat(product?.price ?? product?.discountPrice) || 0;
+  const availableSizes = useMemo(() => {
+    if (!product?.variants) return [];
+    return [...new Set(product.variants.map(v => v.size).filter(Boolean))];
+  }, [product?.variants]);
+
+  const availableColors = useMemo(() => {
+    if (!product?.variants) return [];
+    return [...new Set(product.variants.map(v => v.color).filter(Boolean))];
+  }, [product?.variants]);
+
+  // Pre-select the first available variant options if none selected yet
+  useEffect(() => {
+    if (availableSizes.length > 0 && !selectedSize) setSelectedSize(availableSizes[0]);
+    if (availableColors.length > 0 && !selectedColor) setSelectedColor(availableColors[0]);
+  }, [availableSizes, availableColors]);
+
+  const matchedVariant = useMemo(() => {
+    if (!product?.variants || product.variants.length === 0) return null;
+    return product.variants.find(v => {
+      const sizeMatch = availableSizes.length === 0 || v.size === selectedSize;
+      const colorMatch = availableColors.length === 0 || v.color === selectedColor;
+      return sizeMatch && colorMatch;
+    });
+  }, [product?.variants, selectedSize, selectedColor, availableSizes, availableColors]);
+
+  const currentPrice = matchedVariant?.amount || parseFloat(product?.price ?? product?.discountPrice) || 0;
   const originalPrice = parseFloat(product?.compareAtPrice ?? product?.originalPrice) || 0;
   const discountPercentage =
     product?.discountPercent ||
     (originalPrice > 0 && currentPrice < originalPrice
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0);
+
+  const displayStock = matchedVariant ? matchedVariant.quantity : (product?.stock || 0);
+  const isOutOfStock = displayStock <= 0;
 
   const totalReviews = product?.reviews?.length || 0;
   const avgRating = totalReviews
@@ -289,10 +319,34 @@ const ProductDetailPage = ({
   const decrementCount = () => setCount((c) => (c > 1 ? c - 1 : c));
 
   const addToCartHandler = () => {
-    const exists = cartItems.find((item) => item._id === product._id);
+    if (product?.variants?.length > 0) {
+      if (availableSizes.length > 0 && !selectedSize) return toast.error("Please select a size");
+      if (availableColors.length > 0 && !selectedColor) return toast.error("Please select a color");
+      if (!matchedVariant) return toast.error("This combination is currently unavailable");
+      if (matchedVariant.quantity < count) return toast.error("Not enough variant stock!");
+    } else {
+      if (product.stock < count) return toast.error("Product stock limited!");
+    }
+
+    const cartVariantSku = matchedVariant?.sku || product._id;
+    const exists = cartItems.find((item) => (item.variantSku || item._id) === cartVariantSku);
+    
     if (exists) return toast.error("Item already in cart!");
-    if (product.stock < count) return toast.error("Product stock limited!");
-    dispatch(addItemToCart({ ...product, qty: count }));
+    
+    const cartPayload = {
+      ...product,
+      qty: count,
+      price: currentPrice, // override with variant price if any
+    };
+
+    if (matchedVariant) {
+      cartPayload.size = matchedVariant.size;
+      cartPayload.color = matchedVariant.color;
+      cartPayload.variantSku = matchedVariant.sku;
+      cartPayload.stock = matchedVariant.quantity; // use variant stock for cart limits
+    }
+
+    dispatch(addItemToCart(cartPayload));
     toast.success("Added to cart!");
   };
 
@@ -335,7 +389,7 @@ const ProductDetailPage = ({
     }
   };
 
-  const isOutOfStock = product?.trackQuantity !== false && product?.stock <= 0;
+  // Out of stock logic replaced by isOutOfStock above
 
   if (!product) {
     return (
@@ -507,6 +561,49 @@ const ProductDetailPage = ({
                   )}
                 </div>
 
+                {/* Variants Selection */}
+                {product?.variants?.length > 0 && (
+                  <div className="mt-4 flex flex-col gap-4">
+                    {availableSizes.length > 0 && (
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Size</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {availableSizes.map(size => (
+                            <button
+                              key={size}
+                              onClick={() => setSelectedSize(size)}
+                              className={`px-3 py-1 text-xs sm:text-sm border rounded-md transition ${selectedSize === size ? 'border-blue-600 bg-blue-50 text-blue-600 font-medium' : 'border-gray-300 hover:border-gray-400'}`}
+                            >
+                              {size}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {availableColors.length > 0 && (
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Color</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {availableColors.map(color => {
+                            const variantWithColor = product.variants.find(v => v.color === color);
+                            const hex = variantWithColor?.colorHex || "#000000";
+                            return (
+                              <button
+                                key={color}
+                                onClick={() => setSelectedColor(color)}
+                                className={`flex items-center gap-1.5 px-3 py-1 text-xs sm:text-sm border rounded-md transition ${selectedColor === color ? 'border-blue-600 bg-blue-50 font-medium' : 'border-gray-300 hover:border-gray-400'}`}
+                              >
+                                <span className="w-3 h-3 rounded-full border border-gray-200 inline-block" style={{ backgroundColor: hex }}></span>
+                                {color}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Stock & Shipping */}
                 <div className="mt-2 sm:mt-4 flex flex-wrap items-center gap-2 sm:gap-4">
                   <span
@@ -515,8 +612,8 @@ const ProductDetailPage = ({
                     }`}
                   >
                     {!isOutOfStock
-                      ? `✓ In Stock ${product.trackQuantity !== false ? `(${product.stock} left)` : ''}`
-                      : "✗ Out of Store"}
+                      ? `✓ In Stock ${product.trackQuantity !== false ? `(${displayStock} left)` : ''}`
+                      : "✗ Out of Stock"}
                   </span>
                  
                 </div>

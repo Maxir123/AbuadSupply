@@ -593,7 +593,7 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
 // correct official university store.
 const createProduct = expressAsyncHandler(async (req, res) => {
   try {
-    const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, originalPrice, discountPrice, stock, vendorId, isFeatured, attributes, officialPriority } = req.body;
+    const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, originalPrice, discountPrice, stock, vendorId, isFeatured, attributes, officialPriority, variants: variantsRaw } = req.body;
     
     // Map legacy frontend fields to the new Product schema fields
     const finalPrice = price !== undefined ? price : originalPrice;
@@ -654,6 +654,15 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 
     const parsedAttributes = typeof attributes === "string" ? JSON.parse(attributes) : attributes;
 
+    let parsedVariants = [];
+    if (variantsRaw) {
+      try {
+        parsedVariants = typeof variantsRaw === 'string' ? JSON.parse(variantsRaw) : variantsRaw;
+      } catch {
+        return res.status(400).json({ message: 'Invalid variants format' });
+      }
+    }
+
     const productData = {
       name,
       description,
@@ -679,6 +688,8 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       isFeatured: isFeatured === "true" || isFeatured === true,
       images: uploadedImages,
       attributes: new Map(Object.entries(parsedAttributes || {})),
+      hasVariants: parsedVariants.length > 0,
+      variants: parsedVariants,
       isApproved: true, // admin products are always approved
       // ── Official product stamps ─────────────────────────────────────────
       ...(isOfficial && {

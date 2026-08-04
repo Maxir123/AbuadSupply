@@ -17,6 +17,9 @@ const CreateItemModal = ({
   newItem,
   onInputChange,
   onAttributeChange,
+  onVariantChange,
+  onAddVariant,
+  onRemoveVariant,
   onSave,
   selectedBrand,
   categories = [],
@@ -248,6 +251,63 @@ const CreateItemModal = ({
               />
             </Grid>
           ))}
+
+          {/* Variants */}
+          {onVariantChange && onAddVariant && onRemoveVariant && (
+            <Grid item xs={12}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', marginTop: '16px' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Product Variants (Optional)</Typography>
+                <Button size="small" variant="outlined" onClick={onAddVariant}>+ Add Variant</Button>
+              </div>
+              {(!newItem.variants || newItem.variants.length === 0) ? (
+                <Typography variant="caption" color="textSecondary">No variants added. Base price/stock will be used.</Typography>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {newItem.variants.map((variant, idx) => (
+                    <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '8px', border: '1px solid #eee', borderRadius: '4px', backgroundColor: '#fafafa', flexWrap: 'wrap' }}>
+                      <TextField
+                        label="Size"
+                        value={variant.size}
+                        onChange={(e) => onVariantChange(idx, 'size', e.target.value)}
+                        size="small"
+                        sx={{ flex: '1 1 60px' }}
+                      />
+                      <TextField
+                        label="Color"
+                        value={variant.color}
+                        onChange={(e) => onVariantChange(idx, 'color', e.target.value)}
+                        size="small"
+                        sx={{ flex: '1 1 80px' }}
+                      />
+                      <input
+                        type="color"
+                        value={variant.colorHex || "#000000"}
+                        onChange={(e) => onVariantChange(idx, 'colorHex', e.target.value)}
+                        style={{ height: '40px', width: '40px', padding: '2px' }}
+                      />
+                      <TextField
+                        label="Price (₦)"
+                        type="number"
+                        value={variant.amount}
+                        onChange={(e) => onVariantChange(idx, 'amount', e.target.value)}
+                        size="small"
+                        sx={{ flex: '1 1 80px' }}
+                      />
+                      <TextField
+                        label="Stock"
+                        type="number"
+                        value={variant.quantity}
+                        onChange={(e) => onVariantChange(idx, 'quantity', e.target.value)}
+                        size="small"
+                        sx={{ flex: '1 1 60px' }}
+                      />
+                      <Button color="error" onClick={() => onRemoveVariant(idx)} size="small" sx={{ minWidth: '40px', p: 1 }}>X</Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Grid>
+          )}
 
           {/* File input */}
           <Grid item xs={12}>

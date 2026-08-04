@@ -116,6 +116,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     originalPrice,
     discountPrice,
     stock,
+    variants: variantsRaw,
   } = req.body;
 
   try {
@@ -180,6 +181,15 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       }
     }
 
+    let parsedVariants = [];
+    if (variantsRaw) {
+      try {
+        parsedVariants = typeof variantsRaw === 'string' ? JSON.parse(variantsRaw) : variantsRaw;
+      } catch {
+        return res.status(400).json({ message: 'Invalid variants format' });
+      }
+    }
+
     const existingMainCategory = await findCategory(MainCategory, mainCategory);
     const existingSubCategory = await findCategory(SubCategory, subCategory);
     const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
@@ -230,7 +240,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       price: Number(price),
       compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
       discountPercent,
-      stock: Number(stock),
+      stock: parsedVariants.length > 0 ? parsedVariants.reduce((acc, v) => acc + (Number(v.quantity) || 0), 0) : Number(stock),
       vendorId,
       vendor: {
         name: vendor.name,
@@ -244,6 +254,8 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       sponsorshipPackage,
       isApproved: true,
       attributes: new Map(Object.entries(attributes)),
+      hasVariants: parsedVariants.length > 0,
+      variants: parsedVariants,
       images,
       reviews: [],
       numReviews: 0,
@@ -345,7 +357,8 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     mainCategory, 
     subCategory, 
     subSubCategory,
-    isSponsored
+    isSponsored,
+    variants: variantsRaw
   } = req.body;
 
   try {
@@ -365,7 +378,12 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       }
     }
 
-    const updateData = { name, stock, brand };
+    const finalStock = parsedVariants.length > 0 
+      ? parsedVariants.reduce((acc, v) => acc + (Number(v.quantity) || 0), 0)
+      : (stock !== undefined ? Number(stock) : undefined);
+
+    const updateData = { name, brand };
+    if (finalStock !== undefined) updateData.stock = finalStock;
     
     if (finalPrice !== undefined) updateData.price = finalPrice;
     if (finalCompareAtPrice !== undefined) {
@@ -423,6 +441,16 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       } else if (!isSponsoredReq && existingProduct.isSponsored) {
         updateData.isSponsored = false;
         updateData.sponsorshipPackage = "none";
+      }
+    }
+
+    if (variantsRaw) {
+      try {
+        const parsedVariants = typeof variantsRaw === 'string' ? JSON.parse(variantsRaw) : variantsRaw;
+        updateData.variants = parsedVariants;
+        updateData.hasVariants = parsedVariants.length > 0;
+      } catch {
+        return res.status(400).json({ message: 'Invalid variants format' });
       }
     }
 

@@ -239,6 +239,12 @@ const OrderDetails = () => {
                           <div className="flex-1 min-w-0 flex flex-col justify-between">
                             <div>
                               <h4 className="text-[10px] sm:text-xs font-medium text-gray-900 line-clamp-2">{item.name}</h4>
+                              {(item.size || item.color) && (
+                                <p className="text-[9px] text-gray-500 mt-0.5 flex gap-2">
+                                  {item.size && <span>Size: {item.size}</span>}
+                                  {item.color && <span>Color: {item.color}</span>}
+                                </p>
+                              )}
                               <p className="text-[8px] sm:text-[10px] text-gray-500">Unit: {formatNaira(item.price)}</p>
                             </div>
                             <div className="flex items-center justify-between mt-1">

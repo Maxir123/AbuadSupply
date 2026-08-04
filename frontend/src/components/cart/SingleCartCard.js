@@ -86,6 +86,14 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
               {productName}
             </h4>
           </Link>
+          {(data.size || data.color) && (
+            <div className="flex gap-1 mt-0.5 text-[9px] text-gray-500">
+              {data.size && <span className="bg-gray-100 px-1 py-0.5 rounded">Size: {data.size}</span>}
+              {data.color && <span className="bg-gray-100 px-1 py-0.5 rounded flex items-center gap-1">
+                Color: <span className="w-2 h-2 rounded-full inline-block border" style={{ backgroundColor: data.colorHex || '#000' }}></span> {data.color}
+              </span>}
+            </div>
+          )}
           
           <div className="flex flex-wrap items-center justify-between gap-1 mt-1">
             <div className="flex items-center gap-1">
@@ -138,7 +146,7 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
 
         {/* Remove – smaller */}
         <button
-          onClick={() => removeFromCartHandler(data._id)}
+          onClick={() => removeFromCartHandler(data.variantSku || data._id)}
           className="flex-shrink-0 text-gray-300 hover:text-red-500 transition"
           aria-label="Remove item"
         >

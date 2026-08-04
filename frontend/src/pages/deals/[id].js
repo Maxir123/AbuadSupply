@@ -37,19 +37,68 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
   );
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [review, setReview] = useState({ rating: 0, comment: "" });
+  const [selectedSize, setSelectedSize] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
 
   useEffect(() => {
     setIsInWishlist(wishListItems.some((item) => item._id === id));
   }, [wishListItems, id]);
 
+  const availableSizes = React.useMemo(() => {
+    if (!sale?.variants) return [];
+    return [...new Set(sale.variants.map(v => v.size).filter(Boolean))];
+  }, [sale?.variants]);
+
+  const availableColors = React.useMemo(() => {
+    if (!sale?.variants) return [];
+    return [...new Set(sale.variants.map(v => v.color).filter(Boolean))];
+  }, [sale?.variants]);
+
+  useEffect(() => {
+    if (availableSizes.length > 0 && !selectedSize) setSelectedSize(availableSizes[0]);
+    if (availableColors.length > 0 && !selectedColor) setSelectedColor(availableColors[0]);
+  }, [availableSizes, availableColors]);
+
+  const matchedVariant = React.useMemo(() => {
+    if (!sale?.variants || sale.variants.length === 0) return null;
+    return sale.variants.find(v => {
+      const sizeMatch = availableSizes.length === 0 || v.size === selectedSize;
+      const colorMatch = availableColors.length === 0 || v.color === selectedColor;
+      return sizeMatch && colorMatch;
+    });
+  }, [sale?.variants, selectedSize, selectedColor, availableSizes, availableColors]);
+
   const incrementCount = () => setCount((c) => c + 1);
   const decrementCount = () => setCount((c) => (c > 1 ? c - 1 : 1));
 
   const addToCartHandler = () => {
-    const exists = cartItems.find((item) => item._id === sale._id);
+    if (sale?.variants?.length > 0) {
+      if (availableSizes.length > 0 && !selectedSize) return toast.error("Please select a size");
+      if (availableColors.length > 0 && !selectedColor) return toast.error("Please select a color");
+      if (!matchedVariant) return toast.error("This combination is currently unavailable");
+      if (matchedVariant.quantity < count) return toast.error("Not enough variant stock!");
+    } else {
+      if (sale.stock < count) return toast.error("Stock limited!");
+    }
+
+    const cartVariantSku = matchedVariant?.sku || sale._id;
+    const exists = cartItems.find((item) => (item.variantSku || item._id) === cartVariantSku);
     if (exists) return toast.error("Item already in cart!");
-    if (sale.stock < count) return toast.error("Stock limited!");
-    dispatch(addItemToCart({ ...sale, qty: count }));
+    
+    const cartPayload = {
+      ...sale,
+      qty: count,
+    };
+
+    if (matchedVariant) {
+      cartPayload.size = matchedVariant.size;
+      cartPayload.color = matchedVariant.color;
+      cartPayload.variantSku = matchedVariant.sku;
+      cartPayload.stock = matchedVariant.quantity;
+      if (matchedVariant.amount) cartPayload.discountPrice = matchedVariant.amount; // Update price
+    }
+
+    dispatch(addItemToCart(cartPayload));
     toast.success("🔥 Added to cart!");
   };
 
@@ -217,12 +266,12 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
 
                 {/* Pricing – smaller */}
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-4xl font-black text-red-600">₦{sale.discountPrice}</span>
+                  <span className="text-2xl sm:text-4xl font-black text-red-600">₦{matchedVariant?.amount || sale.discountPrice}</span>
                   {sale.originalPrice > sale.discountPrice && (
                     <>
                       <span className="text-base sm:text-xl text-gray-400 line-through">₦{sale.originalPrice}</span>
                       <span className="bg-green-100 text-green-700 text-[10px] sm:text-sm font-bold px-1.5 sm:px-2 py-0.5 rounded-full">
-                        Save ₦{(sale.originalPrice - sale.discountPrice).toFixed(2)}
+                        Save ₦{(sale.originalPrice - (matchedVariant?.amount || sale.discountPrice)).toFixed(2)}
                       </span>
                     </>
                   )}
@@ -242,8 +291,8 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
 
                 {/* Stock – smaller */}
                 <div className="mt-1">
-                  <span className={`text-xs sm:text-sm font-bold ${sale.stock > 0 ? "text-green-600" : "text-red-600"}`}>
-                    {sale.stock > 0 ? `✅ In Stock (${sale.stock} left)` : "❌ Sold Out"}
+                  <span className={`text-xs sm:text-sm font-bold ${(matchedVariant?.quantity ?? sale.stock) > 0 ? "text-green-600" : "text-red-600"}`}>
+                    {(matchedVariant?.quantity ?? sale.stock) > 0 ? `✅ In Stock (${matchedVariant?.quantity ?? sale.stock} left)` : "❌ Sold Out"}
                   </span>
                 </div>
 
@@ -252,6 +301,49 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   dangerouslySetInnerHTML={{ __html: sale.description }} 
                 />
                 <ProductAttributes attributes={sale.attributes} />
+
+                {/* Variants Selection */}
+                {sale?.variants?.length > 0 && (
+                  <div className="mt-4 flex flex-col gap-4">
+                    {availableSizes.length > 0 && (
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Size</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {availableSizes.map(size => (
+                            <button
+                              key={size}
+                              onClick={() => setSelectedSize(size)}
+                              className={`px-3 py-1 text-xs sm:text-sm border rounded-md transition ${selectedSize === size ? 'border-red-600 bg-red-50 text-red-600 font-medium' : 'border-gray-300 hover:border-gray-400'}`}
+                            >
+                              {size}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {availableColors.length > 0 && (
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Color</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {availableColors.map(color => {
+                            const variantWithColor = sale.variants.find(v => v.color === color);
+                            const hex = variantWithColor?.colorHex || "#000000";
+                            return (
+                              <button
+                                key={color}
+                                onClick={() => setSelectedColor(color)}
+                                className={`flex items-center gap-1.5 px-3 py-1 text-xs sm:text-sm border rounded-md transition ${selectedColor === color ? 'border-red-600 bg-red-50 font-medium' : 'border-gray-300 hover:border-gray-400'}`}
+                              >
+                                <span className="w-3 h-3 rounded-full border border-gray-200 inline-block" style={{ backgroundColor: hex }}></span>
+                                {color}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Quantity & Actions – compact */}
                 <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4">

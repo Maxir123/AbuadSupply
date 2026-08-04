@@ -10,7 +10,7 @@ const storage = multer.memoryStorage();
 const upload = multer({ storage: storage, limits: { fieldSize: 25 * 1024 * 1024 } });
 
 
-router.post('/create-sale', isVendor, upload.array("images"), createSale);
+router.post('/create-sale', isVendor, upload.array("images", 5), createSale);
 router.get('/vendor/:id', isVendor, getAllVendorSales); 
 router.get('/', getAllSales);
 router.get('/:id', getSingleSale); 

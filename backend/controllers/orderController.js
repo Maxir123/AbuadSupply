@@ -64,10 +64,20 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       }
 
       // FIX 4: Check stock availability before committing anything
-      if (product.stock < item.quantity) {
-        return res.status(400).json({
-          message: `Insufficient stock for "${product.name}". Available: ${product.stock}, requested: ${item.quantity}.`,
-        });
+      if (item.variantSku) {
+        const variant = product.variants?.find((v) => v.sku === item.variantSku);
+        if (!variant) {
+           return res.status(400).json({ message: `Variant not found: ${item.variantSku}` });
+        }
+        if (variant.quantity < item.quantity) {
+           return res.status(400).json({ message: `Insufficient stock for "${product.name}" variant. Available: ${variant.quantity}, requested: ${item.quantity}.` });
+        }
+      } else {
+        if (product.stock < item.quantity) {
+          return res.status(400).json({
+            message: `Insufficient stock for "${product.name}". Available: ${product.stock}, requested: ${item.quantity}.`,
+          });
+        }
       }
 
       // Overwrite client price with the real server-side price
@@ -109,6 +119,9 @@ const createOrder = expressAsyncHandler(async (req, res) => {
           total:     item.price * item.quantity,
           image:     item.image,
           sku:       item.sku || undefined,
+          variantSku: item.variantSku || undefined,
+          size:      item.size || undefined,
+          color:     item.color || undefined,
         })),
         subtotal: vendorTotalPrice,
         status: subOrderStatus,
@@ -124,6 +137,9 @@ const createOrder = expressAsyncHandler(async (req, res) => {
         price:     item.price,
         vendorId:  item.vendorId,
         image:     item.image,
+        variantSku: item.variantSku || undefined,
+        size:      item.size || undefined,
+        color:     item.color || undefined,
       })),
       user: userId, // FIX 1: always from session
       vendorId: items[0].vendorId, // Fallback for legacy fields if any single-vendor views remain
@@ -170,24 +186,47 @@ const createOrder = expressAsyncHandler(async (req, res) => {
 
     // Decrement stock for all items
     for (const item of items) {
-      let updatedProduct = await Product.findByIdAndUpdate(
-        item.productId,
-        {
-          $inc: {
-            stock:        -item.quantity,
-            totalSales:    item.quantity,
-            totalRevenue:  item.price * item.quantity,
+      let updatedProduct = null;
+      if (item.variantSku) {
+        updatedProduct = await Product.findOneAndUpdate(
+          { _id: item.productId, "variants.sku": item.variantSku, "variants.quantity": { $gte: item.quantity } },
+          {
+            $inc: {
+              "variants.$[v].quantity": -item.quantity,
+              totalSales: item.quantity,
+              totalRevenue: item.price * item.quantity,
+            }
           },
-        },
-        { new: true }
-      );
+          { arrayFilters: [{ "v.sku": item.variantSku }], new: true }
+        );
 
-      if (!updatedProduct) {
-        updatedProduct = await Sale.findByIdAndUpdate(
+        if (!updatedProduct) {
+          updatedProduct = await Sale.findOneAndUpdate(
+            { _id: item.productId, "variants.sku": item.variantSku, "variants.quantity": { $gte: item.quantity } },
+            { $inc: { "variants.$[v].quantity": -item.quantity } },
+            { arrayFilters: [{ "v.sku": item.variantSku }], new: true }
+          );
+        }
+      } else {
+        updatedProduct = await Product.findByIdAndUpdate(
           item.productId,
-          { $inc: { stock: -item.quantity } },
+          {
+            $inc: {
+              stock:        -item.quantity,
+              totalSales:    item.quantity,
+              totalRevenue:  item.price * item.quantity,
+            },
+          },
           { new: true }
         );
+
+        if (!updatedProduct) {
+          updatedProduct = await Sale.findByIdAndUpdate(
+            item.productId,
+            { $inc: { stock: -item.quantity } },
+            { new: true }
+          );
+        }
       }
 
       // Phase 4.2 - Automatic Badge Trigger

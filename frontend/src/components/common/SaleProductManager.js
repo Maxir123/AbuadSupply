@@ -26,7 +26,7 @@ const SaleProductManager = ({
   const [selected, setSelected] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
   const [updated, setUpdated] = useState({});
-  const [newSale, setNewSale] = useState({ name: "", description: "", brand: "", mainCategory: "", subCategory: "", subSubCategory: "", originalPrice: "", discountPrice: "", stock: "", images: [], attributes: {}, vendorId: "" });
+  const [newSale, setNewSale] = useState({ name: "", description: "", brand: "", mainCategory: "", subCategory: "", subSubCategory: "", originalPrice: "", discountPrice: "", stock: "", images: [], attributes: {}, variants: [], vendorId: "" });
 
   const refetch = () => d[isAdmin ? fetchSalesThunk() : fetchSalesThunk(vid)];
 
@@ -133,14 +133,28 @@ const SaleProductManager = ({
             open={modals.create} onClose={() => setModals({ ...modals, create: false })}
             newItem={newSale} onInputChange={e => setNewSale({ ...newSale, [e.target.name]: e.target.value })}
             onAttributeChange={e => setNewSale({ ...newSale, attributes: { ...newSale.attributes, [e.target.name]: e.target.value } })}
-            onSave={() => { const fd = new FormData(); Object.entries(newSale).forEach(([k, v]) => { if (k === "images") v.forEach(f => fd.append("images", f)); else if (k === "attributes") fd.append("attributes", JSON.stringify(v)); else fd.append(k, v); }); handleAction(createSaleThunk, fd, "Created!") && setModals({ ...modals, create: false }); }}
+            onVariantChange={(index, field, value) => {
+              const newVariants = [...newSale.variants];
+              newVariants[index] = { ...newVariants[index], [field]: value };
+              setNewSale({ ...newSale, variants: newVariants });
+            }}
+            onAddVariant={() => setNewSale({ ...newSale, variants: [...newSale.variants, { size: "", color: "", colorHex: "#000000", amount: "", quantity: 0 }] })}
+            onRemoveVariant={(index) => setNewSale({ ...newSale, variants: newSale.variants.filter((_, i) => i !== index) })}
+            onSave={() => { const fd = new FormData(); Object.entries(newSale).forEach(([k, v]) => { if (k === "images") v.forEach(f => fd.append("images", f)); else if (k === "attributes" || k === "variants") fd.append(k, JSON.stringify(v)); else fd.append(k, v); }); handleAction(createSaleThunk, fd, "Created!") && setModals({ ...modals, create: false }); }}
             selectedBrand={f.brand} vendors={vendors} categories={categories} subcategories={subcategories}
             subSubcategories={subSubcategories} brands={brands}
             handleCategoryChange={e => setF({ ...f, main: e.target.value })}
             handleSubCategoryChange={e => setF({ ...f, sub: e.target.value })}
             handleSubSubCategoryChange={e => setF({ ...f, subsub: e.target.value })}
             handleBrandChange={e => setF({ ...f, brand: e.target.value })}
-            handleFileChange={e => setNewSale({ ...newSale, images: Array.from(e.target.files) })}
+            handleFileChange={e => {
+              const files = Array.from(e.target.files);
+              if (files.length > 5) {
+                toast.error("You can upload up to 5 images");
+              } else {
+                setNewSale({ ...newSale, images: files });
+              }
+            }}
             isSale
           />
 

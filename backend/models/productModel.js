@@ -228,6 +228,14 @@ const productSchema = new mongoose.Schema(
     // Product Variant Multi-Matrix
     hasVariants: { type: Boolean, default: false },
     variantCount: { type: Number, default: 0 },
+    variants: [{
+      size: { type: String }, // e.g. "M", "42"
+      color: { type: String }, // e.g. "Red"
+      colorHex: { type: String }, // e.g. "#FF0000"
+      amount: { type: Number }, // Optional override price
+      quantity: { type: Number, default: 0, min: 0 },
+      sku: { type: String }
+    }],
     variantAttributes: [{
       name: { type: String },
       values: [{ type: String }],
@@ -391,6 +399,17 @@ productSchema.pre("save", function (next) {
   // Live Promotion Percentage Computations
   if (this.price && this.compareAtPrice && this.compareAtPrice > this.price) {
     this.discountPercent = Math.round((1 - this.price / this.compareAtPrice) * 100);
+  }
+
+  // Variant SKU Generation
+  if (this.variants && this.variants.length > 0) {
+    const baseSku = this.sku || this.slug || this._id.toString();
+    this.variants.forEach((v) => {
+      const parts = [baseSku];
+      if (v.size) parts.push(v.size.replace(/\s+/g, '-'));
+      if (v.color) parts.push(v.color.replace(/\s+/g, '-'));
+      v.sku = parts.join('-');
+    });
   }
 
   // Immediate Target Sale Validations

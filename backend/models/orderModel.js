@@ -9,6 +9,9 @@ const orderItemSchema = new mongoose.Schema({
   total: { type: Number },
   image: { type: String },
   sku: { type: String },
+  size: { type: String },
+  color: { type: String },
+  variantSku: { type: String },
   vendorId: { type: mongoose.Schema.Types.ObjectId, ref: "Vendor" },
   isDigital: { type: Boolean, default: false },
   digitalFile: {

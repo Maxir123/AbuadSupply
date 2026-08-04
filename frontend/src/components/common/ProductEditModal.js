@@ -296,6 +296,87 @@ const EditProductModal = ({
                   ))}
                 </TextField>
               </Grid>
+              
+              {/* Variants */}
+              <Grid item xs={12}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', marginTop: '16px' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>Product Variants (Optional)</div>
+                  <Button size="small" variant="outlined" onClick={() => {
+                    const newVariants = [...(data?.variants || []), { size: "", color: "", colorHex: "#000000", amount: "", quantity: 0 }];
+                    onInputChange({ target: { name: 'variants', value: newVariants } });
+                  }}>+ Add Variant</Button>
+                </div>
+                {(!data?.variants || data.variants.length === 0) ? (
+                  <div style={{ fontSize: '0.75rem', color: '#666' }}>No variants added. Base price/stock will be used.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {data.variants.map((variant, idx) => (
+                      <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '8px', border: '1px solid #eee', borderRadius: '4px', backgroundColor: '#fafafa', flexWrap: 'wrap' }}>
+                        <TextField
+                          label="Size"
+                          value={variant.size || ""}
+                          onChange={(e) => {
+                            const newVariants = [...data.variants];
+                            newVariants[idx] = { ...variant, size: e.target.value };
+                            onInputChange({ target: { name: 'variants', value: newVariants } });
+                          }}
+                          size="small"
+                          sx={{ flex: '1 1 60px' }}
+                        />
+                        <TextField
+                          label="Color"
+                          value={variant.color || ""}
+                          onChange={(e) => {
+                            const newVariants = [...data.variants];
+                            newVariants[idx] = { ...variant, color: e.target.value };
+                            onInputChange({ target: { name: 'variants', value: newVariants } });
+                          }}
+                          size="small"
+                          sx={{ flex: '1 1 80px' }}
+                        />
+                        <input
+                          type="color"
+                          value={variant.colorHex || "#000000"}
+                          onChange={(e) => {
+                            const newVariants = [...data.variants];
+                            newVariants[idx] = { ...variant, colorHex: e.target.value };
+                            onInputChange({ target: { name: 'variants', value: newVariants } });
+                          }}
+                          style={{ height: '40px', width: '40px', padding: '2px' }}
+                        />
+                        <TextField
+                          label="Price (₦)"
+                          type="number"
+                          value={variant.amount || ""}
+                          onChange={(e) => {
+                            const newVariants = [...data.variants];
+                            newVariants[idx] = { ...variant, amount: e.target.value };
+                            onInputChange({ target: { name: 'variants', value: newVariants } });
+                          }}
+                          size="small"
+                          sx={{ flex: '1 1 80px' }}
+                        />
+                        <TextField
+                          label="Stock"
+                          type="number"
+                          value={variant.quantity || ""}
+                          onChange={(e) => {
+                            const newVariants = [...data.variants];
+                            newVariants[idx] = { ...variant, quantity: e.target.value };
+                            onInputChange({ target: { name: 'variants', value: newVariants } });
+                          }}
+                          size="small"
+                          sx={{ flex: '1 1 60px' }}
+                        />
+                        <Button color="error" onClick={() => {
+                          const newVariants = data.variants.filter((_, i) => i !== idx);
+                          onInputChange({ target: { name: 'variants', value: newVariants } });
+                        }} size="small" sx={{ minWidth: '40px', p: 1 }}>X</Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Grid>
             </>
           )}
         </Grid>

@@ -143,11 +143,41 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
   const totalProducts = await Product.countDocuments({ vendorId });
   // We can't easily get 'previousProducts' without historical snapshots, so we'll omit product % change or set it to 0.
   
-  const lowStockAlerts = await Product.find({ vendorId, stock: { $lt: 5, $gte: 0 } })
-    .select('name stock')
-    .sort({ stock: 1 })
-    .limit(5)
-    .lean();
+  const rawLowStock = await Product.find({ 
+    vendorId, 
+    $or: [
+      { stock: { $lt: 5, $gte: 0 } },
+      { 'variants.quantity': { $lt: 5, $gte: 0 } }
+    ]
+  }).select('name stock variants').lean();
+
+  let formattedAlerts = [];
+  for (const product of rawLowStock) {
+    if (product.variants && product.variants.length > 0) {
+      for (const variant of product.variants) {
+        if (variant.quantity < 5) {
+          const sizeText = variant.size ? `Size: ${variant.size}` : '';
+          const colorText = variant.color ? `Color: ${variant.color}` : '';
+          const sep = sizeText && colorText ? ' · ' : '';
+          const variantDesc = sizeText || colorText ? ` (${sizeText}${sep}${colorText})` : '';
+          
+          formattedAlerts.push({
+            _id: product._id.toString() + '-' + variant.sku,
+            name: `${product.name}${variantDesc}`,
+            stock: variant.quantity,
+          });
+        }
+      }
+    } else if (product.stock < 5) {
+      formattedAlerts.push({
+        _id: product._id.toString(),
+        name: product.name,
+        stock: product.stock,
+      });
+    }
+  }
+
+  const lowStockAlerts = formattedAlerts.sort((a, b) => a.stock - b.stock).slice(0, 5);
 
   // 6. Recent Orders
   // Get latest 5 valid orders for the feed

@@ -8,6 +8,7 @@ import {
   TextField,
   MenuItem,
   Grid,
+  Typography,
 } from "@mui/material";
 import { categoryAttributes } from "@/lib/categoryAttributes";
 

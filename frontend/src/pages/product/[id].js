@@ -242,7 +242,7 @@ const ProductDetailPage = ({
   useEffect(() => {
     if (availableSizes.length > 0 && !selectedSize) setSelectedSize(availableSizes[0]);
     if (availableColors.length > 0 && !selectedColor) setSelectedColor(availableColors[0]);
-  }, [availableSizes, availableColors]);
+  }, [availableSizes, availableColors, selectedSize, selectedColor]);
 
   const matchedVariant = useMemo(() => {
     if (!product?.variants || product.variants.length === 0) return null;

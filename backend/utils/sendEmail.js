@@ -14,7 +14,7 @@
 const { Resend } = require('resend');
 
 // Initialize Resend with the provided API key (or fallback to the one provided by user)
-const resend = new Resend(process.env.RESEND_API_KEY || 're_egvLEoJt_4F9ivARpAd8U65bcHEFVU8S1');
+const resend = new Resend(process.env.RESEND_API_KEY || 're_QhGAqdnR_Gtj3B92NxvhoiHc5weMbnhrq');
 
 /**
  * Send a platform notification email using Resend API.

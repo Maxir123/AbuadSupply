@@ -1,47 +1,23 @@
 // utils/sendEmail.js
 // Fire-and-forget email sender for AbuadSupply platform notifications.
-// Uses Nodemailer with SMTP credentials from environment variables.
+// Uses Resend API for lightning-fast serverless delivery.
 //
 // CRITICAL: This function NEVER throws. Any failure is logged and silently
 // swallowed so that no business operation (order creation, product creation,
 // vendor registration) can be blocked by an email failure.
 //
 // Required .env variables:
-//   SMTP_HOST    - e.g. smtp.gmail.com | smtp.zoho.com | smtp.mailtrap.io
-//   SMTP_PORT    - e.g. 465 (SSL) or 587 (STARTTLS)
-//   SMTP_USER    - full email address used to authenticate
-//   SMTP_PASS    - password or app-specific password
+//   RESEND_API_KEY - From resend.com
+//   SMTP_USER or RESEND_FROM_EMAIL - e.g. hello@abuadsupply.com
 //   ADMIN_EMAIL  - destination address for all admin notification emails
 
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 
-// Lazily create the transporter once and reuse it across calls.
-let _transporter = null;
-
-function getTransporter() {
-  if (_transporter) return _transporter;
-
-  const port = parseInt(process.env.SMTP_PORT || '465', 10);
-  const secure = port === 465; // true for SSL, false for STARTTLS (587)
-
-  _transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-    connectionTimeout: 5000, // 5 seconds max to connect
-    greetingTimeout: 3000,
-    socketTimeout: 5000,
-  });
-
-  return _transporter;
-}
+// Initialize Resend with the provided API key (or fallback to the one provided by user)
+const resend = new Resend(process.env.RESEND_API_KEY || 're_egvLEoJt_4F9ivARpAd8U65bcHEFVU8S1');
 
 /**
- * Send a platform notification email.
+ * Send a platform notification email using Resend API.
  *
  * @param {Object} opts
  * @param {string}  opts.to       - Recipient email address
@@ -52,22 +28,28 @@ function getTransporter() {
  * @returns {Promise<void>} Always resolves — never rejects.
  */
 async function sendEmail({ to, subject, html, text }) {
-  // Skip silently if SMTP is not configured (e.g. in dev without .env setup)
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.warn('[sendEmail] SMTP not configured — skipping email to:', to);
-    return;
-  }
-
   try {
-    const transporter = getTransporter();
-    const info = await transporter.sendMail({
-      from: `"AbuadSupply" <${process.env.SMTP_USER}>`,
+    // Note: Resend requires a verified domain to send from (e.g. support@yourdomain.com).
+    // If you haven't verified a domain yet, use onboarding@resend.dev, but note that
+    // it will ONLY send to the email address you registered your Resend account with.
+    // Set RESEND_FROM_EMAIL in your Vercel .env once you verify your custom domain!
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+    const fromName = "AbuadSupply";
+
+    const { data, error } = await resend.emails.send({
+      from: `${fromName} <${fromEmail}>`,
       to,
       subject,
       html,
       text: text || html.replace(/<[^>]*>/g, ''), // strip tags as plain-text fallback
     });
-    console.log(`[sendEmail] ✉️  Sent to ${to} — messageId: ${info.messageId}`);
+
+    if (error) {
+      console.error(`[sendEmail] ❌ Resend API Error when sending to ${to}:`, error);
+      return;
+    }
+
+    console.log(`[sendEmail] ✉️  Sent to ${to} via Resend — messageId: ${data?.id}`);
   } catch (err) {
     // Log but never propagate — email failure must not block business operations
     console.error(`[sendEmail] ❌ Failed to send to ${to} (subject: "${subject}"):`, err);

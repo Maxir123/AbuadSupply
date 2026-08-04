@@ -31,7 +31,7 @@ const SubCategoryPage = ({ categories, subSubcategories }) => {
         <div className="flex-grow py-4 sm:py-8 container mx-auto px-3 sm:px-4">
           
           {/* Breadcrumbs – smaller on mobile */}
-          <div className="text-xs sm:text-sm mb-3 sm:mb-6">
+          <div className="text-sm md:text-xs sm:text-sm mb-3 sm:mb-6">
             <Breadcrumbs
               items={[
                 { label: mainCategory, href: `/category/${mainCategory}` },

@@ -107,7 +107,7 @@ const VendorWithdraw = () => {
       <Card className="border-gray-100 shadow-sm">
         <CardContent className="p-1.5 sm:p-3 md:p-4 lg:p-5 flex items-center gap-1.5 sm:gap-3 md:gap-4">
           <div className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded bg-primary/10 flex items-center justify-center">
-            <Wallet className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-primary" />
+            <Wallet className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-primary" />
           </div>
           <div>
             <h1 className="text-[9px] sm:text-sm md:text-lg lg:text-xl font-bold text-gray-900">
@@ -130,7 +130,7 @@ const VendorWithdraw = () => {
                 <h3 className="text-sm md:text-xl font-bold text-gray-900">{formatNaira(totalRevenue)}</h3>
               </div>
               <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                <DollarSign className="w-4 h-4 md:w-5 md:h-5 text-blue-600" />
+                <DollarSign className="w-5 md:w-4 h-5 md:h-4 md:w-5 md:h-5 text-blue-600" />
               </div>
             </div>
             <p className="text-[8px] md:text-xs text-gray-500 mt-2">Total amount earned from delivered orders</p>
@@ -145,7 +145,7 @@ const VendorWithdraw = () => {
                 <h3 className="text-sm md:text-xl font-bold text-gray-900">{formatNaira(pendingBalance)}</h3>
               </div>
               <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-orange-100 flex items-center justify-center">
-                <Clock className="w-4 h-4 md:w-5 md:h-5 text-orange-600" />
+                <Clock className="w-5 md:w-4 h-5 md:h-4 md:w-5 md:h-5 text-orange-600" />
               </div>
             </div>
             <p className="text-[8px] md:text-xs text-gray-500 mt-2">Funds in escrow awaiting release</p>
@@ -160,7 +160,7 @@ const VendorWithdraw = () => {
                 <h3 className="text-sm md:text-xl font-bold text-gray-900">{formatNaira(withdrawableBalance)}</h3>
               </div>
               <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-green-100 flex items-center justify-center">
-                <ArrowUpRight className="w-4 h-4 md:w-5 md:h-5 text-green-600" />
+                <ArrowUpRight className="w-5 md:w-4 h-5 md:h-4 md:w-5 md:h-5 text-green-600" />
               </div>
             </div>
             <p className="text-[8px] md:text-xs text-gray-500 mt-2">Funds cleared and ready for payout</p>
@@ -183,7 +183,7 @@ const VendorWithdraw = () => {
                 <span className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500">
                   Balance
                 </span>
-                <span className="text-xs sm:text-sm md:text-lg font-bold text-primary">
+                <span className="text-sm md:text-xs sm:text-sm md:text-lg font-bold text-primary">
                   {formatNaira(withdrawableBalance)}
                 </span>
               </div>
@@ -203,7 +203,7 @@ const VendorWithdraw = () => {
                       value={withdrawAmount}
                       onChange={handleAmountChange}
                       placeholder="Enter amount"
-                      className="pl-4 sm:pl-5 md:pl-6 h-6 sm:h-8 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg disabled:opacity-50 disabled:bg-gray-100"
+                      className="pl-4 sm:pl-5 md:pl-6 h-6 sm:h-8 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg disabled:opacity-50 disabled:bg-gray-100"
                       disabled={!vendorInfo?.vendorBankInfo?.bankAccountNumber}
                     />
                   </div>
@@ -216,12 +216,12 @@ const VendorWithdraw = () => {
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-2 animate-spin" />
+                      <Loader2 className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-2 animate-spin" />
                       Processing...
                     </>
                   ) : (
                     <>
-                      <Send className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-2" />
+                      <Send className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-2" />
                       Request
                     </>
                   )}
@@ -260,16 +260,16 @@ const VendorWithdraw = () => {
                   <Table>
                     <TableHeader className="bg-gray-50">
                       <TableRow>
-                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3">
+                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3">
                           Amount
                         </TableHead>
-                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3">
+                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3">
                           Requested
                         </TableHead>
-                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3">
+                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3">
                           Status
                         </TableHead>
-                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3 text-right">
+                        <TableHead className="text-[7px] sm:text-xs md:text-sm font-medium text-gray-500 px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3 text-right">
                           Action
                         </TableHead>
                       </TableRow>
@@ -277,24 +277,24 @@ const VendorWithdraw = () => {
                     <TableBody>
                       {withdrawals?.map((item) => (
                         <TableRow key={item._id || item.id} className="hover:bg-gray-50/50">
-                          <TableCell className="text-[8px] sm:text-sm md:text-base font-medium px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3">
+                          <TableCell className="text-[8px] sm:text-sm md:text-base font-medium px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3">
                             {formatNaira(item.amount)}
                           </TableCell>
-                          <TableCell className="text-[7px] sm:text-xs md:text-sm text-gray-400 px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3">
+                          <TableCell className="text-[7px] sm:text-xs md:text-sm text-gray-400 px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3">
                             {new Date(item.createdAt).toLocaleString(undefined, {
                               dateStyle: "medium",
                               timeStyle: "short",
                             })}
                           </TableCell>
-                          <TableCell className="px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3">
+                          <TableCell className="px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3">
                             {getStatusBadge(item.status)}
                           </TableCell>
-                          <TableCell className="px-1.5 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3 text-right">
+                          <TableCell className="px-2 md:px-1.5 sm:px-3 md:px-4 py-1.5 md:py-1 sm:py-2 md:py-3 text-right">
                             {item.status !== "pending" && (
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-5 sm:h-7 md:h-8 text-[7px] sm:text-xs md:text-sm px-1.5 sm:px-3 md:px-4"
+                                className="h-5 sm:h-7 md:h-8 text-[7px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-3 md:px-4"
                               >
                                 Close
                               </Button>

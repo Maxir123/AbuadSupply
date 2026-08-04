@@ -100,7 +100,7 @@ const AllRefundsPage = () => {
           onClick={() => handleViewClick(row.original.id)}
           title="View Refund"
         >
-          <Eye className="w-4 h-4" />
+          <Eye className="w-5 md:w-4 h-5 md:h-4" />
         </Button>
       ),
     },
@@ -127,8 +127,8 @@ const AllRefundsPage = () => {
             </div>
             <div>
               <div className="flex items-center gap-1">
-                <h1 className="text-xs font-bold tracking-tight text-gray-900">Refunds</h1>
-                <Badge variant="secondary" className="bg-red-100 text-red-800 text-[9px] px-1.5 py-0">
+                <h1 className="text-sm md:text-xs font-bold tracking-tight text-gray-900">Refunds</h1>
+                <Badge variant="secondary" className="bg-red-100 text-red-800 text-[9px] px-2 md:px-1.5 py-0">
                   {orders?.length || 0}
                 </Badge>
               </div>
@@ -142,7 +142,7 @@ const AllRefundsPage = () => {
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-1.5">
           <div className="relative max-w-sm">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 text-gray-400" />
             <Input
               className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
               placeholder="Search by ID or customer..."
@@ -163,7 +163,7 @@ const AllRefundsPage = () => {
               <CardContent className="p-2 space-y-1.5">
                 <div className="flex justify-between items-start">
                   <div>
-                    <div className="text-xs font-mono font-medium text-gray-900 truncate max-w-[140px]">
+                    <div className="text-sm md:text-xs font-mono font-medium text-gray-900 truncate max-w-[140px]">
                       {order.id}
                     </div>
                     <div className="text-[8px] text-gray-500 truncate max-w-[140px]">
@@ -188,7 +188,7 @@ const AllRefundsPage = () => {
                     className="h-6 w-6 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                     onClick={() => handleViewClick(order._id)}
                   >
-                    <Eye className="w-3.5 h-3.5" />
+                    <Eye className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5" />
                   </Button>
                 </div>
               </CardContent>
@@ -220,7 +220,7 @@ const AllRefundsPage = () => {
                 <Card className="shadow-sm border-gray-200 bg-gray-50/50 md:col-span-2">
                   <CardContent className="p-4">
                     <h3 className="text-sm font-bold text-gray-900 mb-2">Summary</h3>
-                    <div className="space-y-2 text-xs">
+                    <div className="space-y-2 text-sm md:text-xs">
                       <p><span className="text-gray-500 font-medium">ID:</span> <span className="font-semibold break-all text-gray-900">{singleOrder?._id}</span></p>
                       <div className="flex items-center gap-2 pt-1">
                         <span className="text-gray-500 font-medium">Status:</span>
@@ -244,7 +244,7 @@ const AllRefundsPage = () => {
                 <Card className="shadow-sm border-gray-200 bg-gray-50/50">
                   <CardContent className="p-4">
                     <h3 className="text-sm font-bold text-gray-900 mb-2">Shipping</h3>
-                    <div className="space-y-2 text-xs text-gray-800">
+                    <div className="space-y-2 text-sm md:text-xs text-gray-800">
                       <p className="font-semibold text-gray-900">{singleOrder?.shippingAddress?.fullName}</p>
                       <p>{singleOrder?.shippingAddress?.address}</p>
                       <p>{singleOrder?.shippingAddress?.city}, {singleOrder?.shippingAddress?.postalCode}</p>
@@ -258,9 +258,9 @@ const AllRefundsPage = () => {
                     <h3 className="text-sm font-bold text-gray-900 mb-2">Items</h3>
                     <div className="space-y-1 divide-y divide-gray-200">
                       {singleOrder?.items?.map((item, idx) => (
-                        <div key={idx} className="flex justify-between items-center py-1">
-                          <p className="text-xs text-gray-700">{item.name} <span className="text-gray-400">x{item.quantity}</span></p>
-                          <p className="text-xs font-semibold text-gray-900">{item.price ? formatNaira(item.price) : "N/A"}</p>
+                        <div key={idx} className="flex justify-between items-center py-1.5 md:py-1">
+                          <p className="text-sm md:text-xs text-gray-700">{item.name} <span className="text-gray-400">x{item.quantity}</span></p>
+                          <p className="text-sm md:text-xs font-semibold text-gray-900">{item.price ? formatNaira(item.price) : "N/A"}</p>
                         </div>
                       ))}
                     </div>
@@ -272,11 +272,11 @@ const AllRefundsPage = () => {
                   <CardContent className="p-2 flex flex-wrap justify-between gap-1">
                     <div>
                       <p className="text-[7px] text-gray-500 uppercase">Transaction</p>
-                      <p className="text-[8px] font-mono bg-white px-1.5 py-0.5 rounded border inline-block">{singleOrder?.paymentInfo?.transactionId || "N/A"}</p>
+                      <p className="text-[8px] font-mono bg-white px-2 md:px-1.5 py-0.5 rounded border inline-block">{singleOrder?.paymentInfo?.transactionId || "N/A"}</p>
                     </div>
                     <div>
                       <p className="text-[7px] text-gray-500 uppercase">Method</p>
-                      <Badge variant="outline" className="text-[7px] px-1 py-0 bg-white">{singleOrder?.paymentInfo?.method || "N/A"}</Badge>
+                      <Badge variant="outline" className="text-[7px] px-2 md:px-1 py-0 bg-white">{singleOrder?.paymentInfo?.method || "N/A"}</Badge>
                     </div>
                     <div>
                       <p className="text-[7px] text-gray-500 uppercase">Status</p>

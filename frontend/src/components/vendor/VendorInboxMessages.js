@@ -337,7 +337,7 @@ const VendorInboxMessages = () => {
       <div className="p-2 sm:p-3 md:p-4 border-b border-gray-100">
         <h2 className="text-[10px] sm:text-xs md:text-sm font-semibold text-gray-800 mb-1 sm:mb-2">Messages</h2>
         <div className="relative">
-          <Search className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
+          <Search className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4" />
           <Input
             className="pl-6 sm:pl-8 h-7 sm:h-8 md:h-9 lg:h-10 text-[9px] sm:text-xs md:text-sm bg-gray-50/50 rounded-lg"
             placeholder="Search..."
@@ -350,7 +350,7 @@ const VendorInboxMessages = () => {
       <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden" style={{ WebkitOverflowScrolling: 'touch' }}>
         <div className="px-3 sm:px-4 py-4 sm:py-6 md:py-8">
           {loadingConversations ? (
-            <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 animate-spin text-blue-500" /></div>
+            <div className="flex justify-center p-4"><Loader2 className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 animate-spin text-blue-500" /></div>
           ) : filteredConversations.length === 0 ? (
             <div className="p-4 text-center text-[9px] sm:text-xs text-gray-400">No conversations.</div>
           ) : (
@@ -390,7 +390,7 @@ const VendorInboxMessages = () => {
                         {lastMsg}
                       </p>
                       {unreadCount > 0 && (
-                        <span className="ml-1 bg-blue-600 text-white text-[7px] sm:text-[8px] md:text-[10px] font-medium px-1 sm:px-1.5 md:px-2 py-0.5 rounded-full">
+                        <span className="ml-1 bg-blue-600 text-white text-[7px] sm:text-[8px] md:text-[10px] font-medium px-2 md:px-1 sm:px-1.5 md:px-2 py-0.5 rounded-full">
                           {unreadCount}
                         </span>
                       )}
@@ -422,10 +422,10 @@ const VendorInboxMessages = () => {
     return (
       <div className={`flex-1 flex flex-col bg-gray-50 h-full ${!isMobile || !showConversationList ? 'flex' : 'hidden'}`}>
         {/* Chat Header */}
-        <div className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 md:py-3 border-b border-gray-200 bg-white flex items-center gap-2 sm:gap-3">
+        <div className="px-2 sm:px-3 md:px-4 py-1.5 md:py-1.5 sm:py-2 md:py-3 border-b border-gray-200 bg-white flex items-center gap-2 sm:gap-3">
           {isMobile && (
             <button onClick={handleBackToList} className="p-0.5 sm:p-1 text-gray-500 hover:bg-gray-100 rounded-full transition-colors">
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
+              <ArrowLeft className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
             </button>
           )}
           <img
@@ -444,7 +444,7 @@ const VendorInboxMessages = () => {
             </p>
           </div>
           <button className="p-0.5 sm:p-1 text-gray-400 hover:bg-gray-100 rounded-full transition-colors">
-            <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
+            <MoreVertical className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
           </button>
         </div>
 
@@ -469,7 +469,7 @@ const VendorInboxMessages = () => {
         {/* Input */}
         <div className="p-1.5 sm:p-2 md:p-3 bg-white border-t border-gray-200 flex items-center gap-1 sm:gap-1.5 md:gap-2">
           <Button variant="ghost" size="icon" className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 text-gray-400 hover:bg-gray-100 rounded-full shrink-0">
-            <Paperclip className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
+            <Paperclip className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
           </Button>
           <Input
             className="flex-1 h-6 sm:h-7 md:h-8 lg:h-9 text-[8px] sm:text-xs md:text-sm bg-gray-50/50 rounded-full px-2 sm:px-3 md:px-4"
@@ -485,7 +485,7 @@ const VendorInboxMessages = () => {
             size="icon"
             className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 rounded-full shrink-0"
           >
-            {sendingMessage ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 animate-spin" /> : <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 ml-0.5" />}
+            {sendingMessage ? <Loader2 className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 animate-spin" /> : <Send className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 ml-0.5" />}
           </Button>
         </div>
       </div>
@@ -499,7 +499,7 @@ const VendorInboxMessages = () => {
         <CardContent className="p-1.5 sm:p-2 md:p-3 lg:p-4 flex justify-between items-center">
           <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
             <div className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
-              <MessageSquare className="text-blue-600 w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6" />
+              <MessageSquare className="text-blue-600 w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6" />
             </div>
             <div>
               <h1 className="text-[9px] sm:text-xs md:text-sm lg:text-base font-bold tracking-tight text-gray-900">Inbox</h1>
@@ -512,9 +512,9 @@ const VendorInboxMessages = () => {
             onClick={() => setNotificationsDrawerOpen(true)}
             className="relative h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 lg:h-9 lg:w-9 border-gray-200"
           >
-            <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-5 lg:h-5 text-gray-500" />
+            <Bell className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-5 lg:h-5 text-gray-500" />
             {notificationCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 flex h-3.5 w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 items-center justify-center rounded-full bg-red-500 text-[6px] sm:text-[7px] md:text-[8px] font-bold text-white ring-1 ring-white">
+              <span className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 flex h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 items-center justify-center rounded-full bg-red-500 text-[6px] sm:text-[7px] md:text-[8px] font-bold text-white ring-1 ring-white">
                 {notificationCount > 99 ? "99+" : notificationCount}
               </span>
             )}
@@ -549,11 +549,11 @@ const VendorInboxMessages = () => {
                   <div className="flex justify-end gap-1 sm:gap-1.5 md:gap-2">
                     {!n.isRead && (
                       <Button variant="ghost" size="icon" onClick={() => handleMarkAsRead(n._id)} className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 text-blue-600 hover:bg-blue-100">
-                        <CheckCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                        <CheckCircle className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-3.5 sm:h-3.5" />
                       </Button>
                     )}
                     <Button variant="ghost" size="icon" onClick={() => handleDeleteNotification(n._id)} className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 text-red-400 hover:bg-red-50">
-                      <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                      <Trash2 className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-3.5 sm:h-3.5" />
                     </Button>
                   </div>
                 </div>

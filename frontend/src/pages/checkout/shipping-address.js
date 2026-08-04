@@ -285,7 +285,7 @@ const ShippingAddress = ({ categories }) => {
       <Header categories={categories} />
 
       {/* ── Stepper – extra compact on mobile ── */}
-      <div className="flex justify-center py-1 sm:py-6 px-1 sm:px-4">
+      <div className="flex justify-center py-1.5 md:py-1 sm:py-6 px-2 md:px-1 sm:px-4">
         <Stepper activeStep={1} alternativeLabel className="w-full max-w-2xl">
           {steps.map((label) => (
             <Step key={label}>
@@ -295,13 +295,13 @@ const ShippingAddress = ({ categories }) => {
         </Stepper>
       </div>
 
-      <div className="container mx-auto px-1 sm:px-4 py-1 sm:py-8 flex flex-col lg:flex-row gap-1 sm:gap-6">
+      <div className="container mx-auto px-2 md:px-1 sm:px-4 py-1.5 md:py-1 sm:py-8 flex flex-col lg:flex-row gap-1 sm:gap-6">
         <div className="flex-1 space-y-1 sm:space-y-5">
 
           {/* ── DELIVERY TYPE TOGGLE – compact ── */}
           <Card className="shadow-md rounded-xl border border-gray-100">
             <CardContent className="p-2 sm:p-5">
-              <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-1 sm:mb-4">
+              <h3 className="text-sm md:text-xs sm:text-lg md:text-xl font-semibold mb-1 sm:mb-4">
                 Delivery Method
               </h3>
               <div className="grid grid-cols-2 gap-1 sm:gap-3">
@@ -313,7 +313,7 @@ const ShippingAddress = ({ categories }) => {
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdApartment className="w-4 h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
+                  <MdApartment className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
                   <span className="font-semibold text-[8px] sm:text-xs md:text-sm text-center leading-tight">
                     Campus
                   </span>
@@ -321,7 +321,7 @@ const ShippingAddress = ({ categories }) => {
                     {formatNaira(CAMPUS_DELIVERY_FEE)}
                   </span>
                   {deliveryType === "campus" && (
-                    <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-1 sm:px-2 py-0.5 rounded-full">
+                    <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-2 md:px-1 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
                   )}
@@ -335,7 +335,7 @@ const ShippingAddress = ({ categories }) => {
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdLocationOn className="w-4 h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
+                  <MdLocationOn className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
                   <span className="font-semibold text-[8px] sm:text-xs md:text-sm text-center leading-tight">
                     External
                   </span>
@@ -343,7 +343,7 @@ const ShippingAddress = ({ categories }) => {
                     {formatNaira(SHIPPING_COST)}
                   </span>
                   {deliveryType === "external" && (
-                    <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-1 sm:px-2 py-0.5 rounded-full">
+                    <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-2 md:px-1 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
                   )}
@@ -356,7 +356,7 @@ const ShippingAddress = ({ categories }) => {
           {deliveryType === "campus" && (
             <Card className="shadow-md rounded-xl border border-gray-100">
               <CardContent className="p-2 sm:p-5">
-                <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-0.5">
+                <h3 className="text-sm md:text-xs sm:text-lg md:text-xl font-semibold mb-0.5">
                   Campus Delivery Details
                 </h3>
                 <p className="text-[8px] sm:text-xs md:text-sm text-gray-500 mb-1 sm:mb-4">
@@ -431,7 +431,7 @@ const ShippingAddress = ({ categories }) => {
           {deliveryType === "external" && userInfo && (
             <Card className="shadow-md rounded-xl border border-gray-100">
               <CardContent className="p-2 sm:p-5">
-                <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-1">
+                <h3 className="text-sm md:text-xs sm:text-lg md:text-xl font-semibold mb-1">
                   Shipping Address
                 </h3>
                 <Button
@@ -507,7 +507,7 @@ const ShippingAddress = ({ categories }) => {
           {orderItems.length > 0 ? (
             <Card className="shadow-md rounded-xl border border-gray-100">
               <CardContent className="p-2 sm:p-5">
-                <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-2">
+                <h3 className="text-sm md:text-xs sm:text-lg md:text-xl font-semibold mb-2">
                   Order Items
                 </h3>
                 {/* Header – visible only on md+ */}
@@ -546,16 +546,16 @@ const ShippingAddress = ({ categories }) => {
                       <button
                         onClick={() => item.qty > 1 && handleDecrement(item._id)}
                         disabled={item.qty <= 1}
-                        className="w-4 h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center disabled:opacity-50 transition text-[8px]"
+                        className="w-5 md:w-4 h-5 md:h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center disabled:opacity-50 transition text-[8px]"
                       >
                         <HiOutlineMinus size={8} className="sm:text-sm" />
                       </button>
-                      <span className="w-4 sm:w-8 text-center text-[8px] sm:text-sm font-medium">
+                      <span className="w-5 md:w-4 sm:w-8 text-center text-[8px] sm:text-sm font-medium">
                         {item.qty}
                       </span>
                       <button
                         onClick={() => handleIncrement(item._id)}
-                        className="w-4 h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-[8px]"
+                        className="w-5 md:w-4 h-5 md:h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-[8px]"
                       >
                         <HiPlus size={8} className="sm:text-sm" />
                       </button>
@@ -581,7 +581,7 @@ const ShippingAddress = ({ categories }) => {
             </Card>
           ) : (
             <div className="text-center py-4">
-              <p className="text-gray-500 text-xs sm:text-sm">Your cart is empty.</p>
+              <p className="text-gray-500 text-sm md:text-xs sm:text-sm">Your cart is empty.</p>
               <Link href="/">
                 <Button className="mt-2 bg-blue-600 hover:bg-blue-700 text-white text-[10px] sm:text-sm">
                   Continue Shopping
@@ -595,7 +595,7 @@ const ShippingAddress = ({ categories }) => {
         <div className="w-full lg:w-1/3">
           <Card className="shadow-md rounded-xl border border-gray-100 sticky top-24">
             <CardContent className="p-2 sm:p-5">
-              <h3 className="text-xs sm:text-lg md:text-xl font-semibold mb-2">
+              <h3 className="text-sm md:text-xs sm:text-lg md:text-xl font-semibold mb-2">
                 Order Summary
               </h3>
               <div className="space-y-1 text-[9px] sm:text-sm">
@@ -619,7 +619,7 @@ const ShippingAddress = ({ categories }) => {
                 </div>
 
                 {deliveryType === "campus" && (
-                  <p className="text-[8px] sm:text-xs text-blue-600 bg-blue-50 px-1.5 py-1 rounded-lg">
+                  <p className="text-[8px] sm:text-xs text-blue-600 bg-blue-50 px-2 md:px-1.5 py-1.5 md:py-1 rounded-lg">
                     🏠 Delivering to your hostel room.
                   </p>
                 )}
@@ -634,11 +634,11 @@ const ShippingAddress = ({ categories }) => {
                 <Button
                   onClick={handleContinueToPayment}
                   disabled={isContinuing}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-1 sm:py-2 rounded-lg mt-2 disabled:opacity-70 text-[10px] sm:text-sm"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-1.5 md:py-1 sm:py-2 rounded-lg mt-2 disabled:opacity-70 text-[10px] sm:text-sm"
                 >
                   {isContinuing ? (
                     <span className="flex items-center justify-center">
-                      <svg className="animate-spin -ml-1 mr-1 h-3 w-3 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <svg className="animate-spin -ml-1 mr-1 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>

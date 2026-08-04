@@ -69,7 +69,7 @@ const CategoriesPage = () => {
         className="bg-white rounded-xl sm:rounded-2xl shadow-xs p-3 sm:p-4 animate-pulse border border-gray-100"
       >
         <div className="relative mx-auto mb-2 sm:mb-3 h-14 w-14 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-32 lg:w-32 rounded-full bg-gray-200" />
-        <div className="h-3 sm:h-4 bg-gray-200 rounded w-3/4 mx-auto" />
+        <div className="h-5 md:h-4 md:h-3 sm:h-4 bg-gray-200 rounded w-5 md:w-4 md:w-3/4 mx-auto" />
       </div>
     ));
   };
@@ -83,7 +83,7 @@ const CategoriesPage = () => {
         {/* Dynamic Breadcrumbs - Pulled tighter to reduce spacing */}
         <button
           onClick={handleBack}
-          className="inline-flex items-center text-xs sm:text-sm font-semibold text-gray-500 hover:text-indigo-600 transition-colors mb-2 sm:mb-4 group bg-transparent border-none p-0 cursor-pointer"
+          className="inline-flex items-center text-sm md:text-xs sm:text-sm font-semibold text-gray-500 hover:text-indigo-600 transition-colors mb-2 sm:mb-4 group bg-transparent border-none p-0 cursor-pointer"
           aria-label="Back"
         >
           <span className="text-base sm:text-lg group-hover:-translate-x-1 transition-transform mr-1">{breadcrumbText.split(' ')[0]}</span>
@@ -107,7 +107,7 @@ const CategoriesPage = () => {
               </p>
               {/* Category pill – hidden on mobile, visible from sm */}
               <div className="hidden sm:flex mt-4 items-center gap-2 text-sm text-white/80">
-                <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur-md rounded-full font-medium shadow-2xs">
+                <span className="inline-block px-3 py-1.5 md:py-1 bg-white/20 backdrop-blur-md rounded-full font-medium shadow-2xs">
                   🛍️ {currentList.length} categories
                 </span>
               </div>
@@ -124,7 +124,7 @@ const CategoriesPage = () => {
           </div>
         ) : error ? (
           <div className="text-center py-10 bg-white rounded-xl border border-red-100 shadow-xs">
-            <p className="text-xs sm:text-sm font-medium text-red-500">Failed to load categories. Please try again later.</p>
+            <p className="text-sm md:text-xs sm:text-sm font-medium text-red-500">Failed to load categories. Please try again later.</p>
           </div>
         ) : currentList && currentList.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-4 md:gap-6">
@@ -145,7 +145,7 @@ const CategoriesPage = () => {
                       priority={false}
                     />
                   </div>
-                  <p className="mt-2 sm:mt-3 text-center text-gray-800 font-bold sm:font-semibold text-xs sm:text-base group-hover:text-indigo-600 transition-colors line-clamp-1 w-full">
+                  <p className="mt-2 sm:mt-3 text-center text-gray-800 font-bold sm:font-semibold text-sm md:text-xs sm:text-base group-hover:text-indigo-600 transition-colors line-clamp-1 w-full">
                     {category.name}
                   </p>
                   <div className="w-6 sm:w-8 h-0.5 bg-indigo-100 group-hover:bg-indigo-500 rounded-full transition-colors mt-1 shrink-0" />
@@ -155,7 +155,7 @@ const CategoriesPage = () => {
           </div>
         ) : (
           <div className="text-center py-12 bg-white rounded-xl border border-gray-100 shadow-xs">
-            <p className="text-xs sm:text-sm text-gray-500">No categories available at the moment.</p>
+            <p className="text-sm md:text-xs sm:text-sm text-gray-500">No categories available at the moment.</p>
           </div>
         )}
       </main>

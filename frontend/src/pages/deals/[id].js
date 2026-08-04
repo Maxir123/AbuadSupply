@@ -211,7 +211,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
           <div className="absolute inset-0 flex items-center justify-center opacity-10">
             <FaFire className="text-6xl sm:text-8xl animate-pulse" />
           </div>
-          <div className="container mx-auto px-3 sm:px-4 flex flex-col sm:flex-row items-center justify-between gap-1 animate-pulse text-xs sm:text-sm">
+          <div className="container mx-auto px-3 sm:px-4 flex flex-col sm:flex-row items-center justify-between gap-1 animate-pulse text-sm md:text-xs sm:text-sm">
             <div className="flex items-center gap-1.5">
               <FaBolt className="text-yellow-300 text-base sm:text-2xl" />
               <span className="font-black text-sm sm:text-xl tracking-wider">FLASH SALE</span>
@@ -232,7 +232,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                 <div className="relative group">
                   {/* Discount badge – smaller */}
                   <div className="absolute top-3 left-3 z-10 bg-red-600 text-white px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-sm font-bold shadow-lg flex items-center gap-0.5 sm:gap-1">
-                    <FaFire className="animate-pulse text-xs sm:text-base" /> -{discountPercent}%
+                    <FaFire className="animate-pulse text-sm md:text-xs sm:text-base" /> -{discountPercent}%
                   </div>
                   <div className="relative h-56 sm:h-64 md:h-80 lg:h-96 w-full overflow-hidden rounded-xl bg-gray-100">
                     <Image
@@ -288,7 +288,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
 
                 {/* Countdown Timer - compact */}
                 <div className="my-2 sm:my-4 bg-gradient-to-r from-red-50 to-orange-50 p-2 sm:p-3 rounded-xl border border-red-200">
-                  <div className="flex items-center gap-1.5 text-red-700 font-semibold text-xs sm:text-sm mb-0.5">
+                  <div className="flex items-center gap-1.5 text-red-700 font-semibold text-sm md:text-xs sm:text-sm mb-0.5">
                     <FaFire className="animate-pulse" />
                     <span>Offer ends in:</span>
                   </div>
@@ -306,7 +306,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   {sale.originalPrice > sale.discountPrice && (
                     <>
                       <span className="text-base sm:text-xl text-gray-400 line-through">₦{sale.originalPrice}</span>
-                      <span className="bg-green-100 text-green-700 text-[10px] sm:text-sm font-bold px-1.5 sm:px-2 py-0.5 rounded-full">
+                      <span className="bg-green-100 text-green-700 text-[10px] sm:text-sm font-bold px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">
                         Save ₦{(sale.originalPrice - (matchedVariant?.amount || sale.discountPrice)).toFixed(2)}
                       </span>
                     </>
@@ -314,7 +314,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                 </div>
 
                 {/* Ratings – smaller */}
-                <div className="flex items-center gap-1.5 mt-2 text-xs sm:text-sm">
+                <div className="flex items-center gap-1.5 mt-2 text-sm md:text-xs sm:text-sm">
                   <div className="flex text-yellow-500">
                     {[...Array(5)].map((_, i) => (
                       <FaStar key={i} className={i < Math.floor(sale.rating) ? "text-yellow-500" : "text-gray-300"} />
@@ -333,7 +333,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                 </div>
 
                 <div 
-                  className="text-gray-600 text-xs sm:text-sm mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none prose prose-sm max-w-none"
+                  className="text-gray-600 text-sm md:text-xs sm:text-sm mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none prose prose-sm max-w-none"
                   dangerouslySetInnerHTML={{ __html: sale.description }} 
                 />
                 <ProductAttributes attributes={sale.attributes} />
@@ -343,7 +343,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   <div className="mt-4 flex flex-col gap-4">
                     {availableSizes.length > 0 && (
                       <div>
-                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Size</h4>
+                        <h4 className="text-sm md:text-xs sm:text-sm font-semibold mb-2">Size</h4>
                         <div className="flex flex-wrap gap-2">
                           {availableSizes.map(size => (
                             <button
@@ -359,7 +359,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                     )}
                     {availableColors.length > 0 && (
                       <div>
-                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Color</h4>
+                        <h4 className="text-sm md:text-xs sm:text-sm font-semibold mb-2">Color</h4>
                         <div className="flex flex-wrap gap-2">
                           {availableColors.map(color => {
                             const variantWithColor = sale.variants.find(v => v.color === color);
@@ -370,7 +370,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                                 onClick={() => setSelectedColor(color)}
                                 className={`flex items-center gap-1.5 px-3 py-1 text-xs sm:text-sm border rounded-md transition ${selectedColor === color ? 'border-red-600 bg-red-50 font-medium' : 'border-gray-300 hover:border-gray-400'}`}
                               >
-                                <span className="w-3 h-3 rounded-full border border-gray-200 inline-block" style={{ backgroundColor: hex }}></span>
+                                <span className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 rounded-full border border-gray-200 inline-block" style={{ backgroundColor: hex }}></span>
                                 {color}
                               </button>
                             );
@@ -387,16 +387,16 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   <div className="flex items-center justify-between sm:justify-start border rounded-full overflow-hidden shadow-sm w-full sm:w-auto">
                     <button
                       onClick={decrementCount}
-                      className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-xl font-bold transition flex-1 sm:flex-none"
+                      className="px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-xl font-bold transition flex-1 sm:flex-none"
                     >
                       -
                     </button>
-                    <span className="px-4 sm:px-6 py-1.5 sm:py-2 text-sm sm:text-lg font-semibold text-center min-w-[40px] sm:min-w-[50px]">
+                    <span className="px-4 sm:px-6 py-1.5 md:py-1.5 sm:py-2 text-sm sm:text-lg font-semibold text-center min-w-[40px] sm:min-w-[50px]">
                       {count}
                     </span>
                     <button
                       onClick={incrementCount}
-                      className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-xl font-bold transition flex-1 sm:flex-none"
+                      className="px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-xl font-bold transition flex-1 sm:flex-none"
                     >
                       +
                     </button>
@@ -405,7 +405,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   {/* Add to cart button – compact */}
                   <button
                     onClick={addToCartHandler}
-                    className="w-full sm:flex-1 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-bold py-2 sm:py-3 px-4 sm:px-6 rounded-full shadow-lg transition transform hover:scale-105 flex items-center justify-center gap-1.5 text-xs sm:text-sm"
+                    className="w-full sm:flex-1 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-bold py-2 sm:py-3 px-4 sm:px-6 rounded-full shadow-lg transition transform hover:scale-105 flex items-center justify-center gap-1.5 text-sm md:text-xs sm:text-sm"
                   >
                     <FaShoppingCart className="text-sm sm:text-base" />
                     <span className="truncate">

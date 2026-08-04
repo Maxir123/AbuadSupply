@@ -51,11 +51,11 @@ const LoyaltyDashboard = () => {
   const points = loyaltyData?.availablePoints || 0;
 
   return (
-    <div className="max-w-4xl sm:max-w-5xl md:max-w-6xl mx-auto px-1 sm:px-3 md:px-4 lg:px-6 py-1 sm:py-2 md:py-3 lg:py-4 space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
+    <div className="max-w-4xl sm:max-w-5xl md:max-w-6xl mx-auto px-2 md:px-1 sm:px-3 md:px-4 lg:px-6 py-1.5 md:py-1 sm:py-2 md:py-3 lg:py-4 space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
       {/* ── header – responsive ── */}
       <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 pb-1 sm:pb-2 border-b border-gray-100">
-        <Star className="text-amber-500 w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
-        <h2 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-zinc-900">Loyalty Rewards</h2>
+        <Star className="text-amber-500 w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
+        <h2 className="text-sm md:text-xs sm:text-sm md:text-base lg:text-lg font-bold text-zinc-900">Loyalty Rewards</h2>
         <span className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-gray-400 ml-auto">{points} pts</span>
       </div>
 
@@ -68,7 +68,7 @@ const LoyaltyDashboard = () => {
             </div>
             <div>
               <p className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-zinc-500">Status</p>
-              <h3 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold capitalize text-gray-900">{level}</h3>
+              <h3 className="text-sm md:text-xs sm:text-sm md:text-base lg:text-lg font-bold capitalize text-gray-900">{level}</h3>
               {level === 'standard' && (
                 <p className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-blue-600 font-medium">500 pts → Silver</p>
               )}
@@ -84,8 +84,8 @@ const LoyaltyDashboard = () => {
 
       {/* ── transactions – responsive table ── */}
       <Card className="shadow-sm border-gray-200 overflow-hidden">
-        <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 bg-gray-50/60 border-b border-gray-100">
-          <History className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-500" />
+        <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3 bg-gray-50/60 border-b border-gray-100">
+          <History className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-500" />
           <span className="text-[10px] sm:text-xs md:text-sm lg:text-base font-semibold text-gray-900">Points History</span>
           <span className="text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-gray-400 ml-auto">
             {loyaltyData?.transactions?.length || 0}
@@ -96,16 +96,16 @@ const LoyaltyDashboard = () => {
             <Table>
               <TableHeader className="bg-gray-50/50">
                 <TableRow>
-                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium">
+                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium">
                     Date
                   </TableHead>
-                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium">
+                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium">
                     Type
                   </TableHead>
-                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium">
+                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium">
                     Reason
                   </TableHead>
-                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-right">
+                  <TableHead className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm font-medium text-right">
                     Points
                   </TableHead>
                 </TableRow>
@@ -113,15 +113,15 @@ const LoyaltyDashboard = () => {
               <TableBody>
                 {loyaltyData.transactions.slice(0, 10).map((tx, i) => (
                   <TableRow key={i}>
-                    <TableCell className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-zinc-600">
+                    <TableCell className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-zinc-600">
                       {new Date(tx.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
                     </TableCell>
-                    <TableCell className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3">
+                    <TableCell className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3">
                       <Badge className={`text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs px-1 sm:px-1.5 md:px-2 py-0 border-0 ${tx.type === 'earn' ? 'bg-green-100 text-green-800' : tx.type === 'redeem' ? 'bg-red-100 text-red-800' : 'bg-zinc-100 text-zinc-800'}`}>
                         {tx.type}
                       </Badge>
                     </TableCell>
-                    <TableCell className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-zinc-800 truncate max-w-[100px] sm:max-w-[140px] md:max-w-[180px] lg:max-w-[220px]">
+                    <TableCell className="px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-zinc-800 truncate max-w-[100px] sm:max-w-[140px] md:max-w-[180px] lg:max-w-[220px]">
                       {tx.reason}
                     </TableCell>
                     <TableCell className={`px-3 sm:px-4 md:px-5 lg:px-6 py-1.5 sm:py-2 md:py-2.5 lg:py-3 text-[8px] sm:text-[10px] md:text-xs lg:text-sm text-right font-bold ${tx.type === 'earn' ? 'text-green-600' : 'text-zinc-900'}`}>

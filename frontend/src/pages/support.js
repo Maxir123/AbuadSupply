@@ -89,7 +89,7 @@ const LiveChatModal = ({ isOpen, onClose }) => {
           )}
         </div>
         <div className="p-3 border-t bg-white">
-          <input
+          <input className="text-base"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -97,7 +97,7 @@ const LiveChatModal = ({ isOpen, onClose }) => {
             className="w-full p-2 mb-2 border rounded-xl text-sm"
           />
           <div className="flex gap-2">
-            <input
+            <input className="text-base"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleSend()}
@@ -159,15 +159,15 @@ const Support = () => {
           <div className="bg-gradient-to-r from-blue-700 to-indigo-800 text-white py-4 sm:py-10 px-3 sm:px-4">
             <div className="max-w-4xl mx-auto text-center">
               <h1 className="text-lg sm:text-3xl md:text-4xl font-extrabold">Help Center</h1>
-              <p className="text-blue-100 text-xs sm:text-base mt-0.5 sm:mt-1">Search articles or contact support</p>
+              <p className="text-blue-100 text-sm md:text-xs sm:text-base mt-0.5 sm:mt-1">Search articles or contact support</p>
               <div className="relative max-w-xl mx-auto mt-2 sm:mt-4">
-                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs sm:text-sm" />
-                <input
+                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm md:text-xs sm:text-sm" />
+                <input className="text-base"
                   type="text"
                   placeholder="Search..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 sm:pl-10 pr-3 py-1.5 sm:py-3 rounded-full text-gray-800 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-300 text-xs sm:text-sm"
+                  className="w-full pl-8 sm:pl-10 pr-3 py-1.5 md:py-1.5 sm:py-3 rounded-full text-gray-800 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm md:text-xs sm:text-sm"
                 />
               </div>
             </div>
@@ -184,16 +184,16 @@ const Support = () => {
             </div>
             {filteredArticles.length === 0 ? (
               <div className="text-center py-6 sm:py-10 bg-white rounded-xl shadow-sm">
-                <p className="text-gray-500 text-xs sm:text-sm">No articles found.</p>
+                <p className="text-gray-500 text-sm md:text-xs sm:text-sm">No articles found.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4">
                 {filteredArticles.map(article => (
                   <div key={article.id} className="bg-white p-3 sm:p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
-                    <span className="text-[9px] sm:text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 sm:px-2 py-0.5 rounded-full">
+                    <span className="text-[9px] sm:text-xs font-semibold text-blue-600 bg-blue-50 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">
                       {article.category}
                     </span>
-                    <h3 className="font-bold text-xs sm:text-base mt-1">{article.title}</h3>
+                    <h3 className="font-bold text-sm md:text-xs sm:text-base mt-1">{article.title}</h3>
                     <p className="text-gray-600 text-[10px] sm:text-sm mt-0.5">{article.content}</p>
                   </div>
                 ))}
@@ -237,7 +237,7 @@ const Support = () => {
                       value={formData.email}
                       onChange={handleInputChange}
                       required
-                      className="w-full p-2 sm:p-3 border rounded-lg text-xs sm:text-sm"
+                      className="w-full p-2 sm:p-3 border rounded-lg sm:text-sm text-base md:text-xs"
                     />
                     <input
                       type="text"
@@ -246,7 +246,7 @@ const Support = () => {
                       value={formData.subject}
                       onChange={handleInputChange}
                       required
-                      className="w-full p-2 sm:p-3 border rounded-lg text-xs sm:text-sm"
+                      className="w-full p-2 sm:p-3 border rounded-lg sm:text-sm text-base md:text-xs"
                     />
                     <textarea
                       name="message"
@@ -255,12 +255,12 @@ const Support = () => {
                       value={formData.message}
                       onChange={handleInputChange}
                       required
-                      className="w-full p-2 sm:p-3 border rounded-lg text-xs sm:text-sm"
+                      className="w-full p-2 sm:p-3 border rounded-lg sm:text-sm text-base md:text-xs"
                     />
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 sm:py-2.5 rounded-lg flex items-center justify-center gap-2 disabled:opacity-70 text-xs sm:text-sm"
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 sm:py-2.5 rounded-lg flex items-center justify-center gap-2 disabled:opacity-70 text-sm md:text-xs sm:text-sm"
                     >
                       {isSubmitting ? <FaSpinner className="animate-spin" /> : <FaPaperPlane />}
                       {isSubmitting ? 'Sending...' : 'Send Ticket'}
@@ -272,12 +272,12 @@ const Support = () => {
                   <div className="text-center py-4 sm:py-6">
                     <FaWhatsapp className="text-4xl sm:text-5xl text-green-500 mx-auto mb-2" />
                     <h3 className="text-sm sm:text-lg font-bold">Chat on WhatsApp</h3>
-                    <p className="text-gray-600 text-xs sm:text-sm mt-1 mb-3">Quick replies, real people.</p>
+                    <p className="text-gray-600 text-sm md:text-xs sm:text-sm mt-1 mb-3">Quick replies, real people.</p>
                     <a
                       href="https://wa.me/234720040449?text=Hello%20I%20need%20help"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="bg-green-500 hover:bg-green-600 text-white px-5 sm:px-6 py-2 rounded-lg font-semibold inline-flex items-center gap-2 text-xs sm:text-sm"
+                      className="bg-green-500 hover:bg-green-600 text-white px-5 sm:px-6 py-2 rounded-lg font-semibold inline-flex items-center gap-2 text-sm md:text-xs sm:text-sm"
                     >
                       <FaWhatsapp /> Start Chat
                     </a>

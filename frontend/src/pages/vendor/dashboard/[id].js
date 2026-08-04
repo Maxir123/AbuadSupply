@@ -104,7 +104,7 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
             )}
           </div>
           <h1 className="text-xl sm:text-3xl font-bold">{vendorInfo?.name} Store</h1>
-          <p className="text-xs sm:text-base mt-1 sm:mt-2 text-white/80">
+          <p className="text-sm md:text-xs sm:text-base mt-1 sm:mt-2 text-white/80">
             {vendorInfo?.description || "No description available"}
           </p>
         </div>
@@ -116,13 +116,13 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
             <input
               type="text"
               placeholder="Search products..."
-              className="w-full pl-9 sm:pl-10 pr-3 py-1.5 sm:py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base"
+              className="w-full pl-9 sm:pl-10 pr-3 py-1.5 md:py-1.5 sm:py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-base text-base md:text-sm"
               value={searchQuery}
               onChange={handleSearchChange}
             />
           </div>
           <button
-            className="w-full sm:w-auto bg-blue-500 hover:bg-blue-600 text-white px-4 py-1.5 sm:py-2 rounded-lg flex items-center justify-center gap-2 text-sm sm:text-base transition"
+            className="w-full sm:w-auto bg-blue-500 hover:bg-blue-600 text-white px-4 py-1.5 md:py-1.5 sm:py-2 rounded-lg flex items-center justify-center gap-2 text-sm sm:text-base transition"
             onClick={handleResetFilters}
           >
             <FaTimes className="text-sm" />
@@ -138,9 +138,9 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="flex flex-col">
-              <label className="block text-gray-700 text-xs sm:text-sm">Main Category</label>
+              <label className="block text-gray-700 text-sm md:text-xs sm:text-sm">Main Category</label>
               <select
-                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded text-sm sm:text-base"
+                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded sm:text-base text-base md:text-sm"
                 value={mainCategory}
                 onChange={(e) => setMainCategory(e.target.value)}
               >
@@ -151,9 +151,9 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
               </select>
             </div>
             <div className="flex flex-col">
-              <label className="block text-gray-700 text-xs sm:text-sm">Sub Category</label>
+              <label className="block text-gray-700 text-sm md:text-xs sm:text-sm">Sub Category</label>
               <select
-                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded text-sm sm:text-base"
+                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded sm:text-base text-base md:text-sm"
                 value={subCategory}
                 onChange={(e) => setSubCategory(e.target.value)}
                 disabled={!mainCategory}
@@ -165,9 +165,9 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
               </select>
             </div>
             <div className="flex flex-col">
-              <label className="block text-gray-700 text-xs sm:text-sm">Sub-Sub Category</label>
+              <label className="block text-gray-700 text-sm md:text-xs sm:text-sm">Sub-Sub Category</label>
               <select
-                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded text-sm sm:text-base"
+                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded sm:text-base text-base md:text-sm"
                 value={subSubCategory}
                 onChange={(e) => setSubSubCategory(e.target.value)}
                 disabled={!subCategory}
@@ -179,9 +179,9 @@ const VendorProfile = ({ vendor, vendorProducts, brands, categories }) => {
               </select>
             </div>
             <div className="flex flex-col">
-              <label className="block text-gray-700 text-xs sm:text-sm">Brand</label>
+              <label className="block text-gray-700 text-sm md:text-xs sm:text-sm">Brand</label>
               <select
-                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded text-sm sm:text-base"
+                className="w-full mt-1 p-1.5 sm:p-2 border border-gray-300 rounded sm:text-base text-base md:text-sm"
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
               >

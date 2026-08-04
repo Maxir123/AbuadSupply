@@ -175,13 +175,13 @@ const ProfileSideBar = ({ active }) => {
         {/* Search Bar */}
         <div className={`px-3 py-2 shrink-0 ${textVisibilityClass}`}>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4 pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-5 md:h-4 w-5 md:w-4 pointer-events-none" />
             <Input
               type="text"
               placeholder="Search menu..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 h-8.5 text-xs bg-gray-50 border-gray-200 rounded-xl focus-visible:ring-1 focus-visible:ring-blue-500 transition-all placeholder:text-gray-400"
+              className="pl-9 h-8.5 text-sm md:text-xs bg-gray-50 border-gray-200 rounded-xl focus-visible:ring-1 focus-visible:ring-blue-500 transition-all placeholder:text-gray-400"
             />
           </div>
         </div>
@@ -256,7 +256,7 @@ const ProfileSideBar = ({ active }) => {
               );
             })
           ) : (
-            <div className="text-center py-6 text-xs text-slate-400 font-medium">
+            <div className="text-center py-6 text-sm md:text-xs text-slate-400 font-medium">
               No matching sections found
             </div>
           )}

@@ -147,11 +147,11 @@ const VendorSettings = () => {
                   <div className="relative h-24 sm:h-32 md:h-40 lg:h-48 w-full rounded-lg sm:rounded-xl overflow-hidden bg-gray-200">
                     <img src={bannerSrc} alt="Store Banner" className="w-full h-full object-cover" />
                     <label className="absolute top-2 right-2 bg-white/90 p-1.5 sm:p-2 rounded-full shadow cursor-pointer hover:bg-white transition-colors z-10">
-                      <input type="file" hidden accept="image/*" onChange={handleBannerImage} disabled={bannerUploading} />
+                      <input className="text-base" type="file" hidden accept="image/*" onChange={handleBannerImage} disabled={bannerUploading} />
                       {bannerUploading ? (
-                        <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 animate-spin" />
+                        <Loader2 className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-gray-500 animate-spin" />
                       ) : (
-                        <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-gray-700" />
+                        <Camera className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-gray-700" />
                       )}
                     </label>
                   </div>
@@ -166,11 +166,11 @@ const VendorSettings = () => {
                       </AvatarFallback>
                     </Avatar>
                     <label className="absolute bottom-0 right-0 bg-white p-1 sm:p-1.5 md:p-2 rounded-full shadow cursor-pointer hover:bg-gray-50 transition-colors">
-                      <input type="file" hidden accept="image/*" onChange={handleImage} disabled={avatarUploading} />
+                      <input className="text-base" type="file" hidden accept="image/*" onChange={handleImage} disabled={avatarUploading} />
                       {avatarUploading ? (
-                        <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 animate-spin text-gray-500" />
+                        <Loader2 className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 animate-spin text-gray-500" />
                       ) : (
-                        <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-green-500" />
+                        <Camera className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-green-500" />
                       )}
                     </label>
                   </div>
@@ -181,32 +181,32 @@ const VendorSettings = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-3 md:gap-4">
                     <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="name" className="text-[7px] sm:text-xs md:text-sm font-medium">Store Name *</Label>
-                      <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
+                      <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
                     <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="address" className="text-[7px] sm:text-xs md:text-sm font-medium">Address *</Label>
-                      <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
+                      <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
                     <div className="sm:col-span-2 space-y-0.5 sm:space-y-1">
                       <Label htmlFor="description" className="text-[7px] sm:text-xs md:text-sm font-medium">Description *</Label>
-                      <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} required className="text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 py-1 sm:py-2 rounded sm:rounded-lg resize-none" />
+                      <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} required className="text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 py-1.5 md:py-1 sm:py-2 rounded sm:rounded-lg resize-none" />
                     </div>
                     <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="phoneNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Phone *</Label>
-                      <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
+                      <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
                     <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="zipCode" className="text-[7px] sm:text-xs md:text-sm font-medium">Zip Code *</Label>
-                      <Input id="zipCode" value={zipCode} onChange={(e) => setZipCode(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
+                      <Input id="zipCode" value={zipCode} onChange={(e) => setZipCode(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
                     <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="email" className="text-[7px] sm:text-xs md:text-sm font-medium">Email *</Label>
-                      <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
+                      <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-6 sm:h-8 md:h-9 lg:h-10 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 rounded sm:rounded-lg" />
                     </div>
                     <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="storeNameColor" className="text-[7px] sm:text-xs md:text-sm font-medium">Store Name Color</Label>
                       <div className="flex items-center gap-2">
-                        <input type="color" id="storeNameColor" value={storeNameColor} onChange={(e) => setStoreNameColor(e.target.value)} className="h-6 sm:h-8 md:h-9 lg:h-10 w-12 cursor-pointer p-0 border-0 rounded" />
+                        <input className="text-base" type="color" id="storeNameColor" value={storeNameColor} onChange={(e) => setStoreNameColor(e.target.value)} className="h-6 sm:h-8 md:h-9 lg:h-10 w-12 cursor-pointer p-0 border-0 rounded" />
                         <span className="text-[8px] sm:text-xs md:text-sm text-gray-500">{storeNameColor}</span>
                       </div>
                     </div>
@@ -218,12 +218,12 @@ const VendorSettings = () => {
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-1 animate-spin" />
+                        <Loader2 className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-1 animate-spin" />
                         Saving...
                       </>
                     ) : (
                       <>
-                        <Save className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-1" />
+                        <Save className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 mr-0.5 sm:mr-1" />
                         Update Store
                       </>
                     )}
@@ -249,7 +249,7 @@ const VendorSettings = () => {
 
                 {!vendorInfo?.vendorBankInfo && (
                   <Alert className="mt-1 sm:mt-2 md:mt-3 bg-blue-50 text-blue-800 border-blue-200 p-1.5 sm:p-2 md:p-3 text-[8px] sm:text-xs md:text-sm">
-                    <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-800 mr-1 inline" />
+                    <AlertCircle className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-800 mr-1 inline" />
                     <AlertTitle className="text-[8px] sm:text-xs md:text-sm inline">Info</AlertTitle>
                     <AlertDescription className="text-[8px] sm:text-xs md:text-sm inline">
                       No bank info added. Go to <strong>Bank Information</strong> page.

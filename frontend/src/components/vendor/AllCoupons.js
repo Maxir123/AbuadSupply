@@ -315,8 +315,8 @@ const AllCoupons = () => {
             </div>
             <div>
               <div className="flex items-center gap-1">
-                <h1 className="text-xs font-bold tracking-tight text-gray-900">Coupons</h1>
-                <Badge variant="secondary" className="bg-orange-100 text-orange-800 text-[9px] px-1.5 py-0">
+                <h1 className="text-sm md:text-xs font-bold tracking-tight text-gray-900">Coupons</h1>
+                <Badge variant="secondary" className="bg-orange-100 text-orange-800 text-[9px] px-2 md:px-1.5 py-0">
                   {coupons?.length || 0}
                 </Badge>
               </div>
@@ -333,7 +333,7 @@ const AllCoupons = () => {
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-1.5">
           <div className="relative max-w-sm">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 text-gray-400" />
             <Input
               className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
               placeholder="Search by name or ID..."
@@ -354,9 +354,9 @@ const AllCoupons = () => {
               <CardContent className="p-2 space-y-1.5">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="text-xs font-bold text-gray-900">{coupon.name}</h3>
+                    <h3 className="text-sm md:text-xs font-bold text-gray-900">{coupon.name}</h3>
                     <div className="flex items-center gap-1 mt-0.5">
-                      <Badge className="text-[8px] px-1 py-0 bg-green-100 text-green-800 border-none">
+                      <Badge className="text-[8px] px-2 md:px-1 py-0 bg-green-100 text-green-800 border-none">
                         {coupon.type}
                       </Badge>
                       <span className="text-[9px] font-semibold text-gray-700">{coupon.valueDisplay}</span>
@@ -422,7 +422,7 @@ const AllCoupons = () => {
               <div className="flex gap-4">
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select
+                  <select className="text-base"
                     value={type}
                     onChange={(e) => setType(e.target.value)}
                     className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -433,7 +433,7 @@ const AllCoupons = () => {
                 </div>
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                  <select
+                  <select className="text-base"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                     className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -451,14 +451,14 @@ const AllCoupons = () => {
                     <DatePicker
                       selected={validityStart}
                       onChange={setValidityStart}
-                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
                   </div>
                   <div className="flex-1">
                     <DatePicker
                       selected={validityEnd}
                       onChange={setValidityEnd}
-                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
                   </div>
                 </div>
@@ -471,10 +471,10 @@ const AllCoupons = () => {
                 <div className="flex gap-2">
                   <div className="flex-1">
                     <label className="block text-[8px] text-gray-500">Main Category</label>
-                    <select
+                    <select className="text-base"
                       value={mainCategory}
                       onChange={(e) => setMainCategory(e.target.value)}
-                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     >
                       <option value="">Select</option>
                       {categories.map((c) => (
@@ -484,11 +484,11 @@ const AllCoupons = () => {
                   </div>
                   <div className="flex-1">
                     <label className="block text-[8px] text-gray-500">Sub Category</label>
-                    <select
+                    <select className="text-base"
                       value={subCategory}
                       onChange={(e) => setSubCategory(e.target.value)}
                       disabled={!mainCategory}
-                      className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                     >
                       <option value="">Select</option>
                       {subcategories.map((c) => (
@@ -499,11 +499,11 @@ const AllCoupons = () => {
                 </div>
                 <div className="mt-1">
                   <label className="block text-[8px] text-gray-500">Sub-Sub Category</label>
-                  <select
+                  <select className="text-base"
                     value={subSubCategory}
                     onChange={(e) => setSubSubCategory(e.target.value)}
                     disabled={!subCategory}
-                    className="w-full h-7 text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                    className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                   >
                     <option value="">Select</option>
                     {subSubcategories.map((c) => (
@@ -518,14 +518,14 @@ const AllCoupons = () => {
                     value={selectedProducts}
                     onChange={handleProductSelection}
                     disabled={!subSubCategory && filteredProducts.length === 0}
-                    className="w-full px-2 py-1 h-16 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                    className="w-full px-2 py-1.5 md:py-1 h-16 border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100 text-base md:text-xs"
                   >
                     {filteredProducts.map((product) => (
                       <option key={product._id} value={product._id}>{product.name}</option>
                     ))}
                   </select>
                   {!subSubCategory && filteredProducts.length === 0 && (
-                    <p className="text-xs text-gray-400 mt-1">Select sub-sub to see products.</p>
+                    <p className="text-sm md:text-xs text-gray-400 mt-1">Select sub-sub to see products.</p>
                   )}
                 </div>
               </div>
@@ -549,7 +549,7 @@ const AllCoupons = () => {
             <DialogTitle className="text-sm">Delete Coupon?</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <p className="text-xs text-gray-700">This action cannot be undone.</p>
+            <p className="text-sm md:text-xs text-gray-700">This action cannot be undone.</p>
           </div>
           <DialogFooter className="gap-1">
             <Button variant="outline" size="sm" className="h-7 text-[9px]" onClick={() => setDeleteDialog(false)}>

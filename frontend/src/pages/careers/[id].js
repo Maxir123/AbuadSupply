@@ -129,9 +129,9 @@ const JobDetails = () => {
         {/* ── Back link ── */}
         <Link 
           href="/careers" 
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 hover:text-blue-600 transition-colors mb-3 sm:mb-5 group"
+          className="inline-flex items-center gap-1.5 text-sm md:text-xs sm:text-sm text-gray-500 hover:text-blue-600 transition-colors mb-3 sm:mb-5 group"
         >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:-translate-x-0.5 transition-transform" />
+          <ArrowLeft className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 group-hover:-translate-x-0.5 transition-transform" />
           Back to all jobs
         </Link>
 
@@ -161,9 +161,9 @@ const JobDetails = () => {
                 {job.department}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 mt-2">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-sm md:text-xs sm:text-sm text-gray-500 mt-2">
                 <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <MapPin className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4" />
                   {job.location}
                 </span>
 
@@ -181,20 +181,20 @@ const JobDetails = () => {
             <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-5 sm:space-y-6">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-blue-500" />
+                  <FileText className="w-5 md:w-4 h-5 md:h-4 text-blue-500" />
                   About the Role
                 </h2>
-                <p className="text-gray-600 text-xs sm:text-sm leading-relaxed whitespace-pre-line">
+                <p className="text-gray-600 text-sm md:text-xs sm:text-sm leading-relaxed whitespace-pre-line">
                   {job.description}
                 </p>
               </div>
 
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2 flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-emerald-500" />
+                  <CheckCircle className="w-5 md:w-4 h-5 md:h-4 text-emerald-500" />
                   Requirements
                 </h2>
-                <p className="text-gray-600 text-xs sm:text-sm leading-relaxed whitespace-pre-line">
+                <p className="text-gray-600 text-sm md:text-xs sm:text-sm leading-relaxed whitespace-pre-line">
                   {job.requirements}
                 </p>
               </div>
@@ -212,7 +212,7 @@ const JobDetails = () => {
                     <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 text-emerald-500" />
                   </div>
                   <h2 className="text-lg sm:text-xl font-bold text-gray-900">Applied!</h2>
-                  <p className="text-gray-500 text-xs sm:text-sm mt-1">
+                  <p className="text-gray-500 text-sm md:text-xs sm:text-sm mt-1">
                     Your application is being reviewed.
                   </p>
                   <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border mt-3 ${STATUS_BADGE[existingApp.status] || 'bg-gray-50 text-gray-600 border-gray-200'}`}>
@@ -226,7 +226,7 @@ const JobDetails = () => {
                     <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 text-blue-500" />
                   </div>
                   <h2 className="text-lg sm:text-xl font-bold text-gray-900">Sign in to Apply</h2>
-                  <p className="text-gray-500 text-xs sm:text-sm mt-1">
+                  <p className="text-gray-500 text-sm md:text-xs sm:text-sm mt-1">
                     You need to be logged in to submit an application.
                   </p>
                   <Link
@@ -242,15 +242,15 @@ const JobDetails = () => {
                   <h2 className="text-lg sm:text-xl font-bold text-gray-900">Apply Now</h2>
 
                   {/* User info */}
-                  <div className="bg-gray-50 rounded-xl p-3 text-xs sm:text-sm text-gray-600 border border-gray-200">
+                  <div className="bg-gray-50 rounded-xl p-3 text-sm md:text-xs sm:text-sm text-gray-600 border border-gray-200">
                     <p className="font-medium text-gray-900">{userInfo.name}</p>
                     <p className="text-gray-500">{userInfo.email}</p>
                   </div>
 
                   {/* Phone */}
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number</label>
-                    <input
+                    <label className="block text-sm md:text-xs font-medium text-gray-700 mb-1">Phone Number</label>
+                    <input className="text-base"
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
@@ -261,7 +261,7 @@ const JobDetails = () => {
 
                   {/* Resume */}
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Resume / CV</label>
+                    <label className="block text-sm md:text-xs font-medium text-gray-700 mb-1.5">Resume / CV</label>
                     <div className="flex gap-1.5 mb-2">
                       {['file', 'url'].map((mode) => (
                         <button
@@ -288,12 +288,12 @@ const JobDetails = () => {
                         <input
                           type="file"
                           accept=".pdf,.doc,.docx"
-                          className="hidden"
+                          className="hidden text-base"
                           onChange={(e) => setResumeFile(e.target.files[0])}
                         />
                       </label>
                     ) : (
-                      <input
+                      <input className="text-base"
                         type="url"
                         value={resumeUrl}
                         onChange={(e) => setResumeUrl(e.target.value)}
@@ -305,10 +305,10 @@ const JobDetails = () => {
 
                   {/* Cover Note */}
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-sm md:text-xs font-medium text-gray-700 mb-1">
                       Cover Note <span className="text-gray-400 font-normal">(optional)</span>
                     </label>
-                    <textarea
+                    <textarea className="text-base"
                       rows={3}
                       value={coverNote}
                       onChange={(e) => setCoverNote(e.target.value)}
@@ -324,7 +324,7 @@ const JobDetails = () => {
                   >
                     {submitting ? (
                       <>
-                        <span className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent" />
+                        <span className="animate-spin rounded-full h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 border-2 border-white border-t-transparent" />
                         Submitting...
                       </>
                     ) : (

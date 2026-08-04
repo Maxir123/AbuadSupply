@@ -72,7 +72,7 @@ const DashboardHero = () => {
             <XCircle className="text-red-600 h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7" />
             <CardTitle className="text-sm sm:text-base md:text-lg font-bold">Account Suspended</CardTitle>
           </CardHeader>
-          <CardContent className="py-2 sm:py-3 md:py-4 px-3 sm:px-4 md:px-6 text-xs sm:text-sm">Please contact support for more information.</CardContent>
+          <CardContent className="py-2 sm:py-3 md:py-4 px-3 sm:px-4 md:px-6 text-sm md:text-xs sm:text-sm">Please contact support for more information.</CardContent>
         </Card>
       </div>
     );
@@ -85,7 +85,7 @@ const DashboardHero = () => {
           <CardContent className="pt-4 sm:pt-6 md:pt-8 pb-3 sm:pb-4 md:pb-6 flex flex-col items-center">
             <div className="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-3 md:mb-4">💳</div>
             <CardTitle className="text-base sm:text-lg md:text-xl font-bold mb-1">Complete Registration</CardTitle>
-            <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4 max-w-xs">Pay <strong>₦25,000</strong> to proceed.</p>
+            <p className="text-sm md:text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4 max-w-xs">Pay <strong>₦25,000</strong> to proceed.</p>
             <Link href={`/vendor/pay-registration?vendorId=${vendorInfo?._id}`} className="w-full">
               <Button size="default" className="w-full text-sm sm:text-base">Pay ₦25,000</Button>
             </Link>
@@ -102,7 +102,7 @@ const DashboardHero = () => {
           <CardContent className="pt-4 sm:pt-6 md:pt-8 pb-3 sm:pb-4 md:pb-6 flex flex-col items-center">
             <div className="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-3 md:mb-4">🕐</div>
             <CardTitle className="text-base sm:text-lg md:text-xl font-bold mb-1">Under Review</CardTitle>
-            <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">Fee paid. Admin reviewing your ID.</p>
+            <p className="text-sm md:text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">Fee paid. Admin reviewing your ID.</p>
             <div className="flex justify-center gap-2 sm:gap-3">
               <StatusBadge label="Fee Paid ✓" variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50" icon={<BadgeCheck size={10} className="sm:w-4 sm:h-4" />} />
               <StatusBadge label="Awaiting Review" variant="outline" className="text-amber-600 border-amber-200 bg-amber-50" icon={<Clock size={10} className="sm:w-4 sm:h-4" />} />
@@ -121,13 +121,13 @@ const DashboardHero = () => {
             <div className="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-3 md:mb-4">❌</div>
             <CardTitle className="text-base sm:text-lg md:text-xl font-bold mb-1 text-red-600">Rejected</CardTitle>
             {vendorInfo?.rejectionReason && (
-              <div className="bg-red-50 text-red-800 border border-red-200 rounded-lg p-2 sm:p-3 md:p-4 w-full mb-3 sm:mb-4 text-left text-xs sm:text-sm">
+              <div className="bg-red-50 text-red-800 border border-red-200 rounded-lg p-2 sm:p-3 md:p-4 w-full mb-3 sm:mb-4 text-left text-sm md:text-xs sm:text-sm">
                 <p className="font-bold mb-0.5">Reason:</p>
                 <p>{vendorInfo.rejectionReason}</p>
               </div>
             )}
-            <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">Contact support if this is an error.</p>
-            <Button variant="outline" className="border-red-600 text-red-600 hover:bg-red-50 w-full text-xs sm:text-sm h-8 sm:h-9 md:h-10">Contact Support</Button>
+            <p className="text-sm md:text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">Contact support if this is an error.</p>
+            <Button variant="outline" className="border-red-600 text-red-600 hover:bg-red-50 w-full text-sm md:text-xs sm:text-sm h-8 sm:h-9 md:h-10">Contact Support</Button>
           </CardContent>
         </Card>
       </div>
@@ -140,7 +140,7 @@ const DashboardHero = () => {
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-2 sm:p-3 md:p-4 lg:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5 sm:gap-2 md:gap-3">
           <div>
-            <h1 className="text-xs sm:text-sm md:text-lg lg:text-2xl font-bold tracking-tight">
+            <h1 className="text-sm md:text-xs sm:text-sm md:text-lg lg:text-2xl font-bold tracking-tight">
               Hi, {vendorInfo?.name || vendorInfo?.email?.split("@")[0] || "Vendor"}! 👋
             </h1>
             <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
@@ -148,7 +148,7 @@ const DashboardHero = () => {
               <StatusBadge
                 label="Active"
                 variant="outline"
-                className="text-emerald-600 border-emerald-200 bg-emerald-50 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3 py-0 sm:py-0.5"
+                className="text-emerald-600 border-emerald-200 bg-emerald-50 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 py-0 sm:py-0.5"
                 icon={<BadgeCheck size={8} className="sm:w-3 sm:h-3 md:w-4 md:h-4" />}
               />
             </div>
@@ -174,13 +174,13 @@ const DashboardHero = () => {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-5 sm:h-7 md:h-9 text-[8px] sm:text-xs md:text-sm px-1 sm:px-2 md:px-3 py-0 w-20 sm:w-28 md:w-36"
+              className="h-5 sm:h-7 md:h-9 text-[8px] sm:text-xs md:text-sm px-2 md:px-1 sm:px-2 md:px-3 py-0 w-20 sm:w-28 md:w-36"
             />
             <Input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-5 sm:h-7 md:h-9 text-[8px] sm:text-xs md:text-sm px-1 sm:px-2 md:px-3 py-0 w-20 sm:w-28 md:w-36"
+              className="h-5 sm:h-7 md:h-9 text-[8px] sm:text-xs md:text-sm px-2 md:px-1 sm:px-2 md:px-3 py-0 w-20 sm:w-28 md:w-36"
             />
             <div className="flex bg-gray-100 p-0.5 sm:p-1 rounded-md">
               {["day","week","month","year"].map(p => (
@@ -200,7 +200,7 @@ const DashboardHero = () => {
               disabled={loadingAnalytics}
               variant="outline"
               size="sm"
-              className="h-5 sm:h-7 md:h-9 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 md:px-3"
+              className="h-5 sm:h-7 md:h-9 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3"
             >
               <RefreshCw size={10} className="sm:w-3 sm:h-3 md:w-4 md:h-4 mr-0.5 sm:mr-1" />
               <span className="hidden sm:inline">Refresh</span>
@@ -211,19 +211,19 @@ const DashboardHero = () => {
         <CardContent className="p-1.5 sm:p-3 md:p-4 lg:p-5">
           {loadingAnalytics ? (
             <div className="py-8 sm:py-12 md:py-16 flex justify-center">
-              <RefreshCw className="animate-spin text-blue-600 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8" />
+              <RefreshCw className="animate-spin text-blue-600 w-5 md:w-4 h-5 md:h-4 sm:w-6 sm:h-6 md:w-8 md:h-8" />
             </div>
           ) : (
             <>
               {/* KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 sm:gap-2 md:gap-3 mb-2 sm:mb-3 md:mb-4">
                 {[
-                  { label: "Gross Sales", value: formatNaira(analytics?.salesSummary?.totalRevenue || 0), icon: <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-600" /> },
+                  { label: "Gross Sales", value: formatNaira(analytics?.salesSummary?.totalRevenue || 0), icon: <DollarSign className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-600" /> },
                   { 
                     label: "Net Earnings", 
                     value: formatNaira((vendorInfo?.wallet?.totalRevenue || 0) - (vendorInfo?.wallet?.pendingBalance || 0)), 
 
-                    icon: <Wallet className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-green-600" />,
+                    icon: <Wallet className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-green-600" />,
                     subtitle: `After ${
                       vendorInfo?.subscriptionDetails?.plan === 'premium' ? '1%' 
                       : vendorInfo?.subscriptionDetails?.plan === 'business' ? '2%'
@@ -232,10 +232,10 @@ const DashboardHero = () => {
                       : '5%'
                     } Platform Commission`
                   },
-                  { label: "Orders", value: analytics?.salesSummary?.totalOrders || 0, icon: <ShoppingBag className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-emerald-600" /> },
-                  { label: "Items Sold", value: analytics?.salesSummary?.totalQuantitySold || 0, icon: <PackageOpen className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-amber-500" /> },
-                  { label: "Avg Order", value: formatNaira(analytics?.salesSummary?.averageOrderValue || 0), icon: <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-indigo-500" /> },
-                  { label: "Reviews", value: `${analytics?.reviewStats?.totalReviews||0} (${(analytics?.reviewStats?.avgRating||0).toFixed(1)}★)`, icon: <Star className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-yellow-500" fill="currentColor" /> },
+                  { label: "Orders", value: analytics?.salesSummary?.totalOrders || 0, icon: <ShoppingBag className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-emerald-600" /> },
+                  { label: "Items Sold", value: analytics?.salesSummary?.totalQuantitySold || 0, icon: <PackageOpen className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-amber-500" /> },
+                  { label: "Avg Order", value: formatNaira(analytics?.salesSummary?.averageOrderValue || 0), icon: <TrendingUp className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-indigo-500" /> },
+                  { label: "Reviews", value: `${analytics?.reviewStats?.totalReviews||0} (${(analytics?.reviewStats?.avgRating||0).toFixed(1)}★)`, icon: <Star className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 text-yellow-500" fill="currentColor" /> },
                 ].map((k,i) => (
                   <div key={i} className="bg-white border border-gray-100 rounded-lg p-1 sm:p-2 md:p-3 flex flex-col">
                     <div className="flex items-center justify-between">
@@ -333,7 +333,7 @@ const DashboardHero = () => {
             {vendorInfo?.vendorBankInfo?.bankName && (
               <div className="mt-2 sm:mt-3 md:mt-4 border-t pt-2 sm:pt-3 md:pt-4">
                 <span className="text-[8px] sm:text-xs md:text-sm font-semibold flex items-center gap-1 sm:gap-2">
-                  <CreditCard className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-500" /> Bank
+                  <CreditCard className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-500" /> Bank
                 </span>
                 <div className="grid grid-cols-3 gap-1 sm:gap-2 md:gap-3 mt-0.5 sm:mt-1">
                   <div className="p-1 sm:p-2 md:p-3 bg-blue-50/50 rounded border border-blue-100">
@@ -361,7 +361,7 @@ const DashboardHero = () => {
             <div className="relative">
               <Bell size={14} className="sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-500" />
               {(analytics?.notifications?.unreadCount||0) > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[7px] sm:text-[8px] md:text-[10px] font-bold px-1 rounded-full min-w-[14px] sm:min-w-[16px] md:min-w-[18px] h-[14px] sm:h-[16px] md:h-[18px] flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[7px] sm:text-[8px] md:text-[10px] font-bold px-2 md:px-1 rounded-full min-w-[14px] sm:min-w-[16px] md:min-w-[18px] h-[14px] sm:h-[16px] md:h-[18px] flex items-center justify-center">
                   {analytics.notifications.unreadCount}
                 </span>
               )}

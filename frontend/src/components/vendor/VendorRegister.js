@@ -225,9 +225,9 @@ const VendorRegister = () => {
       {/* Back to Home Button - absolute positioned top-left for md+, relative above for mobile */}
       <Link 
         href="/" 
-        className="absolute top-4 left-4 md:top-8 md:left-8 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium text-xs md:text-sm"
+        className="absolute top-4 left-4 md:top-8 md:left-8 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium text-sm md:text-xs md:text-sm"
       >
-        <ArrowLeft className="w-4 h-4 mr-1 md:w-5 md:h-5 md:mr-2" />
+        <ArrowLeft className="w-5 md:w-4 h-5 md:h-4 mr-1 md:w-5 md:h-5 md:mr-2" />
         Back to Home
       </Link>
 
@@ -246,11 +246,11 @@ const VendorRegister = () => {
             >
               <CardContent className="p-2 sm:p-4 md:p-6 flex flex-col items-center text-center">
                 <div className="w-8 h-8 sm:w-12 sm:h-12 md:w-16 md:h-16 bg-blue-50 rounded-full flex items-center justify-center mb-1 sm:mb-2 md:mb-3 group-hover:bg-blue-100 transition-colors">
-                  <GraduationCap className="text-blue-600 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8" />
+                  <GraduationCap className="text-blue-600 w-5 md:w-4 h-5 md:h-4 sm:w-6 sm:h-6 md:w-8 md:h-8" />
                 </div>
                 <h3 className="text-[9px] sm:text-lg md:text-xl font-bold text-gray-900">Student</h3>
                 <p className="text-[7px] sm:text-xs md:text-sm text-gray-400">For ABUAD students</p>
-                <span className="text-xs sm:text-base md:text-xl font-bold text-green-600 mt-2">Free</span>
+                <span className="text-sm md:text-xs sm:text-base md:text-xl font-bold text-green-600 mt-2">Free</span>
               </CardContent>
             </Card>
 
@@ -260,11 +260,11 @@ const VendorRegister = () => {
             >
               <CardContent className="p-2 sm:p-4 md:p-6 flex flex-col items-center text-center">
                 <div className="w-8 h-8 sm:w-12 sm:h-12 md:w-16 md:h-16 bg-indigo-50 rounded-full flex items-center justify-center mb-1 sm:mb-2 md:mb-3 group-hover:bg-indigo-100 transition-colors">
-                  <Store className="text-indigo-600 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8" />
+                  <Store className="text-indigo-600 w-5 md:w-4 h-5 md:h-4 sm:w-6 sm:h-6 md:w-8 md:h-8" />
                 </div>
                 <h3 className="text-[9px] sm:text-lg md:text-xl font-bold text-gray-900">External</h3>
                 <p className="text-[7px] sm:text-xs md:text-sm text-gray-400">Businesses & non-students</p>
-                <span className="text-xs sm:text-base md:text-xl font-bold text-green-600 mt-2">Free</span>
+                <span className="text-sm md:text-xs sm:text-base md:text-xl font-bold text-green-600 mt-2">Free</span>
               </CardContent>
             </Card>
 
@@ -293,16 +293,16 @@ const VendorRegister = () => {
                 <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <Label htmlFor="fullName" className="text-[7px] sm:text-xs md:text-sm font-medium">Full Name *</Label>
-                    <Input id="fullName" type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                    <Input id="fullName" type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                   </div>
                   <div>
                     <Label htmlFor="email" className="text-[7px] sm:text-xs md:text-sm font-medium">Email *</Label>
-                    <Input id="email" type="email" required value={email} readOnly className="bg-gray-100 cursor-not-allowed h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                    <Input id="email" type="email" required value={email} readOnly className="bg-gray-100 cursor-not-allowed h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                     <p className="text-[6px] sm:text-[9px] md:text-[10px] text-gray-500 mt-1">Vendor access uses this same login.</p>
                   </div>
                   <div>
                     <Label htmlFor="phoneNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Phone *</Label>
-                    <Input id="phoneNumber" type="tel" required value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                    <Input id="phoneNumber" type="tel" required value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                   </div>
                 </div>
 
@@ -317,12 +317,12 @@ const VendorRegister = () => {
                     <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 sm:grid-cols-2">
                       <div>
                         <Label htmlFor="matricNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Matric No. *</Label>
-                        <Input id="matricNumber" type="text" required value={matricNumber} onChange={(e) => setMatricNumber(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                        <Input id="matricNumber" type="text" required value={matricNumber} onChange={(e) => setMatricNumber(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                       </div>
                       <div>
                         <Label htmlFor="level" className="text-[7px] sm:text-xs md:text-sm font-medium">Level *</Label>
                         <Select required value={level} onValueChange={setLevel}>
-                          <SelectTrigger id="level" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
+                          <SelectTrigger id="level" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
                             <SelectValue placeholder="Select" />
                           </SelectTrigger>
                           <SelectContent>
@@ -333,7 +333,7 @@ const VendorRegister = () => {
                       <div className="sm:col-span-2">
                         <Label htmlFor="department" className="text-[7px] sm:text-xs md:text-sm font-medium">Department *</Label>
                         <Select required value={department} onValueChange={setDepartment}>
-                          <SelectTrigger id="department" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
+                          <SelectTrigger id="department" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
                             <SelectValue placeholder="Select" />
                           </SelectTrigger>
                           <SelectContent>
@@ -345,9 +345,9 @@ const VendorRegister = () => {
                         <Label className="text-[7px] sm:text-xs md:text-sm font-medium">Student ID (Front) *</Label>
                         {!idCardPreview ? (
                           <Label htmlFor="idCardFile" className="flex flex-col items-center justify-center w-full h-16 sm:h-24 md:h-32 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition">
-                            <Upload className="text-gray-400 w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mb-0.5 sm:mb-1 md:mb-2" />
+                            <Upload className="text-gray-400 w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mb-0.5 sm:mb-1 md:mb-2" />
                             <span className="text-[7px] sm:text-xs md:text-sm text-gray-400 font-normal">Upload ID (Image/PDF)</span>
-                            <input id="idCardFile" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => handleFileChange(e, setIdCardFile, setIdCardPreview)} />
+                            <input id="idCardFile" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden text-base" onChange={(e) => handleFileChange(e, setIdCardFile, setIdCardPreview)} />
                           </Label>
                         ) : (
                           <div className="relative rounded overflow-hidden border border-gray-200 h-16 sm:h-24 md:h-32">
@@ -359,7 +359,7 @@ const VendorRegister = () => {
                                 <img src={idCardPreview} alt="Preview" className="w-full h-full object-cover" />
                               </>
                             )}
-                            <Button type="button" variant="destructive" size="sm" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-0.5 right-0.5 h-5 sm:h-6 md:h-7 px-1 sm:px-1.5 md:px-2 text-[6px] sm:text-[8px] md:text-[10px]">✕</Button>
+                            <Button type="button" variant="destructive" size="sm" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-0.5 right-0.5 h-5 sm:h-6 md:h-7 px-2 md:px-1 sm:px-1.5 md:px-2 text-[6px] sm:text-[8px] md:text-[10px]">✕</Button>
                           </div>
                         )}
                       </div>
@@ -373,19 +373,19 @@ const VendorRegister = () => {
                     <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 sm:grid-cols-2">
                       <div>
                         <Label htmlFor="businessName" className="text-[7px] sm:text-xs md:text-sm font-medium">Business Name *</Label>
-                        <Input id="businessName" type="text" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                        <Input id="businessName" type="text" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                       </div>
                       <div>
                         <Label htmlFor="businessType" className="text-[7px] sm:text-xs md:text-sm font-medium">Business Type *</Label>
-                        <Input id="businessType" type="text" required placeholder="e.g. Fashion" value={businessType} onChange={(e) => setBusinessType(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                        <Input id="businessType" type="text" required placeholder="e.g. Fashion" value={businessType} onChange={(e) => setBusinessType(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                       </div>
                       <div className="sm:col-span-2">
                         <Label className="text-[7px] sm:text-xs md:text-sm font-medium">Government ID (NIN, DL, etc.) *</Label>
                         {!govIdPreview ? (
                           <Label htmlFor="govIdFile" className="flex flex-col items-center justify-center w-full h-16 sm:h-24 md:h-32 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-indigo-400 hover:bg-indigo-50 transition">
-                            <Upload className="text-gray-400 w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mb-0.5 sm:mb-1 md:mb-2" />
+                            <Upload className="text-gray-400 w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mb-0.5 sm:mb-1 md:mb-2" />
                             <span className="text-[7px] sm:text-xs md:text-sm text-gray-400 font-normal">Upload ID (Image/PDF)</span>
-                            <input id="govIdFile" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => handleFileChange(e, setGovIdFile, setGovIdPreview)} />
+                            <input id="govIdFile" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden text-base" onChange={(e) => handleFileChange(e, setGovIdFile, setGovIdPreview)} />
                           </Label>
                         ) : (
                           <div className="relative rounded overflow-hidden border border-gray-200 h-16 sm:h-24 md:h-32">
@@ -397,7 +397,7 @@ const VendorRegister = () => {
                                 <img src={govIdPreview} alt="Preview" className="w-full h-full object-cover" />
                               </>
                             )}
-                            <Button type="button" variant="destructive" size="sm" onClick={() => { setGovIdFile(null); setGovIdPreview(null); }} className="absolute top-0.5 right-0.5 h-5 sm:h-6 md:h-7 px-1 sm:px-1.5 md:px-2 text-[6px] sm:text-[8px] md:text-[10px]">✕</Button>
+                            <Button type="button" variant="destructive" size="sm" onClick={() => { setGovIdFile(null); setGovIdPreview(null); }} className="absolute top-0.5 right-0.5 h-5 sm:h-6 md:h-7 px-2 md:px-1 sm:px-1.5 md:px-2 text-[6px] sm:text-[8px] md:text-[10px]">✕</Button>
                           </div>
                         )}
                       </div>
@@ -407,15 +407,15 @@ const VendorRegister = () => {
                     <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <Label htmlFor="guarantorName" className="text-[7px] sm:text-xs md:text-sm font-medium">Guarantor Full Name *</Label>
-                        <Input id="guarantorName" type="text" required value={guarantorName} onChange={(e) => setGuarantorName(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                        <Input id="guarantorName" type="text" required value={guarantorName} onChange={(e) => setGuarantorName(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                       </div>
                       <div>
                         <Label htmlFor="guarantorPhone" className="text-[7px] sm:text-xs md:text-sm font-medium">Guarantor Phone *</Label>
-                        <Input id="guarantorPhone" type="tel" required value={guarantorPhone} onChange={(e) => setGuarantorPhone(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                        <Input id="guarantorPhone" type="tel" required value={guarantorPhone} onChange={(e) => setGuarantorPhone(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                       </div>
                       <div>
                         <Label htmlFor="guarantorRelationship" className="text-[7px] sm:text-xs md:text-sm font-medium">Relationship *</Label>
-                        <Input id="guarantorRelationship" type="text" required placeholder="e.g. Parent" value={guarantorRelationship} onChange={(e) => setGuarantorRelationship(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
+                        <Input id="guarantorRelationship" type="text" required placeholder="e.g. Parent" value={guarantorRelationship} onChange={(e) => setGuarantorRelationship(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                       </div>
                     </div>
                   </>
@@ -430,7 +430,7 @@ const VendorRegister = () => {
                     <div>
                       <Label htmlFor="bankCode" className="text-[7px] sm:text-xs md:text-sm font-medium">Bank Name *</Label>
                       <Select required value={bankCode} onValueChange={setBankCode}>
-                        <SelectTrigger id="bankCode" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
+                        <SelectTrigger id="bankCode" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
                           <SelectValue placeholder="Select Bank" />
                         </SelectTrigger>
                         <SelectContent>
@@ -440,13 +440,13 @@ const VendorRegister = () => {
                     </div>
                     <div className="sm:col-span-2">
                       <Label htmlFor="accountNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Account Number *</Label>
-                      <Input id="accountNumber" type="text" maxLength="10" required value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" placeholder="10-digit account number" />
+                      <Input id="accountNumber" type="text" maxLength="10" required value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" placeholder="10-digit account number" />
                     </div>
                     <div className="sm:col-span-2 relative">
                       <Label htmlFor="accountName" className="text-[7px] sm:text-xs md:text-sm font-medium">Account Name *</Label>
                       <div className="relative">
                         <Input id="accountName" type="text" required readOnly value={accountName} className={`h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl bg-gray-100 ${resolvingAccount ? "opacity-50" : ""}`} placeholder={resolvingAccount ? "Verifying account..." : "Account name will appear here"} />
-                        {resolvingAccount && <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-3 w-3 sm:h-4 sm:w-4 animate-spin text-gray-400" />}
+                        {resolvingAccount && <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 animate-spin text-gray-400" />}
                       </div>
                       <p className="text-[6px] sm:text-[10px] md:text-xs text-gray-500 mt-1">This name is verified automatically and cannot be changed manually.</p>
                     </div>
@@ -455,7 +455,7 @@ const VendorRegister = () => {
                 <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 mt-2 sm:mt-4">
                   <div className="sm:col-span-2">
                     <Label htmlFor="applicationNote" className="text-[7px] sm:text-xs md:text-sm font-medium">Why should you be a vendor? Why should we trust you? *</Label>
-                    <textarea 
+                    <textarea className="text-base" 
                       id="applicationNote" 
                       required 
                       value={applicationNote} 
@@ -475,7 +475,7 @@ const VendorRegister = () => {
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="mr-1 h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 animate-spin" />
+                      <Loader2 className="mr-1 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 animate-spin" />
                       Processing...
                     </>
                   ) : `Submit Application`}
@@ -497,7 +497,7 @@ const VendorRegister = () => {
                 Your vendor application has been successfully submitted for review. You will receive an email once it is approved.
               </p>
               <div className="mt-4">
-                <Link href="/" className="text-blue-600 font-medium hover:underline text-xs sm:text-sm">Return Home</Link>
+                <Link href="/" className="text-blue-600 font-medium hover:underline text-sm md:text-xs sm:text-sm">Return Home</Link>
               </div>
             </CardContent>
           </Card>

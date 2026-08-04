@@ -45,7 +45,7 @@ const ChangePill = ({ change }) => {
   const isPositive = change > 0;
   const isZero = change === 0;
   
-  if (isZero) return <span className="text-[9px] sm:text-[10px] text-gray-400 font-medium bg-gray-100 px-1.5 py-0.5 rounded-full">-</span>;
+  if (isZero) return <span className="text-[9px] sm:text-[10px] text-gray-400 font-medium bg-gray-100 px-2 md:px-1.5 py-0.5 rounded-full">-</span>;
 
   return (
     <span className={`flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
@@ -130,7 +130,7 @@ const AnalyticsContent = () => {
               {/* Chart */}
               <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-3.5 sm:p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-3 sm:mb-6">
-                  <h2 className="text-xs sm:text-base font-bold text-gray-800">Revenue & Orders Trend</h2>
+                  <h2 className="text-sm md:text-xs sm:text-base font-bold text-gray-800">Revenue & Orders Trend</h2>
                 </div>
                 <div className="h-44 sm:h-72 w-full">
                   {data.chartData?.length > 0 ? (
@@ -154,7 +154,7 @@ const AnalyticsContent = () => {
                       </AreaChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs sm:text-sm">
+                    <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm md:text-xs sm:text-sm">
                       No trend data for this period
                     </div>
                   )}
@@ -173,7 +173,7 @@ const AnalyticsContent = () => {
                 <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-3 sm:p-5 shadow-sm flex flex-col justify-center">
                   <p className="text-[10px] sm:text-xs text-gray-500 font-medium mb-1 flex justify-between items-center">
                     <span className="truncate pr-1">Returning Rate</span>
-                    <span className="font-bold text-blue-600 text-xs sm:text-sm">{Number(data.customerInsights?.returningRatio || 0).toFixed(1)}%</span>
+                    <span className="font-bold text-blue-600 text-sm md:text-xs sm:text-sm">{Number(data.customerInsights?.returningRatio || 0).toFixed(1)}%</span>
                   </p>
                   <div className="w-full bg-gray-100 rounded-full h-1.5 sm:h-2 mt-1 sm:mt-2">
                     <div className="bg-blue-500 h-1.5 sm:h-2 rounded-full" style={{ width: `${Math.min(100, data.customerInsights?.returningRatio || 0)}%` }}></div>
@@ -189,7 +189,7 @@ const AnalyticsContent = () => {
               {/* Recent Orders */}
               <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-3.5 sm:p-5 shadow-sm flex flex-col">
                 <div className="flex items-center justify-between mb-3 sm:mb-4">
-                  <h2 className="text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2">
+                  <h2 className="text-sm md:text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2">
                     <FiClock className="text-gray-400" /> Recent Orders
                   </h2>
                 </div>
@@ -198,19 +198,19 @@ const AnalyticsContent = () => {
                     data.recentOrders.map((order) => (
                       <div key={order._id} className="flex items-center justify-between border-b border-gray-50 pb-2.5 sm:pb-3 last:border-0 last:pb-0">
                         <div className="min-w-0 pr-2">
-                          <p className="text-xs sm:text-sm font-semibold text-gray-800 truncate">{order.buyerName}</p>
+                          <p className="text-sm md:text-xs sm:text-sm font-semibold text-gray-800 truncate">{order.buyerName}</p>
                           <p className="text-[9px] sm:text-[10px] text-gray-400 mt-0.5 truncate">{new Date(order.createdAt).toLocaleDateString()} • #{order.orderNumber || order._id.substring(0,8)}</p>
                         </div>
                         <div className="text-right flex-shrink-0">
-                          <p className="text-xs sm:text-sm font-bold text-gray-900">{formatNaira(order.amount)}</p>
-                          <span className="text-[8px] sm:text-[9px] px-1.5 sm:px-2 py-0.5 rounded font-medium uppercase tracking-wider bg-gray-100 text-gray-600 mt-0.5 inline-block">
+                          <p className="text-sm md:text-xs sm:text-sm font-bold text-gray-900">{formatNaira(order.amount)}</p>
+                          <span className="text-[8px] sm:text-[9px] px-2 md:px-1.5 sm:px-2 py-0.5 rounded font-medium uppercase tracking-wider bg-gray-100 text-gray-600 mt-0.5 inline-block">
                             {order.status?.replace(/_/g, ' ')}
                           </span>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="text-xs text-gray-400 py-4 text-center">No recent orders found.</div>
+                    <div className="text-sm md:text-xs text-gray-400 py-4 text-center">No recent orders found.</div>
                   )}
                 </div>
               </div>
@@ -218,7 +218,7 @@ const AnalyticsContent = () => {
               {/* Low Stock Alerts */}
               <div className="bg-white rounded-xl sm:rounded-2xl border border-red-100 p-3.5 sm:p-5 shadow-sm flex flex-col">
                 <div className="flex items-center justify-between mb-3 sm:mb-4">
-                  <h2 className="text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2">
+                  <h2 className="text-sm md:text-xs sm:text-sm font-bold text-gray-800 flex items-center gap-1.5 sm:gap-2">
                     <FiAlertCircle className="text-red-500" /> Low Stock Alerts
                   </h2>
                 </div>
@@ -227,7 +227,7 @@ const AnalyticsContent = () => {
                     data.lowStockAlerts.map(item => (
                       <div key={item._id} className="flex justify-between items-center bg-red-50/50 p-2 sm:p-2.5 rounded-lg border border-red-50">
                         <p className="text-[11px] sm:text-xs font-medium text-gray-700 truncate pr-2">{item.name}</p>
-                        <span className="text-[9px] sm:text-[10px] font-bold text-red-600 whitespace-nowrap bg-red-100 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
+                        <span className="text-[9px] sm:text-[10px] font-bold text-red-600 whitespace-nowrap bg-red-100 px-2 md:px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
                           {item.stock} left
                         </span>
                       </div>

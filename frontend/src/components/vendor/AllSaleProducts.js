@@ -224,7 +224,7 @@ const AllSaleProducts = () => {
     {
       accessorKey: "brand",
       header: "Brand",
-      cell: ({ row }) => <span className="text-xs">{row.original.brand || "N/A"}</span>,
+      cell: ({ row }) => <span className="text-sm md:text-xs">{row.original.brand || "N/A"}</span>,
     },
     {
       accessorKey: "discountPrice",
@@ -249,7 +249,7 @@ const AllSaleProducts = () => {
     {
       accessorKey: "mainCategory",
       header: "Category",
-      cell: ({ row }) => <span className="text-xs">{capitalize(row.original.mainCategory)}</span>,
+      cell: ({ row }) => <span className="text-sm md:text-xs">{capitalize(row.original.mainCategory)}</span>,
     },
     {
       id: "actions",
@@ -319,11 +319,11 @@ const AllSaleProducts = () => {
             <div>
               <div className="flex items-center gap-1">
                 <h1 className="text-sm font-bold tracking-tight text-gray-900">Sales</h1>
-                <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-xs px-1.5 py-0.5">
+                <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-sm md:text-xs px-2 md:px-1.5 py-0.5">
                   {sales?.length || 0}
                 </Badge>
               </div>
-              <p className="text-xs text-gray-500">Manage discounts</p>
+              <p className="text-sm md:text-xs text-gray-500">Manage discounts</p>
             </div>
           </div>
         </CardContent>
@@ -335,7 +335,7 @@ const AllSaleProducts = () => {
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-1.5">
           <div className="relative max-w-sm">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 text-gray-400" />
             <Input
               className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
               placeholder="Search by name or ID..."
@@ -360,10 +360,10 @@ const AllSaleProducts = () => {
                       {sale.name || "Unnamed Product"}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <Badge className="text-[10px] px-1.5 py-0.5 bg-purple-100 text-purple-800 border-none">
+                      <Badge className="text-[10px] px-2 md:px-1.5 py-0.5 bg-purple-100 text-purple-800 border-none">
                         {sale.brand || "N/A"}
                       </Badge>
-                      <span className="text-xs font-semibold text-green-600">
+                      <span className="text-sm md:text-xs font-semibold text-green-600">
                         {formatNaira(sale.discountPrice)}
                       </span>
                     </div>
@@ -376,7 +376,7 @@ const AllSaleProducts = () => {
                     Stock: {sale.stock || 0}
                   </Badge>
                 </div>
-                <div className="text-xs text-gray-400 truncate">
+                <div className="text-sm md:text-xs text-gray-400 truncate">
                   {sale.mainCategory || "Uncategorized"} {sale.subCategory ? `› ${sale.subCategory}` : ""}
                 </div>
                 <div className="flex justify-end gap-0.5">
@@ -443,7 +443,7 @@ const AllSaleProducts = () => {
                 <Card className="shadow-none border-gray-200 bg-gray-50/50 md:col-span-2">
                   <CardContent className="p-2">
                     <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">{singleSale.name || "Unnamed Product"}</h3>
-                    <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
+                    <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
                       <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand || "N/A"}</span></p>
                       <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory || "N/A"}</p>
                       <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory || "N/A"}</p>
@@ -456,7 +456,7 @@ const AllSaleProducts = () => {
                 <Card className="shadow-none border-gray-200 bg-gray-50/50">
                   <CardContent className="p-2">
                     <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Pricing</h3>
-                    <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
+                    <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
                       <p><span className="text-gray-500">Orig:</span> <span className="line-through">{formatNaira(singleSale.originalPrice)}</span></p>
                       <p><span className="text-gray-500">Sale:</span> <span className="font-bold text-green-600">{formatNaira(singleSale.discountPrice)}</span></p>
                       <p><span className="text-gray-500">Stock:</span> <Badge className="text-[10px] sm:text-xs px-2 py-0.5 bg-gray-100 text-gray-900">{singleSale.stock || 0}</Badge></p>
@@ -474,7 +474,7 @@ const AllSaleProducts = () => {
                       ) : (
                         <div className="w-10 h-10 bg-gray-200 rounded-full" />
                       )}
-                      <div className="text-xs sm:text-sm text-gray-900">
+                      <div className="text-sm md:text-xs sm:text-sm text-gray-900">
                         <p className="font-bold">{singleSale.vendor?.name || vendorInfo?.name || "N/A"}</p>
                       </div>
                     </div>
@@ -508,7 +508,7 @@ const AllSaleProducts = () => {
           </div>
           
           <DialogFooter className="mt-4">
-            <Button size="sm" className="h-8 sm:h-10 text-xs sm:text-sm px-4" onClick={() => setOpenViewModal(false)}>Close</Button>
+            <Button size="sm" className="h-8 sm:h-10 text-sm md:text-xs sm:text-sm px-4" onClick={() => setOpenViewModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

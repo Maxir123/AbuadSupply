@@ -44,7 +44,7 @@ const OrdersRefund = () => {
     return <div className="flex justify-center items-center min-h-[40vh]"><Loader2 className="h-6 w-6 animate-spin text-blue-600" /></div>;
   }
 
-  if (error) return <div className="max-w-4xl mx-auto px-4 py-8"><div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-xs">{error}</div></div>;
+  if (error) return <div className="max-w-4xl mx-auto px-4 py-8"><div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-sm md:text-xs">{error}</div></div>;
 
   const refundStatuses = ['refund_approved', 'Processing refund', 'refund_rejected', 'refunded'];
   const eligibleRefunds = orders?.filter((order) => refundStatuses.includes(order.status)) || [];
@@ -55,9 +55,9 @@ const OrdersRefund = () => {
       {/* ── header – ultra minimal ── */}
       <div className="flex items-center justify-between mb-1.5">
         <div className="flex items-center gap-1">
-          <Receipt className="h-3 w-3 text-blue-600" />
+          <Receipt className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 text-blue-600" />
           <h1 className="text-[10px] font-bold text-gray-900">Refunds</h1>
-          {hasRefunds && <span className="text-[7px] bg-blue-100 text-blue-700 px-1 py-0 rounded-full">{eligibleRefunds.length}</span>}
+          {hasRefunds && <span className="text-[7px] bg-blue-100 text-blue-700 px-2 md:px-1 py-0 rounded-full">{eligibleRefunds.length}</span>}
         </div>
         <span className="text-[7px] text-gray-400">track</span>
       </div>
@@ -71,11 +71,11 @@ const OrdersRefund = () => {
                 <Table>
                   <TableHeader className="bg-gray-50/50">
                     <TableRow>
-                      <TableHead className="px-2 py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500">Order</TableHead>
-                      <TableHead className="px-2 py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500">Status</TableHead>
-                      <TableHead className="px-2 py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500 text-center">Qty</TableHead>
-                      <TableHead className="px-2 py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500">Total</TableHead>
-                      <TableHead className="px-2 py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500 text-right">Action</TableHead>
+                      <TableHead className="px-2 py-1.5 md:py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500">Order</TableHead>
+                      <TableHead className="px-2 py-1.5 md:py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500">Status</TableHead>
+                      <TableHead className="px-2 py-1.5 md:py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500 text-center">Qty</TableHead>
+                      <TableHead className="px-2 py-1.5 md:py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500">Total</TableHead>
+                      <TableHead className="px-2 py-1.5 md:py-1 text-[7px] font-semibold uppercase tracking-wider text-gray-500 text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -83,22 +83,22 @@ const OrdersRefund = () => {
                       const config = statusConfig[order.status] || { label: order.status, className: 'bg-gray-100' };
                       return (
                         <TableRow key={order._id}>
-                          <TableCell className="font-mono text-[8px] font-medium text-gray-600 px-2 py-1">
+                          <TableCell className="font-mono text-[8px] font-medium text-gray-600 px-2 py-1.5 md:py-1">
                             #{String(order._id).slice(-8).toUpperCase()}
                           </TableCell>
-                          <TableCell className="px-2 py-1">
+                          <TableCell className="px-2 py-1.5 md:py-1">
                             <Badge className={`text-[7px] px-1 py-0 border-0 ${config.className} font-semibold`}>
                               {config.label}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-center text-[8px] text-gray-700 px-2 py-1">
+                          <TableCell className="text-center text-[8px] text-gray-700 px-2 py-1.5 md:py-1">
                             {order.items?.length || order.orderItems?.length || 0}
                           </TableCell>
-                          <TableCell className="text-[8px] font-semibold text-gray-900 px-2 py-1">
+                          <TableCell className="text-[8px] font-semibold text-gray-900 px-2 py-1.5 md:py-1">
                             {formatNaira(order.totalPrice || 0)}
                           </TableCell>
-                          <TableCell className="text-right px-2 py-1">
-                            <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5 rounded-full" asChild>
+                          <TableCell className="text-right px-2 py-1.5 md:py-1">
+                            <Button variant="outline" size="sm" className="h-5 text-[7px] px-2 md:px-1.5 rounded-full" asChild>
                               <Link href={`/user/orders/track/${order._id}`}>Track</Link>
                             </Button>
                           </TableCell>
@@ -114,7 +114,7 @@ const OrdersRefund = () => {
                 {eligibleRefunds.map((order) => {
                   const config = statusConfig[order.status] || { label: order.status, className: 'bg-gray-100' };
                   return (
-                    <div key={order._id} className="px-2 py-1.5 flex items-center justify-between hover:bg-gray-50 transition">
+                    <div key={order._id} className="px-2 py-1.5 md:py-1.5 flex items-center justify-between hover:bg-gray-50 transition">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
                           <span className="font-mono text-[8px] font-medium text-gray-600">#{String(order._id).slice(-8).toUpperCase()}</span>
@@ -128,7 +128,7 @@ const OrdersRefund = () => {
                       </div>
                       <Button variant="ghost" size="sm" className="h-5 w-5 p-0" asChild>
                         <Link href={`/user/orders/track/${order._id}`}>
-                          <ArrowRight className="w-3 h-3 text-gray-400" />
+                          <ArrowRight className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 text-gray-400" />
                         </Link>
                       </Button>
                     </div>

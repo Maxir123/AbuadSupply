@@ -44,7 +44,7 @@ const OrderSuccess = () => {
           Thank you for your purchase. You will receive an email with your order details shortly.
         </p>
         <Link href="/" passHref>
-          <button className="px-4 sm:px-5 md:px-6 py-1.5 sm:py-2 md:py-2.5 bg-blue-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-600 transition duration-300 text-sm sm:text-base">
+          <button className="px-4 sm:px-5 md:px-6 py-1.5 md:py-1.5 sm:py-2 md:py-2.5 bg-blue-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-600 transition duration-300 text-sm sm:text-base">
             Continue Shopping
           </button>
         </Link>

@@ -320,7 +320,7 @@ const PlaceOrder = ({ categories }) => {
       <Header categories={categories} />
 
       {/* ── Stepper – extra compact on mobile ── */}
-      <div className="flex justify-center py-1 sm:py-6 px-1 sm:px-4">
+      <div className="flex justify-center py-1.5 md:py-1 sm:py-6 px-2 md:px-1 sm:px-4">
         <Stepper activeStep={3} alternativeLabel className="w-full max-w-2xl">
           {steps.map((label) => (
             <Step key={label}>
@@ -330,13 +330,13 @@ const PlaceOrder = ({ categories }) => {
         </Stepper>
       </div>
 
-      <div className="flex-grow container mx-auto px-1 sm:px-4 py-1 sm:py-8 flex flex-col lg:flex-row gap-1 sm:gap-8">
+      <div className="flex-grow container mx-auto px-2 md:px-1 sm:px-4 py-1.5 md:py-1 sm:py-8 flex flex-col lg:flex-row gap-1 sm:gap-8">
         {/* ── Left column – order items ── */}
         <div className="flex-1 space-y-1 sm:space-y-6">
           {userInfo && shippingAddress && orderItems.length > 0 && (
             <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
               <CardContent className="p-2 sm:p-6">
-                <h3 className="text-xs sm:text-xl font-semibold mb-1 sm:mb-4">
+                <h3 className="text-sm md:text-xs sm:text-xl font-semibold mb-1 sm:mb-4">
                   Shipping Address
                 </h3>
 
@@ -373,7 +373,7 @@ const PlaceOrder = ({ categories }) => {
           {paymentMethod && orderItems.length > 0 && (
             <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100">
               <CardContent className="p-2 sm:p-6">
-                <h3 className="text-xs sm:text-xl font-semibold mb-1 sm:mb-4">
+                <h3 className="text-sm md:text-xs sm:text-xl font-semibold mb-1 sm:mb-4">
                   Payment Method
                 </h3>
                 <p className="text-gray-700 text-[9px] sm:text-base capitalize">{paymentMethod}</p>
@@ -406,7 +406,7 @@ const PlaceOrder = ({ categories }) => {
                     {group.items.map((item) => (
                       <div
                         key={item._id}
-                        className="flex items-center gap-0.5 py-1.5 border-b last:border-0 overflow-hidden flex-nowrap md:grid md:grid-cols-4 md:gap-3 md:py-3"
+                        className="flex items-center gap-0.5 py-1.5 md:py-1.5 border-b last:border-0 overflow-hidden flex-nowrap md:grid md:grid-cols-4 md:gap-3 md:py-3"
                       >
                         <Link href={`/deals/${item._id}`} passHref>
                           <div className="relative w-8 h-8 sm:w-14 sm:h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
@@ -427,16 +427,16 @@ const PlaceOrder = ({ categories }) => {
                         <div className="flex items-center gap-0.5 flex-shrink-0 md:justify-center">
                           <button
                             onClick={() => decrement(item)}
-                            className="w-4 h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-[8px]"
+                            className="w-5 md:w-4 h-5 md:h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-[8px]"
                           >
                             <HiOutlineMinus size={8} className="sm:text-sm" />
                           </button>
-                          <span className="w-4 sm:w-8 text-center text-[8px] sm:text-sm font-medium">
+                          <span className="w-5 md:w-4 sm:w-8 text-center text-[8px] sm:text-sm font-medium">
                             {item.qty}
                           </span>
                           <button
                             onClick={() => increment(item)}
-                            className="w-4 h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-[8px]"
+                            className="w-5 md:w-4 h-5 md:h-4 sm:w-7 sm:h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-[8px]"
                           >
                             <HiPlus size={8} className="sm:text-sm" />
                           </button>
@@ -472,7 +472,7 @@ const PlaceOrder = ({ categories }) => {
             </div>
           ) : (
             <div className="text-center py-8">
-              <p className="text-gray-500 text-xs sm:text-base">Your cart is empty.</p>
+              <p className="text-gray-500 text-sm md:text-xs sm:text-base">Your cart is empty.</p>
               <Button
                 onClick={() => router.push("/product")}
                 className="mt-2 sm:mt-4 bg-blue-600 hover:bg-blue-700 text-white text-[10px] sm:text-sm"
@@ -487,7 +487,7 @@ const PlaceOrder = ({ categories }) => {
         <div className="w-full lg:w-1/3">
           <Card className="shadow-md rounded-xl overflow-hidden border border-gray-100 sticky top-24">
             <CardContent className="p-2 sm:p-6">
-              <h3 className="text-xs sm:text-xl font-semibold mb-1 sm:mb-4">
+              <h3 className="text-sm md:text-xs sm:text-xl font-semibold mb-1 sm:mb-4">
                 Order Summary
               </h3>
 
@@ -520,11 +520,11 @@ const PlaceOrder = ({ categories }) => {
               <Button
                 onClick={handlePlaceOrder}
                 disabled={isPlacingOrder}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-1 sm:py-2 rounded-lg mt-2 sm:mt-6 disabled:opacity-70 text-[10px] sm:text-base"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-1.5 md:py-1 sm:py-2 rounded-lg mt-2 sm:mt-6 disabled:opacity-70 text-[10px] sm:text-base"
               >
                 {isPlacingOrder ? (
                   <span className="flex items-center justify-center">
-                    <svg className="animate-spin -ml-1 mr-1 h-3 w-3 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg className="animate-spin -ml-1 mr-1 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>

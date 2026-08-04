@@ -74,7 +74,7 @@ const DisputesContent = () => {
         <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 flex items-center gap-2">
           <MdGavel className="text-blue-600 text-base sm:text-xl" /> Disputes
         </h1>
-        <p className="text-gray-500 text-xs sm:text-sm mt-0.5">Manage and resolve customer disputes</p>
+        <p className="text-gray-500 text-sm md:text-xs sm:text-sm mt-0.5">Manage and resolve customer disputes</p>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -126,7 +126,7 @@ const DisputesContent = () => {
                             Respond
                           </button>
                         ) : (
-                          <span className="text-gray-400 text-xs">Locked</span>
+                          <span className="text-gray-400 text-sm md:text-xs">Locked</span>
                         )}
                       </td>
                     </tr>
@@ -134,25 +134,25 @@ const DisputesContent = () => {
                       <tr className="bg-blue-50/50">
                         <td colSpan="6" className="px-3 sm:px-6 py-3 sm:py-4">
                           <div className="flex flex-col gap-2 max-w-2xl">
-                            <label className="text-xs sm:text-sm font-medium text-gray-700">Your Response:</label>
-                            <textarea 
+                            <label className="text-sm md:text-xs sm:text-sm font-medium text-gray-700">Your Response:</label>
+                            <textarea className="text-base" 
                               placeholder="Provide your evidence or response to this dispute..."
                               value={responseText}
                               onChange={(e) => setResponseText(e.target.value)}
                               rows={3}
-                              className="w-full p-2 sm:p-3 border border-blue-200 rounded text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                              className="w-full p-2 sm:p-3 border border-blue-200 rounded text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
                             />
                             <div className="flex justify-end gap-2 mt-2">
                               <button 
                                 onClick={() => setRespondingId(null)}
-                                className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-200 text-gray-700 rounded text-xs sm:text-sm font-medium hover:bg-gray-300"
+                                className="px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 bg-gray-200 text-gray-700 rounded text-sm md:text-xs sm:text-sm font-medium hover:bg-gray-300"
                               >
                                 Cancel
                               </button>
                               <button 
                                 onClick={() => handleRespond(req._id)}
                                 disabled={!responseText.trim()}
-                                className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                                className="px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 bg-blue-600 text-white rounded text-sm md:text-xs sm:text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
                               >
                                 Submit Response
                               </button>

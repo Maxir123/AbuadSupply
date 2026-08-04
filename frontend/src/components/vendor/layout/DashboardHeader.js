@@ -110,7 +110,7 @@ const DashboardHeader = () => {
     }
     if (subStatus === "expired" || subStatus === "inactive") {
       return (
-        <button onClick={handleSubscribe} disabled={subLoading} className="hidden lg:flex items-center gap-1 sm:gap-1.5 text-[8px] sm:text-[10px] font-semibold px-1.5 sm:px-2.5 py-0.5 rounded-full border bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100 transition disabled:opacity-50">
+        <button onClick={handleSubscribe} disabled={subLoading} className="hidden lg:flex items-center gap-1 sm:gap-1.5 text-[8px] sm:text-[10px] font-semibold px-2 md:px-1.5 sm:px-2.5 py-0.5 rounded-full border bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100 transition disabled:opacity-50">
           <FaCrown size={8} className="sm:w-3 sm:h-3" /> {subLoading ? "..." : subStatus === "expired" ? "Renew" : "Activate"}
         </button>
       );
@@ -143,16 +143,16 @@ const DashboardHeader = () => {
             <button onClick={toggleNotifications} className="p-1 sm:p-1.5 rounded-md hover:bg-gray-100 transition relative">
               <FiBell size={14} className="sm:w-[18px] sm:h-[18px] md:w-5 md:h-5 text-gray-500 sm:text-gray-600" />
               {notificationCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[6px] sm:text-[8px] w-3.5 h-3.5 sm:w-4 sm:h-4 flex items-center justify-center rounded-full font-bold">
+                <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[6px] sm:text-[8px] w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 sm:w-4 sm:h-4 flex items-center justify-center rounded-full font-bold">
                   {notificationCount > 99 ? "99+" : notificationCount}
                 </span>
               )}
             </button>
             {showNotifications && (
               <div className="absolute right-0 mt-1 sm:mt-2 w-64 sm:w-72 md:w-80 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50">
-                <div className="px-2 sm:px-4 py-1.5 sm:py-2.5 text-[9px] sm:text-xs font-semibold text-gray-800 border-b bg-gray-50 flex items-center justify-between">
+                <div className="px-2 sm:px-4 py-1.5 md:py-1.5 sm:py-2.5 text-[9px] sm:text-xs font-semibold text-gray-800 border-b bg-gray-50 flex items-center justify-between">
                   <span>Notifications</span>
-                  {notificationCount > 0 && <span className="text-[8px] sm:text-[10px] bg-red-100 text-red-600 px-1.5 sm:px-2 py-0.5 rounded-full font-bold">{notificationCount} new</span>}
+                  {notificationCount > 0 && <span className="text-[8px] sm:text-[10px] bg-red-100 text-red-600 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full font-bold">{notificationCount} new</span>}
                 </div>
                 <div className="max-h-72 sm:max-h-80 overflow-y-auto divide-y divide-gray-50">
                   {notifications?.length > 0 ? (
@@ -196,18 +196,18 @@ const DashboardHeader = () => {
                   <p className="text-[8px] sm:text-[9px] md:text-xs text-gray-500 truncate">{vendorInfo?.email}</p>
                   <div className="mt-1">
                     {canSell ? (
-                      <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-green-600 bg-green-50 border border-green-100 px-1.5 sm:px-2 py-0.5 rounded-full"><MdVerified size={8} className="sm:w-3 sm:h-3" /> Active</span>
+                      <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-green-600 bg-green-50 border border-green-100 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full"><MdVerified size={8} className="sm:w-3 sm:h-3" /> Active</span>
                     ) : approvalStatus === "pending" ? (
-                      <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-yellow-600 bg-yellow-50 border border-yellow-100 px-1.5 sm:px-2 py-0.5 rounded-full">Pending</span>
+                      <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-yellow-600 bg-yellow-50 border border-yellow-100 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">Pending</span>
                     ) : approvalStatus === "approved" && subStatus !== "active" ? (
-                      <button onClick={() => { setShowProfileMenu(false); handleSubscribe(); }} className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-blue-600 bg-blue-50 border border-blue-100 px-1.5 sm:px-2 py-0.5 rounded-full hover:bg-blue-100 transition"><FaCrown size={7} className="sm:w-2 sm:h-2" /> Activate</button>
+                      <button onClick={() => { setShowProfileMenu(false); handleSubscribe(); }} className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-blue-600 bg-blue-50 border border-blue-100 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full hover:bg-blue-100 transition"><FaCrown size={7} className="sm:w-2 sm:h-2" /> Activate</button>
                     ) : null}
                   </div>
                 </div>
-                <Link href="/vendor/settings" className="block px-2 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-xs md:text-sm text-gray-700 hover:bg-gray-50 transition" onClick={() => setShowProfileMenu(false)}>Settings</Link>
-                <Link href="/vendor/bank-info" className="block px-2 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-xs md:text-sm text-gray-700 hover:bg-gray-50 transition" onClick={() => setShowProfileMenu(false)}>Bank Info</Link>
+                <Link href="/vendor/settings" className="block px-2 sm:px-4 py-1.5 md:py-1.5 sm:py-2 text-[10px] sm:text-xs md:text-sm text-gray-700 hover:bg-gray-50 transition" onClick={() => setShowProfileMenu(false)}>Settings</Link>
+                <Link href="/vendor/bank-info" className="block px-2 sm:px-4 py-1.5 md:py-1.5 sm:py-2 text-[10px] sm:text-xs md:text-sm text-gray-700 hover:bg-gray-50 transition" onClick={() => setShowProfileMenu(false)}>Bank Info</Link>
                 <div className="border-t" />
-                <button onClick={() => { setShowProfileMenu(false); handleLogout(); }} className="block w-full text-left px-2 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-xs md:text-sm text-red-600 hover:bg-red-50 transition">Logout</button>
+                <button onClick={() => { setShowProfileMenu(false); handleLogout(); }} className="block w-full text-left px-2 sm:px-4 py-1.5 md:py-1.5 sm:py-2 text-[10px] sm:text-xs md:text-sm text-red-600 hover:bg-red-50 transition">Logout</button>
               </div>
             )}
           </div>
@@ -222,11 +222,11 @@ const DashboardHeader = () => {
                 <p className="font-semibold text-[10px] sm:text-xs text-gray-800">{vendorInfo?.name}</p>
                 <p className="text-[8px] sm:text-[9px] text-gray-500 mb-1">{vendorInfo?.email}</p>
                 {canSell ? (
-                  <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-green-600 bg-green-50 border border-green-100 px-1.5 sm:px-2 py-0.5 rounded-full"><MdVerified size={8} className="sm:w-3 sm:h-3" /> Active</span>
+                  <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-green-600 bg-green-50 border border-green-100 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full"><MdVerified size={8} className="sm:w-3 sm:h-3" /> Active</span>
                 ) : approvalStatus === "approved" && subStatus !== "active" ? (
-                  <button onClick={() => { setMobileMenuOpen(false); handleSubscribe(); }} disabled={subLoading} className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-blue-600 bg-blue-50 border border-blue-100 px-1.5 sm:px-2 py-0.5 rounded-full hover:bg-blue-100"><FaCrown size={8} className="sm:w-3 sm:h-3" /> {subLoading ? "..." : "Activate"}</button>
+                  <button onClick={() => { setMobileMenuOpen(false); handleSubscribe(); }} disabled={subLoading} className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-blue-600 bg-blue-50 border border-blue-100 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full hover:bg-blue-100"><FaCrown size={8} className="sm:w-3 sm:h-3" /> {subLoading ? "..." : "Activate"}</button>
                 ) : (
-                  <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-yellow-600 bg-yellow-50 border border-yellow-100 px-1.5 sm:px-2 py-0.5 rounded-full">Pending</span>
+                  <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-yellow-600 bg-yellow-50 border border-yellow-100 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">Pending</span>
                 )}
               </div>
               <nav className="flex flex-col p-1.5 sm:p-2 space-y-0.5 flex-grow overflow-y-auto">
@@ -241,7 +241,7 @@ const DashboardHeader = () => {
                 })}
               </nav>
               <div className="p-1.5 sm:p-2 border-t">
-                <button onClick={() => { setMobileMenuOpen(false); handleLogout(); }} className="w-full flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-red-600 hover:bg-red-50 transition text-[9px] sm:text-xs">
+                <button onClick={() => { setMobileMenuOpen(false); handleLogout(); }} className="w-full flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3 py-1.5 md:py-1.5 sm:py-2 rounded-lg text-red-600 hover:bg-red-50 transition text-[9px] sm:text-xs">
                   <LuLogOut size={14} className="sm:w-4 sm:h-4" /> <span className="font-medium">Logout</span>
                 </button>
               </div>

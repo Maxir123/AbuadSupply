@@ -89,10 +89,10 @@ const Wallet = () => {
 
   if (error) {
     return (
-      <div className="max-w-4xl mx-auto px-1 py-1 md:px-4 md:py-4">
+      <div className="max-w-4xl mx-auto px-2 md:px-1 py-1.5 md:py-1 md:px-4 md:py-4">
         <div className="bg-red-50 border border-red-200 text-red-700 p-1.5 rounded-lg flex items-center justify-between text-[8px] md:text-sm">
           <span>{error}</span>
-          <Button variant="outline" size="sm" className="h-5 text-[7px] px-1.5 md:h-auto md:text-xs md:px-3" onClick={fetchWallet}>
+          <Button variant="outline" size="sm" className="h-5 text-[7px] px-2 md:px-1.5 md:h-auto md:text-xs md:px-3" onClick={fetchWallet}>
             <RefreshCw className="w-2.5 h-2.5 mr-0.5 md:w-4 md:h-4" /> Retry
           </Button>
         </div>
@@ -105,7 +105,7 @@ const Wallet = () => {
 
       {/* ── Header ── */}
       <div className="flex items-center gap-1 pb-0.5 mb-0.5 md:gap-2 md:pb-1 md:mb-1">
-        <WalletIcon className="w-3 h-3 text-blue-600 md:w-5 md:h-5" />
+        <WalletIcon className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 text-blue-600 md:w-5 md:h-5" />
         <h1 className="text-[9px] font-bold text-gray-900 md:text-base lg:text-lg">Wallet</h1>
         <span className="text-[7px] text-gray-400 ml-auto md:text-xs lg:text-sm">
           {wallet?.balance ? formatNaira(wallet.balance) : '₦0'}
@@ -161,11 +161,11 @@ const Wallet = () => {
 
       {/* ── Transactions ── */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-1 py-0.5 bg-gray-50/60 border-b border-gray-100 md:px-4 md:py-2">
+        <div className="flex items-center justify-between px-2 md:px-1 py-0.5 bg-gray-50/60 border-b border-gray-100 md:px-4 md:py-2">
           <span className="text-[7px] font-semibold text-gray-500 uppercase tracking-wider md:text-xs lg:text-sm">
             History
           </span>
-          <Badge className="text-[6px] px-1 py-0 bg-gray-200/50 md:text-xs md:px-2 md:py-0.5">
+          <Badge className="text-[6px] px-2 md:px-1 py-0 bg-gray-200/50 md:text-xs md:px-2 md:py-0.5">
             {transactions.length}
           </Badge>
         </div>
@@ -180,7 +180,7 @@ const Wallet = () => {
             transactions.map((tx) => (
               <div
                 key={tx._id}
-                className="flex items-center justify-between py-1 px-1 hover:bg-gray-50/50 md:py-2 md:px-4"
+                className="flex items-center justify-between py-1.5 md:py-1 px-2 md:px-1 hover:bg-gray-50/50 md:py-2 md:px-4"
               >
                 <div className="flex items-center gap-1.5 min-w-0 md:gap-3">
                   <div
@@ -219,13 +219,13 @@ const Wallet = () => {
           )}
           {txLoading && (
             <div className="text-center py-2 md:py-4">
-              <Loader2 className="h-3 w-3 animate-spin text-blue-600 mx-auto md:h-5 md:w-5" />
+              <Loader2 className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 animate-spin text-blue-600 mx-auto md:h-5 md:w-5" />
             </div>
           )}
         </div>
 
         {hasMore && !txLoading && (
-          <div className="px-1 py-1 border-t border-gray-100 bg-gray-50/30 md:px-4 md:py-3">
+          <div className="px-2 md:px-1 py-1.5 md:py-1 border-t border-gray-100 bg-gray-50/30 md:px-4 md:py-3">
             <Button
               variant="outline"
               className="w-full h-5 text-[7px] bg-white shadow-sm rounded-lg md:h-8 md:text-sm"

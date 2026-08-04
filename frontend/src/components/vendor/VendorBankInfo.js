@@ -30,8 +30,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 // Section header – responsive sizing
 const SectionHeader = ({ icon: Icon, title }) => (
   <div className="flex items-center gap-2 mb-3 sm:mb-4">
-    <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
-    <h3 className="text-xs sm:text-sm font-semibold text-gray-800">{title}</h3>
+    <Icon className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600" />
+    <h3 className="text-sm md:text-xs sm:text-sm font-semibold text-gray-800">{title}</h3>
   </div>
 );
 
@@ -113,10 +113,10 @@ const VendorBankInfo = () => {
   if (!vendorInfo && !isLoading) {
     return (
       <div className="p-4 text-center max-w-sm mx-auto">
-        <Alert variant="destructive" className="p-3 text-xs sm:text-sm">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle className="text-xs sm:text-sm font-bold">Error</AlertTitle>
-          <AlertDescription className="text-xs">Vendor info not found.</AlertDescription>
+        <Alert variant="destructive" className="p-3 text-sm md:text-xs sm:text-sm">
+          <AlertCircle className="h-5 md:h-4 w-5 md:w-4" />
+          <AlertTitle className="text-sm md:text-xs sm:text-sm font-bold">Error</AlertTitle>
+          <AlertDescription className="text-sm md:text-xs">Vendor info not found.</AlertDescription>
         </Alert>
       </div>
     );
@@ -135,7 +135,7 @@ const VendorBankInfo = () => {
             <h2 className="text-base sm:text-lg font-bold">
               {isEditMode ? "Update Bank Info" : "Add Bank Info"}
             </h2>
-            <p className="text-xs sm:text-sm text-blue-100 mt-0.5">Manage your payout account details</p>
+            <p className="text-sm md:text-xs sm:text-sm text-blue-100 mt-0.5">Manage your payout account details</p>
           </div>
         </div>
 
@@ -146,12 +146,12 @@ const VendorBankInfo = () => {
             {/* Grid layout: 1 column on phone, 2 columns on desktop with comfortable gap */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
               <div className="space-y-1 sm:space-y-1.5">
-                <Label htmlFor="accountHolderName" className="text-xs sm:text-sm font-medium text-gray-700">
+                <Label htmlFor="accountHolderName" className="text-sm md:text-xs sm:text-sm font-medium text-gray-700">
                   Holder Name
                 </Label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                    <User className="h-4 w-4 text-gray-400" />
+                    <User className="h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                   </div>
                   <Input
                     id="accountHolderName"
@@ -167,12 +167,12 @@ const VendorBankInfo = () => {
               </div>
 
               <div className="space-y-1 sm:space-y-1.5">
-                <Label htmlFor="bankName" className="text-xs sm:text-sm font-medium text-gray-700">
+                <Label htmlFor="bankName" className="text-sm md:text-xs sm:text-sm font-medium text-gray-700">
                   Bank Name
                 </Label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                    <Landmark className="h-4 w-4 text-gray-400" />
+                    <Landmark className="h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                   </div>
                   <Input
                     id="bankName"
@@ -188,12 +188,12 @@ const VendorBankInfo = () => {
               </div>
 
               <div className="space-y-1 sm:space-y-1.5 sm:col-span-2">
-                <Label htmlFor="bankAccountNumber" className="text-xs sm:text-sm font-medium text-gray-700">
+                <Label htmlFor="bankAccountNumber" className="text-sm md:text-xs sm:text-sm font-medium text-gray-700">
                   Account Number
                 </Label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                    <Hash className="h-4 w-4 text-gray-400" />
+                    <Hash className="h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                   </div>
                   <Input
                     id="bankAccountNumber"
@@ -214,22 +214,22 @@ const VendorBankInfo = () => {
 
             <Button
               type="submit"
-              className="w-full h-9 sm:h-10 text-xs sm:text-sm font-semibold transition-all"
+              className="w-full h-9 sm:h-10 text-sm md:text-xs sm:text-sm font-semibold transition-all"
               disabled={isSubmitting || isLoading}
             >
               {isSubmitting || isLoading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-2 h-5 md:h-4 w-5 md:w-4 animate-spin" />
                   Saving Changes...
                 </>
               ) : isEditMode ? (
                 <>
-                  <Edit className="mr-2 h-4 w-4" />
+                  <Edit className="mr-2 h-5 md:h-4 w-5 md:w-4" />
                   Update Bank Details
                 </>
               ) : (
                 <>
-                  <Save className="mr-2 h-4 w-4" />
+                  <Save className="mr-2 h-5 md:h-4 w-5 md:w-4" />
                   Save Bank Details
                 </>
               )}

@@ -62,7 +62,7 @@ const Careers = () => {
           <h1 className="text-xl sm:text-3xl md:text-5xl font-extrabold tracking-tight mb-2 sm:mb-4">
             Join Our Team
           </h1>
-          <p className="text-blue-100 text-xs sm:text-base md:text-lg max-w-xl mx-auto">
+          <p className="text-blue-100 text-sm md:text-xs sm:text-base md:text-lg max-w-xl mx-auto">
             Help us build the future of campus commerce at ABUAD. Find your role below.
           </p>
         </div>
@@ -71,19 +71,19 @@ const Careers = () => {
       {/* ── Filters – compact ── */}
       <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-4 sm:mb-8">
-          <input
+          <input className="text-base"
             id="job-search"
             type="text"
             placeholder="Search by title, department, or location…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+            className="flex-1 border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
           />
-          <select
+          <select className="text-base"
             id="job-type-filter"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+            className="border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
           >
             <option value="">All Types</option>
             {['Full-time', 'Part-time', 'Contract', 'Internship'].map((t) => (
@@ -100,7 +100,7 @@ const Careers = () => {
           <div className="text-center py-12 sm:py-20">
             <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">🗂️</div>
             <p className="text-gray-500 text-base sm:text-lg font-medium">No positions found</p>
-            <p className="text-gray-400 text-xs sm:text-sm mt-1">Try adjusting your filters or check back later.</p>
+            <p className="text-gray-400 text-sm md:text-xs sm:text-sm mt-1">Try adjusting your filters or check back later.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
@@ -124,7 +124,7 @@ const Careers = () => {
                   
                   {/* ── Structured & Well-Arranged Price/Salary Range ── */}
                   {job.salary && (
-                    <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-gray-800 bg-emerald-50/60 border border-emerald-100/80 px-2.5 py-1 rounded-lg">
+                    <div className="inline-flex items-center gap-1.5 text-sm md:text-xs sm:text-sm font-semibold text-gray-800 bg-emerald-50/60 border border-emerald-100/80 px-2.5 py-1.5 md:py-1 rounded-lg">
                       <span className="text-emerald-600 font-extrabold text-sm leading-none">₦</span>
                       <span className="tracking-tight">{job.salary}</span>
                     </div>

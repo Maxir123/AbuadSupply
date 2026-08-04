@@ -178,12 +178,24 @@ const HeaderUpper = () => {
 
       {/* Search Bar */}
       <div ref={searchContainerRef} className="flex-1 max-w-2xl mx-4 relative">
-        <div className="flex items-center h-10 bg-white rounded-full overflow-hidden shadow-sm border border-gray-200 focus-within:ring-2 focus-within:ring-green-500">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            fetchSearchResults(searchTerm);
+            setIsDropdownOpen(true);
+            inputRef.current?.blur();
+            // If you have a dedicated results page, navigate instead/also:
+            // router.push(`/search?q=${encodeURIComponent(searchTerm)}`);
+          }}
+          className="flex items-center h-10 bg-white rounded-full overflow-hidden shadow-sm border border-gray-200 focus-within:ring-2 focus-within:ring-green-500"
+        >
           <input
             ref={inputRef}
             type="text"
+            inputMode="search"
+            enterKeyHint="search"
             placeholder="Search for products, categories, brands..."
-            className="w-full px-4 py-2 rounded-l-lg border-0 focus:ring-0 outline-none"
+            className="w-full px-4 py-2 text-base rounded-l-lg border-0 focus:ring-0 outline-none"
             role="combobox"
             aria-expanded={isDropdownOpen}
             aria-label="Search"
@@ -195,6 +207,7 @@ const HeaderUpper = () => {
           />
           {searchTerm && (
             <button
+              type="button"
               onClick={clearSearch}
               className="p-2 text-gray-400 hover:text-gray-600"
               aria-label="Clear search"
@@ -203,13 +216,13 @@ const HeaderUpper = () => {
             </button>
           )}
           <button
-            onClick={() => fetchSearchResults(searchTerm)}
+            type="submit"
             className="w-12 h-full flex items-center justify-center bg-green-600 hover:bg-green-700 transition-colors cursor-pointer"
             aria-label="Submit search"
           >
             <SearchIcon className="h-5 w-5 text-white" />
           </button>
-        </div>
+        </form>
         {searchResultsDropdown}
       </div>
 

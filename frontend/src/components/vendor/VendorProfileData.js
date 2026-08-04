@@ -11,16 +11,16 @@ import { Button } from '@/components/ui/button';
 const VendorProfileData = ({ vendor }) => {
   const getSocialIcon = (platform) => {
     const p = platform.toLowerCase();
-    if (p.includes('facebook')) return <Facebook className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-600" />;
-    if (p.includes('twitter')) return <Twitter className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" />;
-    if (p.includes('instagram')) return <Instagram className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-pink-500" />;
-    return <Globe className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400" />;
+    if (p.includes('facebook')) return <Facebook className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-600" />;
+    if (p.includes('twitter')) return <Twitter className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" />;
+    if (p.includes('instagram')) return <Instagram className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-pink-500" />;
+    return <Globe className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400" />;
   };
 
   return (
     <Card className="w-full border border-gray-100 shadow-sm rounded-lg overflow-hidden">
       {/* ── Header ── */}
-      <CardHeader className="bg-gradient-to-r from-blue-500 to-indigo-600 px-2 sm:px-4 md:px-6 py-1.5 sm:py-3 md:py-4">
+      <CardHeader className="bg-gradient-to-r from-blue-500 to-indigo-600 px-2 sm:px-4 md:px-6 py-1.5 md:py-1.5 sm:py-3 md:py-4">
         <CardTitle className="text-[10px] sm:text-sm md:text-lg lg:text-xl font-bold text-white">
           Vendor Profile
         </CardTitle>
@@ -35,7 +35,7 @@ const VendorProfileData = ({ vendor }) => {
           {/* Basic Information */}
           <div className="space-y-1 sm:space-y-2 md:space-y-3">
             <div className="flex items-center gap-1 sm:gap-2 text-[8px] sm:text-xs md:text-sm font-semibold text-gray-500 uppercase tracking-wider">
-              <User className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" /> Basic
+              <User className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" /> Basic
             </div>
             <div className="space-y-0.5 sm:space-y-1 md:space-y-1.5">
               {[
@@ -62,7 +62,7 @@ const VendorProfileData = ({ vendor }) => {
           {/* Business Information */}
           <div className="space-y-1 sm:space-y-2 md:space-y-3">
             <div className="flex items-center gap-1 sm:gap-2 text-[8px] sm:text-xs md:text-sm font-semibold text-gray-500 uppercase tracking-wider">
-              <Store className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" /> Business
+              <Store className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" /> Business
             </div>
             <div className="space-y-0.5 sm:space-y-1 md:space-y-1.5">
               {[
@@ -90,7 +90,7 @@ const VendorProfileData = ({ vendor }) => {
         {vendor?.socialLinks?.length > 0 && (
           <div className="mt-1.5 sm:mt-3 md:mt-4 lg:mt-6 pt-1.5 sm:pt-3 md:pt-4 border-t border-gray-100">
             <div className="flex items-center gap-1 sm:gap-2 text-[8px] sm:text-xs md:text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1 sm:mb-2 md:mb-3">
-              <LinkIcon className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" /> Social
+              <LinkIcon className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-400" /> Social
             </div>
             <div className="flex flex-wrap gap-1 sm:gap-2 md:gap-3">
               {vendor.socialLinks.map((link, i) => (
@@ -98,7 +98,7 @@ const VendorProfileData = ({ vendor }) => {
                   key={i}
                   variant="outline"
                   size="sm"
-                  className="h-5 sm:h-7 md:h-8 px-1.5 sm:px-3 md:px-4 text-[7px] sm:text-xs md:text-sm gap-0.5 sm:gap-1 md:gap-1.5 bg-gray-50 hover:bg-gray-100 border-gray-200 rounded sm:rounded-md"
+                  className="h-5 sm:h-7 md:h-8 px-2 md:px-1.5 sm:px-3 md:px-4 text-[7px] sm:text-xs md:text-sm gap-0.5 sm:gap-1 md:gap-1.5 bg-gray-50 hover:bg-gray-100 border-gray-200 rounded sm:rounded-md"
                   asChild
                 >
                   <a href={link.url} target="_blank" rel="noopener noreferrer">

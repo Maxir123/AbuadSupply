@@ -37,7 +37,7 @@ const VendorLoginPage = () => {
             <AlertCircle className="w-5 h-5 text-orange-500 mt-0.5 shrink-0" />
             <div>
               <h3 className="text-sm font-bold text-orange-800">Session Expired</h3>
-              <p className="text-xs text-orange-700 mt-1">
+              <p className="text-sm md:text-xs text-orange-700 mt-1">
                 For your security, your session has expired. Please log in again to continue.
               </p>
             </div>

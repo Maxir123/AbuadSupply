@@ -36,7 +36,7 @@ const BuyerLandingPage = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3">
               <Link href="/products" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto bg-white text-blue-900 hover:bg-blue-50 px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-bold text-[10px] sm:text-sm transition-all flex items-center justify-center gap-1.5 shadow-md">
-                  Start Shopping <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
+                  Start Shopping <ArrowRight className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4" />
                 </button>
               </Link>
             </div>
@@ -54,19 +54,19 @@ const BuyerLandingPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-5 max-w-6xl mx-auto">
               {[
                 {
-                  icon: <Zap className="w-4 h-4 sm:w-5 sm:h-6 text-amber-500" />,
+                  icon: <Zap className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 text-amber-500" />,
                   title: "Fast & Reliable",
                   desc: "Vendors process orders quickly. We monitor performance.",
                   bg: "bg-amber-50"
                 },
                 {
-                  icon: <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-6 text-emerald-500" />,
+                  icon: <ShieldCheck className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 text-emerald-500" />,
                   title: "Safe Payments",
                   desc: "Funds held securely until you receive your order.",
                   bg: "bg-emerald-50"
                 },
                 {
-                  icon: <MapPin className="w-4 h-4 sm:w-5 sm:h-6 text-blue-500" />,
+                  icon: <MapPin className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 text-blue-500" />,
                   title: "Room Delivery",
                   desc: "We bring your packages straight to your hostel door.",
                   bg: "bg-blue-50"
@@ -76,7 +76,7 @@ const BuyerLandingPage = () => {
                   <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl ${feature.bg} flex items-center justify-center mb-2 sm:mb-3 group-hover:scale-110 transition`}>
                     {feature.icon}
                   </div>
-                  <h3 className="text-xs sm:text-base font-bold text-slate-900 mb-0.5 sm:mb-1">{feature.title}</h3>
+                  <h3 className="text-sm md:text-xs sm:text-base font-bold text-slate-900 mb-0.5 sm:mb-1">{feature.title}</h3>
                   <p className="text-[10px] sm:text-sm text-slate-600 leading-tight">{feature.desc}</p>
                 </div>
               ))}
@@ -118,8 +118,8 @@ const BuyerLandingPage = () => {
               Ready to shop?
             </h2>
             <Link href="/products">
-              <button className="w-full sm:w-auto bg-white text-blue-900 hover:bg-blue-50 px-5 sm:px-8 py-2 sm:py-3.5 rounded-xl font-bold text-xs sm:text-base transition-all hover:scale-105 shadow-xl flex items-center justify-center gap-2 mx-auto">
-                Browse Products <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+              <button className="w-full sm:w-auto bg-white text-blue-900 hover:bg-blue-50 px-5 sm:px-8 py-2 sm:py-3.5 rounded-xl font-bold text-sm md:text-xs sm:text-base transition-all hover:scale-105 shadow-xl flex items-center justify-center gap-2 mx-auto">
+                Browse Products <ArrowRight className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5" />
               </button>
             </Link>
           </div>

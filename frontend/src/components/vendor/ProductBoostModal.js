@@ -108,7 +108,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
                     <h3 className="text-base sm:text-lg font-bold capitalize mb-2 text-gray-900">
                       {key}
                     </h3>
-                    <Badge className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-2 py-0.5">
+                    <Badge className="bg-blue-600 hover:bg-blue-700 text-white text-sm md:text-xs px-2 py-0.5">
                       {tier.label}
                     </Badge>
                     <p className="text-xl sm:text-2xl font-black text-blue-600 mt-3 sm:mt-4">
@@ -141,7 +141,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
                 )}
               </Button>
 
-              <span className="text-xs sm:text-sm text-gray-400 font-bold px-2">OR</span>
+              <span className="text-sm md:text-xs sm:text-sm text-gray-400 font-bold px-2">OR</span>
 
               <div className="w-full sm:w-auto">
                 <Button

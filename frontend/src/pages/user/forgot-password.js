@@ -59,21 +59,21 @@ const ForgotPasswordPage = () => {
             <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
               Forgot Password?
             </h2>
-            <p className="text-xs sm:text-sm text-gray-500 mt-1 text-center">
+            <p className="text-sm md:text-xs sm:text-sm text-gray-500 mt-1 text-center">
               Enter your email and we&apos;ll send you a reset link.
             </p>
           </div>
 
           <form onSubmit={handleForgotPassword} className="space-y-4 sm:space-y-5">
             <div>
-              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm md:text-xs sm:text-sm font-medium text-gray-700 mb-1">
                 Email Address
               </label>
               <div className="relative">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                  <FaEnvelope className="text-xs sm:text-sm" />
+                  <FaEnvelope className="text-sm md:text-xs sm:text-sm" />
                 </div>
-                <input
+                <input className="text-base"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -91,7 +91,7 @@ const ForgotPasswordPage = () => {
             >
               {loading ? (
                 <>
-                  <svg className="animate-spin h-4 w-4 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin h-5 md:h-4 w-5 md:w-4 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
@@ -107,7 +107,7 @@ const ForgotPasswordPage = () => {
           <div className="mt-5 text-center">
             <Link
               href="/user/login"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 hover:text-blue-600 transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm md:text-xs sm:text-sm text-gray-500 hover:text-blue-600 transition-colors"
             >
               <FaArrowLeft className="text-[10px] sm:text-xs" />
               Back to Login

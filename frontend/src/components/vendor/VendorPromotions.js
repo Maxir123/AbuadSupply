@@ -54,7 +54,7 @@ const VendorPromotions = () => {
         <Card className="shadow-sm border-gray-200">
           <CardContent className="p-1 sm:p-2 md:p-3 flex items-center gap-1 sm:gap-2 md:gap-3">
             <div className="w-5 h-5 sm:w-7 sm:h-7 md:w-9 md:h-9 lg:w-10 lg:h-10 rounded bg-orange-50 flex items-center justify-center border border-orange-100">
-              <Zap className="text-orange-500 w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6" />
+              <Zap className="text-orange-500 w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6" />
             </div>
             <div>
               <p className="text-[6px] sm:text-[8px] md:text-[10px] lg:text-xs font-medium text-gray-400 uppercase">Credits</p>
@@ -68,7 +68,7 @@ const VendorPromotions = () => {
         <Card className="shadow-sm border-gray-200">
           <CardContent className="p-1 sm:p-2 md:p-3 flex items-center gap-1 sm:gap-2 md:gap-3">
             <div className="w-5 h-5 sm:w-7 sm:h-7 md:w-9 md:h-9 lg:w-10 lg:h-10 rounded bg-blue-50 flex items-center justify-center border border-blue-100">
-              <TrendingUp className="text-blue-600 w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6" />
+              <TrendingUp className="text-blue-600 w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6" />
             </div>
             <div>
               <p className="text-[6px] sm:text-[8px] md:text-[10px] lg:text-xs font-medium text-gray-400 uppercase">Active</p>
@@ -106,7 +106,7 @@ const VendorPromotions = () => {
                             className="w-full h-full object-cover sm:object-contain"
                           />
                         ) : (
-                          <PackageOpen className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 m-2 sm:m-3 text-gray-300" />
+                          <PackageOpen className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 m-2 sm:m-3 text-gray-300" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -117,12 +117,12 @@ const VendorPromotions = () => {
                           {formatNaira(product.isSale ? product.discountPrice : product.price)}
                         </p>
                         {isBoosted ? (
-                          <Badge className="mt-0.5 sm:mt-1 bg-orange-100 text-orange-800 text-[6px] sm:text-[8px] md:text-[10px] px-1 sm:px-1.5 md:px-2 py-0 border-none">
+                          <Badge className="mt-0.5 sm:mt-1 bg-orange-100 text-orange-800 text-[6px] sm:text-[8px] md:text-[10px] px-2 md:px-1 sm:px-1.5 md:px-2 py-0 border-none">
                             <Zap size={8} className="sm:w-3 sm:h-3 md:w-4 md:h-4 mr-0.5 sm:mr-1 inline" />
                             {product.activeBoost.label || "Boosted"}
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="mt-0.5 sm:mt-1 text-[6px] sm:text-[8px] md:text-[10px] px-1 sm:px-1.5 md:px-2 py-0 text-gray-400 border-gray-200">
+                          <Badge variant="outline" className="mt-0.5 sm:mt-1 text-[6px] sm:text-[8px] md:text-[10px] px-2 md:px-1 sm:px-1.5 md:px-2 py-0 text-gray-400 border-gray-200">
                             Standard
                           </Badge>
                         )}

@@ -215,7 +215,7 @@ const SubscriptionPage = () => {
                       )}
                       {mySub?.downgradeScheduled?.toPlan && (
                         <span className="text-amber-600 flex items-center gap-1">
-                          <ArrowDown className="w-3 h-3" /> Downgrade to <span className="font-bold uppercase">{mySub.downgradeScheduled.toPlan}</span> at period end
+                          <ArrowDown className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3" /> Downgrade to <span className="font-bold uppercase">{mySub.downgradeScheduled.toPlan}</span> at period end
                         </span>
                       )}
                     </div>
@@ -298,7 +298,7 @@ const SubscriptionPage = () => {
                     }`}
                   >
                     Yearly
-                    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-[9px] px-1.5 py-0">2mo free</Badge>
+                    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-[9px] px-2 md:px-1.5 py-0">2mo free</Badge>
                   </button>
                 </div>
               </div>
@@ -328,7 +328,7 @@ const SubscriptionPage = () => {
                       )}
                       {isCurrent && (
                         <div className="absolute top-2 right-2">
-                          <Badge className="bg-green-100 text-green-700 border-green-200 text-[9px] px-1.5 py-0">Current</Badge>
+                          <Badge className="bg-green-100 text-green-700 border-green-200 text-[9px] px-2 md:px-1.5 py-0">Current</Badge>
                         </div>
                       )}
                       <CardContent className="p-4 flex flex-col h-full">
@@ -338,7 +338,7 @@ const SubscriptionPage = () => {
                             {price === 0 ? "Free" : formatNaira(price)}
                           </span>
                           {price > 0 && (
-                            <span className="text-xs text-gray-400 ml-1">/{billingCycle === "yearly" ? "yr" : "mo"}</span>
+                            <span className="text-sm md:text-xs text-gray-400 ml-1">/{billingCycle === "yearly" ? "yr" : "mo"}</span>
                           )}
                         </div>
                         <Separator className="my-3" />
@@ -346,7 +346,7 @@ const SubscriptionPage = () => {
                           {plan.features?.slice(0, 4).map((feat, idx) => (
                             <div key={idx} className="flex items-start gap-1.5">
                               <Check className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${planColor.accent}`} style={{ color: planColor.hex }} />
-                              <span className="text-xs text-gray-600 leading-tight">{feat}</span>
+                              <span className="text-sm md:text-xs text-gray-600 leading-tight">{feat}</span>
                             </div>
                           ))}
                           {plan.features?.length > 4 && (
@@ -369,7 +369,7 @@ const SubscriptionPage = () => {
                             }
                           >
                             {paying && selectedPlan === plan.slug ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <Loader2 className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 animate-spin" />
                             ) : isDowngrade ? (
                               "Downgrade"
                             ) : (
@@ -377,7 +377,7 @@ const SubscriptionPage = () => {
                             )}
                           </Button>
                         ) : (
-                          <Button variant="ghost" size="sm" className="w-full text-xs h-8 bg-green-50 text-green-700 hover:bg-green-100 cursor-default">
+                          <Button variant="ghost" size="sm" className="w-full text-sm md:text-xs h-8 bg-green-50 text-green-700 hover:bg-green-100 cursor-default">
                             ✓ Active Plan
                           </Button>
                         )}
@@ -392,27 +392,27 @@ const SubscriptionPage = () => {
             {payments.length > 0 && (
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-6">
                 <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-gray-500" />
+                  <CreditCard className="w-5 md:w-4 h-5 md:h-4 text-gray-500" />
                   <h3 className="font-semibold text-gray-900 text-sm">Payment History</h3>
-                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{payments.length}</Badge>
+                  <Badge variant="secondary" className="text-[10px] px-2 md:px-1.5 py-0">{payments.length}</Badge>
                 </div>
                 <div className="overflow-x-auto overscroll-x-contain p-1">
                   <Table>
                     <TableHeader>
                       <TableRow className="text-[10px]">
-                        <TableHead className="py-1.5 px-3 font-medium">Date</TableHead>
-                        <TableHead className="py-1.5 px-3 font-medium">Plan</TableHead>
-                        <TableHead className="py-1.5 px-3 font-medium">Amount</TableHead>
-                        <TableHead className="py-1.5 px-3 font-medium">Status</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">Date</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">Plan</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">Amount</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {payments.slice(0, 8).map((p) => (
-                        <TableRow key={p._id} className="text-xs">
-                          <TableCell className="py-1.5 px-3 text-gray-600">{formatDate(p.paidAt || p.createdAt)}</TableCell>
-                          <TableCell className="py-1.5 px-3 font-semibold uppercase">{p.planSlug}</TableCell>
-                          <TableCell className="py-1.5 px-3 font-medium">{formatNaira(p.amount)}</TableCell>
-                          <TableCell className="py-1.5 px-3">
+                        <TableRow key={p._id} className="text-sm md:text-xs">
+                          <TableCell className="py-1.5 md:py-1.5 px-3 text-gray-600">{formatDate(p.paidAt || p.createdAt)}</TableCell>
+                          <TableCell className="py-1.5 md:py-1.5 px-3 font-semibold uppercase">{p.planSlug}</TableCell>
+                          <TableCell className="py-1.5 md:py-1.5 px-3 font-medium">{formatNaira(p.amount)}</TableCell>
+                          <TableCell className="py-1.5 md:py-1.5 px-3">
                             <Badge className={`text-[8px] px-1.5 py-0 ${p.paymentStatus === "completed" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                               {p.paymentStatus}
                             </Badge>
@@ -429,17 +429,17 @@ const SubscriptionPage = () => {
             {history.length > 0 && (
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
-                  <History className="w-4 h-4 text-gray-500" />
+                  <History className="w-5 md:w-4 h-5 md:h-4 text-gray-500" />
                   <h3 className="font-semibold text-gray-900 text-sm">Subscription History</h3>
                 </div>
                 <div className="overflow-x-auto overscroll-x-contain p-1">
                   <Table>
                     <TableHeader>
                       <TableRow className="text-[10px]">
-                        <TableHead className="py-1.5 px-3 font-medium">Date</TableHead>
-                        <TableHead className="py-1.5 px-3 font-medium">Action</TableHead>
-                        <TableHead className="py-1.5 px-3 font-medium">From</TableHead>
-                        <TableHead className="py-1.5 px-3 font-medium">To</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">Date</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">Action</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">From</TableHead>
+                        <TableHead className="py-1.5 md:py-1.5 px-3 font-medium">To</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -448,9 +448,9 @@ const SubscriptionPage = () => {
                         const isWarning = h.action.includes("downgrade") || h.action.includes("expired") || h.action.includes("failed");
                         const isError = h.action.includes("cancelled") || h.action.includes("suspended");
                         return (
-                          <TableRow key={h._id} className="text-xs">
-                            <TableCell className="py-1.5 px-3 text-gray-600">{formatDate(h.createdAt)}</TableCell>
-                            <TableCell className="py-1.5 px-3">
+                          <TableRow key={h._id} className="text-sm md:text-xs">
+                            <TableCell className="py-1.5 md:py-1.5 px-3 text-gray-600">{formatDate(h.createdAt)}</TableCell>
+                            <TableCell className="py-1.5 md:py-1.5 px-3">
                               <Badge
                                 className={`text-[8px] px-1.5 py-0 ${
                                   isSuccess ? "bg-green-50 text-green-700 border-green-200" :
@@ -462,8 +462,8 @@ const SubscriptionPage = () => {
                                 {h.action.replace(/_/g, " ")}
                               </Badge>
                             </TableCell>
-                            <TableCell className="py-1.5 px-3 uppercase font-medium text-gray-700">{h.fromPlan?.slug || "—"}</TableCell>
-                            <TableCell className="py-1.5 px-3 uppercase font-medium text-gray-700">{h.toPlan?.slug || "—"}</TableCell>
+                            <TableCell className="py-1.5 md:py-1.5 px-3 uppercase font-medium text-gray-700">{h.fromPlan?.slug || "—"}</TableCell>
+                            <TableCell className="py-1.5 md:py-1.5 px-3 uppercase font-medium text-gray-700">{h.toPlan?.slug || "—"}</TableCell>
                           </TableRow>
                         );
                       })}
@@ -512,7 +512,7 @@ const SubscriptionPage = () => {
               }}
               className="bg-amber-600 hover:bg-amber-700"
             >
-              {actionLoading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
+              {actionLoading ? <Loader2 className="w-5 md:w-4 h-5 md:h-4 animate-spin mr-1" /> : null}
               Confirm Downgrade
             </Button>
           </DialogFooter>

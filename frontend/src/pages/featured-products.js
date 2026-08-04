@@ -15,10 +15,10 @@ const FeaturedProductsPage = ({ categories }) => {
         {/* Back Navigation - Pulled tightly to the top */}
         <Link
           href="/"
-          className="inline-flex items-center text-xs sm:text-sm font-semibold text-gray-500 hover:text-indigo-600 transition-colors mb-2 sm:mb-4 group w-fit"
+          className="inline-flex items-center text-sm md:text-xs sm:text-sm font-semibold text-gray-500 hover:text-indigo-600 transition-colors mb-2 sm:mb-4 group w-fit"
           aria-label="Back to Home"
         >
-          <ArrowLeft className="w-3.5 h-3.5 mr-1 group-hover:-translate-x-1 transition-transform" />
+          <ArrowLeft className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 mr-1 group-hover:-translate-x-1 transition-transform" />
           <span>Back to Home</span>
         </Link>
 
@@ -30,7 +30,7 @@ const FeaturedProductsPage = ({ categories }) => {
             <div>
               <div className="flex items-center gap-1.5 mb-1 sm:mb-2">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] sm:text-xs font-black tracking-wider uppercase">
-                  <Sparkles className="w-3 h-3 text-yellow-200 fill-yellow-200" />
+                  <Sparkles className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 text-yellow-200 fill-yellow-200" />
                   <span>Top Picks</span>
                 </span>
               </div>

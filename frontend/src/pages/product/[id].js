@@ -84,7 +84,7 @@ const ScrollableRow = ({ title, children }) => {
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0"
           aria-label="Scroll left"
         >
-          <FaChevronLeft className="text-gray-700 text-xs sm:text-base" />
+          <FaChevronLeft className="text-gray-700 text-sm md:text-xs sm:text-base" />
         </button>
         <div
           ref={scrollRef}
@@ -98,7 +98,7 @@ const ScrollableRow = ({ title, children }) => {
           className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-md rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity"
           aria-label="Scroll right"
         >
-          <FaChevronRight className="text-gray-700 text-xs sm:text-base" />
+          <FaChevronRight className="text-gray-700 text-sm md:text-xs sm:text-base" />
         </button>
       </div>
     </div>
@@ -169,7 +169,7 @@ const ProductAttributes = ({ attributes }) => {
   if (!attributes || Object.keys(attributes).length === 0) return null;
   return (
     <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-3">
-      <h3 className="font-semibold text-gray-700 text-xs sm:text-sm mb-1 sm:mb-2">Specifications</h3>
+      <h3 className="font-semibold text-gray-700 text-sm md:text-xs sm:text-sm mb-1 sm:mb-2">Specifications</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-[10px] sm:text-sm">
         {Object.entries(attributes).map(([key, value]) => {
           const Icon = attributeIcons[key.toLowerCase()];
@@ -398,7 +398,7 @@ const ProductDetailPage = ({
           <p className="text-red-500 text-lg sm:text-xl font-semibold">Product not found!</p>
           <button
             onClick={() => router.push("/")}
-            className="mt-3 sm:mt-4 bg-blue-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded text-sm sm:text-base"
+            className="mt-3 sm:mt-4 bg-blue-600 text-white px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 rounded text-sm sm:text-base"
           >
             Go Home
           </button>
@@ -515,7 +515,7 @@ const ProductDetailPage = ({
                   )}
                   <Link
                     href={`/store/${product.vendorId}`}
-                    className="text-xs sm:text-sm text-blue-600 hover:underline flex items-center gap-1"
+                    className="text-sm md:text-xs sm:text-sm text-blue-600 hover:underline flex items-center gap-1"
                   >
                     {vendor?.businessName || vendor?.name || "Store"}
                     <MdOutlineVerified className="text-green-500" size={12} />
@@ -555,7 +555,7 @@ const ProductDetailPage = ({
                     </span>
                   )}
                   {discountPercentage > 0 && (
-                    <span className="bg-red-100 text-red-700 text-[10px] sm:text-sm px-1.5 sm:px-2 py-0.5 rounded-full">
+                    <span className="bg-red-100 text-red-700 text-[10px] sm:text-sm px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">
                       -{discountPercentage}%
                     </span>
                   )}
@@ -566,7 +566,7 @@ const ProductDetailPage = ({
                   <div className="mt-4 flex flex-col gap-4">
                     {availableSizes.length > 0 && (
                       <div>
-                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Size</h4>
+                        <h4 className="text-sm md:text-xs sm:text-sm font-semibold mb-2">Size</h4>
                         <div className="flex flex-wrap gap-2">
                           {availableSizes.map(size => (
                             <button
@@ -582,7 +582,7 @@ const ProductDetailPage = ({
                     )}
                     {availableColors.length > 0 && (
                       <div>
-                        <h4 className="text-xs sm:text-sm font-semibold mb-2">Color</h4>
+                        <h4 className="text-sm md:text-xs sm:text-sm font-semibold mb-2">Color</h4>
                         <div className="flex flex-wrap gap-2">
                           {availableColors.map(color => {
                             const variantWithColor = product.variants.find(v => v.color === color);
@@ -593,7 +593,7 @@ const ProductDetailPage = ({
                                 onClick={() => setSelectedColor(color)}
                                 className={`flex items-center gap-1.5 px-3 py-1 text-xs sm:text-sm border rounded-md transition ${selectedColor === color ? 'border-blue-600 bg-blue-50 font-medium' : 'border-gray-300 hover:border-gray-400'}`}
                               >
-                                <span className="w-3 h-3 rounded-full border border-gray-200 inline-block" style={{ backgroundColor: hex }}></span>
+                                <span className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 rounded-full border border-gray-200 inline-block" style={{ backgroundColor: hex }}></span>
                                 {color}
                               </button>
                             );
@@ -620,9 +620,9 @@ const ProductDetailPage = ({
 
                 {/* Description */}
                 <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-4">
-                  <h3 className="font-semibold text-gray-700 text-xs sm:text-sm">Description</h3>
+                  <h3 className="font-semibold text-gray-700 text-sm md:text-xs sm:text-sm">Description</h3>
                   <div
-                    className="text-gray-600 mt-1 leading-relaxed prose prose-sm sm:prose-base max-w-none text-xs sm:text-sm"
+                    className="text-gray-600 mt-1 leading-relaxed prose prose-sm sm:prose-base max-w-none text-sm md:text-xs sm:text-sm"
                     dangerouslySetInnerHTML={{ __html: product.description }}
                   />
                 </div>
@@ -635,16 +635,16 @@ const ProductDetailPage = ({
                   <div className="flex border rounded-lg overflow-hidden">
                     <button
                       onClick={decrementCount}
-                      className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-lg font-bold"
+                      className="px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-lg font-bold"
                     >
                       -
                     </button>
-                    <span className="px-4 sm:px-6 py-1.5 sm:py-2 text-sm sm:text-lg font-medium">
+                    <span className="px-4 sm:px-6 py-1.5 md:py-1.5 sm:py-2 text-sm sm:text-lg font-medium">
                       {count}
                     </span>
                     <button
                       onClick={incrementCount}
-                      className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-lg font-bold"
+                      className="px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-base sm:text-lg font-bold"
                     >
                       +
                     </button>
@@ -652,7 +652,7 @@ const ProductDetailPage = ({
                   <button
                     onClick={addToCartHandler}
                     disabled={isOutOfStock}
-                    className="flex items-center gap-1.5 sm:gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-lg font-medium transition disabled:bg-gray-400 text-xs sm:text-sm"
+                    className="flex items-center gap-1.5 sm:gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 py-1.5 md:py-1.5 sm:py-2 rounded-lg font-medium transition disabled:bg-gray-400 text-sm md:text-xs sm:text-sm"
                   >
                     <AiOutlineShoppingCart size={16} className="sm:text-xl" /> Add to Cart
                   </button>
@@ -701,7 +701,7 @@ const ProductDetailPage = ({
                         </span>
                       ))}
                     </div>
-                    <span className="text-xs sm:text-sm text-gray-500">
+                    <span className="text-sm md:text-xs sm:text-sm text-gray-500">
                       {totalReviews} review{totalReviews !== 1 && "s"}
                     </span>
                   </div>
@@ -733,14 +733,14 @@ const ProductDetailPage = ({
             <div className="flex flex-wrap items-center justify-between mt-3 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100 gap-2">
               <button
                 onClick={() => setShowReviews(!showReviews)}
-                className="text-blue-600 hover:text-blue-800 font-medium text-xs sm:text-sm flex items-center gap-1"
+                className="text-blue-600 hover:text-blue-800 font-medium text-sm md:text-xs sm:text-sm flex items-center gap-1"
               >
                 {showReviews ? "Hide Reviews" : "Show Reviews"} ({totalReviews})
               </button>
 
               <div className="flex items-center gap-2">
                 {showReviews && totalReviews > 0 && (
-                  <select
+                  <select className="text-base"
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value)}
                     className="text-[10px] sm:text-sm border border-gray-300 rounded-md px-2 sm:px-3 py-0.5 sm:py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -782,10 +782,10 @@ const ProductDetailPage = ({
                             <div className="flex-1 min-w-0">
                               <div className="flex flex-wrap items-center justify-between gap-1">
                                 <div>
-                                  <p className="font-medium text-gray-800 text-xs sm:text-sm flex items-center gap-1.5">
+                                  <p className="font-medium text-gray-800 text-sm md:text-xs sm:text-sm flex items-center gap-1.5">
                                     {review.user?.name || "Anonymous"}
                                     {review.isVerifiedPurchase && (
-                                      <span className="text-green-600 text-[8px] sm:text-xs flex items-center gap-0.5 bg-green-50 px-1.5 sm:px-2 py-0.5 rounded-full">
+                                      <span className="text-green-600 text-[8px] sm:text-xs flex items-center gap-0.5 bg-green-50 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">
                                         <FaCheckCircle size={8} /> Verified
                                       </span>
                                     )}
@@ -843,7 +843,7 @@ const ProductDetailPage = ({
                       <div className="mt-4 sm:mt-6 text-center">
                         <button
                           onClick={loadMoreReviews}
-                          className="text-blue-600 hover:text-blue-800 font-medium text-[10px] sm:text-sm border border-blue-200 hover:border-blue-400 rounded-md px-4 sm:px-6 py-1 sm:py-2 transition"
+                          className="text-blue-600 hover:text-blue-800 font-medium text-[10px] sm:text-sm border border-blue-200 hover:border-blue-400 rounded-md px-4 sm:px-6 py-1.5 md:py-1 sm:py-2 transition"
                         >
                           Load More Reviews ({visibleReviews.length} of {sortedReviews.length})
                         </button>
@@ -851,7 +851,7 @@ const ProductDetailPage = ({
                     )}
                   </>
                 ) : (
-                  <p className="text-gray-500 text-center py-4 sm:py-6 text-xs sm:text-sm">
+                  <p className="text-gray-500 text-center py-4 sm:py-6 text-sm md:text-xs sm:text-sm">
                     No reviews yet. Be the first!
                   </p>
                 )}

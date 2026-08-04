@@ -12,15 +12,15 @@ const Inbox = () => {
   ];
 
   return (
-    <div className="max-w-3xl mx-auto px-1 py-1 sm:px-3 sm:py-2">
+    <div className="max-w-3xl mx-auto px-2 md:px-1 py-1.5 md:py-1 sm:px-3 sm:py-2">
       <Card className="shadow-sm border-gray-200 overflow-hidden">
         {/* ── header – ultra minimal ── */}
-        <div className="flex items-center justify-between px-3 py-1.5 bg-gray-50/60 border-b border-gray-100">
+        <div className="flex items-center justify-between px-3 py-1.5 md:py-1.5 bg-gray-50/60 border-b border-gray-100">
           <div className="flex items-center gap-1.5">
-            <MessageSquare className="h-3.5 w-3.5 text-blue-600" />
+            <MessageSquare className="h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 text-blue-600" />
             <span className="text-[10px] font-semibold text-gray-900">Inbox</span>
           </div>
-          <span className="text-[8px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{messages.length}</span>
+          <span className="text-[8px] text-gray-400 bg-gray-100 px-2 md:px-1.5 py-0.5 rounded-full">{messages.length}</span>
         </div>
 
         <CardContent className="p-0">

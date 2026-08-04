@@ -54,7 +54,7 @@ const ServicesPage = () => {
           {/* Page Header */}
           <div className="mb-6 sm:mb-8">
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 sm:mb-2">Campus Services</h1>
-            <p className="text-xs sm:text-base text-gray-600">Find the best services to make your campus life easier and more fun.</p>
+            <p className="text-sm md:text-xs sm:text-base text-gray-600">Find the best services to make your campus life easier and more fun.</p>
           </div>
 
           {/* Category Filter - Mobile Horizontally Scrollable */}
@@ -100,12 +100,12 @@ const ServicesPage = () => {
                     <div className="p-3 sm:p-5 flex flex-col flex-1">
                       <div className="text-[10px] sm:text-xs font-semibold text-emerald-600 mb-1 uppercase tracking-wider">{service.category}</div>
                       <Link href={`/services/${service._id}`}>
-                        <h3 className="font-semibold sm:font-bold text-xs sm:text-lg text-gray-900 mb-1 sm:mb-2 line-clamp-1 hover:text-emerald-600 transition-colors">
+                        <h3 className="font-semibold sm:font-bold text-sm md:text-xs sm:text-lg text-gray-900 mb-1 sm:mb-2 line-clamp-1 hover:text-emerald-600 transition-colors">
                           {service.title}
                         </h3>
                       </Link>
                       <div className="mt-auto">
-                        <div className="text-xs sm:text-lg font-bold text-gray-900 mb-2 sm:mb-4">
+                        <div className="text-sm md:text-xs sm:text-lg font-bold text-gray-900 mb-2 sm:mb-4">
                           From ₦{service.startingPrice.toLocaleString()}
                         </div>
                         <a
@@ -114,8 +114,8 @@ const ServicesPage = () => {
                           rel="noopener noreferrer"
                           className="w-full block"
                         >
-                          <Button size="sm" className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white text-xs sm:text-sm h-8 sm:h-10">
-                            <MessageCircle className="mr-1 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" /> WhatsApp
+                          <Button size="sm" className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white text-sm md:text-xs sm:text-sm h-8 sm:h-10">
+                            <MessageCircle className="mr-1 sm:mr-2 h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 sm:h-4 sm:w-4" /> WhatsApp
                           </Button>
                         </a>
                       </div>
@@ -147,11 +147,11 @@ const ServicesPage = () => {
                 <MessageCircle className="h-12 w-12 sm:h-16 sm:w-16 mx-auto" />
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-1 sm:mb-2">No services found</h3>
-              <p className="text-xs sm:text-sm text-gray-500">There are currently no active services in this category.</p>
+              <p className="text-sm md:text-xs sm:text-sm text-gray-500">There are currently no active services in this category.</p>
               {activeCategory !== '' && (
                 <button
                   onClick={() => handleCategoryClick('All')}
-                  className="mt-3 sm:mt-4 text-xs sm:text-sm text-emerald-600 hover:underline font-medium"
+                  className="mt-3 sm:mt-4 text-sm md:text-xs sm:text-sm text-emerald-600 hover:underline font-medium"
                 >
                   View all categories
                 </button>

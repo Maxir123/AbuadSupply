@@ -73,11 +73,11 @@ const AccordionItem = ({ question, answer, isOpen, toggle }) => {
         onClick={toggle}
         className="w-full flex justify-between items-center py-2.5 sm:py-4 text-left"
       >
-        <span className="text-xs sm:text-sm font-medium text-gray-800 pr-2">{question}</span>
+        <span className="text-sm md:text-xs sm:text-sm font-medium text-gray-800 pr-2">{question}</span>
         {isOpen ? (
-          <FaChevronUp className="text-xs sm:text-sm flex-shrink-0" />
+          <FaChevronUp className="text-sm md:text-xs sm:text-sm flex-shrink-0" />
         ) : (
-          <FaChevronDown className="text-xs sm:text-sm flex-shrink-0" />
+          <FaChevronDown className="text-sm md:text-xs sm:text-sm flex-shrink-0" />
         )}
       </button>
       <div
@@ -122,9 +122,9 @@ const FaqContent = () => {
 
       {/* Search – compact */}
       <div className="relative mb-4 sm:mb-8">
-        <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs sm:text-sm" />
+        <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm md:text-xs sm:text-sm" />
         <input
-          className="w-full pl-8 sm:pl-10 py-1.5 sm:py-2 pr-3 border rounded-full text-xs sm:text-sm focus:ring-2 focus:ring-blue-300 outline-none"
+          className="w-full pl-8 sm:pl-10 py-1.5 md:py-1.5 sm:py-2 pr-3 border rounded-full sm:text-sm focus:ring-2 focus:ring-blue-300 outline-none text-base md:text-xs"
           placeholder="Search questions..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -170,12 +170,12 @@ const FaqContent = () => {
       {/* "Still need help?" – minimised */}
       <div className="text-center mt-6 sm:mt-10 bg-blue-50 p-4 sm:p-6 rounded-xl">
         <h3 className="font-semibold text-sm sm:text-lg">Still need help?</h3>
-        <p className="text-gray-600 text-xs sm:text-sm mb-3 sm:mb-4">
+        <p className="text-gray-600 text-sm md:text-xs sm:text-sm mb-3 sm:mb-4">
           Our support team is ready to help you.
         </p>
         <Link
           href="/support"
-          className="inline-flex items-center bg-blue-600 text-white px-4 sm:px-6 py-1.5 sm:py-2.5 rounded-full text-xs sm:text-sm font-medium hover:bg-blue-700 transition"
+          className="inline-flex items-center bg-blue-600 text-white px-4 sm:px-6 py-1.5 md:py-1.5 sm:py-2.5 rounded-full text-sm md:text-xs sm:text-sm font-medium hover:bg-blue-700 transition"
         >
           Contact Support →
         </Link>

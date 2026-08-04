@@ -301,7 +301,7 @@ const AllProducts = () => {
       accessorKey: "brand",
       header: "Brand",
       cell: ({ row }) => (
-        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 bg-gray-50">{row.original.brand || "N/A"}</Badge>
+        <Badge variant="outline" className="text-[10px] px-2 md:px-1.5 py-0.5 bg-gray-50">{row.original.brand || "N/A"}</Badge>
       )
     },
     {
@@ -389,11 +389,11 @@ const AllProducts = () => {
             <div>
               <div className="flex items-center gap-1">
                 <h1 className="text-sm font-bold tracking-tight text-gray-900">Products</h1>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs px-1.5 py-0.5">
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-sm md:text-xs px-2 md:px-1.5 py-0.5">
                   {vendorProducts?.length || 0}
                 </Badge>
               </div>
-              <p className="text-xs text-gray-500">Manage catalog</p>
+              <p className="text-sm md:text-xs text-gray-500">Manage catalog</p>
             </div>
           </div>
         </CardContent>
@@ -403,7 +403,7 @@ const AllProducts = () => {
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-1.5">
           <div className="relative max-w-sm">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 text-gray-400" />
             <Input
               className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
               placeholder="Search by name or ID..."
@@ -435,7 +435,7 @@ const AllProducts = () => {
                       <div className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
                         {product.name}
                       </div>
-                      <div className="text-xs font-semibold text-gray-700">
+                      <div className="text-sm md:text-xs font-semibold text-gray-700">
                         {formatNaira(product.price)}
                       </div>
                     </div>
@@ -444,7 +444,7 @@ const AllProducts = () => {
                     {product.status?.toUpperCase() || 'PENDING'}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-gray-500">
+                <div className="flex items-center gap-2 text-sm md:text-xs text-gray-500">
                   <span>Stock: {product.stock}</span>
                   <span className="text-gray-300">|</span>
                   <span>{product.brand || 'No brand'}</span>
@@ -516,7 +516,7 @@ const AllProducts = () => {
           <DialogHeader>
             <DialogTitle className="text-lg sm:text-xl font-bold text-gray-900">Product Details</DialogTitle>
           </DialogHeader>
-          <div className="py-1">
+          <div className="py-1.5 md:py-1">
             {isViewLoading ? (
               <div className="flex justify-center p-6"><Loader2 className="w-5 h-5 animate-spin text-blue-600" /></div>
             ) : product ? (
@@ -557,7 +557,7 @@ const AllProducts = () => {
                           {product.status?.toUpperCase()}
                         </Badge>
                       </div>
-                      <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
+                      <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
                         <p><span className="text-gray-500">Category:</span> {product.mainCategory}</p>
                         <p><span className="text-gray-500">Sub:</span> {product.subCategory}</p>
                         {product.subSubCategory && <p><span className="text-gray-500">Sub-Sub:</span> {product.subSubCategory}</p>}
@@ -570,7 +570,7 @@ const AllProducts = () => {
                   <Card className="shadow-none border-gray-200 bg-gray-50/50">
                     <CardContent className="p-2">
                       <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">Pricing & Stock</h3>
-                      <div className="space-y-1.5 text-xs sm:text-sm text-gray-800">
+                      <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
                         <p className="flex justify-between"><span className="text-gray-500">Price:</span> <span className="font-bold">{formatNaira(product.price)}</span></p>
                         {product.compareAtPrice > product.price && (
                           <p className="flex justify-between"><span className="text-gray-500">Orig:</span> <span className="line-through text-gray-400">{formatNaira(product.compareAtPrice)}</span></p>
@@ -590,15 +590,15 @@ const AllProducts = () => {
                         {product.reviews.map((review) => (
                           <div key={review._id} className="pt-2 first:pt-0">
                             <div className="flex justify-between items-start mb-1">
-                              <p className="text-xs sm:text-sm font-bold text-gray-900">{review.user?.name}</p>
+                              <p className="text-sm md:text-xs sm:text-sm font-bold text-gray-900">{review.user?.name}</p>
                               <Badge variant="secondary" className="text-[10px] sm:text-xs px-2 py-0.5 bg-white text-gray-900">{review.rating} ⭐</Badge>
                             </div>
-                            <p className="text-xs sm:text-sm text-gray-600 mt-1">{review.comment}</p>
+                            <p className="text-sm md:text-xs sm:text-sm text-gray-600 mt-1">{review.comment}</p>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs sm:text-sm text-gray-500 text-center py-4">No reviews yet.</p>
+                      <p className="text-sm md:text-xs sm:text-sm text-gray-500 text-center py-4">No reviews yet.</p>
                     )}
                   </CardContent>
                 </Card>
@@ -608,7 +608,7 @@ const AllProducts = () => {
             )}
           </div>
           <DialogFooter className="mt-4">
-            <Button size="sm" className="h-8 sm:h-10 text-xs sm:text-sm px-4" onClick={() => setOpenViewModal(false)}>Close</Button>
+            <Button size="sm" className="h-8 sm:h-10 text-sm md:text-xs sm:text-sm px-4" onClick={() => setOpenViewModal(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

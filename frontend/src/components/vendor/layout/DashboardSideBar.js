@@ -54,13 +54,13 @@ const NAV_GROUPS = [
 
 const StatusPill = ({ approvalStatus }) => {
   if (approvalStatus === "approved") {
-    return <span className="flex items-center gap-0.5 text-[8px] sm:text-[10px] font-semibold text-green-700 bg-green-100 border border-green-200 px-1.5 sm:px-2.5 py-0.5 rounded-full"><BadgeCheck size={10} className="sm:w-4 sm:h-4" /> Active</span>;
+    return <span className="flex items-center gap-0.5 text-[8px] sm:text-[10px] font-semibold text-green-700 bg-green-100 border border-green-200 px-2 md:px-1.5 sm:px-2.5 py-0.5 rounded-full"><BadgeCheck size={10} className="sm:w-4 sm:h-4" /> Active</span>;
   }
   if (approvalStatus === "pending") {
-    return <span className="flex items-center gap-0.5 text-[8px] sm:text-[10px] font-semibold text-yellow-700 bg-yellow-100 border border-yellow-200 px-1.5 sm:px-2.5 py-0.5 rounded-full"><Clock size={9} className="sm:w-3 sm:h-3" /> Pending</span>;
+    return <span className="flex items-center gap-0.5 text-[8px] sm:text-[10px] font-semibold text-yellow-700 bg-yellow-100 border border-yellow-200 px-2 md:px-1.5 sm:px-2.5 py-0.5 rounded-full"><Clock size={9} className="sm:w-3 sm:h-3" /> Pending</span>;
   }
   if (approvalStatus === "rejected") {
-    return <span className="flex items-center gap-0.5 text-[8px] sm:text-[10px] font-semibold text-red-700 bg-red-100 border border-red-200 px-1.5 sm:px-2.5 py-0.5 rounded-full"><XCircle size={9} className="sm:w-3 sm:h-3" /> Rejected</span>;
+    return <span className="flex items-center gap-0.5 text-[8px] sm:text-[10px] font-semibold text-red-700 bg-red-100 border border-red-200 px-2 md:px-1.5 sm:px-2.5 py-0.5 rounded-full"><XCircle size={9} className="sm:w-3 sm:h-3" /> Rejected</span>;
   }
   return null;
 };
@@ -120,7 +120,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
               />
             </div>
           ) : (
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xs sm:text-sm shadow-md flex-shrink-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm md:text-xs sm:text-sm shadow-md flex-shrink-0">
               {vendorInfo?.name?.[0]?.toUpperCase() || "V"}
             </div>
           )}
@@ -132,7 +132,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       </div>
 
       {/* ── Navigation – scrollable area ── */}
-      <div className="flex-grow overflow-y-auto px-2 sm:px-3 py-1 sm:py-2 space-y-3 sm:space-y-4 no-scrollbar hover:overflow-y-auto">
+      <div className="flex-grow overflow-y-auto px-2 sm:px-3 py-1.5 md:py-1 sm:py-2 space-y-3 sm:space-y-4 no-scrollbar hover:overflow-y-auto">
         {NAV_GROUPS.map((group, groupIndex) => (
           <Collapsible key={group.title} open={openGroups[groupIndex]} onOpenChange={() => toggleGroup(groupIndex)} className="space-y-0.5 sm:space-y-1">
             <CollapsibleTrigger className={`flex items-center justify-between w-full px-1.5 sm:px-2 py-1 sm:py-2 text-[9px] sm:text-xs font-semibold text-gray-400 uppercase tracking-wider hover:text-gray-600 transition-colors ${!isMobile && 'justify-center 800px:justify-between'}`}>

@@ -72,7 +72,7 @@ const VendorResetPassword = () => {
             <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
               Reset Password
             </h2>
-            <p className="text-xs sm:text-sm text-gray-500 mt-1 text-center">
+            <p className="text-sm md:text-xs sm:text-sm text-gray-500 mt-1 text-center">
               Enter your new vendor password below
             </p>
           </div>
@@ -80,16 +80,16 @@ const VendorResetPassword = () => {
           <form onSubmit={handleReset} className="space-y-3.5 sm:space-y-4">
             {/* New Password */}
             <div>
-              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm md:text-xs sm:text-sm font-medium text-gray-700 mb-1">
                 New Password
               </label>
               <div className="relative">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                  <FaKey className="text-xs sm:text-sm" />
+                  <FaKey className="text-sm md:text-xs sm:text-sm" />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
-                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50"
+                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50 text-base md:text-sm"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
@@ -99,7 +99,7 @@ const VendorResetPassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs sm:text-sm"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm md:text-xs sm:text-sm"
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -108,16 +108,16 @@ const VendorResetPassword = () => {
 
             {/* Confirm Password */}
             <div>
-              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm md:text-xs sm:text-sm font-medium text-gray-700 mb-1">
                 Confirm Password
               </label>
               <div className="relative">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                  <FaKey className="text-xs sm:text-sm" />
+                  <FaKey className="text-sm md:text-xs sm:text-sm" />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
-                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50"
+                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50 text-base md:text-sm"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
@@ -138,7 +138,7 @@ const VendorResetPassword = () => {
             >
               {loading ? (
                 <>
-                  <svg className="animate-spin h-4 w-4 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin h-5 md:h-4 w-5 md:w-4 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
@@ -154,7 +154,7 @@ const VendorResetPassword = () => {
           <div className="mt-5 text-center">
             <Link
               href="/vendor/login"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 hover:text-blue-600 transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm md:text-xs sm:text-sm text-gray-500 hover:text-blue-600 transition-colors"
             >
               <FaArrowLeft className="text-[10px] sm:text-xs" />
               Back to Vendor Login

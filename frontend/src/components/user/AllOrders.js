@@ -89,7 +89,7 @@ const AllOrders = () => {
         <div className="text-center py-6 sm:py-8 md:py-12 lg:py-16 bg-gray-50/50 rounded-xl border border-dashed border-gray-200 m-2 sm:m-3 md:m-4">
           <PackageOpen className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-gray-400 mx-auto mb-2" />
           <h3 className="text-sm sm:text-base md:text-lg font-medium text-gray-900">No orders</h3>
-          <p className="text-xs sm:text-sm md:text-base text-gray-500">Nothing in this category yet.</p>
+          <p className="text-sm md:text-xs sm:text-sm md:text-base text-gray-500">Nothing in this category yet.</p>
         </div>
       );
     }
@@ -121,7 +121,7 @@ const AllOrders = () => {
                 {/* content */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                    <h4 className="text-xs sm:text-sm md:text-base lg:text-lg font-medium text-gray-900 truncate max-w-[160px] sm:max-w-[240px] md:max-w-[320px] lg:max-w-[400px]">
+                    <h4 className="text-sm md:text-xs sm:text-sm md:text-base lg:text-lg font-medium text-gray-900 truncate max-w-[160px] sm:max-w-[240px] md:max-w-[320px] lg:max-w-[400px]">
                       {name}
                       {extra > 0 && <span className="text-gray-500 font-normal"> +{extra}</span>}
                     </h4>
@@ -141,7 +141,7 @@ const AllOrders = () => {
                   </div>
                   {meta && <p className="text-[9px] sm:text-[10px] md:text-xs lg:text-sm text-gray-400 truncate max-w-[180px] sm:max-w-[240px] md:max-w-[320px]">{meta}</p>}
                 </div>
-                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-300 shrink-0" />
+                <ChevronRight className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-300 shrink-0" />
               </div>
             </Link>
           );
@@ -151,11 +151,11 @@ const AllOrders = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl sm:max-w-5xl md:max-w-6xl mx-auto px-1 sm:px-3 md:px-4 lg:px-6 py-1 sm:py-2 md:py-4 lg:py-6">
+    <div className="w-full max-w-4xl sm:max-w-5xl md:max-w-6xl mx-auto px-2 md:px-1 sm:px-3 md:px-4 lg:px-6 py-1.5 md:py-1 sm:py-2 md:py-4 lg:py-6">
       {error && (
-        <Alert variant="destructive" className="mb-2 sm:mb-3 md:mb-4 text-xs sm:text-sm md:text-base">
-          <AlertTitle className="text-xs sm:text-sm md:text-base">Error</AlertTitle>
-          <AlertDescription className="text-xs sm:text-sm md:text-base">{error?.message || 'Failed to load orders.'}</AlertDescription>
+        <Alert variant="destructive" className="mb-2 sm:mb-3 md:mb-4 text-sm md:text-xs sm:text-sm md:text-base">
+          <AlertTitle className="text-sm md:text-xs sm:text-sm md:text-base">Error</AlertTitle>
+          <AlertDescription className="text-sm md:text-xs sm:text-sm md:text-base">{error?.message || 'Failed to load orders.'}</AlertDescription>
         </Alert>
       )}
       <Card className="shadow-sm border-gray-200 overflow-hidden">
@@ -163,7 +163,7 @@ const AllOrders = () => {
         <div className="flex items-center justify-between px-3 sm:px-4 md:px-6 lg:px-8 py-2 sm:py-3 md:py-4 bg-gray-50/60 border-b border-gray-100">
           <div className="flex items-center gap-2 sm:gap-3">
             <button onClick={() => router.back()} className="p-0.5 sm:p-1 hover:bg-gray-200/50 rounded-full transition" aria-label="Back">
-              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-600" />
+              <ArrowLeft className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-gray-600" />
             </button>
             <h2 className="text-sm sm:text-base md:text-lg lg:text-xl font-semibold text-gray-900">Orders</h2>
           </div>

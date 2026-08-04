@@ -52,10 +52,10 @@ const DisputesContent = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 py-1 sm:py-2">
+    <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 py-1.5 md:py-1 sm:py-2">
       <div>
         <h1 className="text-lg sm:text-2xl font-bold text-gray-900">My Disputes</h1>
-        <p className="text-gray-500 text-xs sm:text-sm mt-0.5 sm:mt-1">Manage your active and past dispute cases</p>
+        <p className="text-gray-500 text-sm md:text-xs sm:text-sm mt-0.5 sm:mt-1">Manage your active and past dispute cases</p>
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
@@ -63,10 +63,10 @@ const DisputesContent = () => {
           <div className="text-center py-12 sm:py-16 text-gray-400">
             <MdGavel className="text-4xl sm:text-5xl mx-auto mb-2 sm:mb-3" />
             <p className="font-medium text-gray-900 text-sm sm:text-base">No active disputes.</p>
-            <p className="text-xs sm:text-sm mt-1 mb-3 sm:mb-4">If you have an issue with an order, you can open a dispute from the order details page.</p>
+            <p className="text-sm md:text-xs sm:text-sm mt-1 mb-3 sm:mb-4">If you have an issue with an order, you can open a dispute from the order details page.</p>
             <Link 
               href="/user/orders"
-              className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
+              className="inline-block px-3 sm:px-4 py-1.5 md:py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm md:text-xs sm:text-sm font-medium"
             >
               View My Orders
             </Link>

@@ -170,7 +170,7 @@ const AllOrdersTable = () => {
       accessorKey: "totalAmount",
       header: "Total",
       cell: ({ row }) => (
-        <span className="font-semibold text-gray-900 text-xs">
+        <span className="font-semibold text-gray-900 text-sm md:text-xs">
           {formatNaira(row.original.totalAmount)}
         </span>
       ),
@@ -221,8 +221,8 @@ const AllOrdersTable = () => {
             </div>
             <div>
               <div className="flex items-center gap-1">
-                <h1 className="text-xs font-bold tracking-tight text-gray-900">Orders</h1>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-[9px] px-1.5 py-0">
+                <h1 className="text-sm md:text-xs font-bold tracking-tight text-gray-900">Orders</h1>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-[9px] px-2 md:px-1.5 py-0">
                   {orders?.length || 0}
                 </Badge>
               </div>
@@ -236,7 +236,7 @@ const AllOrdersTable = () => {
       <Card className="shadow-sm border-gray-200">
         <CardContent className="p-1.5">
           <div className="relative max-w-sm">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 text-gray-400" />
             <Input
               className="pl-6 h-6 text-[9px] bg-gray-50/50 border-gray-200 rounded-lg"
               placeholder="Search by ID, name, status..."
@@ -265,7 +265,7 @@ const AllOrdersTable = () => {
                       )}
                     </div>
                     <div>
-                      <div className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+                      <div className="text-sm md:text-xs font-medium text-gray-900 truncate max-w-[140px]">
                         {order.customerName}
                       </div>
                       <div className="text-[9px] font-semibold text-gray-700">
@@ -311,7 +311,7 @@ const AllOrdersTable = () => {
               <Card className="shadow-sm border-gray-200 bg-gray-50/50">
                 <CardContent className="p-4">
                   <h3 className="text-sm font-bold text-gray-900 mb-2">General</h3>
-                  <div className="space-y-2 text-xs">
+                  <div className="space-y-2 text-sm md:text-xs">
                     <p><span className="text-gray-500 font-medium">ID:</span> <span className="font-semibold text-gray-900 break-all">{selectedOrderData._id}</span></p>
                     <div className="flex items-center gap-2 pt-1">
                       <span className="text-gray-500 font-medium">Status:</span>
@@ -326,7 +326,7 @@ const AllOrdersTable = () => {
               <Card className="shadow-sm border-gray-200 bg-gray-50/50">
                 <CardContent className="p-4">
                   <h3 className="text-sm font-bold text-gray-900 mb-2">Shipping</h3>
-                  <div className="space-y-2 text-xs text-gray-800">
+                  <div className="space-y-2 text-sm md:text-xs text-gray-800">
                     <p><span className="text-gray-500 font-medium">Name:</span> <span className="font-semibold">{selectedOrderData.shippingAddress?.fullName || "N/A"}</span></p>
                     <p><span className="text-gray-500 font-medium">Type:</span> <Badge variant="outline" className="text-[10px] px-2 py-0.5 ml-1">{selectedOrderData.shippingAddress?.deliveryType === "campus" ? "On Campus" : "Off Campus"}</Badge></p>
                     {selectedOrderData.shippingAddress?.deliveryType === "campus" ? (
@@ -354,14 +354,14 @@ const AllOrdersTable = () => {
                             <div className="w-12 h-12 rounded border border-gray-200 bg-white" />
                           )}
                           <div>
-                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{item.name}</p>
+                            <p className="text-sm md:text-xs sm:text-sm font-semibold text-gray-900">{item.name}</p>
                             {(item.size || item.color) && (
                               <p className="text-[10px] text-gray-500 mt-0.5 flex gap-2">
                                 {item.size && <span>Size: {item.size}</span>}
                                 {item.color && <span>Color: {item.color}</span>}
                               </p>
                             )}
-                            <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
+                            <p className="text-sm md:text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
                           </div>
                         </div>
                         <p className="text-sm font-bold text-gray-900">{formatNaira(item.price)}</p>
@@ -375,11 +375,11 @@ const AllOrdersTable = () => {
                 <CardContent className="p-4 flex flex-col sm:flex-row sm:flex-wrap justify-between gap-4">
                   <div>
                     <p className="text-[10px] text-gray-500 uppercase font-semibold mb-1">Transaction</p>
-                    <p className="text-xs font-mono bg-white px-2 py-1 rounded border inline-block text-gray-700">{selectedOrderData.paymentInfo?.transactionId || "N/A"}</p>
+                    <p className="text-sm md:text-xs font-mono bg-white px-2 py-1.5 md:py-1 rounded border inline-block text-gray-700">{selectedOrderData.paymentInfo?.transactionId || "N/A"}</p>
                   </div>
                   <div>
                     <p className="text-[10px] text-gray-500 uppercase font-semibold mb-1">Method</p>
-                    <Badge variant="outline" className="text-xs px-2 py-0.5 bg-white">{selectedOrderData.paymentInfo?.method || "N/A"}</Badge>
+                    <Badge variant="outline" className="text-sm md:text-xs px-2 py-0.5 bg-white">{selectedOrderData.paymentInfo?.method || "N/A"}</Badge>
                   </div>
                   <div>
                     <p className="text-[10px] text-gray-500 uppercase font-semibold mb-1">Status</p>

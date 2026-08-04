@@ -58,14 +58,14 @@ const ChangePassword = () => {
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="pr-8 h-8 text-xs bg-gray-50/50 focus-visible:bg-white rounded-lg"
+                  className="pr-8 h-8 text-sm md:text-xs bg-gray-50/50 focus-visible:bg-white rounded-lg"
                 />
                 <button
                   type="button"
                   onClick={() => setShowOld(!showOld)}
                   className="absolute right-2 top-1.5 text-gray-400 hover:text-gray-600"
                 >
-                  {showOld ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showOld ? <EyeOff className="h-5 md:h-4 w-5 md:w-4" /> : <Eye className="h-5 md:h-4 w-5 md:w-4" />}
                 </button>
               </div>
             </div>
@@ -82,14 +82,14 @@ const ChangePassword = () => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Min 8 chars"
-                  className="pr-8 h-8 text-xs bg-gray-50/50 focus-visible:bg-white rounded-lg"
+                  className="pr-8 h-8 text-sm md:text-xs bg-gray-50/50 focus-visible:bg-white rounded-lg"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNew(!showNew)}
                   className="absolute right-2 top-1.5 text-gray-400 hover:text-gray-600"
                 >
-                  {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showNew ? <EyeOff className="h-5 md:h-4 w-5 md:w-4" /> : <Eye className="h-5 md:h-4 w-5 md:w-4" />}
                 </button>
               </div>
             </div>
@@ -111,12 +111,12 @@ const ChangePassword = () => {
                   onClick={() => setShowConfirm(!showConfirm)}
                   className="absolute right-2 top-1.5 text-gray-400 hover:text-gray-600"
                 >
-                  {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showConfirm ? <EyeOff className="h-5 md:h-4 w-5 md:w-4" /> : <Eye className="h-5 md:h-4 w-5 md:w-4" />}
                 </button>
               </div>
               {confirmPassword && (
                 <p className={`text-[9px] mt-0.5 flex items-center gap-1 ${newPassword === confirmPassword ? 'text-emerald-600' : 'text-red-500'}`}>
-                  {newPassword === confirmPassword ? <><CheckCircle className="h-3 w-3" /> Match</> : "✗ Mismatch"}
+                  {newPassword === confirmPassword ? <><CheckCircle className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3" /> Match</> : "✗ Mismatch"}
                 </p>
               )}
             </div>
@@ -124,9 +124,9 @@ const ChangePassword = () => {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-8 text-xs font-medium rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition active:scale-[0.98]"
+              className="w-full h-8 text-sm md:text-xs font-medium rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition active:scale-[0.98]"
             >
-              {isSubmitting ? <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : "Update"}
+              {isSubmitting ? <div className="h-5 md:h-4 w-5 md:w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : "Update"}
             </Button>
           </form>
         </CardContent>

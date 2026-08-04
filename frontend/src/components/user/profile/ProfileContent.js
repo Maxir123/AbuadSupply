@@ -112,7 +112,7 @@ const ProfileContent = () => {
         {/* Header */}
         <div className="px-4 py-3 md:px-6 md:py-4 bg-gray-50/80 border-b border-gray-100">
           <h1 className="text-base md:text-lg font-semibold text-gray-900">Profile Settings</h1>
-          <p className="text-xs md:text-sm text-gray-500 mt-0.5">
+          <p className="text-sm md:text-xs md:text-sm text-gray-500 mt-0.5">
             Manage your personal information and security preferences
           </p>
         </div>
@@ -123,7 +123,7 @@ const ProfileContent = () => {
             <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <h3 className="text-sm font-bold text-red-800">Phone Number Required</h3>
-              <p className="text-xs text-red-700 mt-1">
+              <p className="text-sm md:text-xs text-red-700 mt-1">
                 Please add your phone number. It is required for orders, deliveries, and vendor applications.
               </p>
             </div>
@@ -142,7 +142,7 @@ const ProfileContent = () => {
                 </AvatarFallback>
               </Avatar>
               <label htmlFor="user-image" className="absolute bottom-0 right-0 cursor-pointer">
-                <input
+                <input className="text-base"
                   type="file"
                   id="user-image"
                   hidden
@@ -150,7 +150,7 @@ const ProfileContent = () => {
                   onChange={handleImage}
                 />
                 <div className="h-7 w-7 md:h-9 md:w-9 bg-white rounded-full flex items-center justify-center shadow-md border border-gray-200 hover:bg-gray-50 transition-colors">
-                  <Camera className="h-3.5 w-3.5 md:h-4 md:w-4 text-gray-600" />
+                  <Camera className="h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 text-gray-600" />
                 </div>
               </label>
             </div>
@@ -162,7 +162,7 @@ const ProfileContent = () => {
           <form onSubmit={handleProfileSubmit} className="space-y-3 md:space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -172,7 +172,7 @@ const ProfileContent = () => {
                 />
               </div>
               <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                 <Input
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
@@ -186,7 +186,7 @@ const ProfileContent = () => {
                 />
               </div>
               <div className="relative sm:col-span-2">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                 <Input
                   type="email"
                   value={email}
@@ -210,11 +210,11 @@ const ProfileContent = () => {
           {/* Password Form */}
           <div className="space-y-3 md:space-y-4">
             <h3 className="text-sm md:text-base font-semibold text-gray-900 flex items-center gap-2">
-              <Lock className="h-4 w-4 text-blue-600" /> Change Password
+              <Lock className="h-5 md:h-4 w-5 md:w-4 text-blue-600" /> Change Password
             </h3>
             <form onSubmit={handlePasswordSubmit} className="space-y-3 md:space-y-4">
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                 <Input
                   type="password"
                   value={currentPassword}
@@ -226,7 +226,7 @@ const ProfileContent = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
                 <div className="relative">
-                  <Unlock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Unlock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                   <Input
                     type="password"
                     value={newPassword}
@@ -237,7 +237,7 @@ const ProfileContent = () => {
                   />
                 </div>
                 <div className="relative">
-                  <Unlock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Unlock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 md:h-4 w-5 md:w-4 text-gray-400" />
                   <Input
                     type="password"
                     value={confirmPassword}

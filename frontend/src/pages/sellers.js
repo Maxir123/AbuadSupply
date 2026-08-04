@@ -54,15 +54,15 @@ const AllSellersPage = ({ categories = [] }) => {
               <div key={i} className="bg-white rounded-xl shadow-md overflow-hidden animate-pulse">
                 <div className="h-20 sm:h-24 md:h-28 bg-gray-200" />
                 <div className="pt-8 sm:pt-10 pb-3 sm:pb-4 px-3 sm:px-4">
-                  <div className="h-4 bg-gray-200 rounded w-3/4" />
+                  <div className="h-5 md:h-4 bg-gray-200 rounded w-5 md:w-4 md:w-3/4" />
                   <div className="mt-2 flex items-center gap-1">
                     {[...Array(5)].map((_, j) => (
-                      <div key={j} className="w-3 h-3 sm:w-4 sm:h-4 bg-gray-200 rounded-full" />
+                      <div key={j} className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 sm:w-4 sm:h-4 bg-gray-200 rounded-full" />
                     ))}
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-2 pt-3 border-t border-gray-100">
-                    <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
-                    <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+                    <div className="h-5 md:h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+                    <div className="h-5 md:h-4 bg-gray-200 rounded w-1/2 mx-auto" />
                   </div>
                 </div>
               </div>
@@ -162,7 +162,7 @@ const AllSellersPage = ({ categories = [] }) => {
                               </svg>
                             ))}
                           </div>
-                          <span className="text-xs sm:text-sm text-gray-500 ml-2">
+                          <span className="text-sm md:text-xs sm:text-sm text-gray-500 ml-2">
                             ({reviewCount} reviews)
                           </span>
                         </div>

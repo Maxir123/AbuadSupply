@@ -182,7 +182,7 @@ const OrderDetails = () => {
       <div className="min-h-screen grid place-items-center px-3">
         <Card className="max-w-sm w-full shadow-sm text-center py-6">
           <h2 className="text-sm font-bold text-slate-900">Order not found</h2>
-          <p className="text-xs text-slate-500 mt-1 mb-4">The order could not be loaded.</p>
+          <p className="text-sm md:text-xs text-slate-500 mt-1 mb-4">The order could not be loaded.</p>
           <Button variant="outline" asChild size="sm"><Link href="/user/orders">Back to orders</Link></Button>
         </Card>
       </div>
@@ -194,7 +194,7 @@ const OrderDetails = () => {
       <div className="max-w-7xl mx-auto px-2 sm:px-4 pt-3 sm:pt-5">
         <div className="flex items-start gap-2 mb-3">
           <Button variant="outline" size="icon" className="shrink-0 rounded-full bg-white shadow-sm h-8 w-8" onClick={() => router.push('/user/orders')}>
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-5 md:w-4 h-5 md:h-4" />
           </Button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -202,7 +202,7 @@ const OrderDetails = () => {
                 Order #{String(singleOrder?._id || '').slice(-8).toUpperCase()}
               </h1>
               <Badge className={`text-[8px] sm:text-[10px] px-1.5 py-0 ${status.className} border-0`}>
-                {orderStatus === 'delivered' && <CheckCircle className="w-3 h-3 mr-0.5" />}
+                {orderStatus === 'delivered' && <CheckCircle className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 mr-0.5" />}
                 {status.label}
               </Badge>
             </div>
@@ -220,8 +220,8 @@ const OrderDetails = () => {
                 <Card key={subOrder._id || subIdx} className="shadow-sm border-gray-200 mb-3">
                   <div className="flex items-center justify-between px-3 py-2 bg-gray-50/60 border-b border-gray-100">
                     <div className="flex items-center gap-2">
-                      <Store className="w-4 h-4 text-gray-500" />
-                      <span className="text-xs font-semibold text-gray-900">{subOrder.vendorName || 'Official Store'}</span>
+                      <Store className="w-5 md:w-4 h-5 md:h-4 text-gray-500" />
+                      <span className="text-sm md:text-xs font-semibold text-gray-900">{subOrder.vendorName || 'Official Store'}</span>
                     </div>
                     <Badge className={`text-[9px] px-1.5 py-0 ${subStatusCfg.className} border-0`}>
                       {subStatusCfg.label}
@@ -249,11 +249,11 @@ const OrderDetails = () => {
                             </div>
                             <div className="flex items-center justify-between mt-1">
                               <div className="flex items-center gap-1.5">
-                                <Badge variant="secondary" className="text-[8px] px-1 py-0">Qty: {item.quantity}</Badge>
+                                <Badge variant="secondary" className="text-[8px] px-2 md:px-1 py-0">Qty: {item.quantity}</Badge>
                                 <span className="text-[10px] sm:text-xs font-semibold text-gray-900">{formatNaira(productSubtotal)}</span>
                               </div>
                               <Button variant="outline" size="sm" className="h-6 text-[8px] px-2 rounded-full gap-0.5" onClick={() => handleBuyAgain(item)}>
-                                <ShoppingCart className="w-3 h-3" /> Buy
+                                <ShoppingCart className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3" /> Buy
                               </Button>
                             </div>
                           </div>
@@ -264,7 +264,7 @@ const OrderDetails = () => {
                     <div className="flex items-center justify-between pt-2 mt-2 border-t border-gray-100">
                       <span className="text-[10px] font-semibold text-gray-500">Suborder Total</span>
                       <div className="text-right">
-                        <span className="text-xs font-bold text-gray-900">{formatNaira(subOrder.subtotal)}</span>
+                        <span className="text-sm md:text-xs font-bold text-gray-900">{formatNaira(subOrder.subtotal)}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -274,8 +274,8 @@ const OrderDetails = () => {
             
             {/* ── Delivery card ── */}
             <Card className="shadow-sm border-gray-200">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50/60 border-b border-gray-100">
-                <MapPin className="w-3.5 h-3.5 text-gray-500" />
+              <div className="flex items-center gap-1.5 px-3 py-1.5 md:py-1.5 bg-gray-50/60 border-b border-gray-100">
+                <MapPin className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 text-gray-500" />
                 <span className="text-[10px] font-semibold text-gray-900">Delivery</span>
               </div>
               <CardContent className="p-3 text-[10px] sm:text-xs text-gray-700 space-y-1">
@@ -294,18 +294,18 @@ const OrderDetails = () => {
           <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4">
             {/* ── Tracking card ── */}
             <Card className="shadow-sm border-gray-200">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50/60 border-b border-gray-100">
-                <Truck className="w-3.5 h-3.5 text-gray-500" />
+              <div className="flex items-center gap-1.5 px-3 py-1.5 md:py-1.5 bg-gray-50/60 border-b border-gray-100">
+                <Truck className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 text-gray-500" />
                 <span className="text-[10px] font-semibold text-gray-900">Tracking</span>
               </div>
               <CardContent className="p-3 space-y-2">
                 <p className="text-[8px] uppercase tracking-wider text-gray-400 font-semibold">Tracking number</p>
-                <p className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 text-center font-mono text-[10px] font-semibold text-gray-900 break-all">
+                <p className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 md:py-1.5 text-center font-mono text-[10px] font-semibold text-gray-900 break-all">
                   {trackingId}
                 </p>
                 <Button className="w-full rounded-full h-7 text-[9px]" asChild>
                   <Link href={`/user/orders/track/${singleOrder?._id}`}>
-                    Track <ExternalLink className="w-3 h-3 ml-1" />
+                    Track <ExternalLink className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3 ml-1" />
                   </Link>
                 </Button>
               </CardContent>
@@ -313,8 +313,8 @@ const OrderDetails = () => {
 
             {/* ── Payment summary ── */}
             <Card className="shadow-sm border-gray-200">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50/60 border-b border-gray-100">
-                <CreditCard className="w-3.5 h-3.5 text-gray-500" />
+              <div className="flex items-center gap-1.5 px-3 py-1.5 md:py-1.5 bg-gray-50/60 border-b border-gray-100">
+                <CreditCard className="w-5 md:w-4 md:w-3.5 h-5 md:h-4 md:h-3.5 text-gray-500" />
                 <span className="text-[10px] font-semibold text-gray-900">Payment</span>
               </div>
               <CardContent className="p-2">

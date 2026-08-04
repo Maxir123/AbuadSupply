@@ -84,18 +84,18 @@ const NotificationsContent = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 py-1 sm:py-2">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 py-1.5 md:py-1 sm:py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg sm:text-2xl font-bold text-gray-900">Notifications</h1>
-          <p className="text-gray-500 text-xs sm:text-sm mt-0.5 sm:mt-1">Updates on your orders, account, and more</p>
+          <p className="text-gray-500 text-sm md:text-xs sm:text-sm mt-0.5 sm:mt-1">Updates on your orders, account, and more</p>
         </div>
         {notifications.some(n => !n.isRead) && (
           <button
             onClick={markAllRead}
-            className="flex items-center gap-1 text-xs sm:text-sm font-medium text-blue-600 bg-blue-50 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap"
+            className="flex items-center gap-1 text-sm md:text-xs sm:text-sm font-medium text-blue-600 bg-blue-50 px-2.5 sm:px-3 py-1.5 md:py-1 sm:py-1.5 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap"
           >
-            <FiCheck className="text-xs sm:text-sm" /> Mark all as read
+            <FiCheck className="text-sm md:text-xs sm:text-sm" /> Mark all as read
           </button>
         )}
       </div>
@@ -105,7 +105,7 @@ const NotificationsContent = () => {
           <div className="text-center py-12 sm:py-16 text-gray-400">
             <FiBell className="text-4xl sm:text-5xl mx-auto mb-2 sm:mb-3" />
             <p className="font-medium text-gray-900 text-sm sm:text-base">All caught up!</p>
-            <p className="text-xs sm:text-sm mt-1">You have no new notifications.</p>
+            <p className="text-sm md:text-xs sm:text-sm mt-1">You have no new notifications.</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-100">

@@ -49,8 +49,8 @@ const PaymentMethod = ({ categories }) => {
       <Header categories={categories} />
 
       {/* ── Stepper – extra compact on mobile ── */}
-      <div className="flex justify-center py-1 sm:py-4">
-        <Stepper activeStep={2} alternativeLabel className="w-full max-w-2xl px-1 sm:px-4">
+      <div className="flex justify-center py-1.5 md:py-1 sm:py-4">
+        <Stepper activeStep={2} alternativeLabel className="w-full max-w-2xl px-2 md:px-1 sm:px-4">
           {steps.map((label) => (
             <Step key={label}>
               <CustomStepLabel>{label}</CustomStepLabel>
@@ -71,16 +71,16 @@ const PaymentMethod = ({ categories }) => {
         >
           {/* Cash On Delivery */}
           <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-            <input
+            <input className="text-base"
               type="radio"
               name="payment"
               value="cash-on-delivery"
               checked={selectedPayment === "cash-on-delivery"}
               onChange={(e) => setSelectedPayment(e.target.value)}
-              className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
+              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
             />
             <div className="ml-2 sm:ml-4">
-              <span className="block text-xs sm:text-base font-semibold text-gray-700">
+              <span className="block text-sm md:text-xs sm:text-base font-semibold text-gray-700">
                 Cash On Delivery
               </span>
               <span className="text-[10px] sm:text-sm text-gray-500">
@@ -91,16 +91,16 @@ const PaymentMethod = ({ categories }) => {
 
           {/* Paystack */}
           <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-            <input
+            <input className="text-base"
               type="radio"
               name="payment"
               value="paystack"
               checked={selectedPayment === "paystack"}
               onChange={(e) => setSelectedPayment(e.target.value)}
-              className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
+              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
             />
             <div className="ml-2 sm:ml-4">
-              <span className="block text-xs sm:text-base font-semibold text-gray-700">
+              <span className="block text-sm md:text-xs sm:text-base font-semibold text-gray-700">
                 Paystack (Card/Transfer)
               </span>
               <span className="text-[10px] sm:text-sm text-gray-500">
@@ -113,11 +113,11 @@ const PaymentMethod = ({ categories }) => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-blue-600 text-white font-bold py-2 sm:py-3 md:py-4 rounded-lg hover:bg-blue-700 transition-transform active:scale-95 disabled:opacity-70 disabled:pointer-events-none flex justify-center items-center text-xs sm:text-base"
+            className="w-full bg-blue-600 text-white font-bold py-2 sm:py-3 md:py-4 rounded-lg hover:bg-blue-700 transition-transform active:scale-95 disabled:opacity-70 disabled:pointer-events-none flex justify-center items-center text-sm md:text-xs sm:text-base"
           >
             {isSubmitting ? (
               <>
-                <svg className="animate-spin -ml-1 mr-1 h-3 w-3 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg className="animate-spin -ml-1 mr-1 h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>

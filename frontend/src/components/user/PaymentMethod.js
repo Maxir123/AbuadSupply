@@ -37,13 +37,13 @@ const PaymentMethod = () => {
   };
 
   return (
-    <div className="w-full bg-gray-50/50 min-h-screen py-1 sm:py-3 md:py-4 lg:py-6 px-1 sm:px-3 md:px-4 lg:px-6">
+    <div className="w-full bg-gray-50/50 min-h-screen py-1.5 md:py-1 sm:py-3 md:py-4 lg:py-6 px-2 md:px-1 sm:px-3 md:px-4 lg:px-6">
       <div className="max-w-4xl sm:max-w-5xl md:max-w-6xl mx-auto">
         {/* ── Header ── */}
         <div className="flex items-center justify-between gap-1.5 sm:gap-2 md:gap-3 mb-2 sm:mb-3 md:mb-4 lg:mb-5">
           <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
-            <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 lg:h-6 lg:w-6 text-blue-600" />
-            <h1 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-gray-900">Payment</h1>
+            <CreditCard className="h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 lg:h-6 lg:w-6 text-blue-600" />
+            <h1 className="text-sm md:text-xs sm:text-sm md:text-base lg:text-lg font-bold text-gray-900">Payment</h1>
           </div>
           <Button
             onClick={() => setShowForm(!showForm)}
@@ -138,7 +138,7 @@ const PaymentMethod = () => {
                   onClick={handleDelete}
                   className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 lg:h-9 lg:w-9 rounded-full text-red-400 hover:text-red-600 hover:bg-red-50 p-0"
                 >
-                  <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4 lg:h-5 lg:w-5" />
+                  <Trash2 className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-3.5 sm:w-3.5 lg:h-5 lg:w-5" />
                 </Button>
               </div>
             </CardContent>

@@ -22,15 +22,15 @@ const ChangePasswordPage = () => {
           <div className="md:hidden flex items-center justify-between bg-white p-3 rounded-xl border border-gray-100 shadow-2xs mb-3">
             <Link
               href="/user/profile"
-              className="inline-flex items-center text-xs font-bold text-slate-700 hover:text-emerald-600 transition-colors"
+              className="inline-flex items-center text-sm md:text-xs font-bold text-slate-700 hover:text-emerald-600 transition-colors"
               aria-label="Back to Account"
             >
-              <ArrowLeft className="w-4 h-4 mr-1.5 text-slate-500" />
+              <ArrowLeft className="w-5 md:w-4 h-5 md:h-4 mr-1.5 text-slate-500" />
               <span>Account Menu</span>
             </Link>
             
             <div className="flex items-center gap-1 bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
-              <ShieldCheck className="w-3 h-3" />
+              <ShieldCheck className="w-5 md:w-4 md:w-3 h-5 md:h-4 md:h-3" />
               <span>Security</span>
             </div>
           </div>
@@ -41,12 +41,12 @@ const ChangePasswordPage = () => {
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
                 Change Password
               </h1>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              <p className="text-sm md:text-xs sm:text-sm text-slate-500 mt-0.5">
                 Update your account credentials to keep your campus store account secure.
               </p>
             </div>
-            <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold border border-emerald-100">
-              <ShieldCheck className="w-4 h-4" />
+            <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 md:py-1 rounded-full text-sm md:text-xs font-bold border border-emerald-100">
+              <ShieldCheck className="w-5 md:w-4 h-5 md:h-4" />
               <span>Secure Session</span>
             </div>
           </div>

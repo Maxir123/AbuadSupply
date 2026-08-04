@@ -156,13 +156,13 @@ const SaleProductsPage = ({ categories }) => {
                   <h2 className="text-base sm:text-xl font-bold leading-tight">
                     Flash Sale
                   </h2>
-                  <p className="text-xs sm:text-sm text-white/80 hidden xs:block">
+                  <p className="text-sm md:text-xs sm:text-sm text-white/80 hidden xs:block">
                     Limited time deals – shop before they’re gone!
                   </p>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-xs sm:text-sm font-medium bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
+                <span className="text-sm md:text-xs sm:text-sm font-medium bg-white/20 backdrop-blur-sm px-3 py-1.5 md:py-1 rounded-full">
                   {activeSales.length} deals
                 </span>
               </div>
@@ -186,7 +186,7 @@ const SaleProductsPage = ({ categories }) => {
                 <div className="flex items-center gap-2 sm:gap-3">
                   <button
                     onClick={() => setShowMobileFilter(true)}
-                    className="md:hidden flex items-center gap-1 bg-white text-xs px-2.5 py-1.5 rounded-lg shadow-sm border border-gray-200 text-gray-700 hover:border-blue-400 transition"
+                    className="md:hidden flex items-center gap-1 bg-white text-sm md:text-xs px-2.5 py-1.5 md:py-1.5 rounded-lg shadow-sm border border-gray-200 text-gray-700 hover:border-blue-400 transition"
                   >
                     <FaFilter size={10} /> Filter
                   </button>
@@ -210,7 +210,7 @@ const SaleProductsPage = ({ categories }) => {
                   )}
                 </div>
 
-                <span className="hidden sm:inline text-[10px] sm:text-xs text-gray-400 bg-white border border-gray-200 px-2 py-1 rounded-full">
+                <span className="hidden sm:inline text-[10px] sm:text-xs text-gray-400 bg-white border border-gray-200 px-2 py-1.5 md:py-1 rounded-full">
                   Sort: {filters.sortBy.replace("_", " ")}
                 </span>
               </div>

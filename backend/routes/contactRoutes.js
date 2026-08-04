@@ -1,30 +1,32 @@
 const express = require('express');
 const router = express.Router();
-const nodemailer = require('nodemailer');
+const sendEmail = require('../utils/sendEmail');
 
 router.post('/contact', async (req, res) => {
-  const { subject, message } = req.body;
+  const { subject, message, email } = req.body;
 
   try {
-    const transporter = nodemailer.createTransport({
-        service: process.env.SMTP_SERVICE,
-        port: Number(process.env.SMTP_PORT) || 465,
-        secure: true, // true for 465, false for 587
-        auth: {
-          user: process.env.SMTP_EMAIL,
-          pass: process.env.SMTP_PASSWORD,
-        },
-      });      
+    const adminEmail = process.env.ADMIN_EMAIL || 'abuadsupply@gmail.com';
+    
+    // We send an email to the admin with the customer's query
+    // Since Resend requires a verified 'from' address, we use our system email,
+    // but embed the customer's email in the message body so the admin can reply to it.
+    const bodyHtml = `
+      <h3>New Customer Support Request</h3>
+      <p><strong>From:</strong> ${email || 'Unknown'}</p>
+      <p><strong>Subject:</strong> ${subject}</p>
+      <hr />
+      <p>${message}</p>
+    `;
 
-      await transporter.sendMail({
-        from: `"Multimart Support" <${process.env.SMTP_EMAIL}>`,
-        to: process.env.ADMIN_EMAIL,
-        replyTo: req.body.email, // ← this lets admin reply to customer directly
-        subject: `Customer Support Request: ${subject}`,
-        text: message,
-      });
+    await sendEmail({
+      to: adminEmail,
+      subject: `Customer Support Request: ${subject}`,
+      html: bodyHtml,
+      // If we wanted to, we could add replyTo to sendEmail.js in the future,
+      // but for now the admin can see the email in the body.
+    });
       
-
     res.status(200).json({ message: 'Email sent successfully.' });
   } catch (error) {
     console.error('Email error:', error);

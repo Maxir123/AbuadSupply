@@ -70,8 +70,20 @@ async function sendOrderConfirmationEmails(orderId) {
       console.log('[sendOrderConfirmationEmails] Compiling and sending Admin email...');
       try {
         const adminTemplatePath = path.resolve(__dirname, '../emails/templates/AdminOrderNotificationEmail.jsx');
-        const adminHtml = await compileEmail(adminTemplatePath, { order: mappedOrder });
+        let adminHtml = await compileEmail(adminTemplatePath, { order: mappedOrder });
         
+        // Vercel Serverless Fallback
+        if (!adminHtml) {
+          const bodyHtml = `
+            <h3>New Order Placed!</h3>
+            <p><strong>Order ID:</strong> ${mappedOrder._id}</p>
+            <p><strong>Customer:</strong> ${mappedOrder.customerName} (${mappedOrder.customerEmail})</p>
+            <p><strong>Total:</strong> ₦${Number(mappedOrder.summary.total).toLocaleString()}</p>
+            <a href="${mappedOrder.orderAdminLink}">View Order in Admin Panel</a>
+          `;
+          adminHtml = buildEmailTemplate({ title: 'New Order Received', body: bodyHtml, preheader: 'A new order has been placed on AbuadSupply.' });
+        }
+
         // Fixed: Use allItems.length instead of savedOrder.items.length
         await sendEmail({
           to: process.env.ADMIN_EMAIL,
@@ -89,7 +101,19 @@ async function sendOrderConfirmationEmails(orderId) {
       console.log('[sendOrderConfirmationEmails] Compiling and sending Buyer email...');
       try {
         const buyerTemplatePath = path.resolve(__dirname, '../emails/templates/OrderConfirmationEmail.jsx');
-        const buyerHtml = await compileEmail(buyerTemplatePath, { order: mappedOrder });
+        let buyerHtml = await compileEmail(buyerTemplatePath, { order: mappedOrder });
+
+        // Vercel Serverless Fallback
+        if (!buyerHtml) {
+          const bodyHtml = `
+            <h3>Thank you for your order, ${mappedOrder.customerName}!</h3>
+            <p>Your order <strong>#${mappedOrder._id.substring(0, 8)}</strong> has been confirmed.</p>
+            <p><strong>Total:</strong> ₦${Number(mappedOrder.summary.total).toLocaleString()}</p>
+            <p>We'll notify you once it ships.</p>
+            <a href="${frontendUrl}/user/orders/${mappedOrder._id}">Track Your Order</a>
+          `;
+          buyerHtml = buildEmailTemplate({ title: 'Order Confirmed', body: bodyHtml, preheader: `Your order #${mappedOrder._id.substring(0, 8)} is confirmed.` });
+        }
 
         await sendEmail({
           to: buyerEmail,

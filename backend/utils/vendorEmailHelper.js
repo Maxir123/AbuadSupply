@@ -1,8 +1,35 @@
 const sendEmail = require('./sendEmail');
-const { buildEmailTemplate } = require('./emailTemplate');
+const path = require('path');
+let getRenderer;
+try {
+  const renderEmail = require('./renderEmail');
+  getRenderer = renderEmail.getRenderer;
+} catch (err) {
+  // Graceful degradation if renderEmail utility is missing
+}
 
 const frontendUrl = process.env.FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app';
 const adminFrontendUrl = process.env.ADMIN_FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app/admin';
+
+async function renderReactEmail(templateName, props) {
+  try {
+    if (!getRenderer) return null;
+    const render = await getRenderer();
+    const templatePath = path.join(__dirname, '../emails/templates', templateName);
+    
+    // We dynamically require the compiled component logic from our babel utility
+    const requireJsx = require('./renderEmail').requireJsx;
+    const Component = requireJsx(templatePath);
+    
+    return render(Component(props));
+  } catch (err) {
+    console.error(`[vendorEmailHelper] React Email render error for ${templateName}:`, err);
+    return null;
+  }
+}
+
+// Fallback HTML builder if React Email fails or for old templates
+const { buildEmailTemplate } = require('./emailTemplate');
 
 /**
  * 1. Vendor Application Received (To Vendor)
@@ -10,18 +37,26 @@ const adminFrontendUrl = process.env.ADMIN_FRONTEND_URL || 'https://abuad-supply
 async function sendApplicationReceivedEmail(vendorEmail, vendorName) {
   try {
     if (!vendorEmail) return;
-    const bodyHtml = `
-      <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${vendorName}</strong>, thanks so much for applying! 🎉</p>
-      <p style="margin:0 0 20px;color:#64748b;font-size:14px;line-height:1.6;">We've received your vendor application and we're genuinely excited you want to sell on AbuadSupply. Our team is looking it over now, and we'll get back to you as soon as a decision is made — usually within a couple of days.</p>
-      <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
-        <p style="margin:0;color:#64748b;font-size:14px;line-height:1.5;">In the meantime, feel free to check your application status anytime from your dashboard. No need to reapply or follow up — we'll email you the moment there's an update.</p>
-      </div>
-      <a href="${frontendUrl}/vendor" style="display:inline-block;background:#00B074;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">Go to Dashboard →</a>
-    `;
+    const reactHtml = await renderReactEmail('VendorApplicationReceivedEmail.jsx', { vendorName });
+    
+    // Fallback if compilation fails
+    let html = reactHtml;
+    if (!html) {
+      const bodyHtml = `
+        <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${vendorName}</strong>, thanks so much for applying! 🎉</p>
+        <p style="margin:0 0 20px;color:#64748b;font-size:14px;line-height:1.6;">We've received your vendor application and we're genuinely excited you want to sell on AbuadSupply. Our team is looking it over now, and we'll get back to you as soon as a decision is made — usually within a couple of days.</p>
+        <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+          <p style="margin:0;color:#64748b;font-size:14px;line-height:1.5;">In the meantime, feel free to check your application status anytime from your dashboard. No need to reapply or follow up — we'll email you the moment there's an update.</p>
+        </div>
+        <a href="${frontendUrl}/vendor" style="display:inline-block;background:#00B074;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">Go to Dashboard →</a>
+      `;
+      html = buildEmailTemplate({ title: 'Application Received!', body: bodyHtml, preheader: `We've received your vendor application.` });
+    }
+
     await sendEmail({
       to: vendorEmail,
       subject: `Application Received — Welcome to AbuadSupply!`,
-      html: buildEmailTemplate({ title: 'Application Received!', body: bodyHtml, preheader: `We've received your vendor application.` })
+      html
     });
   } catch (err) {
     console.error('[vendorEmailHelper] sendApplicationReceivedEmail Error:', err);
@@ -34,18 +69,25 @@ async function sendApplicationReceivedEmail(vendorEmail, vendorName) {
 async function sendVendorApprovedEmail(vendorEmail, vendorName) {
   try {
     if (!vendorEmail) return;
-    const bodyHtml = `
-      <p style="margin:0 0 16px;color:#334155;font-size:16px;">Congratulations, <strong>${vendorName}</strong> — you're officially a vendor! 🚀</p>
-      <p style="margin:0 0 20px;color:#64748b;font-size:14px;line-height:1.6;">Welcome aboard! Your application was approved and we've set you up with a free subscription plan to get started, no strings attached. We can't wait to see what you bring to the marketplace.</p>
-      <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
-        <p style="margin:0;color:#64748b;font-size:14px;line-height:1.5;">Head into your dashboard to add your first products, set up your store profile, and start reaching customers across campus.</p>
-      </div>
-      <a href="${frontendUrl}/vendor/dashboard" style="display:inline-block;background:#00B074;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">Access Your Dashboard →</a>
-    `;
+    const reactHtml = await renderReactEmail('VendorApprovedEmail.jsx', { vendorName });
+    
+    let html = reactHtml;
+    if (!html) {
+      const bodyHtml = `
+        <p style="margin:0 0 16px;color:#334155;font-size:16px;">Congratulations, <strong>${vendorName}</strong> — you're officially a vendor! 🚀</p>
+        <p style="margin:0 0 20px;color:#64748b;font-size:14px;line-height:1.6;">Welcome aboard! Your application was approved and we've set you up with a free subscription plan to get started, no strings attached. We can't wait to see what you bring to the marketplace.</p>
+        <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+          <p style="margin:0;color:#64748b;font-size:14px;line-height:1.5;">Head into your dashboard to add your first products, set up your store profile, and start reaching customers across campus.</p>
+        </div>
+        <a href="${frontendUrl}/vendor/dashboard" style="display:inline-block;background:#00B074;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">Access Your Dashboard →</a>
+      `;
+      html = buildEmailTemplate({ title: 'Account Approved!', body: bodyHtml, preheader: `Your vendor account has been approved.` });
+    }
+
     await sendEmail({
       to: vendorEmail,
       subject: `Account Approved — You can now sell on AbuadSupply!`,
-      html: buildEmailTemplate({ title: 'Account Approved!', body: bodyHtml, preheader: `Your vendor account has been approved.` })
+      html
     });
   } catch (err) {
     console.error('[vendorEmailHelper] sendVendorApprovedEmail Error:', err);

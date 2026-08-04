@@ -36,10 +36,19 @@ async function sendEmail({ to, subject, html, text }) {
     const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
     const fromName = "AbuadSupply";
 
+    // If the fromEmail is the default onboarding address, we are in a testing sandbox.
+    // In this case, Resend ONLY allows sending to the verified owner's email address.
+    // We try to override the `to` address with ADMIN_EMAIL so the tester actually receives it.
+    let finalTo = to;
+    if (fromEmail === 'onboarding@resend.dev' && process.env.ADMIN_EMAIL) {
+      console.warn(`[sendEmail] ⚠️  Sandbox mode detected. Overriding recipient '${to}' to ADMIN_EMAIL '${process.env.ADMIN_EMAIL}' to prevent Resend validation errors.`);
+      finalTo = process.env.ADMIN_EMAIL;
+    }
+
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
-      to,
-      subject,
+      to: finalTo,
+      subject: (finalTo !== to) ? `[TESTING for ${to}] ${subject}` : subject,
       html,
       text: text || html.replace(/<[^>]*>/g, ''), // strip tags as plain-text fallback
     });

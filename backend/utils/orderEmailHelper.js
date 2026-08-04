@@ -17,7 +17,7 @@ async function sendOrderConfirmationEmails(orderId) {
     const buyerEmail = buyer?.email;
     const buyerName  = buyer?.name || 'Customer';
 
-    const adminFrontendUrl = process.env.ADMIN_FRONTEND_URL || 'http://localhost:3001';
+    const adminFrontendUrl = process.env.ADMIN_FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app/admin';
     const orderAdminLink    = `${adminFrontendUrl}/orders/${savedOrder._id}`;
 
     // Map order data for React Email
@@ -37,10 +37,11 @@ async function sendOrderConfirmationEmails(orderId) {
     }
 
     // Ensure image URLs are absolute for email clients
+    const baseUrl = process.env.FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app';
     const processedItems = allItems.map(item => {
       let imageUrl = item.image;
       if (imageUrl && !imageUrl.startsWith('http')) {
-        imageUrl = `https://abuadsupply.com${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
+        imageUrl = `${baseUrl}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
       }
       return { ...item, image: imageUrl };
     });
@@ -71,9 +72,10 @@ async function sendOrderConfirmationEmails(orderId) {
         const adminTemplatePath = path.resolve(__dirname, '../emails/templates/AdminOrderNotificationEmail.js');
         const adminHtml = await compileEmail(adminTemplatePath, { order: mappedOrder });
         
+        // Fixed: Use allItems.length instead of savedOrder.items.length
         await sendEmail({
           to: process.env.ADMIN_EMAIL,
-          subject: `New Order Placed (₦${Number(savedOrder.totalPrice).toLocaleString()}) — ${savedOrder.items.length} item(s)`,
+          subject: `New Order Placed (₦${Number(savedOrder.totalPrice).toLocaleString()}) — ${allItems.length} item(s)`,
           html: adminHtml,
         });
         console.log('[sendOrderConfirmationEmails] Admin email sent successfully!');
@@ -110,22 +112,23 @@ async function sendOrderStatusEmail(order, statusFormatted) {
     const buyer = await User.findById(order.userId || order.user).select('name email').lean();
     if (!buyer || !buyer.email) return;
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app';
     const orderCustomerLink = `${frontendUrl}/user/orders/${order._id}`;
 
-    // Temporarily using legacy buildEmailTemplate for status update
-    // This will be migrated to React Email as well
+    // Updated to light modern theme with #00B074 brand color
     const buyerOrderBodyHtml = `
-      <p style="margin:0 0 8px;color:#374151;font-size:16px;">Hi <strong>${buyer.name || 'Customer'}</strong>,</p>
-      <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">The status of your order <strong>#${order.orderNumber || order._id.toString().substring(0, 8)}</strong> has been updated.</p>
+      <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${buyer.name || 'Customer'}</strong>,</p>
+      <p style="margin:0 0 24px;color:#64748b;font-size:14px;line-height:1.6;">The status of your order <strong style="color:#334155;">#${order.orderNumber || order._id.toString().substring(0, 8)}</strong> has been updated.</p>
       
-      <div style="background:#f9fafb;border-radius:12px;padding:16px 20px;margin-bottom:24px;text-align:center;">
-        <p style="margin:0 0 8px;font-weight:700;color:#111827;font-size:16px;">New Status</p>
-        <p style="margin:0;color:#10b981;font-size:18px;font-weight:700;">${statusFormatted}</p>
+      <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:20px;margin-bottom:28px;text-align:center;">
+        <p style="margin:0 0 8px;font-weight:600;color:#64748b;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">New Status</p>
+        <p style="margin:0;color:#00B074;font-size:20px;font-weight:700;">${statusFormatted}</p>
       </div>
 
-      <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">You can track your order's progress by clicking the button below.</p>
-      <a href="${orderCustomerLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;margin-bottom:32px;">Track My Order →</a>
+      <p style="margin:0 0 24px;color:#64748b;font-size:14px;">You can track your order's progress by clicking the button below.</p>
+      <div style="text-align:center;">
+        <a href="${orderCustomerLink}" style="display:inline-block;background:#00B074;color:#ffffff;font-weight:600;padding:12px 28px;border-radius:8px;text-decoration:none;font-size:14px;margin-bottom:24px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">Track My Order →</a>
+      </div>
     `;
 
     await sendEmail({

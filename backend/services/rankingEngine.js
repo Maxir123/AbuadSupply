@@ -214,6 +214,12 @@ class RankingEngine {
     if (saleQuery.discountPercent) {
       delete saleQuery.discountPercent; // Sales are natively discounted
     }
+    
+    // Fix for price filtering on Sale models which use discountPrice instead of price
+    if (saleQuery.price) {
+      saleQuery.discountPrice = saleQuery.price;
+      delete saleQuery.price;
+    }
 
     if (saleQuery.__saleSlugs) {
       if (saleQuery.__saleSlugs.length > 0) {
@@ -516,6 +522,44 @@ class RankingEngine {
 
     let products = await dbQuery.lean();
 
+    // Fetch Sales (Deals) for Search
+    const saleQuery = { ...query };
+    delete saleQuery.isActive;
+    delete saleQuery.isApproved;
+    if (saleQuery.price) {
+      saleQuery.discountPrice = saleQuery.price;
+      delete saleQuery.price;
+    }
+    
+    const saleNow = new Date();
+    saleQuery.$and = [
+      ...(Array.isArray(saleQuery.$and) ? saleQuery.$and : []),
+      {
+        $or: [
+          { saleEnd: { $exists: false } },
+          { saleEnd: null },
+          { saleEnd: { $gte: saleNow } },
+        ],
+      },
+    ];
+
+    let saleDbQuery = Sale.find(saleQuery)
+      .select("-reviews")
+      .populate("vendorId", "role subscription name isSystemVendor storeType");
+
+    if (searchQuery && searchQuery.trim()) {
+      saleDbQuery = saleDbQuery.sort({ score: { $meta: "textScore" } });
+    }
+
+    let sales = await saleDbQuery.lean();
+    sales = sales.map(s => ({
+      ...s,
+      isSale: true,
+      price: s.discountPrice || s.originalPrice,
+    }));
+
+    products = [...products, ...sales];
+
     // Score every product
     const todaySeed = new Date().toISOString().split("T")[0];
     products = products.map((p) => {
@@ -574,30 +618,91 @@ class RankingEngine {
   // PRIVATE: DB-level sort + pagination (price, newest, rating, best_selling)
   // ─────────────────────────────────────────────────────────────────────────
   async _dbLevelSort(query, sortBy, page, limit) {
+    const saleSlugs = query.__saleSlugs;
     if (query.__saleSlugs) delete query.__saleSlugs;
-    const sortMap = {
-      price_asc:    { price: 1 },
-      price_desc:   { price: -1 },
-      newest:       { createdAt: -1 },
-      rating:       { rating: -1, numReviews: -1 },
-      best_selling: { totalSales: -1 },
-    };
-    const sortObj = sortMap[sortBy] || { createdAt: -1 };
-    const skip = (page - 1) * limit;
 
-    const [products, total] = await Promise.all([
-      Product.find(query)
-        .select("-reviews")
-        .sort(sortObj)
-        .skip(skip)
-        .limit(limit)
-        .populate("vendorId", "role subscription name")
-        .lean(),
-      Product.countDocuments(query),
-    ]);
+    // 1. Fetch Products
+    let products = await Product.find(query)
+      .select("-reviews")
+      .populate("vendorId", "role subscription name")
+      .lean();
+
+    // 2. Fetch Sales (Deals)
+    const saleQuery = { ...query };
+    if (saleSlugs) saleQuery.__saleSlugs = saleSlugs;
+    delete saleQuery.isActive;
+    delete saleQuery.isApproved;
+    if (saleQuery.discountPercent) delete saleQuery.discountPercent;
+    
+    if (saleQuery.price) {
+      saleQuery.discountPrice = saleQuery.price;
+      delete saleQuery.price;
+    }
+
+    if (saleQuery.__saleSlugs) {
+      if (saleQuery.__saleSlugs.length > 0) {
+        saleQuery.$or = [
+          { mainCategory: { $in: saleQuery.__saleSlugs } },
+          { subCategory: { $in: saleQuery.__saleSlugs } },
+          { subSubCategory: { $in: saleQuery.__saleSlugs } }
+        ];
+      } else {
+        saleQuery.mainCategory = "force_no_match";
+      }
+      delete saleQuery.__saleSlugs;
+    }
+
+    const saleNow = new Date();
+    saleQuery.$and = [
+      ...(Array.isArray(saleQuery.$and) ? saleQuery.$and : []),
+      {
+        $or: [
+          { saleEnd: { $exists: false } },
+          { saleEnd: null },
+          { saleEnd: { $gte: saleNow } },
+        ],
+      },
+    ];
+
+    let sales = await Sale.find(saleQuery)
+      .select("-reviews")
+      .populate("vendorId", "role subscription name")
+      .lean();
+
+    sales = sales.map(s => ({
+      ...s,
+      isSale: true,
+      price: s.discountPrice || s.originalPrice,
+    }));
+
+    // 3. Merge
+    let merged = [...products, ...sales];
+
+    // 4. Sort in memory
+    merged.sort((a, b) => {
+      switch (sortBy) {
+        case 'price_asc':
+          return (a.price || 0) - (b.price || 0);
+        case 'price_desc':
+          return (b.price || 0) - (a.price || 0);
+        case 'rating':
+          if ((b.rating || 0) !== (a.rating || 0)) return (b.rating || 0) - (a.rating || 0);
+          return (b.numReviews || 0) - (a.numReviews || 0);
+        case 'best_selling':
+          return (b.totalSales || 0) - (a.totalSales || 0);
+        case 'newest':
+        default:
+          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      }
+    });
+
+    // 5. Paginate
+    const total = merged.length;
+    const skip = (page - 1) * limit;
+    const paginated = merged.slice(skip, skip + limit);
 
     return {
-      products,
+      products: paginated,
       pagination: {
         page,
         limit,

@@ -41,6 +41,9 @@ const saleSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Add text index for search functionality
+saleSchema.index({ name: "text", description: "text", brand: "text" });
+
 // 1) set base slug from name
 saleSchema.pre("validate", function (next) {
   if (!this.slug && this.name) {

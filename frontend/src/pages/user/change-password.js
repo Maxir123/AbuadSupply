@@ -7,7 +7,7 @@ import { ArrowLeft, ShieldCheck } from 'lucide-react';
 
 const ChangePasswordPage = () => {
   return (
-    <div className="flex flex-col h-screen bg-gray-50 text-slate-900">
+    <div className="flex flex-col h-dvh bg-gray-50 text-slate-900">
       <Header />
       
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -17,7 +17,7 @@ const ChangePasswordPage = () => {
         </div>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto px-2 sm:px-4 py-2 sm:py-6 md:py-8 w-full">
+        <main className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-2 sm:px-4 py-2 sm:py-6 md:py-8 w-full" style={{ WebkitOverflowScrolling: 'touch' }}>
           {/* Mobile-Only Top Navigation Escape Hatch */}
           <div className="md:hidden flex items-center justify-between bg-white p-3 rounded-xl border border-gray-100 shadow-2xs mb-3">
             <Link

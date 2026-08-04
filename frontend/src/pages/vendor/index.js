@@ -16,7 +16,7 @@ const Badge = ({ children }) => (
 
 const VendorLandingPage = () => {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-dvh bg-slate-50 flex flex-col">
       <Head>
         <title>Sell on AbuadSupply</title>
         <meta name="description" content="Become a vendor on AbuadSupply and reach thousands of students instantly." />

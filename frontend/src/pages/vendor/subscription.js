@@ -166,14 +166,14 @@ const SubscriptionPage = () => {
   const colors = PLAN_COLORS[currentSlug] || PLAN_COLORS.free;
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex flex-col h-dvh bg-gray-50">
       <DashboardHeader active={15} />
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <div className="hidden md:flex flex-shrink-0">
           <DashboardSideBar active={15} />
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8">
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8" style={{ WebkitOverflowScrolling: 'touch' }}>
           <div className="max-w-6xl mx-auto">
             {/* ── Header ── */}
             <div className="mb-6">
@@ -396,7 +396,7 @@ const SubscriptionPage = () => {
                   <h3 className="font-semibold text-gray-900 text-sm">Payment History</h3>
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{payments.length}</Badge>
                 </div>
-                <div className="overflow-x-auto p-1">
+                <div className="overflow-x-auto overscroll-x-contain p-1">
                   <Table>
                     <TableHeader>
                       <TableRow className="text-[10px]">
@@ -432,7 +432,7 @@ const SubscriptionPage = () => {
                   <History className="w-4 h-4 text-gray-500" />
                   <h3 className="font-semibold text-gray-900 text-sm">Subscription History</h3>
                 </div>
-                <div className="overflow-x-auto p-1">
+                <div className="overflow-x-auto overscroll-x-contain p-1">
                   <Table>
                     <TableHeader>
                       <TableRow className="text-[10px]">

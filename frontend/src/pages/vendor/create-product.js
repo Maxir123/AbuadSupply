@@ -5,7 +5,7 @@ import withVendorAuth from "@/lib/withVendorAuth";
 
 const VendorCreateProductPage = () => {
   return (
-     <div className="flex flex-col h-screen bg-gray-50">
+     <div className="flex flex-col h-dvh bg-gray-50">
       <div className="flex-shrink-0">
         <DashboardHeader active={4} />
         </div>
@@ -15,7 +15,7 @@ const VendorCreateProductPage = () => {
         <div className="hidden md:flex flex-shrink-0">
           <DashboardSideBar active={4} />
         </div>
-        <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8" style={{ WebkitOverflowScrolling: 'touch' }}>
           <CreateProduct />
         </div>
       </div>

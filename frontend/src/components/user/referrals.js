@@ -134,7 +134,7 @@ const ReferralsDashboard = () => {
           </span>
         </div>
         {referrals.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full text-left text-[8px] sm:text-[10px] md:text-xs lg:text-sm">
               <thead className="bg-white border-b border-gray-100 text-gray-500">
                 <tr>

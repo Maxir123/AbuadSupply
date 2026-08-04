@@ -347,7 +347,7 @@ const VendorInboxMessages = () => {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden" style={{ WebkitOverflowScrolling: 'touch' }}>
         <div className="px-3 sm:px-4 py-4 sm:py-6 md:py-8">
           {loadingConversations ? (
             <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 animate-spin text-blue-500" /></div>
@@ -449,7 +449,7 @@ const VendorInboxMessages = () => {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-1.5 sm:space-y-2 md:space-y-3">
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto p-2 sm:p-3 md:p-4 space-y-1.5 sm:space-y-2 md:space-y-3" style={{ WebkitOverflowScrolling: 'touch' }}>
           {messages.map((msg) => {
             const isMe = msg.sender === vendorInfo?._id;
             return (
@@ -536,7 +536,7 @@ const VendorInboxMessages = () => {
           <SheetHeader className="p-2 sm:p-3 md:p-4 border-b border-gray-100 bg-gray-50/50">
             <SheetTitle className="text-[10px] sm:text-xs md:text-sm font-semibold">Notifications</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-1.5 sm:space-y-2 md:space-y-3">
+          <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto p-2 sm:p-3 md:p-4 space-y-1.5 sm:space-y-2 md:space-y-3" style={{ WebkitOverflowScrolling: 'touch' }}>
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-32 sm:h-40 md:h-48 text-gray-300">
                 <Bell className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8 mb-1 sm:mb-2 opacity-30" />

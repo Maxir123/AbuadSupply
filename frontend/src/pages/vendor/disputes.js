@@ -84,7 +84,7 @@ const DisputesContent = () => {
             <p className="text-sm sm:text-base">No disputes found.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
                 <tr className="bg-gray-50 text-gray-500 text-[10px] sm:text-xs uppercase tracking-wider border-b border-gray-100">
@@ -174,7 +174,7 @@ const DisputesContent = () => {
 
 const VendorDisputes = () => {
   return (
-     <div className="flex flex-col h-screen bg-gray-50">
+     <div className="flex flex-col h-dvh bg-gray-50">
       <Head>
         <title>Disputes | Vendor Dashboard</title>
       </Head>
@@ -186,7 +186,7 @@ const VendorDisputes = () => {
         <div className="hidden md:flex flex-shrink-0">
           <DashboardSideBar active={13} />
         </div>
-         <div className="flex-1 overflow-y-auto overflow-x-hidden">
+         <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden" style={{ WebkitOverflowScrolling: 'touch' }}>
           <div className="px-3 sm:px-4 py-4 sm:py-6 md:py-8">
 
           <DisputesContent />

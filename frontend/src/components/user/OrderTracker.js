@@ -164,7 +164,7 @@ const OrderTracker = () => {
             <Route className="text-blue-600 w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
             <h1 className="text-xs sm:text-sm md:text-base lg:text-lg font-semibold text-slate-900">Track Orders</h1>
           </div>
-          <div className="flex gap-4 sm:gap-6 md:gap-8 overflow-x-auto hide-scrollbar">
+          <div className="flex gap-4 sm:gap-6 md:gap-8 overflow-x-auto overscroll-x-contain hide-scrollbar">
             {TABS.map((tab) => {
               const active = activeTab === tab.key;
               return (

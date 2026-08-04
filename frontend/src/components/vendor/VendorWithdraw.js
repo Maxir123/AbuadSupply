@@ -256,7 +256,7 @@ const VendorWithdraw = () => {
                   No requests.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto overscroll-x-contain">
                   <Table>
                     <TableHeader className="bg-gray-50">
                       <TableRow>

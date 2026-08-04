@@ -175,7 +175,7 @@ const AllOrders = () => {
         <CardContent className="p-0">
           <Tabs defaultValue="ongoing-delivered" className="w-full">
             <div className="border-b border-gray-100 px-3 sm:px-4 md:px-6 pt-1 sm:pt-2">
-              <TabsList className="bg-transparent h-auto p-0 gap-3 sm:gap-4 md:gap-6 lg:gap-8 w-full justify-start overflow-x-auto hide-scrollbar">
+              <TabsList className="bg-transparent h-auto p-0 gap-3 sm:gap-4 md:gap-6 lg:gap-8 w-full justify-start overflow-x-auto overscroll-x-contain hide-scrollbar">
                 <TabsTrigger
                   value="ongoing-delivered"
                   className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none border-b-2 border-transparent px-0 pb-1.5 sm:pb-2 md:pb-3 pt-1 sm:pt-1.5 md:pt-2 text-[9px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-500 data-[state=active]:text-blue-600"

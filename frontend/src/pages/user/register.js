@@ -220,7 +220,7 @@ export default function RegisterPage() {
       </Head>
 
       {/* Changed overflow-hidden to overflow-x-hidden so badges aren't sliced off */}
-      <div className="min-h-screen flex flex-col md:flex-row overflow-x-hidden bg-[#FBF6EF]">
+      <div className="min-h-dvh flex flex-col md:flex-row overflow-x-hidden bg-[#FBF6EF]">
         <BrandPanel />
         <MobileBrandStrip />
         <RegisterForm />

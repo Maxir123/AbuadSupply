@@ -10,7 +10,7 @@ const Loader = () => {
   if (!isClient) return null;
 
   return (
-    <div className="w-full h-screen flex flex-col items-center justify-center bg-white text-gray-800">
+    <div className="w-full h-dvh flex flex-col items-center justify-center bg-white text-gray-800">
       <div className="relative flex items-center justify-center">
         {/* Outer spinning ring */}
         <div className="w-16 h-16 border-4 border-gray-200 border-t-[#d02222] rounded-full animate-spin"></div>

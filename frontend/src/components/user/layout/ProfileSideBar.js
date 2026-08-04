@@ -187,7 +187,7 @@ const ProfileSideBar = ({ active }) => {
         </div>
 
         {/* Scrollable Accordion Area */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-2 lg:px-3 py-2 space-y-3 lg:space-y-4 no-scrollbar">
+        <div className="flex-1 overscroll-contain min-h-0 overflow-y-auto px-2 lg:px-3 py-2 space-y-3 lg:space-y-4 no-scrollbar" style={{ WebkitOverflowScrolling: 'touch' }}>
           {filteredGroups.length > 0 ? (
             filteredGroups.map((group, groupIndex) => {
               const isOpen = openGroups[groupIndex] || isMobileView;

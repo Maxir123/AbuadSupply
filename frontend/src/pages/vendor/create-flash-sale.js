@@ -5,7 +5,7 @@ import withVendorAuth from "@/lib/withVendorAuth";
 
 const VendorCreateFlashSale = () => {
   return (
-    <div className="flex flex-col h-screen bg-gray-50 overflow-hidden">
+    <div className="flex flex-col h-dvh bg-gray-50 overflow-hidden">
       {/* Header */}
       <div className="flex-shrink-0 z-10 bg-white border-b border-gray-200">
         <DashboardHeader active={6} />
@@ -19,7 +19,7 @@ const VendorCreateFlashSale = () => {
         </div>
 
         {/* Content Scroll Area */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-gray-50">
+        <main className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden bg-gray-50" style={{ WebkitOverflowScrolling: 'touch' }}>
           <div className="w-full py-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
             <CreateFlashSale />
           </div>

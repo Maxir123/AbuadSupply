@@ -40,7 +40,7 @@ const PromotionsPage = () => {
       <Head>
         <title>Promotions - Vendor Dashboard | Abuad Supply</title>
       </Head>
-       <div className="flex flex-col h-screen bg-gray-50">
+       <div className="flex flex-col h-dvh bg-gray-50">
         <div className="flex-shrink-0">
         <DashboardHeader active={16} /></div>
 
@@ -50,7 +50,7 @@ const PromotionsPage = () => {
           <div className="hidden md:flex flex-shrink-0">
             <DashboardSideBar active={16} /> {/* ← changed from 10 to 16 */}
           </div>
-          <div className="flex-1 overflow-y-auto p-0.5 sm:p-2 md:p-4 lg:p-6">
+          <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto p-0.5 sm:p-2 md:p-4 lg:p-6" style={{ WebkitOverflowScrolling: 'touch' }}>
             <VendorPromotions />
           </div>
         </div>

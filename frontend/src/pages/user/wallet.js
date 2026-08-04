@@ -15,7 +15,7 @@ const WalletPage = () => {
   }, [dispatch]);
 
   return (
-     <div className="flex flex-col h-screen bg-gray-50">
+     <div className="flex flex-col h-dvh bg-gray-50">
       <Head>
         <title>My Wallet | AbuadSupply</title>
       </Head>
@@ -26,7 +26,7 @@ const WalletPage = () => {
         <div className="hidden md:block w-[100px] lg:w-[280px] bg-white shrink-0 border-r border-gray-200">
           <ProfileSideBar active={11} />
         </div>
-        <div className="flex-1 overflow-y-auto px-2 sm:px-4 py-2 sm:py-6 md:py-8">
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-2 sm:px-4 py-2 sm:py-6 md:py-8" style={{ WebkitOverflowScrolling: 'touch' }}>
           <Wallet />
         </div>
       </div>

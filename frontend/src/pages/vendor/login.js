@@ -30,7 +30,7 @@ const VendorLoginPage = () => {
         <title>Vendor Sign In</title>
         <meta name="description" content="Sign in to your vendor dashboard." />
       </Head>
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-3 sm:px-4 py-6">
+      <div className="min-h-dvh flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-3 sm:px-4 py-6">
         
         {showExpired && (
           <div className="w-full max-w-sm sm:max-w-md mb-4 p-4 rounded-lg bg-orange-50 border border-orange-200 flex items-start gap-3 shadow-sm animate-in fade-in slide-in-from-top-2">

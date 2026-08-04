@@ -20,7 +20,7 @@ const TimeFilter = ({ active, onChange }) => {
   ];
 
   return (
-    <div className="flex overflow-x-auto scrollbar-none gap-1.5 pb-1 sm:pb-2 w-full sm:w-auto">
+    <div className="flex overflow-x-auto overscroll-x-contain scrollbar-none gap-1.5 pb-1 sm:pb-2 w-full sm:w-auto">
       <div className="flex bg-gray-100/80 p-1 rounded-lg sm:rounded-xl border border-gray-200/60 w-full sm:w-auto justify-between sm:justify-start">
         {options.map(opt => (
           <button
@@ -193,7 +193,7 @@ const AnalyticsContent = () => {
                     <FiClock className="text-gray-400" /> Recent Orders
                   </h2>
                 </div>
-                <div className="flex-1 overflow-y-auto pr-1 space-y-3 sm:space-y-4 max-h-[250px] lg:max-h-none">
+                <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto pr-1 space-y-3 sm:space-y-4 max-h-[250px] lg:max-h-none" style={{ WebkitOverflowScrolling: 'touch' }}>
                   {data.recentOrders?.length > 0 ? (
                     data.recentOrders.map((order) => (
                       <div key={order._id} className="flex items-center justify-between border-b border-gray-50 pb-2.5 sm:pb-3 last:border-0 last:pb-0">
@@ -250,7 +250,7 @@ const AnalyticsContent = () => {
 
 const VendorAnalytics = () => {
   return (
-    <div className="flex flex-col h-screen bg-gray-50/50">
+    <div className="flex flex-col h-dvh bg-gray-50/50">
       <Head>
         <title>Analytics | Vendor Dashboard</title>
       </Head>
@@ -262,7 +262,7 @@ const VendorAnalytics = () => {
           <DashboardSideBar active={11} />
         </div>
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-200">
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-200" style={{ WebkitOverflowScrolling: 'touch' }}>
           <AnalyticsContent />
         </div>
       </div>

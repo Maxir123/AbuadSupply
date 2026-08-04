@@ -37,8 +37,8 @@ const AbuadEmailLayout = ({ previewText, title, children }) => {
                   <Text className="m-0 text-[11px] font-medium text-slate-500">Quality you<br/>can trust</Text>
                 </Column>
                 <Column className="w-1/3 align-top px-1">
-                  <Text className="m-0 text-[22px] mb-2">📦</Text>
-                  <Text className="m-0 text-[11px] font-medium text-slate-500">Easy Return<br/>Policy</Text>
+                  <Text className="m-0 text-[22px] mb-2">⭐</Text>
+                  <Text className="m-0 text-[11px] font-medium text-slate-500">100% Authentic<br/>Products</Text>
                 </Column>
                 <Column className="w-1/3 align-top px-1">
                   <Text className="m-0 text-[22px] mb-2">⚡</Text>

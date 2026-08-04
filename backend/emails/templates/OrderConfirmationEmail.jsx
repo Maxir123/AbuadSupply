@@ -1,6 +1,6 @@
 const React = require('react');
 const { Section, Row, Column, Text, Img, Hr, Link } = require('@react-email/components');
-const AbuadEmailLayout = require('../components/AbuadEmailLayout.js');
+const AbuadEmailLayout = require('../components/AbuadEmailLayout.jsx');
 
 const OrderConfirmationEmail = ({ order }) => {
   if (!order || !order._id || order.summary?.subtotal == null) {
@@ -136,6 +136,41 @@ const OrderConfirmationEmail = ({ order }) => {
       </Section>
     </AbuadEmailLayout>
   );
+};
+
+OrderConfirmationEmail.PreviewProps = {
+  order: {
+    _id: "64b1f3c5e4b0a1d2c3e4f5g6",
+    customerName: "Jane Doe",
+    shippingAddress: {
+      address: "Hostel A, Room 204",
+      city: "Ado-Ekiti",
+      state: "Ekiti"
+    },
+    summary: {
+      subtotal: 15500,
+      deliveryFee: 1000,
+      total: 16500,
+      paymentMethod: "paystack",
+      estimatedDate: new Date().toISOString()
+    },
+    items: [
+      {
+        name: "Indomie Noodles (Carton)",
+        quantity: 1,
+        price: 12000,
+        image: "https://via.placeholder.com/150",
+        vendorName: "Campus Groceries"
+      },
+      {
+        name: "Coca-Cola 50cl",
+        quantity: 2,
+        price: 1750,
+        image: "https://via.placeholder.com/150",
+        vendorName: "Campus Groceries"
+      }
+    ]
+  }
 };
 
 module.exports = OrderConfirmationEmail;

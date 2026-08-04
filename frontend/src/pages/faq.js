@@ -35,12 +35,7 @@ const FAQ_ITEMS = [
     question: "What payment methods are accepted?",
     answer: "We accept credit/debit cards, bank transfers, and mobile money. All transactions are encrypted and secure.",
   },
-  {
-    id: 5,
-    category: "returns",
-    question: "What is your return policy?",
-    answer: "You can request a return within 14 days of delivery for eligible items. Contact support to initiate the process.",
-  },
+
   {
     id: 6,
     category: "vendor",

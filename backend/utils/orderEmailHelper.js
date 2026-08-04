@@ -69,7 +69,7 @@ async function sendOrderConfirmationEmails(orderId) {
     if (process.env.ADMIN_EMAIL) {
       console.log('[sendOrderConfirmationEmails] Compiling and sending Admin email...');
       try {
-        const adminTemplatePath = path.resolve(__dirname, '../emails/templates/AdminOrderNotificationEmail.js');
+        const adminTemplatePath = path.resolve(__dirname, '../emails/templates/AdminOrderNotificationEmail.jsx');
         const adminHtml = await compileEmail(adminTemplatePath, { order: mappedOrder });
         
         // Fixed: Use allItems.length instead of savedOrder.items.length
@@ -88,7 +88,7 @@ async function sendOrderConfirmationEmails(orderId) {
     if (buyerEmail) {
       console.log('[sendOrderConfirmationEmails] Compiling and sending Buyer email...');
       try {
-        const buyerTemplatePath = path.resolve(__dirname, '../emails/templates/OrderConfirmationEmail.js');
+        const buyerTemplatePath = path.resolve(__dirname, '../emails/templates/OrderConfirmationEmail.jsx');
         const buyerHtml = await compileEmail(buyerTemplatePath, { order: mappedOrder });
 
         await sendEmail({

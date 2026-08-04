@@ -1,6 +1,6 @@
 const React = require('react');
 const { Section, Row, Column, Text, Link } = require('@react-email/components');
-const AbuadEmailLayout = require('../components/AbuadEmailLayout.js');
+const AbuadEmailLayout = require('../components/AbuadEmailLayout.jsx');
 
 const AdminOrderNotificationEmail = ({ order }) => {
   if (!order || !order._id || order.summary?.subtotal == null) {
@@ -59,6 +59,36 @@ const AdminOrderNotificationEmail = ({ order }) => {
       </Section>
     </AbuadEmailLayout>
   );
+};
+
+AdminOrderNotificationEmail.PreviewProps = {
+  order: {
+    _id: "64b1f3c5e4b0a1d2c3e4f5g6",
+    customerName: "Jane Doe",
+    customerEmail: "jane@example.com",
+    subOrdersCount: 2,
+    adminOrderLink: "https://abuad-supply-kappa.vercel.app/admin/orders/64b1f3c5e4b0a1d2c3e4f5g6",
+    summary: {
+      subtotal: 15500,
+      deliveryFee: 1000,
+      total: 16500,
+      paymentMethod: "paystack"
+    },
+    items: [
+      {
+        name: "Indomie Noodles (Carton)",
+        quantity: 1,
+        price: 12000,
+        vendorName: "Campus Groceries"
+      },
+      {
+        name: "Coca-Cola 50cl",
+        quantity: 2,
+        price: 1750,
+        vendorName: "Campus Groceries"
+      }
+    ]
+  }
 };
 
 module.exports = AdminOrderNotificationEmail;

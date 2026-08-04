@@ -13,11 +13,7 @@ const features = [
     icon: <FaRegCreditCard className="text-blue-600 h-8 w-8" />,
     title: 'Safe Payment',
   },
-  {
-    id: 3,
-    icon: <GiReturnArrow className="text-blue-600 h-8 w-8" />,
-    title: '7 Days Return Policy',
-  },
+
   {
     id: 4,
     icon: <FaAward className="text-blue-600 h-8 w-8" />,

@@ -31,7 +31,16 @@ function requireJsx(filepath) {
     id => {
       // Handle relative requires like '../components/AbuadEmailLayout.js'
       if (id.startsWith('.')) {
-        return requireJsx(path.resolve(path.dirname(filepath), id + (id.endsWith('.js') ? '' : '.js')));
+        let resolvedPath = path.resolve(path.dirname(filepath), id);
+        // If there's no extension, try .jsx then .js
+        if (!path.extname(resolvedPath)) {
+          if (fs.existsSync(resolvedPath + '.jsx')) {
+            resolvedPath += '.jsx';
+          } else {
+            resolvedPath += '.js';
+          }
+        }
+        return requireJsx(resolvedPath);
       }
       return require(id);
     },

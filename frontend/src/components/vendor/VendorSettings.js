@@ -206,7 +206,7 @@ const VendorSettings = () => {
                     <div className="space-y-0.5 sm:space-y-1">
                       <Label htmlFor="storeNameColor" className="text-[7px] sm:text-xs md:text-sm font-medium">Store Name Color</Label>
                       <div className="flex items-center gap-2">
-                        <input className="text-base" type="color" id="storeNameColor" value={storeNameColor} onChange={(e) => setStoreNameColor(e.target.value)} className="h-6 sm:h-8 md:h-9 lg:h-10 w-12 cursor-pointer p-0 border-0 rounded" />
+                        <input type="color" id="storeNameColor" value={storeNameColor} onChange={(e) => setStoreNameColor(e.target.value)} className="h-6 sm:h-8 md:h-9 lg:h-10 w-12 cursor-pointer p-0 border-0 rounded text-base" />
                         <span className="text-[8px] sm:text-xs md:text-sm text-gray-500">{storeNameColor}</span>
                       </div>
                     </div>

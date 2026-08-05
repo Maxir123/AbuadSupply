@@ -73,13 +73,13 @@ const ForgotPasswordPage = () => {
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                   <FaEnvelope className="text-sm md:text-xs sm:text-sm" />
                 </div>
-                <input className="text-base"
+                <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   placeholder="you@example.com"
-                  className="w-full pl-9 pr-3 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50"
+                  className="w-full pl-9 pr-3 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50 text-base"
                 />
               </div>
             </div>

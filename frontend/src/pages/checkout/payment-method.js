@@ -71,13 +71,13 @@ const PaymentMethod = ({ categories }) => {
         >
           {/* Cash On Delivery */}
           <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-            <input className="text-base"
+            <input
               type="radio"
               name="payment"
               value="cash-on-delivery"
               checked={selectedPayment === "cash-on-delivery"}
               onChange={(e) => setSelectedPayment(e.target.value)}
-              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
+              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0 text-base"
             />
             <div className="ml-2 sm:ml-4">
               <span className="block text-sm md:text-xs sm:text-base font-semibold text-gray-700">
@@ -91,13 +91,13 @@ const PaymentMethod = ({ categories }) => {
 
           {/* Paystack */}
           <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-            <input className="text-base"
+            <input
               type="radio"
               name="payment"
               value="paystack"
               checked={selectedPayment === "paystack"}
               onChange={(e) => setSelectedPayment(e.target.value)}
-              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0"
+              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0 text-base"
             />
             <div className="ml-2 sm:ml-4">
               <span className="block text-sm md:text-xs sm:text-base font-semibold text-gray-700">

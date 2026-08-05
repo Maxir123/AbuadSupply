@@ -119,12 +119,12 @@ const VendorLogin = () => {
 
               <div className="flex items-center justify-between pt-0.5 sm:pt-1 md:pt-1.5">
                 <div className="flex items-center gap-1.5 sm:gap-2 md:gap-2.5">
-                  <input className="text-base"
+                  <input
                     type="checkbox"
                     id="rememberMe"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-4.5 md:w-4.5 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    className="h-5 md:h-4 md:h-3 w-5 md:w-4 md:w-3 sm:h-4 sm:w-4 md:h-4.5 md:w-4.5 text-blue-600 border-gray-300 rounded focus:ring-blue-500 text-base"
                   />
                   <Label htmlFor="rememberMe" className="text-[8px] sm:text-xs md:text-sm text-gray-600 cursor-pointer font-normal">
                     Remember me

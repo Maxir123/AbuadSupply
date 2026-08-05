@@ -422,10 +422,10 @@ const AllCoupons = () => {
               <div className="flex gap-4">
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select className="text-base"
+                  <select
                     value={type}
                     onChange={(e) => setType(e.target.value)}
-                    className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-base"
                   >
                     <option value="Purchase">Purchase</option>
                     <option value="Delivery">Delivery</option>
@@ -433,10 +433,10 @@ const AllCoupons = () => {
                 </div>
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                  <select className="text-base"
+                  <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-10 text-sm border border-gray-200 rounded-md px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-base"
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -471,10 +471,10 @@ const AllCoupons = () => {
                 <div className="flex gap-2">
                   <div className="flex-1">
                     <label className="block text-[8px] text-gray-500">Main Category</label>
-                    <select className="text-base"
+                    <select
                       value={mainCategory}
                       onChange={(e) => setMainCategory(e.target.value)}
-                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 text-base"
                     >
                       <option value="">Select</option>
                       {categories.map((c) => (
@@ -484,11 +484,11 @@ const AllCoupons = () => {
                   </div>
                   <div className="flex-1">
                     <label className="block text-[8px] text-gray-500">Sub Category</label>
-                    <select className="text-base"
+                    <select
                       value={subCategory}
                       onChange={(e) => setSubCategory(e.target.value)}
                       disabled={!mainCategory}
-                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                      className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100 text-base"
                     >
                       <option value="">Select</option>
                       {subcategories.map((c) => (
@@ -499,11 +499,11 @@ const AllCoupons = () => {
                 </div>
                 <div className="mt-1">
                   <label className="block text-[8px] text-gray-500">Sub-Sub Category</label>
-                  <select className="text-base"
+                  <select
                     value={subSubCategory}
                     onChange={(e) => setSubSubCategory(e.target.value)}
                     disabled={!subCategory}
-                    className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                    className="w-full h-7 text-sm md:text-xs border border-gray-200 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100 text-base"
                   >
                     <option value="">Select</option>
                     {subSubcategories.map((c) => (

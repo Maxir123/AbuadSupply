@@ -740,10 +740,10 @@ const ProductDetailPage = ({
 
               <div className="flex items-center gap-2">
                 {showReviews && totalReviews > 0 && (
-                  <select className="text-base"
+                  <select
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value)}
-                    className="text-[10px] sm:text-sm border border-gray-300 rounded-md px-2 sm:px-3 py-0.5 sm:py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="text-[10px] sm:text-sm border border-gray-300 rounded-md px-2 sm:px-3 py-0.5 sm:py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-base"
                   >
                     <option value="newest">Newest</option>
                     <option value="highest">Highest</option>

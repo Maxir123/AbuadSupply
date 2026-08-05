@@ -233,7 +233,7 @@ const Address = () => {
             </Tabs>
 
             <div className="flex items-center gap-2 pt-1">
-              <input className="text-base" type="checkbox" id="default" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 rounded border-gray-300 text-blue-600" />
+              <input type="checkbox" id="default" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="h-5 md:h-4 md:h-3.5 w-5 md:w-4 md:w-3.5 rounded border-gray-300 text-blue-600 text-base" />
               <label htmlFor="default" className="text-sm md:text-xs md:text-sm cursor-pointer">Set as default</label>
             </div>
 

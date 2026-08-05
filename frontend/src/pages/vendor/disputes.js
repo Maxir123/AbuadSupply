@@ -135,12 +135,12 @@ const DisputesContent = () => {
                         <td colSpan="6" className="px-3 sm:px-6 py-3 sm:py-4">
                           <div className="flex flex-col gap-2 max-w-2xl">
                             <label className="text-sm md:text-xs sm:text-sm font-medium text-gray-700">Your Response:</label>
-                            <textarea className="text-base" 
+                            <textarea 
                               placeholder="Provide your evidence or response to this dispute..."
                               value={responseText}
                               onChange={(e) => setResponseText(e.target.value)}
                               rows={3}
-                              className="w-full p-2 sm:p-3 border border-blue-200 rounded text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                              className="w-full p-2 sm:p-3 border border-blue-200 rounded text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none text-base"
                             />
                             <div className="flex justify-end gap-2 mt-2">
                               <button 

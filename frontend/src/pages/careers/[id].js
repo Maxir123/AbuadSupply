@@ -250,12 +250,12 @@ const JobDetails = () => {
                   {/* Phone */}
                   <div>
                     <label className="block text-sm md:text-xs font-medium text-gray-700 mb-1">Phone Number</label>
-                    <input className="text-base"
+                    <input
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+234 800 000 0000"
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
                     />
                   </div>
 
@@ -293,12 +293,12 @@ const JobDetails = () => {
                         />
                       </label>
                     ) : (
-                      <input className="text-base"
+                      <input
                         type="url"
                         value={resumeUrl}
                         onChange={(e) => setResumeUrl(e.target.value)}
                         placeholder="https://drive.google.com/..."
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
                       />
                     )}
                   </div>
@@ -308,12 +308,12 @@ const JobDetails = () => {
                     <label className="block text-sm md:text-xs font-medium text-gray-700 mb-1">
                       Cover Note <span className="text-gray-400 font-normal">(optional)</span>
                     </label>
-                    <textarea className="text-base"
+                    <textarea
                       rows={3}
                       value={coverNote}
                       onChange={(e) => setCoverNote(e.target.value)}
                       placeholder="Why are you a great fit?"
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-base"
                     />
                   </div>
 

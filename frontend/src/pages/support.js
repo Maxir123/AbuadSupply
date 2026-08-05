@@ -89,20 +89,20 @@ const LiveChatModal = ({ isOpen, onClose }) => {
           )}
         </div>
         <div className="p-3 border-t bg-white">
-          <input className="text-base"
+          <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Your email address"
-            className="w-full p-2 mb-2 border rounded-xl text-sm"
+            className="w-full p-2 mb-2 border rounded-xl text-sm text-base"
           />
           <div className="flex gap-2">
-            <input className="text-base"
+            <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleSend()}
               placeholder="Type your question..."
-              className="flex-1 p-2 border rounded-xl text-sm"
+              className="flex-1 p-2 border rounded-xl text-sm text-base"
             />
             <button onClick={handleSend} className="bg-blue-600 text-white px-4 rounded-xl hover:bg-blue-700">
               <FaPaperPlane />
@@ -162,12 +162,12 @@ const Support = () => {
               <p className="text-blue-100 text-sm md:text-xs sm:text-base mt-0.5 sm:mt-1">Search articles or contact support</p>
               <div className="relative max-w-xl mx-auto mt-2 sm:mt-4">
                 <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm md:text-xs sm:text-sm" />
-                <input className="text-base"
+                <input
                   type="text"
                   placeholder="Search..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 sm:pl-10 pr-3 py-1.5 md:py-1.5 sm:py-3 rounded-full text-gray-800 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm md:text-xs sm:text-sm"
+                  className="w-full pl-8 sm:pl-10 pr-3 py-1.5 md:py-1.5 sm:py-3 rounded-full text-gray-800 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm md:text-xs sm:text-sm text-base"
                 />
               </div>
             </div>

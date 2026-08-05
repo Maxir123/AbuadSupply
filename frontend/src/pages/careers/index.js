@@ -71,19 +71,19 @@ const Careers = () => {
       {/* ── Filters – compact ── */}
       <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-4 sm:mb-8">
-          <input className="text-base"
+          <input
             id="job-search"
             type="text"
             placeholder="Search by title, department, or location…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+            className="flex-1 border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm text-base"
           />
-          <select className="text-base"
+          <select
             id="job-type-filter"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+            className="border border-gray-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-sm md:text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm text-base"
           >
             <option value="">All Types</option>
             {['Full-time', 'Part-time', 'Contract', 'Internship'].map((t) => (

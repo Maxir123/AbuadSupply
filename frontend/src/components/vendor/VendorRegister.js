@@ -455,12 +455,12 @@ const VendorRegister = () => {
                 <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 mt-2 sm:mt-4">
                   <div className="sm:col-span-2">
                     <Label htmlFor="applicationNote" className="text-[7px] sm:text-xs md:text-sm font-medium">Why should you be a vendor? Why should we trust you? *</Label>
-                    <textarea className="text-base" 
+                    <textarea 
                       id="applicationNote" 
                       required 
                       value={applicationNote} 
                       onChange={(e) => setApplicationNote(e.target.value)} 
-                      className="w-full mt-1 p-2 border border-gray-300 rounded text-[8px] sm:text-sm md:text-base min-h-[80px]" 
+                      className="w-full mt-1 p-2 border border-gray-300 rounded text-[8px] sm:text-sm md:text-base min-h-[80px] text-base" 
                       placeholder="Tell us about yourself and your business plans..."
                     />
                   </div>

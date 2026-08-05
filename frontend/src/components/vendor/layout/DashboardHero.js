@@ -104,8 +104,8 @@ const DashboardHero = () => {
             <CardTitle className="text-base sm:text-lg md:text-xl font-bold mb-1">Under Review</CardTitle>
             <p className="text-sm md:text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">Fee paid. Admin reviewing your ID.</p>
             <div className="flex justify-center gap-2 sm:gap-3">
-              <StatusBadge label="Fee Paid ✓" variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50" icon={<BadgeCheck size={10} className="sm:w-4 sm:h-4" />} />
-              <StatusBadge label="Awaiting Review" variant="outline" className="text-amber-600 border-amber-200 bg-amber-50" icon={<Clock size={10} className="sm:w-4 sm:h-4" />} />
+              <StatusBadge className="text-emerald-600 border-emerald-200 bg-emerald-50 sm:w-4 sm:h-4" label="Fee Paid ✓" variant="outline" icon={<BadgeCheck size={10} />} />
+              <StatusBadge className="text-amber-600 border-amber-200 bg-amber-50 sm:w-4 sm:h-4" label="Awaiting Review" variant="outline" icon={<Clock size={10} />} />
             </div>
           </CardContent>
         </Card>
@@ -145,11 +145,7 @@ const DashboardHero = () => {
             </h1>
             <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
               <p className="text-[8px] sm:text-xs md:text-sm text-gray-500">Store summary</p>
-              <StatusBadge
-                label="Active"
-                variant="outline"
-                className="text-emerald-600 border-emerald-200 bg-emerald-50 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 py-0 sm:py-0.5"
-                icon={<BadgeCheck size={8} className="sm:w-3 sm:h-3 md:w-4 md:h-4" />}
+              <StatusBadge className="text-emerald-600 border-emerald-200 bg-emerald-50 text-[8px] sm:text-xs md:text-sm px-2 md:px-1.5 sm:px-2 md:px-3 py-0 sm:py-0.5 sm:w-3 sm:h-3 md:w-4 md:h-4" label="Active" variant="outline" icon={<BadgeCheck size={8} />}
               />
             </div>
           </div>

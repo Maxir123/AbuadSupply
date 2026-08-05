@@ -75,14 +75,14 @@ const UserResetPassword = () => {
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                   <FaKey className="text-sm md:text-xs sm:text-sm" />
                 </div>
-                <input className="text-base"
+                <input
                   type={showPassword ? "text" : "password"}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
                   minLength={6}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50"
+                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50 text-base"
                 />
                 <button
                   type="button"
@@ -103,14 +103,14 @@ const UserResetPassword = () => {
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                   <FaKey className="text-sm md:text-xs sm:text-sm" />
                 </div>
-                <input className="text-base"
+                <input
                   type={showPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   minLength={6}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50"
+                  className="w-full pl-9 pr-10 py-2 sm:py-2.5 text-sm sm:text-base border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50/50 text-base"
                 />
               </div>
               <p className="text-[10px] sm:text-xs text-gray-400 mt-1.5">

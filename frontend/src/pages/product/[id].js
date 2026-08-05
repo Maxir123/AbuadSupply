@@ -218,6 +218,7 @@ const ProductDetailPage = ({
   const [lightboxImage, setLightboxImage] = useState(null);
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const reviewsPerPage = 10;
 
   useEffect(() => {
@@ -622,9 +623,15 @@ const ProductDetailPage = ({
                 <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-4">
                   <h3 className="font-semibold text-gray-700 text-sm md:text-xs sm:text-sm">Description</h3>
                   <div
-                    className="text-gray-600 mt-1 leading-relaxed prose prose-sm sm:prose-base max-w-none text-sm md:text-xs sm:text-sm"
+                    className={`text-gray-800 [&_*]:!text-gray-800 mt-1 leading-relaxed prose prose-sm sm:prose-base max-w-none text-sm md:text-xs sm:text-sm transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-full' : 'max-h-24 sm:max-h-full line-clamp-3 sm:line-clamp-none'}`}
                     dangerouslySetInnerHTML={{ __html: product.description }}
                   />
+                  <button 
+                    className="text-emerald-600 font-semibold text-xs mt-1 sm:hidden hover:underline"
+                    onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                  >
+                    {isDescriptionExpanded ? "Show less" : "Read more"}
+                  </button>
                 </div>
 
                 {/* Attributes */}

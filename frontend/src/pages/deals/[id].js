@@ -40,6 +40,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
   const [review, setReview] = useState({ rating: 0, comment: "" });
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
   useEffect(() => {
     setIsInWishlist(wishListItems.some((item) => item._id === id));
@@ -333,9 +334,15 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                 </div>
 
                 <div 
-                  className="text-gray-600 text-sm md:text-xs sm:text-sm mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none prose prose-sm max-w-none"
+                  className={`text-gray-800 [&_*]:!text-gray-800 text-sm md:text-xs sm:text-sm mt-2 leading-relaxed prose prose-sm max-w-none transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-full' : 'max-h-24 sm:max-h-full line-clamp-3 sm:line-clamp-none'}`}
                   dangerouslySetInnerHTML={{ __html: sale.description }} 
                 />
+                <button 
+                  className="text-emerald-600 font-semibold text-xs mt-1 sm:hidden hover:underline"
+                  onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                >
+                  {isDescriptionExpanded ? "Show less" : "Read more"}
+                </button>
                 <ProductAttributes attributes={sale.attributes} />
 
                 {/* Variants Selection */}

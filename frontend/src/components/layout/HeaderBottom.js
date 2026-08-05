@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { debounce } from "lodash";
 import { useSelector } from "react-redux";
 import { useRouter } from "next/router";
 import dynamic from "next/dynamic";
@@ -32,6 +33,124 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
+
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [error, setError] = useState(null);
+
+  const searchContainerRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const fetchSearchResults = async (query) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    setIsSearching(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
+      if (!res.ok) throw new Error("Search failed");
+      const data = await res.json();
+      setSearchResults(data.products || []);
+    } catch (err) {
+      console.error("Search error:", err);
+      setError("Unable to search. Please try again.");
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const debouncedSearch = useMemo(() => debounce(fetchSearchResults, 300), []);
+  useEffect(() => {
+    debouncedSearch(searchTerm);
+    return () => debouncedSearch.cancel();
+  }, [searchTerm, debouncedSearch]);
+
+  useEffect(() => {
+    setIsDropdownOpen(searchTerm.trim() !== "" && (searchResults.length > 0 || isSearching));
+  }, [searchTerm, searchResults, isSearching]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsDropdownOpen(false);
+        inputRef.current?.blur();
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const onSearchChange = (e) => setSearchTerm(e.target.value);
+  const clearSearch = () => {
+    setSearchTerm("");
+    setSearchResults([]);
+    setIsDropdownOpen(false);
+    inputRef.current?.focus();
+  };
+
+  const searchResultsDropdown = useMemo(() => {
+    if (!isDropdownOpen) return null;
+    return (
+      <div
+        className="absolute left-0 top-full mt-1 w-full bg-white rounded-lg shadow-xl border border-gray-200 z-[60] py-2 max-h-96 overflow-y-auto"
+        role="listbox"
+      >
+        {isSearching ? (
+          <div className="flex justify-center py-4">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600" />
+          </div>
+        ) : error ? (
+          <div className="text-center py-4 text-red-500 text-sm">{error}</div>
+        ) : searchResults.length === 0 ? (
+          <div className="text-center py-4 text-gray-500 text-sm">No products found</div>
+        ) : (
+          <>
+            <h3 className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              Products
+            </h3>
+            {searchResults.map((product) => (
+              <Link
+                href={`/product/${product._id}`}
+                key={product._id}
+                onClick={() => setIsDropdownOpen(false)}
+                className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 transition-colors"
+                role="option"
+                aria-selected="false"
+              >
+                <div className="w-10 h-10 relative flex-shrink-0 rounded-md overflow-hidden bg-gray-100">
+                  <Image
+                    src={product.imageUrls?.[0] || "/placeholder.png"}
+                    alt={product.name}
+                    fill
+                    className="object-cover"
+                    sizes="40px"
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{product.name}</p>
+                  <p className="text-xs text-gray-500 truncate">₦{product.discountPrice?.toLocaleString() || product.originalPrice?.toLocaleString()}</p>
+                </div>
+              </Link>
+            ))}
+          </>
+        )}
+      </div>
+    );
+  }, [isDropdownOpen, isSearching, error, searchResults]);
 
   useEffect(() => {
     if (sidebarOpen) {
@@ -135,17 +254,42 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
         </div>
 
         {/* Search Bar */}
-        <div className="px-2 pb-1.5">
-          <div className="flex items-center bg-gray-100 rounded-md px-2 h-8 border border-transparent focus-within:border-emerald-300 focus-within:bg-white transition-colors">
+        <div ref={searchContainerRef} className="px-2 pb-1.5 relative">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              fetchSearchResults(searchTerm);
+              setIsDropdownOpen(true);
+              inputRef.current?.blur();
+            }}
+            className="flex items-center bg-gray-100 rounded-md px-2 h-8 border border-transparent focus-within:border-emerald-300 focus-within:bg-white transition-colors"
+          >
             <SearchIcon className="h-4 w-4 text-gray-500 mr-1.5 shrink-0" />
             <input
+              ref={inputRef}
               type="text"
+              inputMode="search"
+              enterKeyHint="search"
               placeholder="Search products, brands and categories"
-              onChange={handleSearchChange}
+              value={searchTerm}
+              onChange={onSearchChange}
+              onFocus={() => setIsDropdownOpen(!!searchTerm.trim())}
               className="flex-1 bg-transparent outline-none text-[11px] sm:text-xs placeholder-gray-500 text-gray-800 w-full"
               aria-label="Search"
+              aria-expanded={isDropdownOpen}
+              aria-autocomplete="list"
             />
-          </div>
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="p-1 text-gray-400 hover:text-gray-600 ml-1"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </form>
+          {searchResultsDropdown}
         </div>
 
         {/* Horizontal Categories Scroll (With "All" Pill Redirecting to Products Page!) */}

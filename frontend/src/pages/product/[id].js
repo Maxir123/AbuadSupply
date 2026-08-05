@@ -956,12 +956,20 @@ export async function getServerSideProps({ params }) {
     const product = productRes.data.product;
 
     let vendor = null;
+    const vendorIdStr = typeof product.vendorId === 'object' && product.vendorId._id 
+      ? product.vendorId._id.toString() 
+      : product.vendorId;
+
     if (product.vendorId) {
-      try {
-        const vendorRes = await axios.get(`${baseURL}/api/vendors/${product.vendorId}`);
-        vendor = vendorRes.data.vendor || null;
-      } catch (err) {
-        console.error("Failed to fetch vendor:", err);
+      if (typeof product.vendorId === 'object' && product.vendorId.name) {
+        vendor = product.vendorId;
+      } else {
+        try {
+          const vendorRes = await axios.get(`${baseURL}/api/vendors/${vendorIdStr}`);
+          vendor = vendorRes.data.vendor || null;
+        } catch (err) {
+          console.error("Failed to fetch vendor:", err);
+        }
       }
     }
 
@@ -970,7 +978,7 @@ export async function getServerSideProps({ params }) {
         .get(`${baseURL}/api/products`, { params: { subSubCategory: product.subSubCategory } })
         .catch(() => null),
       axios.get(`${baseURL}/api/products/frequently-bought/${id}`).catch(() => null),
-      axios.get(`${baseURL}/api/products/${product.vendorId}/products`).catch(() => null),
+      axios.get(`${baseURL}/api/products/${vendorIdStr}/products`).catch(() => null),
       axios.get(`${baseURL}/api/categories`).catch(() => null),
     ]);
 

@@ -4,6 +4,7 @@ import { Provider, useDispatch, useSelector } from "react-redux";
 import { wrapper } from "../redux/store";
 import { ToastContainer } from "react-toastify";
 import { SessionProvider } from "next-auth/react";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import "react-toastify/dist/ReactToastify.css";
 import "../styles/globals.css";
@@ -85,6 +86,9 @@ function MyApp({ Component, ...rest }) {
 
   return (
     <Provider store={store}>
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+      </Head>
       <div className={inter.className}>
         <ClerkProvider 
           {...pageProps}

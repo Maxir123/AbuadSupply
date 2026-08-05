@@ -515,7 +515,7 @@ const ProductDetailPage = ({
                     <MdOutlineVerified className="text-gray-500" size={16} />
                   )}
                   <Link
-                    href={`/store/${product.vendorId}`}
+                    href={`/store/${typeof product.vendorId === 'object' ? product.vendorId._id : product.vendorId}`}
                     className="text-sm md:text-xs sm:text-sm text-blue-600 hover:underline flex items-center gap-1"
                   >
                     {vendor?.businessName || vendor?.name || "Store"}

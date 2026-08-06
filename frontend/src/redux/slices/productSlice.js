@@ -73,14 +73,19 @@ export const vendorUpdateProduct = createAsyncThunk(
   'products/vendorUpdateProduct',
   async (payload, { rejectWithValue }) => {
     try {
+      const id = payload instanceof FormData ? payload.get("id") : payload.id;
+      const config = payload instanceof FormData 
+        ? { headers: { 'Content-Type': 'multipart/form-data' }, withCredentials: true } 
+        : { withCredentials: true };
+      
       const { data } = await axiosInstance.put(
-        `/api/products/update-product/${payload.id}`,
+        `/api/products/update-product/${id}`,
         payload, 
-        { withCredentials: true }
+        config
       );
       return data;  
     } catch (error) {
-      return rejectWithValue(error.response.data.message);
+      return rejectWithValue(error.response?.data?.message || "Update failed");
     }
   }
 );

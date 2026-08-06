@@ -390,6 +390,15 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       }
     }
 
+    let parsedVariants = [];
+    if (variantsRaw) {
+      try {
+        parsedVariants = typeof variantsRaw === 'string' ? JSON.parse(variantsRaw) : variantsRaw;
+      } catch {
+        return res.status(400).json({ message: 'Invalid variants format' });
+      }
+    }
+
     const finalStock = parsedVariants.length > 0 
       ? parsedVariants.reduce((acc, v) => acc + (Number(v.quantity) || 0), 0)
       : (stock !== undefined ? Number(stock) : undefined);
@@ -402,6 +411,11 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       updateData.compareAtPrice = finalCompareAtPrice;
     } else if (finalCompareAtPrice === null) {
       updateData.$unset = { compareAtPrice: 1 };
+    }
+
+    if (variantsRaw) {
+      updateData.variants = parsedVariants;
+      updateData.hasVariants = parsedVariants.length > 0;
     }
 
     // Calculate discount percent for update
@@ -456,15 +470,7 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       }
     }
 
-    if (variantsRaw) {
-      try {
-        const parsedVariants = typeof variantsRaw === 'string' ? JSON.parse(variantsRaw) : variantsRaw;
-        updateData.variants = parsedVariants;
-        updateData.hasVariants = parsedVariants.length > 0;
-      } catch {
-        return res.status(400).json({ message: 'Invalid variants format' });
-      }
-    }
+
 
     if (specificationsRaw) {
       try {
@@ -473,6 +479,24 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       } catch {
         return res.status(400).json({ message: 'Invalid specifications format' });
       }
+    }
+    
+    let finalImages = [];
+    if (existingImagesRaw) {
+      try {
+        finalImages = typeof existingImagesRaw === 'string' ? JSON.parse(existingImagesRaw) : existingImagesRaw;
+      } catch {
+        return res.status(400).json({ message: 'Invalid existingImages format' });
+      }
+    }
+    
+    if (req.files && req.files.length > 0) {
+      const newUploadedImages = await uploadImages(req.files);
+      finalImages = [...finalImages, ...newUploadedImages];
+    }
+    
+    if (finalImages.length > 0) {
+      updateData.images = finalImages;
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(
@@ -1032,4 +1056,4 @@ module.exports = {
 };
 
 
-
+

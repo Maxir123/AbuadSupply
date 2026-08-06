@@ -42,7 +42,7 @@ import {
   fetchSubSubcategories,
 } from "@/redux/slices/categorySlice";
 import Loader from "./layout/Loader";
-import EditProductModal from "../common/ProductEditModal";
+
 import FilterProducts from "../common/FilterProducts";
 import SearchProducts from "../common/SearchProducts";
 import ConfirmationModal from "../common/ConfirmationModal";
@@ -478,26 +478,7 @@ const AllProducts = () => {
         </Card>
       </div>
 
-      {/* Edit Product Modal (already minimised) */}
-      <EditProductModal
-        open={openEditModal}
-        onClose={closeEditModal}
-        data={updatedProduct}
-        onInputChange={handleInputChange}
-        onSave={handleUpdateProduct}
-        selectedBrand={selectedBrand}
-        mainCategory={mainCategory}
-        subCategory={subCategory}
-        subSubCategory={subSubCategory}
-        handleBrandChange={handleBrandChange}
-        handleCategoryChange={handleCategoryChange}
-        handleSubCategoryChange={handleSubCategoryChange}
-        handleSubSubCategoryChange={handleSubSubCategoryChange}
-        brands={brands}
-        categories={categories}
-        subcategories={subcategories}
-        subSubcategories={subSubcategories}
-      />
+      
 
       {/* Boost Product Modal */}
       {productToBoost && (

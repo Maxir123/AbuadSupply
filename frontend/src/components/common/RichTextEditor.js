@@ -119,7 +119,7 @@ const RichTextEditor = ({ value, onChange, className }) => {
           }
           .rich-text-editor-responsive .ql-editor {
             min-height: 120px;
-            max-height: 300px;
+            max-height: 250px;
             overflow-y: auto;
             padding: 0.75rem 1rem;
           }
@@ -139,7 +139,7 @@ const RichTextEditor = ({ value, onChange, className }) => {
           }
           .rich-text-editor-responsive .ql-editor {
             min-height: 160px;
-            max-height: 400px;
+            max-height: 300px;
             overflow-y: auto;
             padding: 1rem 1.25rem;
           }

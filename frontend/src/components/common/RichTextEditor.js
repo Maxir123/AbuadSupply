@@ -90,6 +90,8 @@ const RichTextEditor = ({ value, onChange, className }) => {
 
         .rich-text-editor-responsive .ql-editor {
           min-height: 80px;
+          max-height: 200px;
+          overflow-y: auto;
           padding: 0.5rem 0.75rem;
           font-family: inherit;
           line-height: 1.5;
@@ -117,6 +119,8 @@ const RichTextEditor = ({ value, onChange, className }) => {
           }
           .rich-text-editor-responsive .ql-editor {
             min-height: 120px;
+            max-height: 300px;
+            overflow-y: auto;
             padding: 0.75rem 1rem;
           }
           .rich-text-editor-responsive .ql-toolbar button {
@@ -135,6 +139,8 @@ const RichTextEditor = ({ value, onChange, className }) => {
           }
           .rich-text-editor-responsive .ql-editor {
             min-height: 160px;
+            max-height: 400px;
+            overflow-y: auto;
             padding: 1rem 1.25rem;
           }
           .rich-text-editor-responsive .ql-toolbar button {

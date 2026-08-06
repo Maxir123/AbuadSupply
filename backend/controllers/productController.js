@@ -370,7 +370,8 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     subSubCategory,
     isSponsored,
     variants: variantsRaw,
-    specifications: specificationsRaw
+    specifications: specificationsRaw,
+      existingImages: existingImagesRaw
   } = req.body;
 
   try {

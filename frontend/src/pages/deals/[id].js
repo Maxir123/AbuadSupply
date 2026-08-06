@@ -18,7 +18,7 @@ import ProductCard from "@/components/product/ProductCard";
 import CountdownTimer from "@/components/routes/sales/CountdownTimer";
 import { createProductReview } from "@/redux/slices/productSlice";
 
-import { FaMicrochip, FaMemory, FaHdd, FaDesktop, FaBatteryFull, FaCamera, FaRuler, FaWeight, FaTag, FaPalette } from "react-icons/fa";
+import { FaMicrochip, FaMemory, FaHdd, FaDesktop, FaBatteryFull, FaCamera, FaRuler, FaWeight, FaPalette } from "react-icons/fa";
 import { FaCogs } from "react-icons/fa";
 
 // ── Attribute Icons ──

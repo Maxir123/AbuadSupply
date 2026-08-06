@@ -621,17 +621,20 @@ const ProductDetailPage = ({
 
                 {/* Description */}
                 <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-4">
-                  <h3 className="font-semibold text-gray-700 text-sm md:text-xs sm:text-sm">Description</h3>
-                  <div
-                    className={`text-gray-800 [&_*]:!text-gray-800 mt-1 leading-relaxed prose prose-sm sm:prose-base max-w-none text-sm md:text-xs sm:text-sm transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-full' : 'max-h-24 sm:max-h-full line-clamp-3 sm:line-clamp-none'}`}
-                    dangerouslySetInnerHTML={{ __html: product.description }}
-                  />
-                  <button 
-                    className="text-emerald-600 font-semibold text-xs mt-1 sm:hidden hover:underline"
-                    onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                  >
-                    {isDescriptionExpanded ? "Show less" : "Read more"}
-                  </button>
+                  <h3 className="font-semibold text-gray-700 text-sm md:text-xs sm:text-sm mb-1">Description</h3>
+                  <div className="relative">
+                    <div
+                      className={`text-gray-800 [&_*]:!text-gray-800 leading-relaxed prose prose-sm sm:prose-base max-w-none text-sm md:text-xs sm:text-sm transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-[3000px]' : 'max-h-32 md:max-h-48'}`}
+                      style={!isDescriptionExpanded ? { WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' } : {}}
+                      dangerouslySetInnerHTML={{ __html: product.description }}
+                    />
+                    <button 
+                      className={`text-emerald-600 font-semibold text-xs hover:underline focus:outline-none flex items-center gap-1 ${!isDescriptionExpanded ? 'absolute bottom-0 left-0 bg-white/80 pr-2 pt-4 w-full text-left' : 'mt-2'}`}
+                      onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                    >
+                      {isDescriptionExpanded ? "Show less" : "Read more"}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Attributes */}

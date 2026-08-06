@@ -333,16 +333,19 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   </span>
                 </div>
 
-                <div 
-                  className={`text-gray-800 [&_*]:!text-gray-800 text-sm md:text-xs sm:text-sm mt-2 leading-relaxed prose prose-sm max-w-none transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-full' : 'max-h-24 sm:max-h-full line-clamp-3 sm:line-clamp-none'}`}
-                  dangerouslySetInnerHTML={{ __html: sale.description }} 
-                />
-                <button 
-                  className="text-emerald-600 font-semibold text-xs mt-1 sm:hidden hover:underline"
-                  onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                >
-                  {isDescriptionExpanded ? "Show less" : "Read more"}
-                </button>
+                <div className="relative mt-2">
+                  <div 
+                    className={`text-gray-800 [&_*]:!text-gray-800 text-sm md:text-xs sm:text-sm leading-relaxed prose prose-sm max-w-none transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-[3000px]' : 'max-h-32 md:max-h-48'}`}
+                    style={!isDescriptionExpanded ? { WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' } : {}}
+                    dangerouslySetInnerHTML={{ __html: sale.description }} 
+                  />
+                  <button 
+                    className={`text-emerald-600 font-semibold text-xs hover:underline focus:outline-none flex items-center gap-1 ${!isDescriptionExpanded ? 'absolute bottom-0 left-0 bg-white/80 pr-2 pt-4 w-full text-left' : 'mt-2'}`}
+                    onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                  >
+                    {isDescriptionExpanded ? "Show less" : "Read more"}
+                  </button>
+                </div>
                 <ProductAttributes attributes={sale.attributes} />
 
                 {/* Variants Selection */}

@@ -167,6 +167,8 @@ const AllProducts = () => {
       mainCategory,
       subCategory,
       subSubCategory,
+      variants: updatedProduct.variants,
+      specifications: updatedProduct.specifications,
     };
 
     try {

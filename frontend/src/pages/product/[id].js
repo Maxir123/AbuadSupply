@@ -168,19 +168,23 @@ const attributeIcons = {
 const ProductSpecifications = ({ specifications }) => {
   if (!specifications || specifications.length === 0) return null;
   return (
-    <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-3">
-      <h3 className="font-semibold text-gray-700 text-sm md:text-xs sm:text-sm mb-1 sm:mb-2">Specifications</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-[10px] sm:text-sm">
+    <div className="mt-4 sm:mt-6">
+      <h3 className="font-bold text-gray-900 text-sm md:text-base sm:text-lg mb-3">Specifications</h3>
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
         {specifications.map((spec, idx) => {
           if (!spec.name || !spec.value) return null;
-          const Icon = attributeIcons[spec.name.toLowerCase()] || FaTag;
+          const Icon = attributeIcons[spec.name.toLowerCase()];
           return (
-            <div key={idx} className="flex items-center gap-1 py-0.5 sm:py-1">
-              {Icon && <Icon className="text-gray-500" size={12} />}
-              <span className="font-medium text-gray-700">
-                {spec.name}:
+            <div key={idx} className="bg-gray-50 hover:bg-gray-100 transition-colors rounded-xl p-2.5 sm:p-3 border border-gray-200/60 flex flex-col justify-start">
+              <div className="flex items-center gap-1.5 mb-1 sm:mb-1.5 text-gray-500">
+                {Icon && <Icon size={12} className="opacity-80" />}
+                <span className="font-semibold text-[9px] sm:text-[11px] uppercase tracking-wider">
+                  {spec.name}
+                </span>
+              </div>
+              <span className="text-gray-900 font-medium text-xs sm:text-sm leading-snug break-words">
+                {spec.value}
               </span>
-              <span className="text-gray-600 truncate" title={spec.value}>{spec.value}</span>
             </div>
           );
         })}
@@ -875,7 +879,7 @@ const ProductDetailPage = ({
             <div className="mt-6 sm:mt-12">
               <ScrollableRow title="Frequently Bought Together">
                 {frequentlyBought.map((p) => (
-                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0">
+                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0 flex">
                     <ProductCard product={p} />
                   </div>
                 ))}
@@ -888,7 +892,7 @@ const ProductDetailPage = ({
             <div className="mt-6 sm:mt-12">
               <ScrollableRow title="You May Also Like">
                 {similarProducts.map((p) => (
-                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0">
+                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0 flex">
                     <ProductCard product={p} />
                   </div>
                 ))}
@@ -901,7 +905,7 @@ const ProductDetailPage = ({
             <div className="mt-6 sm:mt-12">
               <ScrollableRow title="More from this store">
                 {vendorProducts.map((p) => (
-                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0">
+                  <div key={p._id} className="w-48 sm:w-64 flex-shrink-0 flex">
                     <ProductCard product={p} isMoreFromSeller />
                   </div>
                 ))}

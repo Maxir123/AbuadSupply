@@ -183,10 +183,10 @@ const ProductCard = ({
 
   if (isMoreFromSeller) {
     return (
-      <Link href={`${product?.isSale ? '/deals/' : '/product/'}${product._id}`} className="block group" title={productName}>
-        <div className={cardBase}>
+      <Link href={`${product?.isSale ? '/deals/' : '/product/'}${product._id}`} className="block group h-full" title={productName}>
+        <div className={`${cardBase} h-full`}>
           {/* Increased horizontal padding px-2.5 sm:px-3 for right breathing room */}
-          <div className="flex px-2.5 sm:px-3 py-1.5 sm:py-2.5 gap-2 sm:gap-3 items-center">
+          <div className="flex px-2.5 sm:px-3 py-1.5 sm:py-2.5 gap-2 sm:gap-3 items-center h-full">
             <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
               <Image
                 src={imageUrl || "/images/fallbackImage.jpg"}

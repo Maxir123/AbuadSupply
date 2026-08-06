@@ -377,6 +377,53 @@ const EditProductModal = ({
                   </div>
                 )}
               </Grid>
+
+              {/* Specifications */}
+              <Grid item xs={12}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', marginTop: '16px' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>Specifications (Optional)</div>
+                  <Button size="small" variant="outlined" onClick={() => {
+                    const newSpecs = [...(data?.specifications || []), { name: "", value: "", group: "General" }];
+                    onInputChange({ target: { name: 'specifications', value: newSpecs } });
+                  }}>+ Add Spec</Button>
+                </div>
+                {(!data?.specifications || data.specifications.length === 0) ? (
+                  <div style={{ fontSize: '0.75rem', color: '#666' }}>No specifications added.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {data.specifications.map((spec, idx) => (
+                      <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '8px', border: '1px solid #eee', borderRadius: '4px', backgroundColor: '#fafafa', flexWrap: 'wrap' }}>
+                        <TextField
+                          label="Name (e.g. Color, Storage)"
+                          value={spec.name || ""}
+                          onChange={(e) => {
+                            const newSpecs = [...data.specifications];
+                            newSpecs[idx] = { ...spec, name: e.target.value };
+                            onInputChange({ target: { name: 'specifications', value: newSpecs } });
+                          }}
+                          size="small"
+                          sx={{ flex: '1 1 120px' }}
+                        />
+                        <TextField
+                          label="Value (e.g. Space Gray, 512GB)"
+                          value={spec.value || ""}
+                          onChange={(e) => {
+                            const newSpecs = [...data.specifications];
+                            newSpecs[idx] = { ...spec, value: e.target.value };
+                            onInputChange({ target: { name: 'specifications', value: newSpecs } });
+                          }}
+                          size="small"
+                          sx={{ flex: '1 1 120px' }}
+                        />
+                        <Button color="error" onClick={() => {
+                          const newSpecs = data.specifications.filter((_, i) => i !== idx);
+                          onInputChange({ target: { name: 'specifications', value: newSpecs } });
+                        }} size="small" sx={{ minWidth: '40px', p: 1 }}>X</Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Grid>
             </>
           )}
         </Grid>

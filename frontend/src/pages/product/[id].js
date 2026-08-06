@@ -165,21 +165,22 @@ const attributeIcons = {
   industry: FaCogs,
 };
 
-const ProductAttributes = ({ attributes }) => {
-  if (!attributes || Object.keys(attributes).length === 0) return null;
+const ProductSpecifications = ({ specifications }) => {
+  if (!specifications || specifications.length === 0) return null;
   return (
     <div className="mt-3 sm:mt-4 border-t pt-2 sm:pt-3">
       <h3 className="font-semibold text-gray-700 text-sm md:text-xs sm:text-sm mb-1 sm:mb-2">Specifications</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-[10px] sm:text-sm">
-        {Object.entries(attributes).map(([key, value]) => {
-          const Icon = attributeIcons[key.toLowerCase()];
+        {specifications.map((spec, idx) => {
+          if (!spec.name || !spec.value) return null;
+          const Icon = attributeIcons[spec.name.toLowerCase()] || FaTag;
           return (
-            <div key={key} className="flex items-center gap-1 py-0.5 sm:py-1">
+            <div key={idx} className="flex items-center gap-1 py-0.5 sm:py-1">
               {Icon && <Icon className="text-gray-500" size={12} />}
               <span className="font-medium capitalize">
-                {key.replace(/([A-Z])/g, " $1")}:
+                {spec.name.replace(/([A-Z])/g, " $1")}:
               </span>
-              <span className="text-gray-600">{value}</span>
+              <span className="text-gray-600 truncate" title={spec.value}>{spec.value}</span>
             </div>
           );
         })}
@@ -638,7 +639,7 @@ const ProductDetailPage = ({
                 </div>
 
                 {/* Attributes */}
-                <ProductAttributes attributes={product.attributes} />
+                <ProductSpecifications specifications={product.specifications} />
 
                 {/* Quantity & Actions */}
                 <div className="mt-4 sm:mt-6 flex flex-wrap gap-2 sm:gap-4 items-center">

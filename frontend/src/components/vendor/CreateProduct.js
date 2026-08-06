@@ -38,18 +38,7 @@ import { fetchCategories } from "@/redux/slices/categorySlice";
 import { fetchAllBrands, createBrand } from "@/redux/slices/brandSlice";
 import RichTextEditor from "../common/RichTextEditor";
 
-// Category-specific attributes
-const categoryAttributes = {
-  clothing: ["size", "color", "material", "gender"],
-  vehicles: ["model", "make", "year", "mileage", "fuelType"],
-  electronics: ["model", "warranty", "condition", "processor", "memory", "storage", "display"],
-  shoes: ["size", "color", "material", "gender"],
-  property: ["propertyType", "location", "bedrooms", "bathrooms", "area"],
-  content: ["author", "publisher", "genre", "format", "language"],
-  home: ["material", "dimensions", "roomType"],
-  wellness: ["type", "expiryDate", "ingredients", "gender"],
-  jobs: ["jobType", "location", "salary", "experienceLevel", "industry"],
-};
+// (Category-specific attributes removed in favor of dynamic specifications array)
 
 // Section header component – responsive
 const SectionHeader = ({ icon: Icon, title }) => (
@@ -88,7 +77,7 @@ const CreateProduct = () => {
     discountPrice: "",
     stock: "",
     isFeatured: false,
-    attributes: {},
+    specifications: [],
     variants: [],
   });
 
@@ -116,7 +105,7 @@ const CreateProduct = () => {
       mainCategory: value,
       subCategory: "",
       subSubCategory: "",
-      attributes: {},
+      specifications: [],
     }));
     if (errors.mainCategory) setErrors((prev) => ({ ...prev, mainCategory: "" }));
   };
@@ -128,15 +117,24 @@ const CreateProduct = () => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setProductData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const handleAttributeChange = (e) => {
-    const { name, value } = e.target;
+  const handleAddSpecification = () => {
     setProductData((prev) => ({
       ...prev,
-      attributes: { ...prev.attributes, [name]: value },
+      specifications: [...prev.specifications, { name: "", value: "", group: "" }]
     }));
+  };
+
+  const handleSpecificationChange = (index, field, value) => {
+    const newSpecs = [...productData.specifications];
+    newSpecs[index][field] = value;
+    setProductData((prev) => ({ ...prev, specifications: newSpecs }));
+  };
+
+  const handleRemoveSpecification = (index) => {
+    const newSpecs = productData.specifications.filter((_, i) => i !== index);
+    setProductData((prev) => ({ ...prev, specifications: newSpecs }));
   };
 
   const addVariant = () => {
@@ -219,7 +217,7 @@ const CreateProduct = () => {
     formData.append("stock", productData.stock);
     formData.append("isFeatured", productData.isFeatured);
     formData.append("vendorId", vendorInfo?._id || "");
-    formData.append("attributes", JSON.stringify(productData.attributes));
+    formData.append("specifications", JSON.stringify(productData.specifications));
     formData.append("variants", JSON.stringify(productData.variants));
     imageFiles.forEach((file) => formData.append("images", file));
     try {
@@ -307,8 +305,24 @@ const CreateProduct = () => {
             </div>
 
             <div>
-              <Label className="text-sm font-medium block mb-0.5 sm:mb-1">Description</Label>
-              <RichTextEditor as="text" value={productData.description} onChange={handleDescriptionChange} />
+              <Label className="text-sm font-medium block mb-0.5 sm:mb-1">
+                <div>
+                  <Label className="text-gray-700 text-xs sm:text-sm font-semibold mb-1 sm:mb-1.5 block">
+                    Product Description (Marketing Copy Only)
+                  </Label>
+                  <div className="bg-blue-50 border-l-4 border-blue-400 p-2 sm:p-3 mb-3 text-xs sm:text-sm text-blue-700 rounded-r-md shadow-sm">
+                    <strong>Tip:</strong> Do not paste long lists of technical specifications here! Use the <strong>Specifications</strong> section below to add structured details (like RAM, Processor, Display) so they appear beautifully in the product overview. Use this description box to sell the product features to the buyer!
+                  </div>
+                  <div className={`prose max-w-none [&_.ql-container]:min-h-[150px] sm:[&_.ql-container]:min-h-[200px] [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
+                    <RichTextEditor
+                      value={productData.description}
+                      onChange={handleDescriptionChange}
+                      placeholder="Write a compelling description to sell this product..."
+                    />
+                  </div>
+                  {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
+                </div>
+              </Label>
             </div>
           </CardContent>
         </Card>
@@ -493,31 +507,63 @@ const CreateProduct = () => {
           </CardContent>
         </Card>
 
-        {/* ── Attributes ── */}
-        {categoryAttributes[productData.mainCategory]?.length > 0 && (
-          <Card className="border-gray-100 shadow-sm rounded-lg">
-            <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
-              <SectionHeader icon={Tag} title="Product Attributes" />
-              <hr className="mb-1.5 sm:mb-2 md:mb-3 border-gray-100" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-2 md:gap-3 lg:gap-4">
-                {categoryAttributes[productData.mainCategory].map((attr) => (
-                  <div key={attr}>
-                    <Label htmlFor={attr} className="text-sm font-medium block mb-0.5 sm:mb-1">
-                      {attr.charAt(0).toUpperCase() + attr.slice(1)}
-                    </Label>
+        {/* Specifications */}
+        <Card className="border-gray-100 shadow-sm rounded-lg">
+          <CardContent className="p-2 sm:p-3 md:p-4 lg:p-5">
+            <SectionHeader icon={Tag} title="Specifications" />
+            <div className="space-y-3 sm:space-y-4 mt-3 sm:mt-4">
+              {productData.specifications.map((spec, index) => (
+                <div key={index} className="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-4 items-start sm:items-end p-3 bg-gray-50 rounded-lg border border-gray-200">
+                  <div className="w-full sm:w-1/3">
+                    <Label className="text-xs sm:text-sm font-semibold text-gray-700 block mb-1">Label (e.g. Memory)</Label>
                     <Input
-                      id={attr}
-                      name={attr}
-                      value={productData.attributes[attr] || ""}
-                      onChange={handleAttributeChange}
-                      className="h-10 text-base"
+                      placeholder="Label"
+                      className="bg-white text-base"
+                      value={spec.name}
+                      onChange={(e) => handleSpecificationChange(index, "name", e.target.value)}
                     />
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                  <div className="w-full sm:w-1/3">
+                    <Label className="text-xs sm:text-sm font-semibold text-gray-700 block mb-1">Value (e.g. 16GB)</Label>
+                    <Input
+                      placeholder="Value"
+                      className="bg-white text-base"
+                      value={spec.value}
+                      onChange={(e) => handleSpecificationChange(index, "value", e.target.value)}
+                    />
+                  </div>
+                  <div className="w-full sm:w-1/4">
+                    <Label className="text-xs sm:text-sm font-semibold text-gray-700 block mb-1">Group (Optional)</Label>
+                    <Input
+                      placeholder="e.g. Performance"
+                      className="bg-white text-base"
+                      value={spec.group || ""}
+                      onChange={(e) => handleSpecificationChange(index, "group", e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => handleRemoveSpecification(index)}
+                    className="w-full sm:w-auto mt-2 sm:mt-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 className="w-4 h-4 sm:mr-0" />
+                    <span className="sm:hidden ml-2">Remove</span>
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAddSpecification}
+                className="w-full sm:w-auto text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Specification
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* ── Variants ── */}
         <Card className="border-gray-100 shadow-sm rounded-lg">

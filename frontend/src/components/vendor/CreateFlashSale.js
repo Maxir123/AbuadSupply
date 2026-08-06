@@ -34,18 +34,7 @@ import { fetchCategories } from "@/redux/slices/categorySlice";
 import { fetchAllBrands } from "@/redux/slices/brandSlice";
 import RichTextEditor from "../common/RichTextEditor";
 
-// Category-specific attributes
-const categoryAttributes = {
-  clothing: ["size", "color", "material", "gender"],
-  vehicles: ["model", "make", "year", "mileage", "fuelType"],
-  electronics: ["model", "warranty", "condition", "processor", "memory", "storage", "display"],
-  shoes: ["size", "color", "material", "gender"],
-  property: ["propertyType", "location", "bedrooms", "bathrooms", "area"],
-  content: ["author", "publisher", "genre", "format", "language"],
-  home: ["material", "dimensions", "roomType"],
-  wellness: ["type", "expiryDate", "ingredients", "gender"],
-  jobs: ["jobType", "location", "salary", "experienceLevel", "industry"],
-};
+// (Category-specific attributes removed in favor of dynamic specifications array)
 
 const SectionHeader = ({ icon: Icon, title }) => (
   <div className="flex items-center gap-2 mb-3">
@@ -77,7 +66,7 @@ const CreateFlashSale = () => {
     startDate: "",
     endDate: "",
     isFeatured: false,
-    attributes: {},
+    specifications: [],
   });
 
   const [subcategories, setSubcategories] = useState([]);
@@ -97,7 +86,6 @@ const CreateFlashSale = () => {
       ...prev,
       subCategory: "",
       subSubCategory: "",
-      attributes: {},
     }));
   }, [productData.mainCategory, categories]);
 
@@ -118,7 +106,6 @@ const CreateFlashSale = () => {
       mainCategory: value,
       subCategory: "",
       subSubCategory: "",
-      attributes: {},
     });
     setErrors((prev) => ({ ...prev, mainCategory: "" }));
   };
@@ -129,16 +116,28 @@ const CreateFlashSale = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setProductData({ ...productData, [name]: value });
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
-  };
-
-  const handleAttributeChange = (e) => {
-    const { name, value } = e.target;
     setProductData({
       ...productData,
-      attributes: { ...productData.attributes, [name]: value },
+      [name]: value,
     });
+  };
+
+  const handleAddSpecification = () => {
+    setProductData((prev) => ({
+      ...prev,
+      specifications: [...prev.specifications, { name: "", value: "", group: "" }]
+    }));
+  };
+
+  const handleSpecificationChange = (index, field, value) => {
+    const newSpecs = [...productData.specifications];
+    newSpecs[index][field] = value;
+    setProductData((prev) => ({ ...prev, specifications: newSpecs }));
+  };
+
+  const handleRemoveSpecification = (index) => {
+    const newSpecs = productData.specifications.filter((_, i) => i !== index);
+    setProductData((prev) => ({ ...prev, specifications: newSpecs }));
   };
 
   const handleImageChange = (e) => {
@@ -213,8 +212,8 @@ const CreateFlashSale = () => {
     newForm.append("isFeatured", productData.isFeatured);
     newForm.append("vendorId", vendorInfo._id);
 
-    // Append attributes as JSON string
-    newForm.append("attributes", JSON.stringify(productData.attributes));
+    // Append specifications as JSON string
+    newForm.append("specifications", JSON.stringify(productData.specifications));
 
     // Append actual file objects (not base64)
     imageFiles.forEach((file) => newForm.append("images", file));
@@ -237,7 +236,6 @@ const CreateFlashSale = () => {
 
   return (
     <div className="w-full pb-10">
-      {/* ── Header Banner ── */}
       <div className="p-4 md:p-6 mb-6 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white border border-gray-200 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
@@ -254,7 +252,6 @@ const CreateFlashSale = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* ── Product Information ── */}
         <Card className="border-gray-200 shadow-sm rounded-xl overflow-hidden">
           <CardContent className="p-4 sm:p-6">
             <SectionHeader icon={Tag} title="Product Information" />
@@ -277,17 +274,25 @@ const CreateFlashSale = () => {
               </div>
 
               <div>
-                <Label className="text-sm font-medium block mb-1.5 text-gray-700">Description</Label>
-                {/* Relative wrapper contains Quill's clipboard element to prevent bottom whitespace bugs */}
-                <div className="relative overflow-hidden rounded-md border border-gray-200">
-                  <RichTextEditor as="text" value={productData.description} onChange={handleDescriptionChange} />
+                <Label className="text-gray-700 text-xs sm:text-sm font-semibold mb-1 sm:mb-1.5 block">
+                  Product Description (Marketing Copy Only)
+                </Label>
+                <div className="bg-blue-50 border-l-4 border-blue-400 p-2 sm:p-3 mb-3 text-xs sm:text-sm text-blue-700 rounded-r-md shadow-sm">
+                  <strong>Tip:</strong> Do not paste long lists of technical specifications here! Use the <strong>Specifications</strong> section below to add structured details (like RAM, Processor, Display) so they appear beautifully in the product overview.
                 </div>
+                <div className={`prose max-w-none [&_.ql-container]:min-h-[150px] sm:[&_.ql-container]:min-h-[200px] [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
+                  <RichTextEditor
+                    value={productData.description}
+                    onChange={handleDescriptionChange}
+                    placeholder="Write a compelling description..."
+                  />
+                </div>
+                {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* ── Category & Brand ── */}
         <Card className="border-gray-200 shadow-sm rounded-xl overflow-hidden">
           <CardContent className="p-4 sm:p-6">
             <SectionHeader icon={ShoppingCart} title="Category & Brand" />
@@ -377,7 +382,6 @@ const CreateFlashSale = () => {
           </CardContent>
         </Card>
 
-        {/* ── Pricing & Stock ── */}
         <Card className="border-gray-200 shadow-sm rounded-xl overflow-hidden">
           <CardContent className="p-4 sm:p-6">
             <SectionHeader icon={DollarSign} title="Pricing & Stock" />
@@ -438,7 +442,6 @@ const CreateFlashSale = () => {
           </CardContent>
         </Card>
 
-        {/* ── Sale Dates ── */}
         <Card className="border-gray-200 shadow-sm rounded-xl overflow-hidden">
           <CardContent className="p-4 sm:p-6">
             <SectionHeader icon={Calendar} title="Sale Period" />
@@ -486,32 +489,63 @@ const CreateFlashSale = () => {
           </CardContent>
         </Card>
 
-        {/* ── Attributes ── */}
-        {categoryAttributes[productData.mainCategory]?.length > 0 && (
-          <Card className="border-gray-200 shadow-sm rounded-xl overflow-hidden">
-            <CardContent className="p-4 sm:p-6">
-              <SectionHeader icon={Tag} title="Product Attributes" />
-              <hr className="mb-4 border-gray-100" />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {categoryAttributes[productData.mainCategory].map((attr) => (
-                  <div key={attr}>
-                    <Label htmlFor={attr} className="text-sm font-medium block mb-1.5 text-gray-700">
-                      {attr.charAt(0).toUpperCase() + attr.slice(1)}
-                    </Label>
+        {/* Specifications */}
+        <Card className="border-gray-200 shadow-sm rounded-xl overflow-hidden">
+          <CardContent className="p-4 sm:p-6">
+            <SectionHeader icon={Tag} title="Specifications" />
+            <div className="space-y-3 sm:space-y-4 mt-3 sm:mt-4">
+              {productData.specifications.map((spec, index) => (
+                <div key={index} className="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-4 items-start sm:items-end p-3 bg-gray-50 rounded-lg border border-gray-200">
+                  <div className="w-full sm:w-1/3">
+                    <Label className="text-xs sm:text-sm font-semibold text-gray-700 block mb-1">Label (e.g. Memory)</Label>
                     <Input
-                      id={attr}
-                      name={attr}
-                      value={productData.attributes[attr] || ""}
-                      onChange={handleAttributeChange}
-                      className="h-10 text-base"
+                      placeholder="Label"
+                      className="bg-white text-base"
+                      value={spec.name}
+                      onChange={(e) => handleSpecificationChange(index, "name", e.target.value)}
                     />
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                  <div className="w-full sm:w-1/3">
+                    <Label className="text-xs sm:text-sm font-semibold text-gray-700 block mb-1">Value (e.g. 16GB)</Label>
+                    <Input
+                      placeholder="Value"
+                      className="bg-white text-base"
+                      value={spec.value}
+                      onChange={(e) => handleSpecificationChange(index, "value", e.target.value)}
+                    />
+                  </div>
+                  <div className="w-full sm:w-1/4">
+                    <Label className="text-xs sm:text-sm font-semibold text-gray-700 block mb-1">Group (Optional)</Label>
+                    <Input
+                      placeholder="e.g. Performance"
+                      className="bg-white text-base"
+                      value={spec.group || ""}
+                      onChange={(e) => handleSpecificationChange(index, "group", e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => handleRemoveSpecification(index)}
+                    className="w-full sm:w-auto mt-2 sm:mt-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 className="w-4 h-4 sm:mr-0" />
+                    <span className="sm:hidden ml-2">Remove</span>
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAddSpecification}
+                className="w-full sm:w-auto text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Specification
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* ── Images ── */}
         <Card className="border-gray-200 shadow-sm rounded-xl overflow-hidden">

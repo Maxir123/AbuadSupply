@@ -326,19 +326,7 @@ const AllProducts = () => {
         );
       },
     },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => {
-        const status = row.original.status;
-        const colorClass = status === "approved" ? "bg-emerald-100 text-emerald-800 border-none" : status === "rejected" || status === "flagged" ? "bg-red-100 text-red-800 border-none" : "bg-yellow-100 text-yellow-800 border-none";
-        return (
-          <Badge className={`${colorClass} text-[10px] px-1.5 py-0.5`}>
-            {status?.toUpperCase() || "PENDING"}
-          </Badge>
-        );
-      },
-    },
+    
     {
       id: "actions",
       header: "Actions",
@@ -536,9 +524,7 @@ const AllProducts = () => {
                       <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">{product.name}</h3>
                       <div className="flex items-center gap-2 mb-2">
                         <Badge variant="outline" className="text-[10px] sm:text-xs px-2 py-0.5 bg-white text-gray-900">{product.brand || "No brand"}</Badge>
-                        <Badge className={product.status === 'approved' ? 'bg-emerald-100 text-emerald-800 text-[10px] sm:text-xs px-2 py-0.5 border-none' : 'bg-yellow-100 text-yellow-800 text-[10px] sm:text-xs px-2 py-0.5 border-none'}>
-                          {product.status?.toUpperCase()}
-                        </Badge>
+                        
                       </div>
                       <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
                         <p><span className="text-gray-500">Category:</span> {product.mainCategory}</p>

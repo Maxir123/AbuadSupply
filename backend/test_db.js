@@ -1,6 +1,1 @@
-const mongoose = require('mongoose');
-mongoose.connect('mongodb+srv://user200:Zoe123@cluster0.z2g155c.mongodb.net/abuadsupply?retryWrites=true&w=majority').then(async () => {
-  const app = await mongoose.connection.collection('vendorapplications').findOne({});
-  console.log(app);
-  process.exit(0);
-});
+require('dotenv').config(); const mongoose = require('mongoose'); const Product = require('./models/productModel.js'); mongoose.connect(process.env.MONGO_URI).then(async () => { const products = await Product.find({ description: /PROCESSOR/i }).limit(3).select('name description specifications attributes').lean(); console.log(JSON.stringify(products, null, 2)); process.exit(0); }).catch(e => { console.error(e); process.exit(1); });

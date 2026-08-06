@@ -134,7 +134,7 @@ const AnalyticsContent = () => {
                 </div>
                 <div className="h-44 sm:h-72 w-full">
                   {data.chartData?.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                       <AreaChart data={data.chartData} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
                         <defs>
                           <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">

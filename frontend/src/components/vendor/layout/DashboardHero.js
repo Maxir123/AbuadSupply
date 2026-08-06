@@ -254,7 +254,7 @@ const DashboardHero = () => {
                   <div key={chart.label} className="border border-gray-100 rounded-lg p-1 sm:p-2 md:p-3 bg-gray-50/30">
                     <span className="text-[7px] sm:text-[10px] md:text-xs font-semibold text-gray-500 block mb-0.5 sm:mb-1">{chart.label}</span>
                     <div className="h-12 sm:h-16 md:h-20 lg:h-24 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                         <LineChart data={analytics?.trends || []}>
                           <CartesianGrid strokeDasharray="2 2" vertical={false} stroke="#e5e7eb" />
                           <XAxis

@@ -70,6 +70,10 @@ const RichTextEditor = ({ value, onChange, className }) => {
           border-radius: 0.5rem;
           border: 1px solid #e5e7eb; /* gray-200 */
           overflow: hidden;
+          resize: vertical;
+          height: 180px; /* default starting height */
+          min-height: 140px;
+          max-height: 80vh;
         }
 
         /* Toolbar – solid background, responsive padding & button sizes */
@@ -84,14 +88,13 @@ const RichTextEditor = ({ value, onChange, className }) => {
         .rich-text-editor-responsive .ql-container.ql-snow {
           border: none;
           background: #ffffff;
-          min-height: 80px; /* mobile default */
-          max-height: 200px;
+          flex: 1;
           overflow-y: auto;
           font-size: 0.75rem; /* mobile */
         }
 
         .rich-text-editor-responsive .ql-editor {
-          min-height: 80px;
+          height: 100%;
           padding: 0.5rem 0.75rem;
           font-family: inherit;
           line-height: 1.5;
@@ -110,17 +113,16 @@ const RichTextEditor = ({ value, onChange, className }) => {
 
         /* ── Responsive breakpoints ── */
         @media (min-width: 640px) {
+          .rich-text-editor-responsive {
+            height: 220px;
+          }
           .rich-text-editor-responsive .ql-toolbar.ql-snow {
             padding: 0.375rem 0.75rem;
           }
           .rich-text-editor-responsive .ql-container.ql-snow {
-            min-height: 120px;
-            max-height: 250px;
-            overflow-y: auto;
             font-size: 0.875rem;
           }
           .rich-text-editor-responsive .ql-editor {
-            min-height: 120px;
             padding: 0.75rem 1rem;
           }
           .rich-text-editor-responsive .ql-toolbar button {
@@ -130,17 +132,16 @@ const RichTextEditor = ({ value, onChange, className }) => {
         }
 
         @media (min-width: 1024px) {
+          .rich-text-editor-responsive {
+            height: 280px;
+          }
           .rich-text-editor-responsive .ql-toolbar.ql-snow {
             padding: 0.5rem 1rem;
           }
           .rich-text-editor-responsive .ql-container.ql-snow {
-            min-height: 160px;
-            max-height: 300px;
-            overflow-y: auto;
             font-size: 1rem;
           }
           .rich-text-editor-responsive .ql-editor {
-            min-height: 160px;
             padding: 1rem 1.25rem;
           }
           .rich-text-editor-responsive .ql-toolbar button {

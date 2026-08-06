@@ -177,8 +177,8 @@ const ProductSpecifications = ({ specifications }) => {
           return (
             <div key={idx} className="flex items-center gap-1 py-0.5 sm:py-1">
               {Icon && <Icon className="text-gray-500" size={12} />}
-              <span className="font-medium capitalize">
-                {spec.name.replace(/([A-Z])/g, " $1")}:
+              <span className="font-medium text-gray-700">
+                {spec.name}:
               </span>
               <span className="text-gray-600 truncate" title={spec.value}>{spec.value}</span>
             </div>

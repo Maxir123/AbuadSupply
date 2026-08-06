@@ -103,21 +103,22 @@ const getRankedProducts = expressAsyncHandler(async (req, res) => {
 // POST /api/products  — create product
 // ─────────────────────────────────────────────────────────────────────────────
 const createProduct = expressAsyncHandler(async (req, res) => {
-  const {
-    mainCategory,
-    subCategory,
-    subSubCategory,
-    brand,
-    vendorId,
-    isFeatured,
-    attributes: attributesRaw,
-    name,
-    description,
-    originalPrice,
-    discountPrice,
-    stock,
-    variants: variantsRaw,
-  } = req.body;
+    const {
+      mainCategory,
+      subCategory,
+      subSubCategory,
+      brand,
+      vendorId,
+      isFeatured,
+      attributes: attributesRaw,
+      specifications: specificationsRaw,
+      name,
+      description,
+      originalPrice,
+      discountPrice,
+      stock,
+      variants: variantsRaw,
+    } = req.body;
 
   try {
     const vendor = await Vendor.findById(vendorId);
@@ -178,6 +179,15 @@ const createProduct = expressAsyncHandler(async (req, res) => {
             : attributesRaw;
       } catch {
         return res.status(400).json({ message: 'Invalid attributes format' });
+      }
+    }
+
+    let parsedSpecifications = [];
+    if (specificationsRaw) {
+      try {
+        parsedSpecifications = typeof specificationsRaw === 'string' ? JSON.parse(specificationsRaw) : specificationsRaw;
+      } catch {
+        return res.status(400).json({ message: 'Invalid specifications format' });
       }
     }
 
@@ -254,6 +264,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       sponsorshipPackage,
       isApproved: true,
       attributes: new Map(Object.entries(attributes)),
+      specifications: parsedSpecifications,
       hasVariants: parsedVariants.length > 0,
       variants: parsedVariants,
       images,
@@ -358,7 +369,8 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     subCategory, 
     subSubCategory,
     isSponsored,
-    variants: variantsRaw
+    variants: variantsRaw,
+    specifications: specificationsRaw
   } = req.body;
 
   try {
@@ -451,6 +463,15 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
         updateData.hasVariants = parsedVariants.length > 0;
       } catch {
         return res.status(400).json({ message: 'Invalid variants format' });
+      }
+    }
+
+    if (specificationsRaw) {
+      try {
+        const parsedSpecifications = typeof specificationsRaw === 'string' ? JSON.parse(specificationsRaw) : specificationsRaw;
+        updateData.specifications = parsedSpecifications;
+      } catch {
+        return res.status(400).json({ message: 'Invalid specifications format' });
       }
     }
 
@@ -549,7 +570,7 @@ const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    if (product.vendorId.toString() !== req.vendor.id.toString()) {
+    if (product.vendorId._id.toString() !== req.vendor.id.toString()) {
       return res.status(403).json({ message: 'Not authorized to access this product' });
     }
 

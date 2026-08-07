@@ -15,7 +15,6 @@ import {
   Image as ImageIcon,
   Star,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 
 // Shadcn UI Imports
@@ -67,11 +66,6 @@ const CreateProduct = () => {
   const [newBrand, setNewBrand] = useState({ name: "", description: "", logo: "" });
   const [newBrandLoading, setNewBrandLoading] = useState(false);
 
-  // AI generation state
-  const [aiLoading, setAiLoading] = useState(false);
-  const [rawNotes, setRawNotes] = useState("");
-  const [showNotesBox, setShowNotesBox] = useState(false);
-
   const [productData, setProductData] = useState({
     name: "",
     description: "",
@@ -118,63 +112,6 @@ const CreateProduct = () => {
 
   const handleDescriptionChange = (text) => {
     setProductData((prev) => ({ ...prev, description: text }));
-  };
-
-  // ── AI: Generate description & attributes ─────────────────────────────────
-  const handleGenerateWithAI = async () => {
-    if (!productData.name || !productData.mainCategory) {
-      toast.warning("Please fill in the product name and main category first.");
-      return;
-    }
-    setAiLoading(true);
-    try {
-      const payload = {
-        name: productData.name,
-        mainCategory: productData.mainCategory,
-        subCategory: productData.subCategory || "",
-        brand: productData.brand || "",
-        existingAttributes: {},
-        rawNotes: rawNotes || "",
-      };
-
-      const res = await fetch("/api/products/generate-details", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        toast.error(data?.message || "AI generation failed. Please try again.");
-        return;
-      }
-
-      // Overwrite description
-      if (data.description) {
-        setProductData((prev) => ({ ...prev, description: data.description }));
-      }
-
-      // Merge suggested specs — only add ones the vendor hasn't filled in yet
-      if (data.suggestedAttributes && Object.keys(data.suggestedAttributes).length > 0) {
-        const newSpecs = Object.entries(data.suggestedAttributes).map(
-          ([key, value]) => ({ name: key, value: String(value), group: "" })
-        );
-        setProductData((prev) => {
-          const existingNames = new Set(prev.specifications.map((s) => s.name.toLowerCase()));
-          const toAdd = newSpecs.filter((s) => !existingNames.has(s.name.toLowerCase()));
-          return { ...prev, specifications: [...prev.specifications, ...toAdd] };
-        });
-      }
-
-      toast.success("Draft generated — review and edit before publishing!");
-    } catch (err) {
-      console.error("[AI Generate] error:", err);
-      toast.error("Could not connect to AI service. Please try again.");
-    } finally {
-      setAiLoading(false);
-    }
   };
 
   const handleInputChange = (e) => {
@@ -371,61 +308,18 @@ const CreateProduct = () => {
               <Label className="text-sm font-medium block mb-0.5 sm:mb-1">
                 <div>
                   {/* Description header row */}
-                  <div className="flex items-center justify-between mb-1 sm:mb-1.5 flex-wrap gap-2">
+                  <div className="mb-1 sm:mb-1.5">
                     <Label className="text-gray-700 text-xs sm:text-sm font-semibold">
                       Product Description (Marketing Copy Only)
                     </Label>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="text-xs text-blue-500 underline"
-                        onClick={() => setShowNotesBox((v) => !v)}
-                      >
-                        {showNotesBox ? "Hide notes" : "Paste specs/notes (optional)"}
-                      </button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={aiLoading || !productData.name || !productData.mainCategory}
-                        onClick={handleGenerateWithAI}
-                        className="h-8 px-3 text-xs bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                      >
-                        {aiLoading ? (
-                          <><Loader2 className="w-3 h-3 mr-1.5 animate-spin" /> Generating…</>
-                        ) : (
-                          <><Sparkles className="w-3 h-3 mr-1.5" /> Generate with AI</>
-                        )}
-                      </Button>
-                    </div>
                   </div>
 
-                  {/* Optional raw notes textarea */}
-                  {showNotesBox && (
-                    <div className="mb-3">
-                      <Textarea
-                        rows={3}
-                        placeholder="Paste a spec sheet, bullet points, or any raw notes here — the AI will use these to write a better description and suggest specifications..."
-                        value={rawNotes}
-                        onChange={(e) => setRawNotes(e.target.value)}
-                        className="text-sm resize-y"
-                        maxLength={3000}
-                      />
-                      <p className="text-xs text-gray-400 mt-0.5 text-right">{rawNotes.length}/3000</p>
-                    </div>
-                  )}
+                  <div className="flex items-start gap-1.5 bg-blue-50 border border-blue-100 rounded-md px-2 py-1 mb-1.5 text-[11px] sm:text-xs text-blue-700 leading-snug">
+                    <span aria-hidden="true">💡</span>
+                    <span><strong>Tip:</strong> Skip long spec lists here — add those in <strong>Specifications</strong> below. Use this box to sell the product's features.</span>
+                  </div>
 
-                  {/* AI hint banner */}
-                  {!productData.name || !productData.mainCategory ? (
-                    <div className="bg-amber-50 border-l-4 border-amber-300 p-2 sm:p-3 mb-3 text-xs sm:text-sm text-amber-700 rounded-r-md shadow-sm">
-                      <strong>✨ AI Tip:</strong> Fill in the product <strong>name</strong> and <strong>main category</strong> above, then click <em>Generate with AI</em> to auto-write your description.
-                    </div>
-                  ) : (
-                    <div className="bg-blue-50 border-l-4 border-blue-400 p-2 sm:p-3 mb-3 text-xs sm:text-sm text-blue-700 rounded-r-md shadow-sm">
-                      <strong>Tip:</strong> Do not paste long lists of technical specifications here! Use the <strong>Specifications</strong> section below to add structured details. Use this box to sell the product features to the buyer!
-                    </div>
-                  )}
-
-                  <div className={`prose max-w-none [&_.ql-container]:min-h-[150px] sm:[&_.ql-container]:min-h-[200px] [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
+                  <div className={`prose max-w-none [&_.ql-container]:min-h-[110px] [&_.ql-editor]:min-h-[110px] [&_.ql-editor]:max-h-[260px] [&_.ql-editor]:overflow-y-auto [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
                     <RichTextEditor
                       value={productData.description}
                       onChange={handleDescriptionChange}

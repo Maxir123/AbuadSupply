@@ -277,10 +277,11 @@ const CreateFlashSale = () => {
                 <Label className="text-gray-700 text-xs sm:text-sm font-semibold mb-1 sm:mb-1.5 block">
                   Product Description (Marketing Copy Only)
                 </Label>
-                <div className="bg-blue-50 border-l-4 border-blue-400 p-2 sm:p-3 mb-3 text-xs sm:text-sm text-blue-700 rounded-r-md shadow-sm">
-                  <strong>Tip:</strong> Do not paste long lists of technical specifications here! Use the <strong>Specifications</strong> section below to add structured details (like RAM, Processor, Display) so they appear beautifully in the product overview.
+                <div className="flex items-start gap-1.5 bg-blue-50 border border-blue-100 rounded-md px-2 py-1 mb-1.5 text-[11px] sm:text-xs text-blue-700 leading-snug">
+                  <span aria-hidden="true">💡</span>
+                  <span><strong>Tip:</strong> Skip long spec lists here — add those (RAM, Processor, Display, etc.) in <strong>Specifications</strong> below. Use this box to sell the product's features.</span>
                 </div>
-                <div className={`prose max-w-none [&_.ql-container]:min-h-[150px] sm:[&_.ql-container]:min-h-[200px] [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
+                <div className={`prose max-w-none [&_.ql-container]:min-h-[110px] [&_.ql-editor]:min-h-[110px] [&_.ql-editor]:max-h-[260px] [&_.ql-editor]:overflow-y-auto [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
                   <RichTextEditor
                     value={productData.description}
                     onChange={handleDescriptionChange}

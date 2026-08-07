@@ -4,6 +4,7 @@ const multer = require('multer');
 const path = require('path');
 
 const Product = require('../models/productModel');
+const { generateProductDetails } = require('../controllers/productAIController');
 const {
   createProduct,
   getVendorAllProducts,
@@ -107,6 +108,9 @@ router.put(
   updateProduct
 );
 router.delete('/:id', isVendor, deleteProduct);
+
+// ── AI-assisted product detail generation ─────────────────────────────────
+router.post('/generate-details', isVendor, generateProductDetails);
 
 // ── Generic (must stay last) ──────────────────────────────────────────────
 router.get('/', async (req, res, next) => {

@@ -12,6 +12,7 @@
   "author": "Aidarous Jibril",
   "license": "ISC",
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
     "@arcjet/node": "^1.9.1",
     "@babel/core": "^8.0.1",
     "@babel/preset-react": "^8.0.1",

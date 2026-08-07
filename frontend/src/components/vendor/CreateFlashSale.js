@@ -279,7 +279,7 @@ const CreateFlashSale = () => {
                 </Label>
                 <div className="flex items-start gap-1.5 bg-blue-50 border border-blue-100 rounded-md px-2 py-1 mb-1.5 text-[11px] sm:text-xs text-blue-700 leading-snug">
                   <span aria-hidden="true">💡</span>
-                  <span><strong>Tip:</strong> Skip long spec lists here — add those (RAM, Processor, Display, etc.) in <strong>Specifications</strong> below. Use this box to sell the product's features.</span>
+                 <span><strong>Tip:</strong> Skip long spec lists here — add those (RAM, Processor, Display, etc.) in <strong>Specifications</strong> below. Use this box to sell the product&apos;s features.</span>
                 </div>
                 <div className={`prose max-w-none [&_.ql-container]:min-h-[110px] [&_.ql-editor]:min-h-[110px] [&_.ql-editor]:max-h-[260px] [&_.ql-editor]:overflow-y-auto [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
                   <RichTextEditor

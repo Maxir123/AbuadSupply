@@ -1,4 +1,3 @@
-﻿import React from 'react';
 import { useRouter } from 'next/router';
 import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
 import DashboardSideBar from "@/components/vendor/layout/DashboardSideBar";
@@ -10,15 +9,21 @@ const EditProductPage = () => {
   const { id } = router.query;
 
   return (
-    <div className="flex bg-gray-50 min-h-screen">
-      <DashboardSideBar />
-      <div className="flex-1 lg:ml-[250px] flex flex-col h-screen overflow-hidden">
-        <DashboardHeader />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-gray-50/50">
-          <div className="max-w-5xl mx-auto">
-            {id ? <EditProduct productId={id} /> : <p>Loading...</p>}
+    <div className="flex flex-col h-dvh bg-gray-50">
+      <div className="flex-shrink-0">
+        <DashboardHeader active={3} />
+      </div>
+
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Sidebar – hidden on mobile, visible on md+ */}
+        <div className="hidden md:flex flex-shrink-0">
+          <DashboardSideBar active={3} />
+        </div>
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <div className="max-w-3xl mx-auto">
+            {id ? <EditProduct productId={id} /> : <p className="text-center text-gray-500 py-10">Loading...</p>}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

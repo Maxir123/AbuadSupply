@@ -107,23 +107,7 @@ const AllProducts = () => {
   };
 
   const handleProductEdit = (product) => {
-    setSelectedProduct(product);
-    setUpdatedProduct({
-      id: product.id,
-      name: product.name,
-      originalPrice: product.originalPrice,
-      discountPrice: product.discountPrice || "",
-      stock: product.stock,
-      brand: product.brand || "No brand",
-      mainCategory: product.mainCategory,
-      subCategory: product.subCategory,
-      subSubCategory: product.subSubCategory,
-    });
-    setMainCategory(product.mainCategory);
-    setSubCategory(product.subCategory);
-    setSubSubCategory(product.subSubCategory);
-    setSelectedBrand(product.brand || "No brand");
-    setOpenEditModal(true);
+    router.push(`/vendor/edit-product/${product._id || product.id}`);
   };
 
   const closeEditModal = () => {

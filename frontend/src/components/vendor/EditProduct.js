@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify";
@@ -72,7 +72,6 @@ const EditProduct = ({ productId }) => {
     
     setLoading(true);
     
-    // Create a plain object for the payload
     const payload = {
       id: productId,
       name: productData.name,
@@ -85,7 +84,7 @@ const EditProduct = ({ productId }) => {
       const result = await dispatch(vendorUpdateProduct(payload));
       if (result.type === "products/vendorUpdateProduct/fulfilled") {
         toast.success("Product updated successfully!");
-        router.push("/vendor/dashboard");
+        router.push("/vendor/products");
       } else {
         toast.error(result.payload?.message || "Update failed");
       }
@@ -128,7 +127,7 @@ const EditProduct = ({ productId }) => {
                 name="name"
                 value={productData.name}
                 onChange={handleInputChange}
-                className={h-10 text-base }
+                className={`h-10 text-base ${errors.name ? "border-red-500 focus-visible:ring-red-500" : ""}`}
                 placeholder="Product name"
               />
               {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
@@ -152,7 +151,7 @@ const EditProduct = ({ productId }) => {
                   name="originalPrice"
                   value={productData.originalPrice}
                   onChange={handleInputChange}
-                  className={h-10 text-base }
+                  className={`h-10 text-base ${errors.originalPrice ? "border-red-500" : ""}`}
                   placeholder="0.00"
                 />
                 {errors.originalPrice && (
@@ -183,7 +182,7 @@ const EditProduct = ({ productId }) => {
             type="button"
             variant="outline"
             className="h-10 px-6"
-            onClick={() => router.push("/vendor/dashboard")}
+            onClick={() => router.push("/vendor/products")}
             disabled={loading}
           >
             Cancel

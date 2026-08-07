@@ -527,9 +527,7 @@ const AllProducts = () => {
                         
                       </div>
                       <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
-                        <p><span className="text-gray-500">Category:</span> {product.mainCategory}</p>
-                        <p><span className="text-gray-500">Sub:</span> {product.subCategory}</p>
-                        {product.subSubCategory && <p><span className="text-gray-500">Sub-Sub:</span> {product.subSubCategory}</p>}
+                        
                         {product.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: product.description }} />}
                       </div>
                     </CardContent>

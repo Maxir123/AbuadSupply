@@ -14,6 +14,7 @@ import Image from "next/image";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -31,7 +32,7 @@ import { fetchCategories, fetchSubcategories, fetchSubSubcategories } from "@/re
 import { fetchAllBrands } from "@/redux/slices/brandSlice";
 
 import Loader from "./layout/Loader";
-import EditProductModal from "../common/ProductEditModal";
+
 import FilterProducts from "../common/FilterProducts";
 import ConfirmationModal from "../common/ConfirmationModal";
 import { DataTable } from "@/components/ui/data-table";
@@ -407,25 +408,45 @@ const AllSaleProducts = () => {
       </div>
 
       {/* ── Edit Product Modal ── */}
-      <EditProductModal
-        open={openEditModal}
-        onClose={closeEditModal}
-        data={updatedSale}
-        onInputChange={handleInputChange}
-        onSave={handleUpdateSale}
-        selectedBrand={selectedBrand}
-        mainCategory={mainCategory}
-        subCategory={subCategory}
-        subSubCategory={subSubCategory}
-        handleBrandChange={(e) => setSelectedBrand(e.target.value)}
-        handleCategoryChange={(e) => setMainCategory(e.target.value)}
-        handleSubCategoryChange={(e) => setSubCategory(e.target.value)}
-        handleSubSubCategoryChange={(e) => setSubSubCategory(e.target.value)}
-        brands={brands}
-        categories={categories}
-        subcategories={subcategories}
-        subSubcategories={subSubcategories}
-      />
+      <Dialog open={openEditModal} onOpenChange={setOpenEditModal}>
+        <DialogContent className="sm:max-w-[425px] bg-white">
+          <DialogHeader>
+            <DialogTitle>Edit Sale Product</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="discountPrice" className="text-right text-sm">
+                Sale Price
+              </Label>
+              <Input
+                id="discountPrice"
+                name="discountPrice"
+                type="number"
+                value={updatedSale.discountPrice}
+                onChange={handleInputChange}
+                className="col-span-3 text-sm h-10"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="stock" className="text-right text-sm">
+                Stock
+              </Label>
+              <Input
+                id="stock"
+                name="stock"
+                type="number"
+                value={updatedSale.stock}
+                onChange={handleInputChange}
+                className="col-span-3 text-sm h-10"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeEditModal} className="h-10 text-sm">Cancel</Button>
+            <Button onClick={handleUpdateSale} className="h-10 text-sm bg-blue-600 hover:bg-blue-700 text-white">Save changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ── View Sale Modal – compact ── */}
       <Dialog open={openViewModal} onOpenChange={setOpenViewModal}>

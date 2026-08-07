@@ -179,7 +179,7 @@ const productSlice = createSlice({
         state.isLoading = false;
         const updatedProduct = action.payload;
         state.vendorProducts = state.vendorProducts.map((product) =>
-          product.id === updatedProduct.id ? updatedProduct : product
+          (product._id || product.id) === (updatedProduct._id || updatedProduct.id) ? updatedProduct : product
         );
         state.successMessage = 'Product updated successfully!';
       })      

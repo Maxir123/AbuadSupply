@@ -189,9 +189,15 @@ const AllOrdersTable = () => {
   // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
-      accessorKey: "id",
-      header: "ID",
-      cell: ({ row }) => <span className="font-mono text-xs">{row.original.id.slice(-8)}</span>,
+      accessorKey: "image",
+      header: "Items",
+      cell: ({ row }) => (
+        <img
+          src={row.original.image}
+          alt="Order Item"
+          className="w-10 h-10 object-cover rounded shadow-sm border border-gray-100 bg-white"
+        />
+      ),
     },
     {
       accessorKey: "customerName",
@@ -257,9 +263,9 @@ const AllOrdersTable = () => {
     },
   ];
 
-
   let filteredData = orders?.map((order) => ({
     id: order._id,
+    image: order.items?.[0]?.image || order.subOrders?.[0]?.items?.[0]?.image || "/images/product-placeholder.jpg",
     customerName: order.shippingAddress?.fullName || order.user?.name || "Unknown",
     totalAmount: order.totalPrice || order.subtotal || 0,
     status: order.status || "pending",
@@ -497,7 +503,10 @@ const AllOrdersTable = () => {
                         </div>
                         {sub.items.map((item, idx) => (
                           <div key={idx} className="flex justify-between items-center mb-0.5 pl-2">
-                            <span className="text-sm">
+                            <span className="text-sm flex items-center gap-2">
+                              {item.image && (
+                                <img src={item.image} alt={item.name} className="w-8 h-8 rounded object-cover" />
+                              )}
                               {item.name} <span className="text-muted-foreground">x{item.quantity}</span>
                             </span>
                             <span className="text-sm font-medium">{formatNaira(item.price)}</span>
@@ -508,7 +517,10 @@ const AllOrdersTable = () => {
                   ) : (
                     singleOrder.items?.map((item, idx) => (
                       <div key={idx} className="flex justify-between items-center mb-0.5">
-                        <span className="text-sm">
+                        <span className="text-sm flex items-center gap-2">
+                          {item.image && (
+                            <img src={item.image} alt={item.name} className="w-8 h-8 rounded object-cover" />
+                          )}
                           {item.name} <span className="text-muted-foreground">x{item.quantity}</span>
                         </span>
                         <span className="text-sm font-medium">{formatNaira(item.price)}</span>

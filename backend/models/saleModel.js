@@ -14,9 +14,9 @@ const saleSchema = new mongoose.Schema(
     name: { type: String, required: true },
     slug: { type: String, required: true, unique: true }, // <- make it required
     description: { type: String, required: true },
-    mainCategory: { type: String, required: true },
-    subCategory: { type: String, required: true },
-    subSubCategory: { type: String },
+    mainCategory: { type: mongoose.Schema.Types.ObjectId, ref: "MainCategory", required: true },
+    subCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubCategory", required: true },
+    subSubCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubSubCategory" },
     brand: { type: String },
     originalPrice: { type: Number },
     discountPrice: { type: Number, required: true },

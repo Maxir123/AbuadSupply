@@ -1197,7 +1197,11 @@ const getAllSales = expressAsyncHandler(async (req, res) => {
   res.status(200).json({ message: "Sales fetched successfully", sales });
 });
 const getSaleById = expressAsyncHandler(async (req, res) => {
-  const sale = await Sale.findById(req.params.id);
+  const sale = await Sale.findById(req.params.id)
+    .populate("vendorId")
+    .populate("mainCategory", "name")
+    .populate("subCategory", "name")
+    .populate("subSubCategory", "name");
   if (!sale) return res.status(404).json({ message: "Sale not found" });
   res.status(200).json(sale);
 });

@@ -273,9 +273,15 @@ const AllSaleProductsTable = () => {
   // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
-      accessorKey: "id",
-      header: "ID",
-      cell: ({ row }) => <span className="font-mono text-xs">…{String(row.original.id).slice(-6)}</span>
+      accessorKey: "image",
+      header: "Image",
+      cell: ({ row }) => (
+        <img
+          src={row.original.image}
+          alt={row.original.name}
+          className="w-10 h-10 object-cover rounded shadow-sm border border-gray-100 bg-white"
+        />
+      ),
     },
     {
       accessorKey: "name",
@@ -340,6 +346,7 @@ const AllSaleProductsTable = () => {
   const rows = filteredSales.map((sale) => ({
     ...sale,
     id: sale._id,
+    image: sale.images?.[0]?.url || "/images/product-placeholder.jpg",
     name: sale.name,
     brand: sale.brand,
     discountPrice: sale.discountPrice,
@@ -519,21 +526,23 @@ const AllSaleProductsTable = () => {
                 <div className="border border-gray-200 rounded p-3">
                   <h3 className="text-sm font-semibold text-gray-800">{singleSale.name}</h3>
                   <div className="grid grid-cols-2 gap-1 mt-1 text-sm text-gray-600">
-                    <p><strong>Brand:</strong> {singleSale.brand}</p>
-                    <p><strong>Category:</strong> {singleSale.mainCategory}</p>
-                    <p><strong>Sub:</strong> {singleSale.subCategory}</p>
-                    <p><strong>Sub-Sub:</strong> {singleSale.subSubCategory}</p>
+                    <p><strong>Brand:</strong> {singleSale.brand || "No brand"}</p>
+                    <p><strong>Category:</strong> {singleSale.mainCategory?.name || singleSale.mainCategory || "N/A"}</p>
+                    <p><strong>Sub:</strong> {singleSale.subCategory?.name || singleSale.subCategory || "N/A"}</p>
+                    <p><strong>Sub-Sub:</strong> {singleSale.subSubCategory?.name || singleSale.subSubCategory || "N/A"}</p>
                   </div>
                 </div>
 
                 <div className="border border-gray-200 rounded p-3">
                   <h3 className="text-sm font-semibold text-gray-800">Vendor</h3>
                   <div className="text-sm text-gray-600 mt-1">
-                    <p><strong>Name:</strong> {singleSale.vendor?.name}</p>
-                    <p><strong>Address:</strong> {singleSale.vendor?.address}</p>
-                    {singleSale.vendor?.avatar?.url && (
+                    <p><strong>Name:</strong> {singleSale?.vendorId?.name}</p>
+                    <p><strong>Email:</strong> {singleSale?.vendorId?.email || "N/A"}</p>
+                    <p><strong>Phone:</strong> {singleSale?.vendorId?.phoneNumber || "N/A"}</p>
+                    <p><strong>Address:</strong> {singleSale?.vendorId?.address || "N/A"}</p>
+                    {singleSale?.vendorId?.avatar?.url && (
                       <Image
-                        src={singleSale.vendor.avatar.url}
+                        src={singleSale.vendorId.avatar.url}
                         alt="Vendor Avatar"
                         width={32}
                         height={32}

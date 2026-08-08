@@ -38,10 +38,10 @@ const ViewProductModal = ({ open, onClose, isLoading, singleProduct }) => {
                 <h3 className="text-lg font-semibold">Product Name: {singleProduct.name}</h3>
                 <div className="my-3 border-b" />
                 <div className="space-y-2 text-sm text-muted-foreground">
-                  <p><strong>Brand:</strong> {singleProduct.brand?.name || "No brand"}</p>
-                  <p><strong>Main Category:</strong> {singleProduct.mainCategory}</p>
-                  <p><strong>Sub Category:</strong> {singleProduct.subCategory}</p>
-                  <p><strong>Sub Sub Category:</strong> {singleProduct.subSubCategory}</p>
+                  <p><strong>Brand:</strong> {singleProduct.brand || "No brand"}</p>
+                  <p><strong>Main Category:</strong> {singleProduct.mainCategory?.name || singleProduct.mainCategory || "N/A"}</p>
+                  <p><strong>Sub Category:</strong> {singleProduct.subCategory?.name || singleProduct.subCategory || "N/A"}</p>
+                  <p><strong>Sub Sub Category:</strong> {singleProduct.subSubCategory?.name || singleProduct.subSubCategory || "N/A"}</p>
                 </div>
               </CardContent>
             </Card>
@@ -53,7 +53,9 @@ const ViewProductModal = ({ open, onClose, isLoading, singleProduct }) => {
                 <div className="my-3 border-b" />
                 <div className="space-y-2 text-sm">
                   <p><strong>Vendor Name:</strong> {singleProduct?.vendorId?.name}</p>
-                  <p><strong>Vendor Address:</strong> {singleProduct?.vendorId?.address}</p>
+                  <p><strong>Vendor Email:</strong> {singleProduct?.vendorId?.email || "N/A"}</p>
+                  <p><strong>Vendor Phone:</strong> {singleProduct?.vendorId?.phoneNumber || "N/A"}</p>
+                  <p><strong>Vendor Address:</strong> {singleProduct?.vendorId?.address || "N/A"}</p>
                   {singleProduct?.vendorId?.avatar?.url && (
                     <Image
                       src={singleProduct?.vendorId?.avatar.url}

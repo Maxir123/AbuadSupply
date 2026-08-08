@@ -720,7 +720,12 @@ const getAllProducts = expressAsyncHandler(async (req, res) => {
 });
 
 const getProductById = expressAsyncHandler(async (req, res) => {
-  const product = await Product.findById(req.params.id).populate("vendorId").populate({ path: "reviews", populate: { path: "user", select: "name email" } });
+  const product = await Product.findById(req.params.id)
+    .populate("vendorId")
+    .populate("mainCategory", "name")
+    .populate("subCategory", "name")
+    .populate("subSubCategory", "name")
+    .populate({ path: "reviews", populate: { path: "user", select: "name email" } });
   if (!product) return res.status(404).json({ message: "Product not found" });
   return res.status(200).json({ success: true, product });
 });

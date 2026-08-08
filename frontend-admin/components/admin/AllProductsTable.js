@@ -277,9 +277,15 @@ const AllProductsTable = () => {
   // ─── Desktop columns ──────────────────────────────────────────
   const columns = [
     {
-      accessorKey: "id",
-      header: "ID",
-      cell: ({ row }) => <span className="font-mono text-xs">…{row.original.id.slice(-6)}</span>,
+      accessorKey: "image",
+      header: "Image",
+      cell: ({ row }) => (
+        <img
+          src={row.original.image}
+          alt={row.original.name}
+          className="w-10 h-10 object-cover rounded shadow-sm border border-gray-100 bg-white"
+        />
+      ),
     },
     { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="text-sm">{row.original.name}</span> },
     { accessorKey: "brand", header: "Brand", cell: ({ row }) => <span className="text-sm">{row.original.brand}</span> },
@@ -328,6 +334,7 @@ const AllProductsTable = () => {
 
   const data = filteredProducts.map((p) => ({
     id: p._id,
+    image: p.images?.[0]?.url || "/images/product-placeholder.jpg",
     name: p.name,
     brand: p.brand,
     originalPrice: p.compareAtPrice || p.price,

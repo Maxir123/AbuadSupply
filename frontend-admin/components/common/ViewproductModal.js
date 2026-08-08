@@ -10,6 +10,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
+const formatNaira = (amount) => {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+  }).format(amount || 0);
+};
+
 const ViewProductModal = ({ open, onClose, isLoading, singleProduct }) => {
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -65,8 +73,10 @@ const ViewProductModal = ({ open, onClose, isLoading, singleProduct }) => {
                 <h3 className="text-lg font-semibold">Pricing & Stock</h3>
                 <div className="my-3 border-b" />
                 <div className="space-y-2 text-sm">
-                  <p><strong>Original Price:</strong> ${singleProduct.originalPrice}</p>
-                  <p><strong>Discount Price:</strong> ${singleProduct.discountPrice}</p>
+                  <p><strong>Original Price:</strong> {formatNaira(singleProduct.compareAtPrice || singleProduct.price)}</p>
+                  {singleProduct.compareAtPrice && (
+                    <p><strong>Discount Price:</strong> {formatNaira(singleProduct.price)}</p>
+                  )}
                   <p><strong>Stock:</strong> {singleProduct.stock}</p>
                 </div>
               </CardContent>

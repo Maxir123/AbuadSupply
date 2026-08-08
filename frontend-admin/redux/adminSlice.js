@@ -681,6 +681,24 @@ export const deleteMainCategory = createAsyncThunk(
   }
 );
 
+export const bulkCreateCategory = createAsyncThunk(
+  "admin/bulkCreateCategory",
+  async (payload, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post(
+        "/api/admin/categories/bulk",
+        payload,
+        { headers: { "Content-Type": "application/json" }, ...authConfig }
+      );
+      return data.category;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to bulk-create category tree")
+      );
+    }
+  }
+);
+
 // ─────────────────────────────────────────────
 // SUBCATEGORIES
 // ─────────────────────────────────────────────
@@ -1699,6 +1717,29 @@ const adminSlice = createSlice({
         state.categories = state.categories.filter(
           (category) => category._id !== action.payload
         );
+      })
+      // bulkCreateCategory — push the new main category and all its nested children
+      .addCase(bulkCreateCategory.fulfilled, (state, action) => {
+        const newCategory = action.payload;
+        if (!newCategory) return;
+        // Add the main category
+        state.categories.push(newCategory);
+        // Add each subcategory to the subcategories list
+        if (Array.isArray(newCategory.subcategories)) {
+          newCategory.subcategories.forEach((sub) => {
+            if (!state.subcategories.find((s) => s._id === sub._id)) {
+              state.subcategories.push(sub);
+            }
+            // Add each sub-subcategory
+            if (Array.isArray(sub.subsubcategories)) {
+              sub.subsubcategories.forEach((ss) => {
+                if (!state.subSubcategories.find((s) => s._id === ss._id)) {
+                  state.subSubcategories.push(ss);
+                }
+              });
+            }
+          });
+        }
       })
 
       // subcategories

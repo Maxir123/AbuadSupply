@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Tags, Layers, Tag } from 'lucide-react';
+import { Tags, Layers, Tag, ListPlus } from 'lucide-react';
 import { fetchCategories, fetchSubcategories, fetchSubSubcategories } from '@/redux/adminSlice';
 import CollapsibleSection from './CollapsibleSection';
 import CategorySection from './CategorySection';
 import SubcategorySection from './SubcategorySection';
 import SubSubcategorySection from './SubSubcategorySection';
+import BulkCreateCategoryModal from './BulkCreateCategoryModal';
+import { Button } from '@/components/ui/button';
 
 const getMainCategoryId = (sub) =>
   sub.mainCategory && typeof sub.mainCategory === 'object' ? sub.mainCategory._id : sub.mainCategory;
@@ -28,6 +30,7 @@ const CategoryManagement = () => {
   const [openSections, setOpenSections] = useState({ category: true, subcategory: true, subsubcategory: true });
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState(null);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
 
   useEffect(() => {
     // adminSlice's fetchCategories/fetchSubcategories/fetchSubSubcategories all
@@ -100,11 +103,20 @@ const CategoryManagement = () => {
 
   return (
     <div className="p-1 sm:p-2 md:p-3 bg-gray-50 min-h-screen space-y-2">
-      <div className="px-1">
-        <h1 className="text-base font-bold text-gray-800">Category Management</h1>
-        <p className="text-xs text-gray-500">
-          Select a category to see its subcategories, then a subcategory to see its sub-subcategories.
-        </p>
+      <div className="px-1 flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-base font-bold text-gray-800">Category Management</h1>
+          <p className="text-xs text-gray-500">
+            Select a category to see its subcategories, then a subcategory to see its sub-subcategories.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          className="h-8 text-xs gap-1.5 shrink-0"
+          onClick={() => setBulkModalOpen(true)}
+        >
+          <ListPlus size={14} /> Bulk Create
+        </Button>
       </div>
 
       <CollapsibleSection
@@ -160,6 +172,11 @@ const CategoryManagement = () => {
           selectedSubcategoryId={selectedSubcategoryId}
         />
       </CollapsibleSection>
+
+      <BulkCreateCategoryModal
+        open={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+      />
     </div>
   );
 };

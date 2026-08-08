@@ -926,6 +926,106 @@ const deleteCategory = expressAsyncHandler(async (req, res) => {
   }
 });
 
+// ---------- BULK CATEGORY CREATION (TRANSACTION) ----------
+const bulkCreateCategory = expressAsyncHandler(async (req, res) => {
+  const { name, slug, imageUrl, subcategories: subcategoryInputs = [] } = req.body;
+
+  if (!name) {
+    return res.status(400).json({ message: 'Main category name is required.' });
+  }
+
+  // MongoDB transactions require a Replica Set (Atlas clusters satisfy this automatically).
+  const session = await mongoose.startSession();
+
+  try {
+    session.startTransaction();
+
+    // 1. Create Main Category
+    const [newMainCategory] = await MainCategory.create(
+      [{ name, slug, imageUrl }],
+      { session }
+    );
+
+    const createdSubIds = [];
+
+    // 2. Process each Subcategory
+    for (const sub of subcategoryInputs) {
+      if (!sub.name) continue; // Skip blank entries
+
+      const [newSubCategory] = await SubCategory.create(
+        [{ name: sub.name, slug: sub.slug, imageUrl: sub.imageUrl, mainCategory: newMainCategory._id }],
+        { session }
+      );
+
+      createdSubIds.push(newSubCategory._id);
+
+      // 3. Bulk insert Sub-Subcategories for this subcategory
+      const subSubInputs = (sub.subSubcategories || []).filter((ss) => ss.name);
+      if (subSubInputs.length > 0) {
+        const subSubDocs = subSubInputs.map((ss) => ({
+          name: ss.name,
+          slug: ss.slug,
+          imageUrl: ss.imageUrl,
+          subCategory: newSubCategory._id,
+        }));
+
+        const insertedSubSubs = await SubSubCategory.insertMany(subSubDocs, { session });
+
+        // Update the SubCategory's subsubcategories array reference
+        await SubCategory.findByIdAndUpdate(
+          newSubCategory._id,
+          { $push: { subsubcategories: { $each: insertedSubSubs.map((ss) => ss._id) } } },
+          { session }
+        );
+      }
+    }
+
+    // 4. Update the MainCategory's subcategories array reference
+    if (createdSubIds.length > 0) {
+      await MainCategory.findByIdAndUpdate(
+        newMainCategory._id,
+        { $push: { subcategories: { $each: createdSubIds } } },
+        { session }
+      );
+    }
+
+    // 5. Commit — all or nothing
+    await session.commitTransaction();
+    session.endSession();
+
+    // Return the fully populated tree so the Redux store can be updated immediately
+    const populated = await MainCategory.findById(newMainCategory._id).populate({
+      path: 'subcategories',
+      populate: { path: 'subsubcategories' },
+    });
+
+    return res.status(201).json({
+      message: 'Category tree created successfully.',
+      category: populated,
+    });
+  } catch (error) {
+    // Abort the entire transaction — no partial data is saved
+    await session.abortTransaction();
+    session.endSession();
+
+    console.error('bulkCreateCategory transaction failed:', error);
+
+    // Duplicate slug errors have code 11000
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyValue || {})[0] || 'field';
+      return res.status(400).json({
+        message: `A category with that ${field} already exists. Please use unique slugs.`,
+        error: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      message: 'Failed to create category tree. Transaction rolled back.',
+      error: error.message,
+    });
+  }
+});
+
 // ---------- SUBCATEGORY MANAGEMENT ----------
 const getAllSubCategories = expressAsyncHandler(async (req, res) => {
   try {
@@ -1767,7 +1867,7 @@ module.exports = {
     getAllOrders, getOrderById, deleteOrder, updateOrderStatus, updateOrder, getUserOrders,
     createProduct, getAllProducts, getProductById, editProduct, deleteProduct,
     archiveOfficialProduct, publishOfficialProduct, duplicateOfficialProduct, getOfficialProductAnalytics,
-    getAllCategories, addCategory, getCategoryById, editCategory, deleteCategory,
+    getAllCategories, addCategory, getCategoryById, editCategory, deleteCategory, bulkCreateCategory,
     getAllSubCategories, createSubCategory, getSubCategoryById, updateSubCategory, deleteSubCategory,
     getAllSubSubCategories, createSubSubCategory, getSubSubCategoryById, updateSubSubCategory, deleteSubSubCategory,
     getAllCoupons, getCouponById, addCoupon, updateCoupon, deleteCoupon,

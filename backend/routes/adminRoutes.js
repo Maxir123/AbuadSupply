@@ -41,6 +41,7 @@ const {
     getCategoryById,
     editCategory,
     deleteCategory,
+    bulkCreateCategory,
     getAllSubCategories,
     createSubCategory,
     getSubCategoryById,
@@ -205,6 +206,7 @@ router.post("/badges/refresh-all", isAdmin, async (req, res) => {
 // Category Management
 router.get("/categories", isAdmin, getAllCategories);
 router.post("/categories", isAdmin, addCategory);
+router.post("/categories/bulk", isAdmin, bulkCreateCategory);
 router.get("/categories/:id", isAdmin, getCategoryById);
 router.put("/categories/:id", isAdmin, editCategory);
 router.delete("/categories/:id", isAdmin, deleteCategory);

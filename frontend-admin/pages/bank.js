@@ -5,7 +5,7 @@ import withAdminAuth from "@/lib/withAdminAuth";
 
 const BankPage = () => {
   return (
-    <AdminLayout active={ 13 }>
+    <AdminLayout active={11}>
       <BankOverview />
     </AdminLayout>
   );

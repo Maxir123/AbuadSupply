@@ -70,7 +70,7 @@ const JobApplications = () => {
     : applications;
 
   return (
-    <AdminLayout active={20}>
+    <AdminLayout active={18}>
       <Head>
         <title>Applications | {job?.title || 'Job'} | AbuadSupply Admin</title>
       </Head>

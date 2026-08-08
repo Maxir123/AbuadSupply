@@ -5,7 +5,7 @@ import withAdminAuth from "@/lib/withAdminAuth";
 
 const Analytics = () => {
   return (
-    <AdminLayout active={ 23 }>
+    <AdminLayout active={21}>
       <AnalyticsOverview />
     </AdminLayout>
   );

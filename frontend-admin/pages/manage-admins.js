@@ -5,7 +5,7 @@ import withSuperAdminAuth from "@/lib/withSuperAdminAuth";
 
 const ManageAdminsPage = () => {
   return (
-    <AdminLayout active={30}>
+    <AdminLayout active={28}>
       <ManageAdmins />
     </AdminLayout>
   );

@@ -5,7 +5,7 @@ import withAdminAuth from "@/lib/withAdminAuth";
 
 const Coupons = () => {
   return (
-    <AdminLayout active={ 9 }>
+    <AdminLayout active={7}>
       <AllCouponsTable />
     </AdminLayout>
   );

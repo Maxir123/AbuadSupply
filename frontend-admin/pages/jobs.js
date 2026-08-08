@@ -202,7 +202,7 @@ const Jobs = () => {
   };
 
   return (
-    <AdminLayout active={20}>
+    <AdminLayout active={18}>
       <Head>
         <title>Jobs | AbuadSupply Admin</title>
       </Head>

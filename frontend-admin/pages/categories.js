@@ -1,14 +1,14 @@
 import React from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
-import CategoryTable from "@/components/admin/CategoryTable";
+import CategoryManagement from "@/components/admin/CategoryManagement";
 import withAdminAuth from "@/lib/withAdminAuth";
 
-const Category = () => {
+const Categories = () => {
   return (
-    <AdminLayout active={ 6 }>
-      <CategoryTable />
+    <AdminLayout active={6}>
+      <CategoryManagement />
     </AdminLayout>
   );
 };
 
-export default withAdminAuth(Category);
+export default withAdminAuth(Categories);

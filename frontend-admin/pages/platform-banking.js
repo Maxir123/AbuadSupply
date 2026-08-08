@@ -5,7 +5,7 @@ import withSuperAdminAuth from "@/lib/withSuperAdminAuth";
 
 const PlatformBankingPage = () => {
   return (
-    <AdminLayout active={31}>
+    <AdminLayout active={29}>
       <PlatformBankingInfo />
     </AdminLayout>
   );

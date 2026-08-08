@@ -133,7 +133,7 @@ const SubscriptionsPage = () => {
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
         <div className="hidden 800px:block">
-          <DashboardSideBar active={15} />
+          <DashboardSideBar active={13} />
         </div>
         <div className="flex-1 overflow-y-auto p-2 md:p-4 lg:p-6">
           <h1 className="text-base md:text-2xl font-bold mb-3 md:mb-6 flex items-center">

@@ -5,7 +5,7 @@ import withAdminAuth from "@/lib/withAdminAuth";
 
 const SaleProducts = () => {
   return (
-    <AdminLayout active={ 10 }>
+    <AdminLayout active={8}>
       <AllSaleProductsTable />
     </AdminLayout>
   );

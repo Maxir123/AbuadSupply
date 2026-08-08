@@ -5,7 +5,7 @@ import withAdminAuth from "@/lib/withAdminAuth";
 
 const Disputes = () => {
   return (
-    <AdminLayout active={ 18 }>
+    <AdminLayout active={16}>
       <AllDisputesTable />
     </AdminLayout>
   );

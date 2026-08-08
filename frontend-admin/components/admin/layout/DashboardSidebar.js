@@ -106,9 +106,9 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       items: [
         { id: 2, href: "/customers", icon: Users, label: "Customers" },
         { id: 3, href: "/vendors", icon: Store, label: "Vendors" },
-        { id: 15, href: "/subscriptions", icon: Crown, label: "Subscriptions" },
-        { id: 20, href: "/jobs", icon: Briefcase, label: "Job Board" },
-        { id: 22, href: "/services", icon: Briefcase, label: "Campus Services" },
+        { id: 13, href: "/subscriptions", icon: Crown, label: "Subscriptions" },
+        { id: 18, href: "/jobs", icon: Briefcase, label: "Job Board" },
+        { id: 20, href: "/services", icon: Briefcase, label: "Campus Services" },
       ]
     },
     {
@@ -116,8 +116,6 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       items: [
         { id: 5, href: "/products", icon: Package, label: "Products" },
         { id: 6, href: "/categories", icon: Layers, label: "Categories" },
-        { id: 7, href: "/subcategories", icon: PackageSearch, label: "Subcategories" },
-        { id: 8, href: "/sub-subcategories", icon: Box, label: "Sub-subcategories" },
       ]
     },
     {
@@ -125,26 +123,26 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       items: [
         { id: 4, href: "/orders", icon: ShoppingBag, label: "Orders" },
 
-        { id: 18, href: "/disputes", icon: Scale, label: "Disputes" },
-        { id: 19, href: "/reviews", icon: Star, label: "Reviews" },
-        { id: 21, href: "/delivery-personnel", icon: Truck, label: "Delivery Staff" },
+        { id: 16, href: "/disputes", icon: Scale, label: "Disputes" },
+        { id: 17, href: "/reviews", icon: Star, label: "Reviews" },
+        { id: 19, href: "/delivery-personnel", icon: Truck, label: "Delivery Staff" },
       ]
     },
     {
       title: "Finance & Marketing",
       items: [
-        { id: 10, href: "/sales", icon: CircleDollarSign, BarChart, label: "Sales" },
-        { id: 23, href: "/analytics", icon: CircleDollarSign, BarChart, label: "Analytics" },
-        { id: 9, href: "/coupons", icon: Ticket, label: "Promotions" },
-        { id: 13, href: "/bank", icon: Landmark, label: "Bank" },
+        { id: 8, href: "/sales", icon: CircleDollarSign, BarChart, label: "Sales" },
+        { id: 21, href: "/analytics", icon: CircleDollarSign, BarChart, label: "Analytics" },
+        { id: 7, href: "/coupons", icon: Ticket, label: "Promotions" },
+        { id: 11, href: "/bank", icon: Landmark, label: "Bank" },
       ]
     },
     {
       title: "System",
       items: [
-        { id: 12, href: "/inbox", icon: MessageSquare, label: "Inbox" },
-        { id: 16, href: "/reports", icon: Flag, label: "User Reports" },
-        { id: 14, href: "/settings", icon: Settings, label: "Settings" },
+        { id: 10, href: "/inbox", icon: MessageSquare, label: "Inbox" },
+        { id: 14, href: "/reports", icon: Flag, label: "User Reports" },
+        { id: 12, href: "/settings", icon: Settings, label: "Settings" },
       ]
     }
   ];
@@ -227,13 +225,13 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
             {!collapsedGroups.Superadmin && (
               <div className={isMobile ? "mt-1 space-y-1" : "mt-0.5 md:mt-1 lg:mt-1.5 space-y-0.5 md:space-y-1 lg:space-y-1.5"}>
                 <NavItem
-                  item={{ id: 30, href: "/manage-admins", icon: UserCog, label: "Manage Admins" }}
-                  isActive={active === 30}
+                  item={{ id: 28, href: "/manage-admins", icon: UserCog, label: "Manage Admins" }}
+                  isActive={active === 28}
                   isMobile={isMobile}
                 />
                 <NavItem
-                  item={{ id: 31, href: "/platform-banking", icon: Building2, label: "Platform Banking" }}
-                  isActive={active === 31}
+                  item={{ id: 29, href: "/platform-banking", icon: Building2, label: "Platform Banking" }}
+                  isActive={active === 29}
                   isMobile={isMobile}
                 />
               </div>

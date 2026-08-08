@@ -14,7 +14,7 @@ const Settings = () => {
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Sidebar – Hidden on mobile, visible on md+ (768px and up) */}
         <aside className="hidden md:block bg-card border-r border-border shrink-0 z-10 overflow-y-auto">
-          <DashboardSideBar active={14} />
+          <DashboardSideBar active={12} />
         </aside>
 
         {/* Scrollable Main Content Area */}

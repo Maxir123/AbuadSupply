@@ -513,7 +513,7 @@ const AdminInboxPage = () => {
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
         <div className="hidden 800px:block">
-          <DashboardSideBar active={12} />
+          <DashboardSideBar active={10} />
         </div>
         <div className="flex-1 overflow-hidden p-0 md:p-3 lg:p-4">
           <div className="h-full flex flex-col bg-white rounded-none md:rounded-xl overflow-hidden shadow-sm">

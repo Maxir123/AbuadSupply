@@ -113,9 +113,9 @@ const AllSaleProducts = () => {
   const filteredSales = useMemo(() => {
     let list = Array.isArray(sales) ? [...sales] : [];
 
-    if (mainCategory) list = list.filter(s => s.mainCategory === mainCategory);
-    if (subCategory) list = list.filter(s => s.subCategory === subCategory);
-    if (subSubCategory) list = list.filter(s => s.subSubCategory === subSubCategory);
+    if (mainCategory) list = list.filter(s => (s.mainCategory?._id || s.mainCategory) === mainCategory);
+    if (subCategory) list = list.filter(s => (s.subCategory?._id || s.subCategory) === subCategory);
+    if (subSubCategory) list = list.filter(s => (s.subSubCategory?._id || s.subSubCategory) === subSubCategory);
     if (selectedBrand) list = list.filter(s => s.brand === selectedBrand);
 
     if (searchQuery) {
@@ -378,7 +378,7 @@ const AllSaleProducts = () => {
                   </Badge>
                 </div>
                 <div className="text-sm md:text-xs text-gray-400 truncate">
-                  {sale.mainCategory || "Uncategorized"} {sale.subCategory ? `› ${sale.subCategory}` : ""}
+                  {sale.mainCategory?.name || sale.mainCategory || "Uncategorized"} {sale.subCategory ? `› ${sale.subCategory?.name || sale.subCategory}` : ""}
                 </div>
                 <div className="flex justify-end gap-0.5">
                   <Button variant="ghost" size="icon" title="Edit" className="h-6 w-6 text-blue-600" onClick={() => handleSaleEdit(sale)}>

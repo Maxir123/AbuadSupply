@@ -28,7 +28,7 @@ const FilterProducts = ({
       >
         <option value="">All</option>
         {categories?.map((cat) => (
-          <option key={cat._id} value={cat.slug}>{cat.name}</option>
+          <option key={cat._id} value={cat._id}>{cat.name}</option>
         ))}
       </select>
     </div>
@@ -46,7 +46,7 @@ const FilterProducts = ({
       >
         <option value="">All</option>
         {subcategories?.map((sub) => (
-          <option key={sub._id} value={sub.slug}>{sub.name}</option>
+          <option key={sub._id} value={sub._id}>{sub.name}</option>
         ))}
       </select>
     </div>
@@ -64,7 +64,7 @@ const FilterProducts = ({
       >
         <option value="">All</option>
         {subSubcategories?.map((subSub) => (
-          <option key={subSub._id} value={subSub.slug}>{subSub.name}</option>
+          <option key={subSub._id} value={subSub._id}>{subSub.name}</option>
         ))}
       </select>
     </div>

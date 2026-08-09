@@ -271,8 +271,8 @@ const EditProductModal = ({
               <div className="grid gap-0.5">
                 <Label className="text-[8px] font-medium text-gray-700">Main Category</Label>
                 <Select
-                  value={mainCategory || ""}
-                  onValueChange={(value) => handleCategoryChange({ target: { name: "mainCategory", value } })}
+                  value={data?.mainCategory || undefined}
+                  onValueChange={(value) => onInputChange({ target: { name: "mainCategory", value } })}
                 >
                   <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                     <SelectValue placeholder="Main" />
@@ -288,9 +288,9 @@ const EditProductModal = ({
               <div className="grid gap-0.5">
                 <Label className="text-[8px] font-medium text-gray-700">Sub Category</Label>
                 <Select
-                  disabled={!mainCategory}
-                  value={subCategory || ""}
-                  onValueChange={(value) => handleSubCategoryChange({ target: { name: "subCategory", value } })}
+                  disabled={!data?.mainCategory}
+                  value={data?.subCategory || undefined}
+                  onValueChange={(value) => onInputChange({ target: { name: "subCategory", value } })}
                 >
                   <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                     <SelectValue placeholder="Sub" />
@@ -306,9 +306,9 @@ const EditProductModal = ({
               <div className="grid gap-0.5">
                 <Label className="text-[8px] font-medium text-gray-700">Sub-Sub Category</Label>
                 <Select
-                  disabled={!subCategory}
-                  value={subSubCategory || ""}
-                  onValueChange={(value) => handleSubSubCategoryChange({ target: { name: "subSubCategory", value } })}
+                  disabled={!data?.subCategory}
+                  value={data?.subSubCategory || undefined}
+                  onValueChange={(value) => onInputChange({ target: { name: "subSubCategory", value } })}
                 >
                   <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                     <SelectValue placeholder="Sub-Sub" />

@@ -73,9 +73,9 @@ console.log("BODY ", req.body)
     const saleData = {
       name: req.body.name,
       description: req.body.description,
-      mainCategory: existingMainCategory.slug,
-      subCategory: existingSubCategory.slug,
-      subSubCategory: existingSubSubCategory?.slug,
+      mainCategory: existingMainCategory._id,
+      subCategory: existingSubCategory._id,
+      subSubCategory: existingSubSubCategory?._id,
       brand: req.body.brand || undefined,
       originalPrice: req.body.originalPrice ? Number(req.body.originalPrice) : undefined,
       discountPrice: req.body.discountPrice ? Number(req.body.discountPrice) : Number(req.body.originalPrice),
@@ -109,7 +109,11 @@ console.log("BODY ", req.body)
 // Get all Sales
 const getAllSales = expressAsyncHandler(async (req, res) => {
   try {
-    const sales = await Sale.find().sort({ createdAt: -1 });
+    const sales = await Sale.find()
+      .populate('mainCategory', 'name')
+      .populate('subCategory', 'name')
+      .populate('subSubCategory', 'name')
+      .sort({ createdAt: -1 });
 
     res.status(201).json({
       success: true,
@@ -123,7 +127,10 @@ const getAllSales = expressAsyncHandler(async (req, res) => {
 // Get all Sales of a store
 const getAllVendorSales = expressAsyncHandler(async (req, res) => {
   try {
-    const sales = await Sale.find({ vendorId: req.params.id });
+    const sales = await Sale.find({ vendorId: req.params.id })
+      .populate('mainCategory', 'name')
+      .populate('subCategory', 'name')
+      .populate('subSubCategory', 'name');
 
     // Self-healing: if a Sale was boosted but lacks the activeBoost object due to earlier bug, fix it now
     const ProductBoost = require("../models/productBoostModel");
@@ -157,7 +164,11 @@ const getAllVendorSales = expressAsyncHandler(async (req, res) => {
 // Get a single Sale by ID
 const getSingleSale = expressAsyncHandler(async (req, res) => {
   try {
-    const sale = await Sale.findById(req.params.id);
+    const sale = await Sale.findById(req.params.id)
+      .populate('vendorId', 'name email phoneNumber address avatar')
+      .populate('mainCategory', 'name')
+      .populate('subCategory', 'name')
+      .populate('subSubCategory', 'name');
     if (!sale) {
       return res.status(404).json({ message: "Sale not found" });
     }
@@ -205,7 +216,11 @@ const deleteSale = expressAsyncHandler(async (req, res) => {
   // Get a single Sale for a Vendor
 const getSingleSaleByVendor = expressAsyncHandler(async (req, res) => {
   try {
-    const sale = await Sale.findById(req.params.id);
+    const sale = await Sale.findById(req.params.id)
+      .populate('vendorId', 'name email phoneNumber address avatar')
+      .populate('mainCategory', 'name')
+      .populate('subCategory', 'name')
+      .populate('subSubCategory', 'name');
     if (!sale) {
       return res.status(404).json({ message: "Sale not found" });
     }

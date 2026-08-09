@@ -100,6 +100,22 @@ const AllSaleProductsTable = () => {
     if (subCategory) dispatch(fetchSubSubcategories(subCategory));
   }, [dispatch, subCategory]);
 
+  useEffect(() => {
+    if (newSale.mainCategory) dispatch(fetchSubcategories(newSale.mainCategory));
+  }, [dispatch, newSale.mainCategory]);
+
+  useEffect(() => {
+    if (newSale.subCategory) dispatch(fetchSubSubcategories(newSale.subCategory));
+  }, [dispatch, newSale.subCategory]);
+
+  useEffect(() => {
+    if (updatedSale.mainCategory) dispatch(fetchSubcategories(updatedSale.mainCategory));
+  }, [dispatch, updatedSale.mainCategory]);
+
+  useEffect(() => {
+    if (updatedSale.subCategory) dispatch(fetchSubSubcategories(updatedSale.subCategory));
+  }, [dispatch, updatedSale.subCategory]);
+
   const filteredSales = useMemo(() => {
     let list = Array.isArray(sales) ? [...sales] : [];
     if (mainCategory) list = list.filter((s) => (s.mainCategory?._id || s.mainCategory) === mainCategory);
@@ -156,10 +172,6 @@ const AllSaleProductsTable = () => {
       discountPrice: sale.discountPrice,
       stock: sale.stock,
     });
-    setMainCategory(sale.mainCategory?._id || sale.mainCategory);
-    setSubCategory(sale.subCategory?._id || sale.subCategory);
-    setSubSubCategory(sale.subSubCategory?._id || sale.subSubCategory);
-    setSelectedBrand(sale.brand);
     setOpenEditModal(true);
   };
 
@@ -181,10 +193,10 @@ const AllSaleProductsTable = () => {
     const payload = {
       name: updatedSale.name,
       description: updatedSale.description,
-      brand: selectedBrand,
-      mainCategory,
-      subCategory,
-      subSubCategory,
+      brand: updatedSale.brand,
+      mainCategory: updatedSale.mainCategory,
+      subCategory: updatedSale.subCategory,
+      subSubCategory: updatedSale.subSubCategory,
       originalPrice: updatedSale.originalPrice,
       discountPrice: updatedSale.discountPrice,
       stock: updatedSale.stock,

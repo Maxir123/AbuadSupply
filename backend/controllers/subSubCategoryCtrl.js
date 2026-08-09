@@ -11,7 +11,11 @@ const getAllSubSubcategories = expressAsyncHandler( async (req, res) => {
         let subSubcategories = [];
 
         if (subCategorySlug) {
-            const subCategory = await SubCategory.findOne({ slug: subCategorySlug });
+            let queryCondition = { slug: subCategorySlug };
+            if (mongoose.Types.ObjectId.isValid(subCategorySlug)) {
+                queryCondition = { _id: subCategorySlug };
+            }
+            const subCategory = await SubCategory.findOne(queryCondition);
 
             if (!subCategory) {
                 return res.status(404).json({ error: 'Subcategory not found' });

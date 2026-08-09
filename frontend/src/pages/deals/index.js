@@ -43,26 +43,37 @@ const SaleProductsPage = ({ categories }) => {
     let products = [...activeSales];
 
     if (filters.categories.length > 0) {
-      // Helper to extract all known slugs mapped by ID
+      // Build maps for both ID and slug to support legacy data and populated/unpopulated categories
       const idToSlug = {};
+      const validIds = new Set(filters.categories);
+      
       const buildMap = (cats) => {
         if (!cats) return;
         cats.forEach((c) => {
-          if (c._id) idToSlug[c._id] = c.slug || c._id;
-          if (c.slug) idToSlug[c.slug] = c.slug;
+          if (c._id && validIds.has(c._id)) {
+             idToSlug[c._id] = c.slug || c._id;
+          }
+          if (c.slug && validIds.has(c.slug)) {
+             idToSlug[c.slug] = c.slug;
+             validIds.add(c._id); // ensure we track ID too if slug was passed
+          }
           buildMap(c.subcategories);
           buildMap(c.subsubcategories);
         });
       };
       buildMap(categories);
 
-      // Map selected filter IDs to their slugs (or keep as is if not found)
-      const selectedSlugs = filters.categories.map((id) => idToSlug[id] || id);
+      // Now we have a list of valid IDs and valid slugs
+      const selectedSlugs = Array.from(validIds).map((id) => idToSlug[id] || id);
+      const allAllowedValues = new Set([...Array.from(validIds), ...selectedSlugs]);
 
       products = products.filter((p) =>
-        selectedSlugs.includes(p.mainCategory) ||
-        selectedSlugs.includes(p.subCategory) ||
-        selectedSlugs.includes(p.subSubCategory)
+        allAllowedValues.has(p.mainCategory) ||
+        allAllowedValues.has(p.subCategory) ||
+        allAllowedValues.has(p.subSubCategory) ||
+        allAllowedValues.has(p.mainCategory?._id) ||
+        allAllowedValues.has(p.subCategory?._id) ||
+        allAllowedValues.has(p.subSubCategory?._id)
       );
     }
 

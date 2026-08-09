@@ -26,7 +26,7 @@ const FilterProducts = ({
       >
         <option value="">All</option>
         {categories?.map((cat) => (
-          <option key={cat._id} value={cat.slug}>
+          <option key={cat._id} value={cat._id}>
             {cat.name}
           </option>
         ))}
@@ -44,7 +44,7 @@ const FilterProducts = ({
       >
         <option value="">All</option>
         {subcategories?.map((sub) => (
-          <option key={sub._id} value={sub.slug}>
+          <option key={sub._id} value={sub._id}>
             {sub.name}
           </option>
         ))}
@@ -53,7 +53,7 @@ const FilterProducts = ({
 
     {/* Sub-Sub Category */}
     <div className="flex flex-col">
-      <label className="text-[7px] font-medium text-gray-400 uppercase tracking-wider">Sub‑Sub</label>
+      <label className="text-[7px] font-medium text-gray-400 uppercase tracking-wider">Sub-Sub</label>
       <select
         className="w-full mt-0.5 p-0.5 text-[8px] border border-gray-200 rounded bg-white focus:ring-1 focus:ring-blue-400 disabled:opacity-50"
         value={subSubCategory}
@@ -62,7 +62,7 @@ const FilterProducts = ({
       >
         <option value="">All</option>
         {subSubcategories?.map((subSub) => (
-          <option key={subSub._id} value={subSub.slug}>
+          <option key={subSub._id} value={subSub._id}>
             {subSub.name}
           </option>
         ))}

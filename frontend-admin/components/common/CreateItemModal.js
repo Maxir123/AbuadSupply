@@ -107,12 +107,8 @@ const CreateItemModal = ({
             <div className="grid gap-0.5">
               <Label className="text-[8px] font-medium">Main Category</Label>
               <Select
-                value={newItem.mainCategory || ""}
-                onValueChange={(value) => {
-                  const e = { target: { name: "mainCategory", value } };
-                  onInputChange(e);
-                  handleCategoryChange(e);
-                }}
+                value={newItem.mainCategory || undefined}
+                onValueChange={(value) => onInputChange({ target: { name: "mainCategory", value } })}
               >
                 <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                   <SelectValue placeholder="Select" />
@@ -132,12 +128,8 @@ const CreateItemModal = ({
               <Label className="text-[8px] font-medium">Sub Category</Label>
               <Select
                 disabled={!newItem.mainCategory}
-                value={newItem.subCategory || ""}
-                onValueChange={(value) => {
-                  const e = { target: { name: "subCategory", value } };
-                  onInputChange(e);
-                  handleSubCategoryChange(e);
-                }}
+                value={newItem.subCategory || undefined}
+                onValueChange={(value) => onInputChange({ target: { name: "subCategory", value } })}
               >
                 <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                   <SelectValue placeholder="Select" />
@@ -157,12 +149,8 @@ const CreateItemModal = ({
               <Label className="text-[8px] font-medium">Sub Sub Category</Label>
               <Select
                 disabled={!newItem.subCategory}
-                value={newItem.subSubCategory || ""}
-                onValueChange={(value) => {
-                  const e = { target: { name: "subSubCategory", value } };
-                  onInputChange(e);
-                  handleSubSubCategoryChange(e);
-                }}
+                value={newItem.subSubCategory || undefined}
+                onValueChange={(value) => onInputChange({ target: { name: "subSubCategory", value } })}
               >
                 <SelectTrigger className="h-6 text-[8px] px-1.5 rounded">
                   <SelectValue placeholder="Select" />

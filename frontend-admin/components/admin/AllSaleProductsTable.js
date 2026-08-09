@@ -102,9 +102,9 @@ const AllSaleProductsTable = () => {
 
   const filteredSales = useMemo(() => {
     let list = Array.isArray(sales) ? [...sales] : [];
-    if (mainCategory) list = list.filter((s) => s.mainCategory === mainCategory);
-    if (subCategory) list = list.filter((s) => s.subCategory === subCategory);
-    if (subSubCategory) list = list.filter((s) => s.subSubCategory === subSubCategory);
+    if (mainCategory) list = list.filter((s) => (s.mainCategory?._id || s.mainCategory) === mainCategory);
+    if (subCategory) list = list.filter((s) => (s.subCategory?._id || s.subCategory) === subCategory);
+    if (subSubCategory) list = list.filter((s) => (s.subSubCategory?._id || s.subSubCategory) === subSubCategory);
     if (selectedBrand) list = list.filter((s) => s.brand === selectedBrand);
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -149,16 +149,16 @@ const AllSaleProductsTable = () => {
       name: sale.name,
       description: sale.description || "",
       brand: sale.brand,
-      mainCategory: sale.mainCategory,
-      subCategory: sale.subCategory,
-      subSubCategory: sale.subSubCategory,
+      mainCategory: sale.mainCategory?._id || sale.mainCategory,
+      subCategory: sale.subCategory?._id || sale.subCategory,
+      subSubCategory: sale.subSubCategory?._id || sale.subSubCategory,
       originalPrice: sale.originalPrice,
       discountPrice: sale.discountPrice,
       stock: sale.stock,
     });
-    setMainCategory(sale.mainCategory);
-    setSubCategory(sale.subCategory);
-    setSubSubCategory(sale.subSubCategory);
+    setMainCategory(sale.mainCategory?._id || sale.mainCategory);
+    setSubCategory(sale.subCategory?._id || sale.subCategory);
+    setSubSubCategory(sale.subSubCategory?._id || sale.subSubCategory);
     setSelectedBrand(sale.brand);
     setOpenEditModal(true);
   };
@@ -351,7 +351,7 @@ const AllSaleProductsTable = () => {
     brand: sale.brand,
     discountPrice: sale.discountPrice,
     stock: sale.stock,
-    mainCategory: sale.mainCategory,
+    mainCategory: sale.mainCategory?.name || sale.mainCategory || "N/A",
   }));
 
   if (isLoading) return <Loader />;

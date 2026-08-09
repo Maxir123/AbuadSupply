@@ -1193,7 +1193,10 @@ const createSale = expressAsyncHandler(async (req, res) => {
   res.status(201).json({ message: "Sale created successfully", sale });
 });
 const getAllSales = expressAsyncHandler(async (req, res) => {
-  const sales = await Sale.find().lean();
+  const sales = await Sale.find()
+    .populate("mainCategory", "name")
+    .populate("vendorId", "name email storeName")
+    .lean();
   res.status(200).json({ message: "Sales fetched successfully", sales });
 });
 const getSaleById = expressAsyncHandler(async (req, res) => {

@@ -221,16 +221,15 @@ class RankingEngine {
       delete saleQuery.price;
     }
 
-    if (saleQuery.__saleSlugs) {
-      if (saleQuery.__saleSlugs.length > 0) {
-        saleQuery.$or = [
-          { mainCategory: { $in: saleQuery.__saleSlugs } },
-          { subCategory: { $in: saleQuery.__saleSlugs } },
-          { subSubCategory: { $in: saleQuery.__saleSlugs } }
-        ];
-      } else {
-        saleQuery.mainCategory = "force_no_match";
-      }
+    // Sale category filter — now uses the same ObjectId-based queryConditions
+    // as the Product query (since saleModel now stores ObjectId refs).
+    if (query.$or && !saleQuery.$or) {
+      // The product $or came from _resolveCategoryIds: reuse it for Sales
+      saleQuery.$or = query.$or;
+    }
+    if (saleQuery.__saleSlugs !== undefined) {
+      // Legacy slug path — no longer needed now that Sale uses ObjectId refs,
+      // but keep the delete so we don't corrupt the Mongoose query.
       delete saleQuery.__saleSlugs;
     }
 
@@ -738,14 +737,14 @@ class RankingEngine {
 
     const fetchNodes = async (regexes, exactIds) => {
       const q = {};
-      if (regexes) q.slug = { $in: regexes };
+      if (regexes) q.$or = [{ slug: { $in: regexes } }, { name: { $in: regexes } }];
       if (exactIds) q._id = { $in: exactIds };
       if (!regexes && !exactIds) return { m: [], s: [], ss: [] };
 
       const [m, s, ss] = await Promise.all([
-         MainCategory.find(q).select('_id slug').lean(),
-         SubCategory.find(q).select('_id slug mainCategory').lean(),
-         SubSubCategory.find(q).select('_id slug subCategory').populate('subCategory', 'mainCategory').lean()
+         MainCategory.find(q).select('_id slug name').lean(),
+         SubCategory.find(q).select('_id slug name mainCategory').lean(),
+         SubSubCategory.find(q).select('_id slug name subCategory').populate('subCategory', 'mainCategory').lean()
       ]);
       return { m, s, ss };
     };

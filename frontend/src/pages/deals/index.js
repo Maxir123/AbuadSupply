@@ -51,26 +51,24 @@ const SaleProductsPage = ({ categories }) => {
       const selectedSet = new Set(filters.categories.map(String));
 
       products = products.filter((p) => {
-        const mainId = p.mainCategory?._id
-          ? String(p.mainCategory._id)
-          : p.mainCategory
-          ? String(p.mainCategory)
-          : null;
-        const subId = p.subCategory?._id
-          ? String(p.subCategory._id)
-          : p.subCategory
-          ? String(p.subCategory)
-          : null;
-        const subSubId = p.subSubCategory?._id
-          ? String(p.subSubCategory._id)
-          : p.subSubCategory
-          ? String(p.subSubCategory)
-          : null;
+        // Extract IDs
+        const mainId = p.mainCategory?._id ? String(p.mainCategory._id) : p.mainCategory ? String(p.mainCategory) : null;
+        const subId = p.subCategory?._id ? String(p.subCategory._id) : p.subCategory ? String(p.subCategory) : null;
+        const subSubId = p.subSubCategory?._id ? String(p.subSubCategory._id) : p.subSubCategory ? String(p.subSubCategory) : null;
 
+        // Extract slugs (if available)
+        const mainSlug = p.mainCategory?.slug ? String(p.mainCategory.slug) : null;
+        const subSlug = p.subCategory?.slug ? String(p.subCategory.slug) : null;
+        const subSubSlug = p.subSubCategory?.slug ? String(p.subSubCategory.slug) : null;
+
+        // Check if any ID or slug matches the selected set
         return (
           (mainId && selectedSet.has(mainId)) ||
+          (mainSlug && selectedSet.has(mainSlug)) ||
           (subId && selectedSet.has(subId)) ||
-          (subSubId && selectedSet.has(subSubId))
+          (subSlug && selectedSet.has(subSlug)) ||
+          (subSubId && selectedSet.has(subSubId)) ||
+          (subSubSlug && selectedSet.has(subSubSlug))
         );
       });
     }

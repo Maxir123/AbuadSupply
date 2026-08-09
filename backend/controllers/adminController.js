@@ -1193,20 +1193,46 @@ const createSale = expressAsyncHandler(async (req, res) => {
   res.status(201).json({ message: "Sale created successfully", sale });
 });
 const getAllSales = expressAsyncHandler(async (req, res) => {
-  const sales = await Sale.find()
-    .populate("mainCategory", "name")
-    .populate("vendorId", "name email storeName")
-    .lean();
+  const sales = await Sale.find().lean();
+  
+  const vendorIds = [...new Set(sales.map(s => s.vendorId).filter(id => id && mongoose.Types.ObjectId.isValid(id.toString())))];
+  const mainCatIds = [...new Set(sales.map(s => s.mainCategory).filter(id => id && mongoose.Types.ObjectId.isValid(id.toString())))];
+  
+  const vendors = await Vendor.find({ _id: { $in: vendorIds } }).select("name email storeName").lean();
+  const categories = await MainCategory.find({ _id: { $in: mainCatIds } }).select("name").lean();
+  
+  const vendorMap = Object.fromEntries(vendors.map(v => [v._id.toString(), v]));
+  const catMap = Object.fromEntries(categories.map(c => [c._id.toString(), c]));
+  
+  for (const sale of sales) {
+    if (sale.vendorId && vendorMap[sale.vendorId.toString()]) {
+      sale.vendorId = vendorMap[sale.vendorId.toString()];
+    }
+    if (sale.mainCategory && catMap[sale.mainCategory.toString()]) {
+      sale.mainCategory = catMap[sale.mainCategory.toString()];
+    }
+  }
+  
   res.status(200).json({ message: "Sales fetched successfully", sales });
 });
 const getSaleById = expressAsyncHandler(async (req, res) => {
-  const sale = await Sale.findById(req.params.id)
-    .populate("vendorId")
-    .populate("mainCategory", "name")
-    .populate("subCategory", "name")
-    .populate("subSubCategory", "name");
-  if (!sale) return res.status(404).json({ message: "Sale not found" });
-  res.status(200).json(sale);
+  try {
+    const sale = await Sale.findById(req.params.id)
+      .populate("vendorId")
+      .populate("mainCategory", "name")
+      .populate("subCategory", "name")
+      .populate("subSubCategory", "name");
+    if (!sale) return res.status(404).json({ message: "Sale not found" });
+    res.status(200).json(sale);
+  } catch (error) {
+    if (error.name === 'CastError') {
+       // fallback for legacy sales with invalid ObjectId references
+       const legacySale = await Sale.findById(req.params.id).lean();
+       if (!legacySale) return res.status(404).json({ message: "Sale not found" });
+       return res.status(200).json(legacySale);
+    }
+    throw error;
+  }
 });
 const updateSale = expressAsyncHandler(async (req, res) => {
   const sale = await Sale.findById(req.params.id);

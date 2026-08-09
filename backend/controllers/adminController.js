@@ -1186,32 +1186,20 @@ const createSale = expressAsyncHandler(async (req, res) => {
   }
   const parsedAttributes = attributes ? JSON.parse(attributes) : {};
   const sale = await Sale.create({
-    name, description, brand: brand || "", mainCategory: existingMainCategory.slug, subCategory: existingSubCategory.slug, subSubCategory: existingSubSubCategory.slug,
+    name, description, brand: brand || "", mainCategory: existingMainCategory._id, subCategory: existingSubCategory._id, subSubCategory: existingSubSubCategory._id,
     originalPrice: originalPrice || 0, discountPrice, stock, saleStart, saleEnd, isFeatured: isFeatured || false, vendorId, images: uploadedImages,
     attributes: new Map(Object.entries(parsedAttributes)), vendor: { name: vendor.name, avatar: vendor.avatar, createdAt: vendor.createdAt, address: vendor.address, phoneNumber: vendor.phoneNumber, email: vendor.email, zipCode: vendor.zipCode, reviews: vendor.reviews }
   });
   res.status(201).json({ message: "Sale created successfully", sale });
 });
 const getAllSales = expressAsyncHandler(async (req, res) => {
-  const sales = await Sale.find().lean();
-  
-  const vendorIds = [...new Set(sales.map(s => s.vendorId).filter(id => id && mongoose.Types.ObjectId.isValid(id.toString())))];
-  const mainCatIds = [...new Set(sales.map(s => s.mainCategory).filter(id => id && mongoose.Types.ObjectId.isValid(id.toString())))];
-  
-  const vendors = await Vendor.find({ _id: { $in: vendorIds } }).select("name email storeName").lean();
-  const categories = await MainCategory.find({ _id: { $in: mainCatIds } }).select("name").lean();
-  
-  const vendorMap = Object.fromEntries(vendors.map(v => [v._id.toString(), v]));
-  const catMap = Object.fromEntries(categories.map(c => [c._id.toString(), c]));
-  
-  for (const sale of sales) {
-    if (sale.vendorId && vendorMap[sale.vendorId.toString()]) {
-      sale.vendorId = vendorMap[sale.vendorId.toString()];
-    }
-    if (sale.mainCategory && catMap[sale.mainCategory.toString()]) {
-      sale.mainCategory = catMap[sale.mainCategory.toString()];
-    }
-  }
+  const sales = await Sale.find()
+    .populate('vendorId', 'name email storeName avatar phoneNumber address')
+    .populate('mainCategory', 'name')
+    .populate('subCategory', 'name')
+    .populate('subSubCategory', 'name')
+    .sort({ createdAt: -1 })
+    .lean();
   
   res.status(200).json({ message: "Sales fetched successfully", sales });
 });
@@ -1896,6 +1884,53 @@ const getAnalyticsOverview = expressAsyncHandler(async (req, res) => {
   }
 });
 
+// ─── One-time migration: fix legacy Sales that have slug strings instead of ObjectIds ───
+const migrateSaleCategories = expressAsyncHandler(async (req, res) => {
+  const sales = await Sale.find({}).lean();
+  let fixed = 0;
+  const errors = [];
+
+  for (const sale of sales) {
+    const updates = {};
+
+    // Only migrate fields that are NOT already valid ObjectIds
+    if (sale.mainCategory && !mongoose.Types.ObjectId.isValid(String(sale.mainCategory))) {
+      const cat = await MainCategory.findOne({
+        $or: [{ slug: sale.mainCategory }, { name: new RegExp(`^${sale.mainCategory}$`, "i") }],
+      });
+      if (cat) updates.mainCategory = cat._id;
+      else errors.push(`[${sale._id}] mainCategory "${sale.mainCategory}" unresolvable`);
+    }
+
+    if (sale.subCategory && !mongoose.Types.ObjectId.isValid(String(sale.subCategory))) {
+      const sub = await SubCategory.findOne({
+        $or: [{ slug: sale.subCategory }, { name: new RegExp(`^${sale.subCategory}$`, "i") }],
+      });
+      if (sub) updates.subCategory = sub._id;
+      else errors.push(`[${sale._id}] subCategory "${sale.subCategory}" unresolvable`);
+    }
+
+    if (sale.subSubCategory && !mongoose.Types.ObjectId.isValid(String(sale.subSubCategory))) {
+      const subSub = await SubSubCategory.findOne({
+        $or: [{ slug: sale.subSubCategory }, { name: new RegExp(`^${sale.subSubCategory}$`, "i") }],
+      });
+      if (subSub) updates.subSubCategory = subSub._id;
+      else errors.push(`[${sale._id}] subSubCategory "${sale.subSubCategory}" unresolvable`);
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await Sale.updateOne({ _id: sale._id }, { $set: updates });
+      fixed++;
+    }
+  }
+
+  res.status(200).json({
+    success: true,
+    message: `Migration complete. Fixed ${fixed} of ${sales.length} sales.`,
+    errors: errors.length > 0 ? errors : undefined,
+  });
+});
+
 module.exports = {
     registerAdmin, loginAdmin, logoutAdmin,
     forgotPasswordAdmin, resetPasswordAdmin,
@@ -1917,5 +1952,6 @@ module.exports = {
     getPendingVendorPayments, getAllVendorPayments, getVendorPaymentById, approveVendorPayment, rejectVendorPayment,
     getVendorPaymentStats, getVendorsPendingApproval,
     getCurrentAdmin, linkAdminClerkId,
+    migrateSaleCategories,
 };
 

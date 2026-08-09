@@ -186,8 +186,8 @@ const AllSaleProductsTable = () => {
   };
 
   const handleUpdateSale = async () => {
-    if (!subCategory || !subSubCategory) {
-      setAlert({ type: "error", message: "Please select both sub‑category and sub‑sub‑category." });
+    if (!updatedSale.subCategory) {
+      setAlert({ type: "error", message: "Please select a sub‑category." });
       return;
     }
     const payload = {

@@ -43,38 +43,36 @@ const SaleProductsPage = ({ categories }) => {
     let products = [...activeSales];
 
     if (filters.categories.length > 0) {
-      // Build maps for both ID and slug to support legacy data and populated/unpopulated categories
-      const idToSlug = {};
-      const validIds = new Set(filters.categories);
-      
-      const buildMap = (cats) => {
-        if (!cats) return;
-        cats.forEach((c) => {
-          if (c._id && validIds.has(c._id)) {
-             idToSlug[c._id] = c.slug || c._id;
-          }
-          if (c.slug && validIds.has(c.slug)) {
-             idToSlug[c.slug] = c.slug;
-             validIds.add(c._id); // ensure we track ID too if slug was passed
-          }
-          buildMap(c.subcategories);
-          buildMap(c.subsubcategories);
-        });
-      };
-      buildMap(categories);
+      // filters.categories holds an array of ID strings from the sidebar.
+      // Sale category fields may be:
+      //   - a populated object  { _id: "...", name: "..." }
+      //   - a raw ObjectId string
+      // Normalise to string for comparison.
+      const selectedSet = new Set(filters.categories.map(String));
 
-      // Now we have a list of valid IDs and valid slugs
-      const selectedSlugs = Array.from(validIds).map((id) => idToSlug[id] || id);
-      const allAllowedValues = new Set([...Array.from(validIds), ...selectedSlugs]);
+      products = products.filter((p) => {
+        const mainId = p.mainCategory?._id
+          ? String(p.mainCategory._id)
+          : p.mainCategory
+          ? String(p.mainCategory)
+          : null;
+        const subId = p.subCategory?._id
+          ? String(p.subCategory._id)
+          : p.subCategory
+          ? String(p.subCategory)
+          : null;
+        const subSubId = p.subSubCategory?._id
+          ? String(p.subSubCategory._id)
+          : p.subSubCategory
+          ? String(p.subSubCategory)
+          : null;
 
-      products = products.filter((p) =>
-        allAllowedValues.has(p.mainCategory) ||
-        allAllowedValues.has(p.subCategory) ||
-        allAllowedValues.has(p.subSubCategory) ||
-        allAllowedValues.has(p.mainCategory?._id) ||
-        allAllowedValues.has(p.subCategory?._id) ||
-        allAllowedValues.has(p.subSubCategory?._id)
-      );
+        return (
+          (mainId && selectedSet.has(mainId)) ||
+          (subId && selectedSet.has(subId)) ||
+          (subSubId && selectedSet.has(subSubId))
+        );
+      });
     }
 
     const min = parseFloat(filters.minPrice) || 0;

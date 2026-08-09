@@ -172,11 +172,8 @@ const CreateItemModal = ({
                 <Input
                   list="brands-list"
                   name="brand"
-                  value={selectedBrand || ""}
-                  onChange={(e) => {
-                    onInputChange(e);
-                    handleBrandChange(e);
-                  }}
+                  value={newItem.brand || ""}
+                  onChange={onInputChange}
                   placeholder="Type or select"
                   className="h-6 text-[8px] px-1.5 rounded"
                 />

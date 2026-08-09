@@ -941,8 +941,6 @@ export const fetchAllSales = createAsyncThunk(
       return rejectWithValue(getErrorMessage(error, "Failed to fetch sales"));
     }
   }
-,
-  { condition: withThrottle("fetchAllSales") }
 );
 
 export const fetchSingleSale = createAsyncThunk(
@@ -957,8 +955,6 @@ export const fetchSingleSale = createAsyncThunk(
       return rejectWithValue(getErrorMessage(error, "Failed to fetch sale"));
     }
   }
-,
-  { condition: withThrottle("fetchSingleSale") }
 );
 
 export const createSale = createAsyncThunk(

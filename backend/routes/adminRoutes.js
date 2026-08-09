@@ -62,6 +62,7 @@ const {
     getSaleById,
     updateSale,
     deleteSale,
+    migrateSaleCategories,
     createBrand,
     getAllBrands,
     getBrandById,
@@ -238,6 +239,8 @@ router.get("/sales", isAdmin, getAllSales);
 router.get("/sales/:id", isAdmin, getSaleById);
 router.put("/sales/:id", isAdmin, updateSale);
 router.delete("/sales/:id", isAdmin, deleteSale);
+// One-time migration — run once from browser/Postman then ignore
+router.post("/sales/migrate-categories", isAdmin, migrateSaleCategories);
 
 // Brand Routes (admin only)
 router.post('/brands', isAdmin, createBrand);

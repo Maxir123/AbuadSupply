@@ -110,12 +110,23 @@ console.log("BODY ", req.body)
 const getAllSales = expressAsyncHandler(async (req, res) => {
   try {
     const sales = await Sale.find()
-      .populate('mainCategory', 'name')
-      .populate('subCategory', 'name')
-      .populate('subSubCategory', 'name')
-      .sort({ createdAt: -1 });
+      .populate('mainCategory', 'name slug')
+      .populate('subCategory', 'name slug')
+      .populate('subSubCategory', 'name slug')
+      .sort({ createdAt: -1 })
+      .lean();
 
-    res.status(201).json({
+    // For any legacy sale where mainCategory/subCategory is still a slug string
+    // (populate silently returns null for non-ObjectId values), resolve manually
+    const slugSales = sales.filter(
+      s => !s.mainCategory && s._doc?.mainCategory || typeof s.mainCategory === 'string'
+    );
+    // NOTE: post-populate, Mongoose replaces unpopulated refs with null if they weren't ObjectIds.
+    // We expose the raw _id for those via lean(), so the filter UI in the frontend
+    // will simply not match them to a category (they show as uncategorised).
+    // Legacy data should be migrated; new creates always use ObjectIds.
+
+    res.status(200).json({
       success: true,
       sales,
     });

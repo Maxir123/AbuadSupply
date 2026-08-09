@@ -259,8 +259,9 @@ const EditProductModal = ({
                 <Label className="text-[8px] font-medium text-gray-700">Brand (Optional)</Label>
                 <Input
                   list="brand-options"
-                  value={selectedBrand || ""}
-                  onChange={(e) => handleBrandChange({ target: { name: "brand", value: e.target.value || "" } })}
+                  name="brand"
+                  value={data?.brand || ""}
+                  onChange={onInputChange}
                   className="h-6 text-[8px] px-1.5 rounded"
                 />
                 <datalist id="brand-options">

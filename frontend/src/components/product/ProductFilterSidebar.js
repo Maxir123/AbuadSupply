@@ -39,11 +39,12 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 // ----- Shared Filter Content (Explicit solid white/slate colors) -----
-const CategoryNode = ({ category, depth, filters, handleCategoryChange, expandedState, toggleExpand }) => {
+const CategoryNode = ({ category, depth, filters, handleCategoryChange, expandedState, toggleExpand, ancestors = [] }) => {
   const id = String(category._id || category.slug);
   const children = category.subcategories || category.subsubcategories || [];
   const hasChildren = children.length > 0;
   const isExpanded = !!expandedState[id];
+  const currentAncestors = [...ancestors, id];
 
   const getAllChildIds = (cat) => {
     let ids = [String(cat._id || cat.slug)];
@@ -67,7 +68,7 @@ const CategoryNode = ({ category, depth, filters, handleCategoryChange, expanded
 
   const handleCheck = () => {
     const isAllSelected = selectedCount === allIds.length;
-    handleCategoryChange(allIds, !isAllSelected);
+    handleCategoryChange(allIds, !isAllSelected, ancestors);
   };
 
   const handleToggle = (e) => {
@@ -123,6 +124,7 @@ const CategoryNode = ({ category, depth, filters, handleCategoryChange, expanded
               handleCategoryChange={handleCategoryChange}
               expandedState={expandedState}
               toggleExpand={toggleExpand}
+              ancestors={currentAncestors}
             />
           ))}
         </div>
@@ -392,13 +394,16 @@ const ProductFilterSidebar = ({
     }
   };
 
-  const handleCategoryChange = (ids, selectAll) => {
+  const handleCategoryChange = (ids, selectAll, ancestorsToUncheck = []) => {
     let newCats = [...filters.categories];
     const idArray = Array.isArray(ids) ? ids : [ids];
     
     if (selectAll === undefined) {
       if (newCats.includes(ids)) {
         newCats = newCats.filter((id) => id !== ids);
+        ancestorsToUncheck.forEach(anc => {
+          newCats = newCats.filter(c => c !== anc);
+        });
       } else {
         newCats.push(ids);
       }
@@ -408,6 +413,9 @@ const ProductFilterSidebar = ({
       });
     } else {
       newCats = newCats.filter(c => !idArray.includes(c));
+      ancestorsToUncheck.forEach(anc => {
+        newCats = newCats.filter(c => c !== anc);
+      });
     }
     emit({ ...filters, categories: newCats });
   };

@@ -1,4 +1,4 @@
-// pages/product/[id].js – Redesigned UI (modern, clean, mobile‑optimised)
+// pages/product/[id].js – Redesigned UI with responsive, differently-handled specifications
 
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -28,7 +28,6 @@ import {
   FaMinus,
 } from "react-icons/fa";
 import { MdOutlineVerified, MdOutlineLocalShipping, MdOutlineFlag, MdOutlineShare } from "react-icons/md";
-import { FiImage } from "react-icons/fi";
 import { HiOutlinePhotograph } from "react-icons/hi";
 
 import Header from "@/components/layout/Header";
@@ -65,7 +64,7 @@ const getInitials = (name) => {
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 };
 
-// ── Scrollable Row – redesigned ──
+// ── Scrollable Row ──
 const ScrollableRow = ({ title, children }) => {
   const scrollRef = useRef(null);
 
@@ -112,27 +111,21 @@ const ScrollableRow = ({ title, children }) => {
   );
 };
 
-// ── Attributes ── (icons mapping unchanged)
+// ── Attribute Icons ──
+// Trimmed to attributes that actually appear on physical products. The old
+// dictionary tried to cover cars, real estate, books, and jobs in the same
+// map used for product specs — most keys never matched, so most rows just
+// rendered with no icon. Anything not in this list gets a neutral fallback
+// dot instead of silently rendering blank.
 import {
   FaTag,
   FaRuler,
   FaPalette,
   FaCogs,
-  FaCar,
-  FaClock,
-  FaGasPump,
-  FaMapMarkerAlt,
-  FaBed,
-  FaBath,
-  FaBook,
   FaBuilding,
-  FaBriefcase,
-  FaMoneyBillWave,
   FaUser,
   FaLayerGroup,
-  FaMap,
   FaCalendarAlt,
-  FaVial,
 } from "react-icons/fa";
 
 const attributeIcons = {
@@ -141,61 +134,63 @@ const attributeIcons = {
   color: FaPalette,
   material: FaCogs,
   gender: FaUser,
-  model: FaCar,
-  make: FaCar,
-  year: FaClock,
-  mileage: FaMapMarkerAlt,
-  fuelType: FaGasPump,
+  model: FaTag,
+  weight: FaLayerGroup,
+  dimensions: FaRuler,
+  condition: FaCheckCircle,
   warranty: FaCalendarAlt,
-  condition: FaCogs,
   processor: FaCogs,
   memory: FaLayerGroup,
   storage: FaLayerGroup,
   display: FaRuler,
-  propertyType: FaBuilding,
-  location: FaMap,
-  bedrooms: FaBed,
-  bathrooms: FaBath,
-  area: FaRuler,
-  author: FaUser,
-  publisher: FaBuilding,
-  genre: FaBook,
-  format: FaBook,
-  language: FaBook,
-  roomType: FaBuilding,
-  type: FaTag,
-  expiryDate: FaCalendarAlt,
-  ingredients: FaVial,
-  jobType: FaBriefcase,
-  salary: FaMoneyBillWave,
-  experienceLevel: FaUser,
-  industry: FaCogs,
+  manufacturer: FaBuilding,
 };
 
+// ── Specifications — responsive two-column layout ──
+// Handles attributes differently from the old version: instead of one long
+// flat, zebra-striped list, specs are split into two independent columns
+// that merge into a real 2-column grid at `sm:` and up. On mobile it's just
+// one clean stacked list (both halves render top to bottom, order preserved)
+// with no media-query hacks and no risk of cramped label/value pairs.
 const ProductSpecifications = ({ specifications }) => {
   if (!specifications || specifications.length === 0) return null;
+
+  const validSpecs = specifications.filter((spec) => spec.name && spec.value);
+  if (validSpecs.length === 0) return null;
+
+  const midpoint = Math.ceil(validSpecs.length / 2);
+  const columns = [validSpecs.slice(0, midpoint), validSpecs.slice(midpoint)];
+
+  const SpecRow = ({ spec }) => {
+    const Icon = attributeIcons[spec.name.toLowerCase()];
+    return (
+      <div className="flex items-center justify-between gap-4 py-3 border-b border-gray-200 last:border-b-0">
+        <dt className="flex items-center gap-2 text-gray-500 text-sm min-w-0">
+          {Icon ? (
+            <Icon size={14} className="text-gray-400 flex-shrink-0" />
+          ) : (
+            <span className="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0" />
+          )}
+          <span className="truncate">{spec.name}</span>
+        </dt>
+        <dd className="text-gray-900 font-medium text-sm text-right">{spec.value}</dd>
+      </div>
+    );
+  };
+
   return (
-    <div className="mt-6">
-      <h3 className="font-semibold text-gray-800 text-lg mb-3">Specifications</h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {specifications.map((spec, idx) => {
-          if (!spec.name || !spec.value) return null;
-          const Icon = attributeIcons[spec.name.toLowerCase()];
-          return (
-            <div
-              key={idx}
-              className="bg-gray-50 hover:bg-gray-100 transition-colors rounded-xl p-3 border border-gray-200/70 flex flex-col items-start"
-            >
-              <div className="flex items-center gap-2 text-gray-500 text-xs uppercase tracking-wider mb-1">
-                {Icon && <Icon size={14} className="opacity-70" />}
-                <span className="font-medium">{spec.name}</span>
-              </div>
-              <span className="text-gray-900 font-medium text-sm break-words">
-                {spec.value}
-              </span>
-            </div>
-          );
-        })}
+    <div className="mt-6" id="specifications">
+      <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+        <span className="border-l-4 border-indigo-500 pl-3">Specifications</span>
+      </h3>
+      <div className="rounded-2xl border border-gray-200 bg-gray-50/60 p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-10">
+        {columns.map((col, colIdx) => (
+          <dl key={colIdx}>
+            {col.map((spec, idx) => (
+              <SpecRow key={idx} spec={spec} />
+            ))}
+          </dl>
+        ))}
       </div>
     </div>
   );
@@ -235,7 +230,6 @@ const ProductDetailPage = ({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const reviewsPerPage = 10;
 
-  // Image carousel ref for dots
   const imageContainerRef = useRef(null);
 
   useEffect(() => {
@@ -256,7 +250,6 @@ const ProductDetailPage = ({
     return [...new Set(product.variants.map(v => v.color).filter(Boolean))];
   }, [product?.variants]);
 
-  // Pre-select the first available variant options if none selected yet
   useEffect(() => {
     if (availableSizes.length > 0 && !selectedSize) setSelectedSize(availableSizes[0]);
     if (availableColors.length > 0 && !selectedColor) setSelectedColor(availableColors[0]);
@@ -351,9 +344,9 @@ const ProductDetailPage = ({
 
     const cartVariantSku = matchedVariant?.sku || product._id;
     const exists = cartItems.find((item) => (item.variantSku || item._id) === cartVariantSku);
-    
+
     if (exists) return toast.error("Item already in cart!");
-    
+
     const cartPayload = {
       ...product,
       qty: count,
@@ -456,10 +449,9 @@ const ProductDetailPage = ({
           {/* ── Product Main Section ── */}
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 p-4 md:p-8">
-              {/* Left: Image Gallery (full width on mobile) */}
+              {/* Left: Image Gallery */}
               <div className="lg:col-span-2">
                 <div className="relative">
-                  {/* Main Image with lightbox trigger */}
                   <div
                     className="relative h-80 sm:h-96 md:h-[450px] bg-gray-100 rounded-2xl overflow-hidden cursor-zoom-in group"
                     onClick={() => setLightboxImage(selectedImage)}
@@ -477,7 +469,6 @@ const ProductDetailPage = ({
                     </div>
                   </div>
 
-                  {/* Thumbnails carousel */}
                   {product.images && product.images.length > 1 && (
                     <div
                       ref={imageContainerRef}
@@ -509,7 +500,6 @@ const ProductDetailPage = ({
 
               {/* Right: Product Info */}
               <div className="lg:col-span-3 flex flex-col">
-                {/* Header: Title + actions */}
                 <div className="flex justify-between items-start gap-2">
                   <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 leading-tight">
                     {product.name}
@@ -536,7 +526,6 @@ const ProductDetailPage = ({
                   </div>
                 </div>
 
-                {/* Vendor & Rating */}
                 <div className="flex flex-wrap items-center gap-3 mt-2">
                   <Link
                     href={`/store/${typeof product.vendorId === 'object' ? product.vendorId._id : product.vendorId}`}
@@ -577,8 +566,7 @@ const ProductDetailPage = ({
                   </div>
                 </div>
 
-                {/* Price & Discount */}
-                <div className="mt-4 flex items-baseline gap-3">
+                <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="text-3xl font-bold text-indigo-600">
                     {formatNaira(currentPrice)}
                   </span>
@@ -594,7 +582,6 @@ const ProductDetailPage = ({
                   )}
                 </div>
 
-                {/* Stock & Shipping */}
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
                   <span
                     className={`font-medium ${
@@ -611,7 +598,6 @@ const ProductDetailPage = ({
                   </span>
                 </div>
 
-                {/* Variants */}
                 {product?.variants?.length > 0 && (
                   <div className="mt-4 space-y-4">
                     {availableSizes.length > 0 && (
@@ -665,7 +651,6 @@ const ProductDetailPage = ({
                   </div>
                 )}
 
-                {/* Description */}
                 <div className="mt-4 border-t pt-4">
                   <h3 className="font-semibold text-gray-700 text-sm mb-1">Description</h3>
                   <div className="relative">
@@ -687,10 +672,9 @@ const ProductDetailPage = ({
                   </div>
                 </div>
 
-                {/* Specifications */}
+                {/* ─── Specifications ─── */}
                 <ProductSpecifications specifications={product.specifications} />
 
-                {/* Quantity & Add to Cart */}
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <div className="flex items-center border border-gray-300 rounded-full overflow-hidden">
                     <button
@@ -716,7 +700,6 @@ const ProductDetailPage = ({
                   </button>
                 </div>
 
-                {/* Report */}
                 <div className="mt-3">
                   <button
                     onClick={() => setReportModalOpen(true)}
@@ -736,9 +719,8 @@ const ProductDetailPage = ({
             </div>
           </div>
 
-          {/* ── CUSTOMER REVIEWS (redesigned) ── */}
+          {/* ── Reviews ── */}
           <div className="mt-10 bg-white rounded-3xl shadow-xl p-6 md:p-8 border border-gray-100">
-            {/* Summary */}
             <div className="flex flex-col md:flex-row md:items-center gap-6">
               <div className="flex items-center gap-4">
                 <span className="text-5xl font-bold text-indigo-600">
@@ -764,7 +746,6 @@ const ProductDetailPage = ({
                 </div>
               </div>
 
-              {/* Rating Bars */}
               <div className="flex-1 space-y-1">
                 {[5, 4, 3, 2, 1].map((star) => {
                   const count = ratingDistribution[star] || 0;
@@ -785,7 +766,6 @@ const ProductDetailPage = ({
               </div>
             </div>
 
-            {/* Controls */}
             <div className="flex flex-wrap items-center justify-between mt-6 pt-4 border-t border-gray-100 gap-3">
               <button
                 onClick={() => setShowReviews(!showReviews)}
@@ -815,7 +795,6 @@ const ProductDetailPage = ({
               </div>
             </div>
 
-            {/* Review List with Pagination */}
             {showReviews && (
               <div className="mt-4">
                 {visibleReviews.length > 0 ? (
@@ -910,7 +889,7 @@ const ProductDetailPage = ({
             )}
           </div>
 
-          {/* ── Frequently Bought Together ── */}
+          {/* ── Frequently Bought ── */}
           {frequentlyBought.length > 0 && (
             <ScrollableRow title="Frequently Bought Together">
               {frequentlyBought.map((p) => (
@@ -944,7 +923,7 @@ const ProductDetailPage = ({
           )}
         </main>
 
-        {/* ── Lightbox ── */}
+        {/* Lightbox */}
         {lightboxImage && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
@@ -979,7 +958,7 @@ const ProductDetailPage = ({
   );
 };
 
-// ── SERVER SIDE PROPS (unchanged) ──
+// ── SERVER SIDE PROPS ──
 export async function getServerSideProps({ params }) {
   const { id } = params;
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";

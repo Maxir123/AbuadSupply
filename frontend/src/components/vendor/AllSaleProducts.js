@@ -250,7 +250,11 @@ const AllSaleProducts = () => {
     {
       accessorKey: "mainCategory",
       header: "Category",
-      cell: ({ row }) => <span className="text-sm md:text-xs">{capitalize(row.original.mainCategory)}</span>,
+      cell: ({ row }) => {
+        const cat = row.original.mainCategory;
+        const catName = cat?.name || (typeof cat === 'string' ? cat : "N/A");
+        return <span className="text-sm md:text-xs">{capitalize(catName)}</span>;
+      },
     },
     {
       id: "actions",
@@ -264,7 +268,7 @@ const AllSaleProducts = () => {
               size="icon"
               className="h-6 w-6 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
               title="Edit"
-              onClick={() => handleSaleEdit(row.original)}
+              onClick={() => router.push(`/vendor/sales/edit/${rowId}`)}
             >
               <Edit size={12} />
             </Button>
@@ -381,8 +385,8 @@ const AllSaleProducts = () => {
                   {sale.mainCategory?.name || sale.mainCategory || "Uncategorized"} {sale.subCategory ? `› ${sale.subCategory?.name || sale.subCategory}` : ""}
                 </div>
                 <div className="flex justify-end gap-0.5">
-                  <Button variant="ghost" size="icon" title="Edit" className="h-6 w-6 text-blue-600" onClick={() => handleSaleEdit(sale)}>
-                    <Edit size={12} />
+                  <Button variant="ghost" size="icon" title="Edit" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-6 w-6" onClick={() => router.push(`/vendor/sales/edit/${sale.id}`)}>
+                    <Edit className="w-3.5 h-3.5 md:w-3 md:h-3" />
                   </Button>
                   <Button variant="ghost" size="icon" title="Promote" className="h-6 w-6 text-green-600" onClick={() => router.push('/vendor/promotions')}>
                     <TrendingUp size={12} />

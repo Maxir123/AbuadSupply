@@ -195,21 +195,28 @@ const getSingleSale = expressAsyncHandler(async (req, res) => {
 // Delete Sale of a store
 const deleteSale = expressAsyncHandler(async (req, res) => {
   try {
-    const sale = await Sale.findByIdAndDelete(req.params.id);
+    const sale = await Sale.findById(req.params.id);
 
     if (!sale) {
       return res.status(404).json({
         success: false,
-        message: "Product not found",
+        message: "Sale not found",
       });
     }
 
+    const saleVendorIdStr = sale.vendorId._id ? sale.vendorId._id.toString() : sale.vendorId.toString();
+    if (saleVendorIdStr !== req.vendor._id.toString()) {
+      return res.status(403).json({ message: "Not authorized to delete this sale" });
+    }
+
+    await Sale.findByIdAndDelete(req.params.id);
+
     res.status(200).json({
       success: true,
-      message: "Product deleted successfully",
+      message: "Sale deleted successfully",
     });
   } catch (error) {
-    throw new Error("Product not found");
+    res.status(500).json({ success: false, message: "Server error", error: error.message });
   }
 });
 
@@ -217,6 +224,11 @@ const deleteSale = expressAsyncHandler(async (req, res) => {
   const updateSale = expressAsyncHandler(async (req, res) => {
     const sale = await Sale.findById(req.params.id);
     if (!sale) return res.status(404).json({ message: "Sale not found" });
+
+    const saleVendorIdStr = sale.vendorId._id ? sale.vendorId._id.toString() : sale.vendorId.toString();
+    if (saleVendorIdStr !== req.vendor._id.toString()) {
+      return res.status(403).json({ message: "Not authorized to update this sale" });
+    }
   
     Object.assign(sale, req.body);
     await sale.save();
@@ -237,7 +249,8 @@ const getSingleSaleByVendor = expressAsyncHandler(async (req, res) => {
     }
 
     // Optional: Only allow vendor to view their own sale
-    if (sale.vendorId.toString() !== req.vendor._id.toString()) {
+    const saleVendorIdStr = sale.vendorId._id ? sale.vendorId._id.toString() : sale.vendorId.toString();
+    if (saleVendorIdStr !== req.vendor._id.toString()) {
       return res.status(403).json({ message: "Not authorized to view this sale" });
     }
 

@@ -139,10 +139,14 @@ const sanitizeInput = (req, res, next) => {
   if (req.body) {
     Object.keys(req.body).forEach((key) => {
       if (typeof req.body[key] === "string") {
-        // Strip potential XSS but preserve safe characters
-        req.body[key] = req.body[key]
-          .replace(/[<>]/g, "")
-          .trim();
+        if (!["description", "shortDescription", "content", "message"].includes(key)) {
+          // Strip potential XSS but preserve safe characters
+          req.body[key] = req.body[key]
+            .replace(/[<>]/g, "")
+            .trim();
+        } else {
+          req.body[key] = req.body[key].trim();
+        }
       }
     });
   }

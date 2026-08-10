@@ -637,7 +637,12 @@ const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    if (product.vendorId._id.toString() !== req.vendor.id.toString()) {
+    if (!product.vendorId) {
+      return res.status(403).json({ message: 'Not authorized to access this product' });
+    }
+
+    const productVendorIdStr = product.vendorId._id ? product.vendorId._id.toString() : product.vendorId.toString();
+    if (productVendorIdStr !== req.vendor.id.toString()) {
       return res.status(403).json({ message: 'Not authorized to access this product' });
     }
 

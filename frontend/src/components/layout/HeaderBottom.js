@@ -276,8 +276,6 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
               onFocus={() => setIsDropdownOpen(!!searchTerm.trim())}
               className="flex-1 bg-transparent outline-none text-[11px] sm:text-xs placeholder-gray-500 text-gray-800 w-full"
               aria-label="Search"
-              aria-expanded={isDropdownOpen}
-              aria-autocomplete="list"
             />
             {searchTerm && (
               <button

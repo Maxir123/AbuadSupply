@@ -737,7 +737,7 @@ const EditProduct = ({ productId }) => {
               <div className="flex flex-col items-center justify-center py-10 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
                 <Search className="w-8 h-8 text-gray-300 mb-2" />
                 <p className="text-sm font-medium text-gray-400">No specifications yet</p>
-                <p className="text-xs text-gray-300 mt-0.5">Click "Add Spec" to list technical details</p>
+                <p className="text-xs text-gray-300 mt-0.5">Click &quot;Add Spec&quot; to list technical details</p>
               </div>
             ) : (
               <>

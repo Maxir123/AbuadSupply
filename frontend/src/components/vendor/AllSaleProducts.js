@@ -470,8 +470,8 @@ const AllSaleProducts = () => {
                     <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-2">{singleSale.name || "Unnamed Product"}</h3>
                     <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
                       <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand || "N/A"}</span></p>
-                      <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory || "N/A"}</p>
-                      <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory || "N/A"}</p>
+                      <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory?.name || (typeof singleSale.mainCategory === 'string' ? singleSale.mainCategory : "N/A")}</p>
+                      <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory?.name || (typeof singleSale.subCategory === 'string' ? singleSale.subCategory : "N/A")}</p>
                       {singleSale.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: singleSale.description }} />}
                     </div>
                   </CardContent>

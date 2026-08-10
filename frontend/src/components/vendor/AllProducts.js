@@ -62,7 +62,7 @@ const AllProducts = () => {
   const router = useRouter();
   const dispatch = useDispatch();
   const { vendorInfo } = useSelector((state) => state.vendors);
-  const { vendorProducts, product, isLoading } = useSelector(
+  const { vendorProducts, product, isLoading, error } = useSelector(
     (state) => state.products
   );
   const { brands } = useSelector((state) => state.brands);
@@ -600,7 +600,10 @@ const AllProducts = () => {
                 </Card>
               </div>
             ) : (
-              <p className="text-sm text-gray-500 text-center py-6">Product details are not available.</p>
+              <div className="text-center py-6">
+                <p className="text-sm text-gray-500 mb-2">Product details are not available.</p>
+                {error && <p className="text-xs text-red-500">{error}</p>}
+              </div>
             )}
           </div>
           <DialogFooter className="mt-4">

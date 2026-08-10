@@ -137,8 +137,6 @@ const EditProduct = ({ productId }) => {
     originalPrice: "",
     discountPrice: "",
     stock: "",
-    saleStart: "",
-    saleEnd: "",
     metaTitle: "",
     metaDescription: "",
     metaKeywords: [],
@@ -182,13 +180,6 @@ const EditProduct = ({ productId }) => {
   useEffect(() => {
     if (!product) return;
 
-    const toDateInput = (d) => {
-      if (!d) return "";
-      const date = new Date(d);
-      if (isNaN(date)) return "";
-      return date.toISOString().slice(0, 16);
-    };
-
     const resolveId = (field) => {
       if (!field) return "";
       if (typeof field === "string") return field;
@@ -217,8 +208,6 @@ const EditProduct = ({ productId }) => {
       originalPrice: hasDiscount ? String(product.compareAtPrice) : String(product.price || ""),
       discountPrice: hasDiscount ? String(product.price) : "",
       stock: product.stock != null ? String(product.stock) : "",
-      saleStart: toDateInput(product.saleStart),
-      saleEnd: toDateInput(product.saleEnd),
       metaTitle: product.metaTitle || "",
       metaDescription: product.metaDescription || "",
       metaKeywords: Array.isArray(product.metaKeywords) ? product.metaKeywords : [],
@@ -337,8 +326,6 @@ const EditProduct = ({ productId }) => {
     formData.append("originalPrice", productData.originalPrice);
     formData.append("discountPrice", productData.discountPrice || "");
     if (!hasVariants) formData.append("stock", productData.stock);
-    formData.append("saleStart", productData.saleStart || "");
-    formData.append("saleEnd", productData.saleEnd || "");
     formData.append("metaTitle", productData.metaTitle);
     formData.append("metaDescription", productData.metaDescription);
     formData.append("metaKeywords", JSON.stringify(productData.metaKeywords));
@@ -674,37 +661,6 @@ const EditProduct = ({ productId }) => {
                   {errors.stock && <p className="text-xs text-red-500 mt-1">{errors.stock}</p>}
                 </div>
               )}
-
-              {/* Sale Start */}
-              <div>
-                <Label htmlFor="saleStart" className="text-sm font-medium block mb-1">
-                  Sale Start Date
-                </Label>
-                <Input
-                  id="saleStart"
-                  name="saleStart"
-                  type="datetime-local"
-                  value={productData.saleStart}
-                  onChange={handleInputChange}
-                  className="h-10"
-                />
-              </div>
-
-              {/* Sale End */}
-              <div>
-                <Label htmlFor="saleEnd" className="text-sm font-medium block mb-1">
-                  Sale End Date
-                </Label>
-                <Input
-                  id="saleEnd"
-                  name="saleEnd"
-                  type="datetime-local"
-                  value={productData.saleEnd}
-                  onChange={handleInputChange}
-                  className={`h-10 ${errors.saleEnd ? "border-red-500" : ""}`}
-                />
-                {errors.saleEnd && <p className="text-xs text-red-500 mt-1">{errors.saleEnd}</p>}
-              </div>
             </div>
 
             {hasVariants && (

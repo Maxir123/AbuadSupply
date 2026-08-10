@@ -815,7 +815,7 @@ const ProductDetailPage = ({
                             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold flex-shrink-0 relative">
                               {getInitials(review.user?.name || "U")}
                               {review.isVerifiedPurchase && (
-                                <FaCheckCircle className="absolute -bottom-1 -right-1 text-green-500 bg-white rounded-full" size={10} sm:size={14} />
+                                <FaCheckCircle className="absolute -bottom-1 -right-1 text-green-500 bg-white rounded-full w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -825,7 +825,7 @@ const ProductDetailPage = ({
                                     {review.user?.name || "Anonymous"}
                                     {review.isVerifiedPurchase && (
                                       <span className="text-green-600 text-[8px] sm:text-xs flex items-center gap-0.5 bg-green-50 px-1.5 sm:px-2 py-0.5 rounded-full">
-                                        <FaCheckCircle size={8} sm:size={10} /> Verified
+                                        <FaCheckCircle className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Verified
                                       </span>
                                     )}
                                   </p>

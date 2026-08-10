@@ -1,4 +1,4 @@
-// pages/product/[id].js
+// pages/product/[id].js – Mobile‑optimized UI with fixed card dimensions and truncated description
 
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -26,14 +26,6 @@ import {
   FaCheckCircle,
   FaPlus,
   FaMinus,
-  FaTag,
-  FaRuler,
-  FaPalette,
-  FaCogs,
-  FaBuilding,
-  FaUser,
-  FaLayerGroup,
-  FaCalendarAlt,
 } from "react-icons/fa";
 import { MdOutlineVerified, MdOutlineLocalShipping, MdOutlineFlag, MdOutlineShare } from "react-icons/md";
 import { HiOutlinePhotograph } from "react-icons/hi";
@@ -86,33 +78,33 @@ const ScrollableRow = ({ title, children }) => {
   };
 
   return (
-    <div className="relative my-8">
+    <div className="relative my-6 sm:my-8">
       {title && (
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-4 flex items-center">
+        <h2 className="text-lg sm:text-2xl font-bold text-gray-800 mb-3 sm:mb-4 flex items-center">
           <span className="border-l-4 border-indigo-500 pl-3">{title}</span>
         </h2>
       )}
       <div className="relative group">
         <button
           onClick={() => scroll("left")}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0 focus:outline-none hidden sm:block"
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0 focus:outline-none"
           aria-label="Scroll left"
         >
-          <FaChevronLeft className="text-gray-600 text-sm" />
+          <FaChevronLeft className="text-gray-600 text-xs sm:text-sm" />
         </button>
         <div
           ref={scrollRef}
-          className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth pb-4"
+          className="flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide scroll-smooth pb-3 sm:pb-4"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {children}
         </div>
         <button
           onClick={() => scroll("right")}
-          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none hidden sm:block"
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none"
           aria-label="Scroll right"
         >
-          <FaChevronRight className="text-gray-600 text-sm" />
+          <FaChevronRight className="text-gray-600 text-xs sm:text-sm" />
         </button>
       </div>
     </div>
@@ -120,6 +112,17 @@ const ScrollableRow = ({ title, children }) => {
 };
 
 // ── Attribute Icons ──
+import {
+  FaTag,
+  FaRuler,
+  FaPalette,
+  FaCogs,
+  FaBuilding,
+  FaUser,
+  FaLayerGroup,
+  FaCalendarAlt,
+} from "react-icons/fa";
+
 const attributeIcons = {
   brand: FaTag,
   size: FaRuler,
@@ -138,56 +141,65 @@ const attributeIcons = {
   manufacturer: FaBuilding,
 };
 
-// ── Specifications — Fixed Grid Layout & Show More/Less ──
-const ProductSpecifications = ({ specifications }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+// ── Full Specifications Section ──
+const SPEC_PREVIEW_COUNT = 6;
+
+const ProductSpecificationsSection = ({ specifications }) => {
+  const [expanded, setExpanded] = useState(false);
 
   if (!specifications || specifications.length === 0) return null;
-
   const validSpecs = specifications.filter((spec) => spec.name && spec.value);
   if (validSpecs.length === 0) return null;
 
-  const visibleSpecs = isExpanded ? validSpecs : validSpecs.slice(0, 6);
-  const hasMore = validSpecs.length > 6;
+  const hasMore = validSpecs.length > SPEC_PREVIEW_COUNT;
+  const visibleSpecs = expanded ? validSpecs : validSpecs.slice(0, SPEC_PREVIEW_COUNT);
 
   return (
-    <div className="mt-8 bg-gray-50/50 rounded-2xl p-4 sm:p-6 border border-gray-100" id="specifications">
-      <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-        <span className="border-l-4 border-indigo-500 pl-3">Specifications</span>
-      </h3>
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-        {visibleSpecs.map((spec, idx) => {
-          const Icon = attributeIcons[spec.name.toLowerCase()];
-          return (
-            <div
-              key={idx}
-              className="flex flex-col p-4 bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow"
-            >
-              <dt className="flex items-center gap-2 text-gray-500 text-xs uppercase tracking-wider font-semibold mb-2">
-                {Icon ? (
-                  <Icon size={14} className="text-indigo-500 flex-shrink-0" />
-                ) : (
-                  <span className="w-2 h-2 rounded-full bg-indigo-300 flex-shrink-0" />
-                )}
-                <span className="truncate">{spec.name}</span>
-              </dt>
-              <dd className="text-gray-900 text-sm leading-relaxed break-words break-all sm:break-normal">
-                {spec.value}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+    <section className="mt-6 sm:mt-8 bg-white rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden border border-gray-100" id="specifications">
+      <div className="bg-indigo-50/70 px-4 sm:px-8 py-3 sm:py-4 border-b border-indigo-100 flex items-center justify-between">
+        <h2 className="text-base sm:text-xl font-bold text-gray-800">Full Specifications</h2>
+        <span className="text-[10px] sm:text-xs text-indigo-600 font-semibold bg-indigo-100 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full flex-shrink-0">
+          {validSpecs.length} {validSpecs.length === 1 ? "spec" : "specs"}
+        </span>
+      </div>
 
-      {hasMore && (
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="mt-5 w-full py-2.5 text-sm font-semibold text-indigo-600 bg-indigo-50 rounded-xl hover:bg-indigo-100 transition-colors flex items-center justify-center gap-2"
-        >
-          {isExpanded ? "Show Less" : `Show ${validSpecs.length - 6} More Specifications`}
-        </button>
-      )}
-    </div>
+      <div className="p-3 sm:p-8">
+        <dl className="columns-2 gap-2 sm:gap-x-6 lg:columns-3">
+          {visibleSpecs.map((spec, idx) => {
+            const Icon = attributeIcons[spec.name.toLowerCase()];
+            return (
+              <div
+                key={idx}
+                className="break-inside-avoid mb-2 sm:mb-3 rounded-xl border border-gray-200 bg-gray-50/60 p-2 sm:p-4"
+              >
+                <dt className="flex items-center gap-1 text-gray-500 text-[8px] sm:text-xs uppercase tracking-wide font-semibold mb-0.5 sm:mb-1">
+                  {Icon ? (
+                    <Icon size={10} className="text-indigo-400 flex-shrink-0 sm:w-3 sm:h-3" />
+                  ) : (
+                    <span className="w-1 h-1 rounded-full bg-indigo-300 flex-shrink-0" />
+                  )}
+                  <span>{spec.name}</span>
+                </dt>
+                <dd className="text-gray-900 text-[10px] sm:text-sm leading-relaxed">
+                  {spec.value}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+
+        {hasMore && (
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="mt-1 w-full sm:w-auto text-indigo-600 hover:text-indigo-800 font-medium text-[10px] sm:text-sm border border-indigo-200 hover:border-indigo-400 rounded-lg px-4 sm:px-6 py-2 sm:py-2.5 transition"
+          >
+            {expanded
+              ? "Show fewer specifications"
+              : `View all ${validSpecs.length} specifications`}
+          </button>
+        )}
+      </div>
+    </section>
   );
 };
 
@@ -237,12 +249,12 @@ const ProductDetailPage = ({
 
   const availableSizes = useMemo(() => {
     if (!product?.variants) return [];
-    return [...new Set(product.variants.map((v) => v.size).filter(Boolean))];
+    return [...new Set(product.variants.map(v => v.size).filter(Boolean))];
   }, [product?.variants]);
 
   const availableColors = useMemo(() => {
     if (!product?.variants) return [];
-    return [...new Set(product.variants.map((v) => v.color).filter(Boolean))];
+    return [...new Set(product.variants.map(v => v.color).filter(Boolean))];
   }, [product?.variants]);
 
   useEffect(() => {
@@ -252,7 +264,7 @@ const ProductDetailPage = ({
 
   const matchedVariant = useMemo(() => {
     if (!product?.variants || product.variants.length === 0) return null;
-    return product.variants.find((v) => {
+    return product.variants.find(v => {
       const sizeMatch = availableSizes.length === 0 || v.size === selectedSize;
       const colorMatch = availableColors.length === 0 || v.color === selectedColor;
       return sizeMatch && colorMatch;
@@ -267,7 +279,7 @@ const ProductDetailPage = ({
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0);
 
-  const displayStock = matchedVariant ? matchedVariant.quantity : product?.stock || 0;
+  const displayStock = matchedVariant ? matchedVariant.quantity : (product?.stock || 0);
   const isOutOfStock = displayStock <= 0;
 
   const totalReviews = product?.reviews?.length || 0;
@@ -381,8 +393,8 @@ const ProductDetailPage = ({
           url,
         });
       } catch (err) {
-        if (err.name !== "AbortError") {
-          console.error("Error sharing:", err);
+        if (err.name !== 'AbortError') {
+          console.error('Error sharing:', err);
         }
       }
     } else {
@@ -399,7 +411,7 @@ const ProductDetailPage = ({
     setSelectedImage(url);
     setActiveImageIndex(index);
     if (imageContainerRef.current) {
-      imageContainerRef.current.scrollTo({ left: index * 100, behavior: "smooth" });
+      imageContainerRef.current.scrollTo({ left: index * 100, behavior: 'smooth' });
     }
   };
 
@@ -423,75 +435,69 @@ const ProductDetailPage = ({
     <>
       <Head>
         <title>{product.name} | Abuad Supply</title>
-        <meta
-          name="description"
-          content={product.description?.replace(/<[^>]*>?/gm, "").slice(0, 160) || "Check out this product on Abuad Supply"}
-        />
+        <meta name="description" content={product.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this product on Abuad Supply'} />
         <meta property="og:type" content="product" />
         <meta property="og:title" content={product.name} />
-        <meta
-          property="og:description"
-          content={product.description?.replace(/<[^>]*>?/gm, "").slice(0, 160) || "Check out this product on Abuad Supply"}
-        />
-        <meta property="og:image" content={product.images?.[0]?.url || "https://abuadsupply.com/logo.png"} />
+        <meta property="og:description" content={product.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this product on Abuad Supply'} />
+        <meta property="og:image" content={product.images?.[0]?.url || 'https://abuadsupply.com/logo.png'} />
         <meta property="og:url" content={`https://abuadsupply.com/product/${product._id}`} />
         <meta property="og:site_name" content="Abuad Supply" />
         <meta property="product:price:amount" content={currentPrice} />
         <meta property="product:price:currency" content="NGN" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={product.name} />
-        <meta
-          name="twitter:description"
-          content={product.description?.replace(/<[^>]*>?/gm, "").slice(0, 160) || "Check out this product on Abuad Supply"}
-        />
-        <meta name="twitter:image" content={product.images?.[0]?.url || "https://abuadsupply.com/logo.png"} />
+        <meta name="twitter:description" content={product.description?.replace(/<[^>]*>?/gm, '').slice(0, 160) || 'Check out this product on Abuad Supply'} />
+        <meta name="twitter:image" content={product.images?.[0]?.url || 'https://abuadsupply.com/logo.png'} />
       </Head>
-      
       <div className="bg-gradient-to-b from-gray-50 to-white min-h-screen">
         <Header categories={categories} />
 
-        <main className="container mx-auto px-3 sm:px-4 py-6 max-w-7xl">
+        <main className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 max-w-7xl">
           {/* ── Product Main Section ── */}
-          <div className="bg-white rounded-[2rem] shadow-xl shadow-gray-200/50 overflow-hidden border border-gray-100">
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 p-4 sm:p-6 md:p-8 lg:p-10">
-              
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden border border-gray-100">
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6 p-3 sm:p-8">
               {/* Left: Image Gallery */}
               <div className="lg:col-span-2">
-                <div className="relative sticky top-6">
+                <div className="relative">
                   <div
-                    className="relative h-[70vw] sm:h-96 md:h-[450px] bg-gray-50 rounded-2xl overflow-hidden cursor-zoom-in group border border-gray-100"
+                    className="relative h-64 sm:h-96 md:h-[450px] bg-gray-100 rounded-xl sm:rounded-2xl overflow-hidden cursor-zoom-in group"
                     onClick={() => setLightboxImage(selectedImage)}
                   >
                     <Image
                       src={selectedImage}
                       alt={product.name}
                       fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
                       sizes="(max-width: 768px) 100vw, 50vw"
                       priority
                     />
-                    <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-md text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg">
-                      <HiOutlinePhotograph size={16} /> {activeImageIndex + 1}/{product.images?.length || 1}
+                    <div className="absolute bottom-2 right-2 bg-black/50 text-white text-[8px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full flex items-center gap-0.5 sm:gap-1">
+                      <HiOutlinePhotograph size={12} className="sm:w-4 sm:h-4" /> {activeImageIndex + 1}/{product.images?.length || 1}
                     </div>
                   </div>
 
                   {product.images && product.images.length > 1 && (
                     <div
                       ref={imageContainerRef}
-                      className="flex gap-3 mt-4 overflow-x-auto scrollbar-hide pb-2 snap-x"
+                      className="flex gap-1.5 sm:gap-2 mt-2 sm:mt-3 overflow-x-auto scrollbar-hide pb-1"
                       style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
                     >
                       {product.images.map((img, idx) => (
                         <button
                           key={idx}
                           onClick={() => handleImageSelect(img.url, idx)}
-                          className={`relative w-20 h-20 flex-shrink-0 snap-start rounded-xl overflow-hidden border-2 transition-all duration-300 ${
+                          className={`relative w-14 h-14 sm:w-20 sm:h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
                             selectedImage === img.url
-                              ? "border-indigo-600 shadow-md scale-100 opacity-100"
-                              : "border-gray-200 hover:border-gray-400 opacity-70 hover:opacity-100 scale-95"
+                              ? "border-indigo-500 shadow-md"
+                              : "border-gray-200 hover:border-gray-400"
                           }`}
                         >
-                          <Image src={img.url} alt={`Thumb ${idx + 1}`} fill className="object-cover" />
+                          <Image
+                            src={img.url}
+                            alt={`Thumb ${idx + 1}`}
+                            fill
+                            className="object-cover"
+                          />
                         </button>
                       ))}
                     </div>
@@ -501,127 +507,118 @@ const ProductDetailPage = ({
 
               {/* Right: Product Info */}
               <div className="lg:col-span-3 flex flex-col">
-                <div className="flex justify-between items-start gap-4">
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 leading-tight break-words pr-2">
+                <div className="flex justify-between items-start gap-2">
+                  <h1 className="text-xl sm:text-3xl font-bold text-gray-800 leading-tight">
                     {product.name}
                   </h1>
-                  <div className="flex items-center gap-1 shrink-0 bg-gray-50 rounded-full p-1 border border-gray-100">
+                  <div className="flex items-center gap-0.5 sm:gap-1">
                     <button
                       onClick={handleShare}
-                      className="text-gray-500 hover:text-indigo-600 transition p-2.5 rounded-full hover:bg-white hover:shadow-sm"
+                      className="text-gray-400 hover:text-indigo-600 transition p-1.5 sm:p-2 rounded-full hover:bg-indigo-50"
                       aria-label="Share"
                     >
-                      <MdOutlineShare size={20} />
+                      <MdOutlineShare size={18} className="sm:w-6 sm:h-6" />
                     </button>
                     <button
                       onClick={toggleWishlist}
-                      className="text-gray-500 hover:text-red-500 transition p-2.5 rounded-full hover:bg-white hover:shadow-sm"
+                      className="text-gray-400 hover:text-red-500 transition p-1.5 sm:p-2 rounded-full hover:bg-red-50"
                       aria-label="Wishlist"
                     >
                       {isInWishlist ? (
-                        <AiFillHeart size={20} className="text-red-500" />
+                        <AiFillHeart size={20} className="text-red-500 sm:w-6 sm:h-6" />
                       ) : (
-                        <AiOutlineHeart size={20} />
+                        <AiOutlineHeart size={20} className="sm:w-6 sm:h-6" />
                       )}
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 mt-3">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 mt-1.5 sm:mt-2">
                   <Link
-                    href={`/store/${typeof product.vendorId === "object" ? product.vendorId._id : product.vendorId}`}
-                    className="text-sm font-medium text-indigo-600 hover:text-indigo-800 transition-colors flex items-center gap-1.5 bg-indigo-50 px-3 py-1.5 rounded-full"
+                    href={`/store/${typeof product.vendorId === 'object' ? product.vendorId._id : product.vendorId}`}
+                    className="text-[10px] sm:text-sm text-indigo-600 hover:underline flex items-center gap-1"
                   >
                     {vendor?.avatar?.url ? (
                       <Image
                         src={vendor.avatar.url}
                         alt={vendor.name}
-                        width={20}
-                        height={20}
-                        className="rounded-full"
+                        width={16}
+                        height={16}
+                        className="rounded-full sm:w-5 sm:h-5"
                       />
                     ) : (
-                      <MdOutlineVerified className="text-indigo-500" size={16} />
+                      <MdOutlineVerified className="text-gray-400" size={14} />
                     )}
                     {vendor?.businessName || vendor?.name || "Store"}
-                    <MdOutlineVerified className="text-blue-500" size={14} />
+                    <MdOutlineVerified className="text-green-500" size={12} />
                   </Link>
-                  <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />
-                  <div className="flex items-center gap-1.5">
+                  <span className="w-px h-3 bg-gray-300" />
+                  <div className="flex items-center gap-0.5">
                     <div className="flex">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <span key={star}>
                           {avgRating >= star ? (
-                            <AiFillStar className="text-yellow-400 text-base" />
+                            <AiFillStar className="text-yellow-400 text-[10px] sm:text-sm" />
                           ) : avgRating >= star - 0.5 ? (
-                            <FaStarHalfAlt className="text-yellow-400 text-base" />
+                            <FaStarHalfAlt className="text-yellow-400 text-[10px] sm:text-sm" />
                           ) : (
-                            <AiOutlineStar className="text-yellow-400 text-base" />
+                            <AiOutlineStar className="text-yellow-400 text-[10px] sm:text-sm" />
                           )}
                         </span>
                       ))}
                     </div>
-                    <span className="text-sm font-medium text-gray-500">
+                    <span className="text-[8px] sm:text-xs text-gray-500">
                       ({totalReviews} {totalReviews === 1 ? "review" : "reviews"})
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
+                <div className="mt-2 sm:mt-4 flex flex-wrap items-baseline gap-x-2 sm:gap-x-3 gap-y-0.5 sm:gap-y-1">
+                  <span className="text-2xl sm:text-3xl font-bold text-indigo-600">
                     {formatNaira(currentPrice)}
                   </span>
                   {originalPrice > currentPrice && (
-                    <span className="text-lg sm:text-xl font-medium text-gray-400 line-through">
+                    <span className="text-sm sm:text-lg text-gray-400 line-through">
                       {formatNaira(originalPrice)}
                     </span>
                   )}
                   {discountPercentage > 0 && (
-                    <span className="bg-red-100 text-red-700 text-sm px-3 py-1 rounded-full font-bold shadow-sm">
+                    <span className="bg-red-100 text-red-700 text-[8px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 rounded-full font-semibold">
                       -{discountPercentage}%
                     </span>
                   )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-4 text-sm bg-gray-50/80 p-3 rounded-xl border border-gray-100 w-max max-w-full">
+                <div className="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-1.5 sm:gap-3 text-[10px] sm:text-sm">
                   <span
-                    className={`font-semibold flex items-center gap-1 ${
-                      !isOutOfStock ? "text-emerald-600" : "text-red-600"
+                    className={`font-medium ${
+                      !isOutOfStock ? "text-green-600" : "text-red-600"
                     }`}
                   >
-                    {!isOutOfStock ? (
-                      <>
-                        <FaCheckCircle size={14} /> In Stock{" "}
-                        {product.trackQuantity !== false && (
-                          <span className="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full text-xs ml-1">
-                            {displayStock} left
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      "✗ Out of Stock"
-                    )}
+                    {!isOutOfStock
+                      ? `✓ In Stock ${product.trackQuantity !== false ? `(${displayStock} left)` : ''}`
+                      : "✗ Out of Stock"}
                   </span>
-                  <span className="w-px h-4 bg-gray-300" />
-                  <span className="text-gray-700 font-medium flex items-center gap-1.5">
-                    <MdOutlineLocalShipping className="text-gray-400" size={18} /> Free Shipping
+                  <span className="text-gray-400">|</span>
+                  <span className="text-gray-600 flex items-center gap-1">
+                    <MdOutlineLocalShipping size={14} className="sm:w-4 sm:h-4" /> Free Shipping
                   </span>
                 </div>
 
                 {product?.variants?.length > 0 && (
-                  <div className="mt-6 space-y-5">
+                  <div className="mt-3 sm:mt-4 space-y-3 sm:space-y-4">
                     {availableSizes.length > 0 && (
                       <div>
-                        <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wide mb-3">Select Size</h4>
-                        <div className="flex flex-wrap gap-2">
-                          {availableSizes.map((size) => (
+                        <h4 className="text-[10px] sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2">Size</h4>
+                        <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                          {availableSizes.map(size => (
                             <button
                               key={size}
                               onClick={() => setSelectedSize(size)}
-                              className={`px-5 py-2 text-sm font-medium border rounded-xl transition-all duration-200 ${
+                              className={`px-3 sm:px-4 py-1 sm:py-1.5 text-[10px] sm:text-sm border rounded-full transition ${
                                 selectedSize === size
-                                  ? "border-indigo-600 bg-indigo-600 text-white shadow-md shadow-indigo-200"
-                                  : "border-gray-200 hover:border-gray-400 text-gray-700 bg-white"
+                                  ? "border-indigo-600 bg-indigo-50 text-indigo-700 font-medium"
+                                  : "border-gray-300 hover:border-gray-400 text-gray-700"
                               }`}
                             >
                               {size}
@@ -632,24 +629,24 @@ const ProductDetailPage = ({
                     )}
                     {availableColors.length > 0 && (
                       <div>
-                        <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wide mb-3">Select Color</h4>
-                        <div className="flex flex-wrap gap-3">
-                          {availableColors.map((color) => {
-                            const variantWithColor = product.variants.find((v) => v.color === color);
+                        <h4 className="text-[10px] sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2">Color</h4>
+                        <div className="flex flex-wrap gap-2 sm:gap-3">
+                          {availableColors.map(color => {
+                            const variantWithColor = product.variants.find(v => v.color === color);
                             const hex = variantWithColor?.colorHex || "#000000";
                             return (
                               <button
                                 key={color}
                                 onClick={() => setSelectedColor(color)}
-                                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border rounded-xl transition-all duration-200 ${
+                                className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-sm border rounded-full transition ${
                                   selectedColor === color
-                                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-100"
-                                    : "border-gray-200 hover:border-gray-400 text-gray-700 bg-white"
+                                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                                    : "border-gray-300 hover:border-gray-400 text-gray-700"
                                 }`}
                               >
                                 <span
-                                  className="w-4 h-4 rounded-full shadow-inner inline-block"
-                                  style={{ backgroundColor: hex, border: "1px solid rgba(0,0,0,0.1)" }}
+                                  className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border border-gray-300 inline-block"
+                                  style={{ backgroundColor: hex }}
                                 />
                                 {color}
                               </button>
@@ -661,71 +658,60 @@ const ProductDetailPage = ({
                   </div>
                 )}
 
-                {/* ── Add to Cart & Quantities ── */}
-                <div className="mt-8 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="flex w-full sm:w-auto items-center justify-between border border-gray-300 rounded-2xl overflow-hidden h-14 bg-white">
+                <div className="mt-3 sm:mt-4 border-t pt-3 sm:pt-4">
+                  <h3 className="font-semibold text-gray-700 text-[10px] sm:text-sm mb-1">Description</h3>
+                  <div className="relative">
+                    <div
+                      className={`text-gray-700 [&_*]:!text-gray-700 leading-relaxed prose prose-sm max-w-none text-[10px] sm:text-sm transition-all duration-300 overflow-hidden ${
+                        isDescriptionExpanded ? 'max-h-[3000px]' : 'max-h-16 sm:max-h-24'
+                      }`}
+                      style={!isDescriptionExpanded ? { WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' } : {}}
+                      dangerouslySetInnerHTML={{ __html: product.description }}
+                    />
+                    <button
+                      className={`text-indigo-600 font-medium text-[8px] sm:text-xs hover:text-indigo-800 focus:outline-none flex items-center gap-1 ${
+                        !isDescriptionExpanded ? 'absolute bottom-0 left-0 bg-white/80 pr-2 pt-4 w-full text-left' : 'mt-2'
+                      }`}
+                      onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                    >
+                      {isDescriptionExpanded ? "Show less" : "Read more"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
+                  <div className="flex items-center border border-gray-300 rounded-full overflow-hidden">
                     <button
                       onClick={decrementCount}
-                      className="px-5 h-full bg-gray-50 hover:bg-gray-100 text-gray-700 transition flex items-center justify-center"
+                      className="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 transition"
                     >
-                      <FaMinus size={12} />
+                      <FaMinus size={10} className="sm:w-3 sm:h-3" />
                     </button>
-                    <span className="w-14 text-center font-bold text-lg text-gray-800">{count}</span>
+                    <span className="w-10 sm:w-12 text-center font-medium text-[10px] sm:text-sm">{count}</span>
                     <button
                       onClick={incrementCount}
-                      className="px-5 h-full bg-gray-50 hover:bg-gray-100 text-gray-700 transition flex items-center justify-center"
+                      className="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 transition"
                     >
-                      <FaPlus size={12} />
+                      <FaPlus size={10} className="sm:w-3 sm:h-3" />
                     </button>
                   </div>
                   <button
                     onClick={addToCartHandler}
                     disabled={isOutOfStock}
-                    className="w-full sm:flex-1 h-14 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold rounded-2xl transition-all duration-200 disabled:bg-gray-400 disabled:active:scale-100 flex items-center justify-center gap-2 text-base shadow-lg shadow-indigo-200"
+                    className="flex-1 min-w-[120px] sm:min-w-[140px] bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 sm:py-3 px-4 sm:px-6 rounded-full transition disabled:bg-gray-400 flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-sm"
                   >
-                    <AiOutlineShoppingCart size={22} /> Add to Cart
+                    <AiOutlineShoppingCart size={16} className="sm:w-5 sm:h-5" /> Add to Cart
                   </button>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-gray-100">
-                  <h3 className="text-lg font-bold text-gray-800 mb-3">Product Description</h3>
-                  <div className="relative bg-white rounded-2xl border border-gray-50 p-1">
-                    <div
-                      className={`text-gray-600 [&_*]:!text-gray-600 leading-relaxed prose prose-sm max-w-none transition-all duration-500 overflow-hidden break-words ${
-                        isDescriptionExpanded ? "max-h-[3000px]" : "max-h-32"
-                      }`}
-                      style={
-                        !isDescriptionExpanded
-                          ? { WebkitMaskImage: "linear-gradient(to bottom, black 40%, transparent 100%)", maskImage: "linear-gradient(to bottom, black 40%, transparent 100%)" }
-                          : {}
-                      }
-                      dangerouslySetInnerHTML={{ __html: product.description }}
-                    />
-                    <button
-                      className={`font-semibold text-sm focus:outline-none flex items-center gap-1 transition-colors ${
-                        !isDescriptionExpanded
-                          ? "absolute bottom-0 left-0 bg-gradient-to-t from-white via-white/90 to-transparent pt-8 pb-1 w-full text-center justify-center text-indigo-600 hover:text-indigo-800"
-                          : "mt-4 text-indigo-600 hover:text-indigo-800"
-                      }`}
-                      onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                    >
-                      {isDescriptionExpanded ? "Show less" : "Read full description"}
-                    </button>
-                  </div>
-                </div>
-
-                {/* ─── Specifications ─── */}
-                <ProductSpecifications specifications={product.specifications} />
-
-                <div className="mt-8 flex justify-end">
+                <div className="mt-2 sm:mt-3">
                   <button
                     onClick={() => setReportModalOpen(true)}
-                    className="text-xs font-medium text-gray-400 hover:text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-colors"
+                    className="text-[8px] sm:text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors"
                   >
-                    <MdOutlineFlag size={16} /> Report this product
+                    <MdOutlineFlag size={12} className="sm:w-4 sm:h-4" /> Report
                   </button>
                 </div>
-                
                 <ReportModal
                   isOpen={reportModalOpen}
                   onClose={() => setReportModalOpen(false)}
@@ -737,75 +723,78 @@ const ProductDetailPage = ({
             </div>
           </div>
 
+          <ProductSpecificationsSection specifications={product.specifications} />
+
           {/* ── Reviews ── */}
-          <div className="mt-10 bg-white rounded-3xl shadow-xl shadow-gray-200/50 p-6 md:p-10 border border-gray-100">
-            <h3 className="text-2xl font-bold text-gray-800 mb-8">Customer Reviews</h3>
-            <div className="flex flex-col md:flex-row md:items-center gap-8 bg-gray-50 p-6 rounded-2xl border border-gray-100">
-              <div className="flex flex-col items-center justify-center min-w-[150px]">
-                <span className="text-6xl font-extrabold text-gray-900 tracking-tighter">
-                  {avgRating || "0.0"}
+          <div className="mt-6 sm:mt-10 bg-white rounded-2xl sm:rounded-3xl shadow-xl p-4 sm:p-8 border border-gray-100">
+            <div className="flex flex-col md:flex-row md:items-center gap-4 sm:gap-6">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <span className="text-4xl sm:text-5xl font-bold text-indigo-600">
+                  {avgRating || "—"}
                 </span>
-                <div className="flex items-center gap-1 mt-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <span key={star}>
-                      {avgRating >= star ? (
-                        <FaStar className="text-yellow-400 text-lg" />
-                      ) : avgRating >= star - 0.5 ? (
-                        <FaStarHalfAlt className="text-yellow-400 text-lg" />
-                      ) : (
-                        <FaRegStar className="text-gray-300 text-lg" />
-                      )}
-                    </span>
-                  ))}
+                <div>
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span key={star}>
+                        {avgRating >= star ? (
+                          <FaStar className="text-yellow-400 text-base sm:text-xl" />
+                        ) : avgRating >= star - 0.5 ? (
+                          <FaStarHalfAlt className="text-yellow-400 text-base sm:text-xl" />
+                        ) : (
+                          <FaRegStar className="text-gray-300 text-base sm:text-xl" />
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="text-[10px] sm:text-sm text-gray-500">
+                    {totalReviews} {totalReviews === 1 ? "review" : "reviews"}
+                  </span>
                 </div>
-                <span className="text-sm font-medium text-gray-500 mt-2">
-                  Based on {totalReviews} {totalReviews === 1 ? "review" : "reviews"}
-                </span>
               </div>
 
-              <div className="flex-1 space-y-2 border-l-0 md:border-l border-gray-200 md:pl-8">
+              <div className="flex-1 space-y-1">
                 {[5, 4, 3, 2, 1].map((star) => {
                   const count = ratingDistribution[star] || 0;
                   const percentage = totalReviews ? (count / totalReviews) * 100 : 0;
                   return (
-                    <div key={star} className="flex items-center gap-3 text-sm font-medium">
-                      <span className="w-8 text-gray-600 flex items-center justify-end gap-1">{star} <FaStar className="text-yellow-400 text-xs"/></span>
-                      <div className="flex-1 h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div key={star} className="flex items-center gap-1.5 sm:gap-2 text-[8px] sm:text-xs">
+                      <span className="w-5 sm:w-6 text-gray-600">{star}★</span>
+                      <div className="flex-1 h-1.5 sm:h-2 bg-gray-200 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-yellow-400 rounded-full transition-all duration-500"
+                          className="h-full bg-indigo-500 rounded-full transition-all duration-300"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
-                      <span className="w-10 text-gray-500 text-xs text-right">{count}</span>
+                      <span className="w-6 sm:w-8 text-gray-500 text-[8px] sm:text-xs">{count}</span>
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between mt-8 gap-4">
+            <div className="flex flex-wrap items-center justify-between mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100 gap-2 sm:gap-3">
               <button
                 onClick={() => setShowReviews(!showReviews)}
-                className="text-indigo-600 bg-indigo-50 hover:bg-indigo-100 font-semibold px-4 py-2 rounded-xl text-sm flex items-center gap-2 transition-colors"
+                className="text-indigo-600 hover:text-indigo-800 font-medium text-[10px] sm:text-sm flex items-center gap-1"
               >
-                {showReviews ? "Hide Reviews" : `Read All Reviews (${totalReviews})`}
+                {showReviews ? "Hide Reviews" : "Show Reviews"} ({totalReviews})
               </button>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 {showReviews && totalReviews > 0 && (
                   <select
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value)}
-                    className="text-sm font-medium border border-gray-200 rounded-xl px-4 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 flex-1 sm:flex-none"
+                    className="text-[8px] sm:text-sm border border-gray-300 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option value="newest">Newest First</option>
-                    <option value="highest">Highest Rating</option>
-                    <option value="lowest">Lowest Rating</option>
+                    <option value="newest">Newest</option>
+                    <option value="highest">Highest</option>
+                    <option value="lowest">Lowest</option>
                   </select>
                 )}
                 <Link
                   href="/user/reviews"
-                  className="bg-gray-900 hover:bg-black text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-md flex-1 sm:flex-none text-center"
+                  className="bg-indigo-500 hover:bg-indigo-600 text-white text-[8px] sm:text-sm font-medium px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg transition"
                 >
                   Write a Review
                 </Link>
@@ -813,63 +802,69 @@ const ProductDetailPage = ({
             </div>
 
             {showReviews && (
-              <div className="mt-8">
+              <div className="mt-3 sm:mt-4">
                 {visibleReviews.length > 0 ? (
                   <>
-                    <div className="space-y-8">
+                    <div className="space-y-4 sm:space-y-6">
                       {visibleReviews.map((review, index) => (
                         <div
                           key={review._id || index}
-                          className="border-b border-gray-100 pb-8 last:border-0 last:pb-0"
+                          className="border-b border-gray-100 pb-4 sm:pb-6 last:border-0"
                         >
-                          <div className="flex items-start gap-4">
-                            <div className="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-lg flex-shrink-0 relative shadow-inner">
+                          <div className="flex items-start gap-3 sm:gap-4">
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold flex-shrink-0 relative">
                               {getInitials(review.user?.name || "U")}
                               {review.isVerifiedPurchase && (
-                                <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-sm">
-                                  <FaCheckCircle className="text-emerald-500" size={14} />
-                                </div>
+                                <FaCheckCircle className="absolute -bottom-1 -right-1 text-green-500 bg-white rounded-full" size={10} sm:size={14} />
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
-                                <h4 className="font-bold text-gray-900 text-base flex items-center gap-2">
-                                  {review.user?.name || "Anonymous"}
-                                  {review.isVerifiedPurchase && (
-                                    <span className="text-emerald-700 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                      <FaCheckCircle size={10} /> Verified Purchase
-                                    </span>
-                                  )}
-                                </h4>
-                                <span className="text-xs font-medium text-gray-400">
+                              <div className="flex flex-wrap items-center justify-between gap-1">
+                                <div>
+                                  <p className="font-medium text-gray-800 text-[10px] sm:text-sm flex items-center gap-1.5 sm:gap-2">
+                                    {review.user?.name || "Anonymous"}
+                                    {review.isVerifiedPurchase && (
+                                      <span className="text-green-600 text-[8px] sm:text-xs flex items-center gap-0.5 bg-green-50 px-1.5 sm:px-2 py-0.5 rounded-full">
+                                        <FaCheckCircle size={8} sm:size={10} /> Verified
+                                      </span>
+                                    )}
+                                  </p>
+                                  <div className="flex items-center gap-0.5 mt-0.5">
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                      <span key={star}>
+                                        {review.rating >= star ? (
+                                          <FaStar className="text-yellow-400 text-[8px] sm:text-xs" />
+                                        ) : (
+                                          <FaRegStar className="text-gray-300 text-[8px] sm:text-xs" />
+                                        )}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                                <span className="text-[8px] sm:text-xs text-gray-400">
                                   {formatDate(review.createdAt)}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-0.5 mb-3">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                  <span key={star}>
-                                    {review.rating >= star ? (
-                                      <FaStar className="text-yellow-400 text-sm" />
-                                    ) : (
-                                      <FaRegStar className="text-gray-300 text-sm" />
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
                               {review.comment && (
-                                <p className="text-gray-700 text-sm leading-relaxed break-words bg-gray-50/50 p-4 rounded-xl border border-gray-100">
+                                <p className="text-gray-600 mt-1 text-[10px] sm:text-sm leading-relaxed">
                                   {review.comment}
                                 </p>
                               )}
                               {review.images && review.images.length > 0 && (
-                                <div className="flex flex-wrap gap-3 mt-4">
+                                <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-1.5 sm:mt-2">
                                   {review.images.map((img, idx) => (
                                     <div
                                       key={idx}
                                       onClick={() => setLightboxImage(img.url)}
-                                      className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 cursor-pointer hover:opacity-90 hover:shadow-md transition-all"
+                                      className="relative w-10 h-10 sm:w-14 sm:h-14 rounded-lg overflow-hidden border border-gray-200 bg-gray-50 cursor-pointer hover:opacity-90 transition"
                                     >
-                                      <Image src={img.url} alt={`Review image ${idx + 1}`} fill className="object-cover" sizes="80px" />
+                                      <Image
+                                        src={img.url}
+                                        alt={`Review image ${idx + 1}`}
+                                        fill
+                                        className="object-cover"
+                                        sizes="40px"
+                                      />
                                     </div>
                                   ))}
                                 </div>
@@ -881,10 +876,10 @@ const ProductDetailPage = ({
                     </div>
 
                     {hasMoreReviews && (
-                      <div className="mt-8 text-center">
+                      <div className="mt-4 sm:mt-6 text-center">
                         <button
                           onClick={loadMoreReviews}
-                          className="text-gray-700 hover:text-gray-900 font-semibold text-sm bg-white border border-gray-300 hover:bg-gray-50 rounded-xl px-8 py-3 transition-colors shadow-sm"
+                          className="text-indigo-600 hover:text-indigo-800 font-medium text-[10px] sm:text-sm border border-indigo-200 hover:border-indigo-400 rounded-lg px-4 sm:px-6 py-1.5 sm:py-2 transition"
                         >
                           Load More Reviews ({visibleReviews.length} of {sortedReviews.length})
                         </button>
@@ -892,15 +887,9 @@ const ProductDetailPage = ({
                     )}
                   </>
                 ) : (
-                  <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100 border-dashed">
-                    <p className="text-gray-500 font-medium mb-4">No reviews yet. Be the first to review this product!</p>
-                    <Link
-                      href="/user/reviews"
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl transition-colors shadow-md inline-block"
-                    >
-                      Write a Review
-                    </Link>
-                  </div>
+                  <p className="text-gray-500 text-center py-4 sm:py-6 text-[10px] sm:text-sm">
+                    No reviews yet. Be the first!
+                  </p>
                 )}
               </div>
             )}
@@ -910,7 +899,7 @@ const ProductDetailPage = ({
           {frequentlyBought.length > 0 && (
             <ScrollableRow title="Frequently Bought Together">
               {frequentlyBought.map((p) => (
-                <div key={p._id} className="w-44 sm:w-56 flex-shrink-0 snap-start">
+                <div key={p._id} className="w-36 sm:w-56 h-64 sm:h-72 flex-shrink-0 overflow-hidden">
                   <ProductCard product={p} />
                 </div>
               ))}
@@ -921,7 +910,7 @@ const ProductDetailPage = ({
           {similarProducts.length > 0 && (
             <ScrollableRow title="You May Also Like">
               {similarProducts.map((p) => (
-                <div key={p._id} className="w-44 sm:w-56 flex-shrink-0 snap-start">
+                <div key={p._id} className="w-36 sm:w-56 h-64 sm:h-72 flex-shrink-0 overflow-hidden">
                   <ProductCard product={p} />
                 </div>
               ))}
@@ -932,7 +921,7 @@ const ProductDetailPage = ({
           {vendorProducts.length > 0 && (
             <ScrollableRow title="More from this store">
               {vendorProducts.map((p) => (
-                <div key={p._id} className="w-44 sm:w-56 flex-shrink-0 snap-start">
+                <div key={p._id} className="w-36 sm:w-56 h-64 sm:h-72 flex-shrink-0 overflow-hidden">
                   <ProductCard product={p} isMoreFromSeller />
                 </div>
               ))}
@@ -943,27 +932,26 @@ const ProductDetailPage = ({
         {/* Lightbox */}
         {lightboxImage && (
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 sm:p-8 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
             onClick={() => setLightboxImage(null)}
           >
-            <div className="relative w-full max-w-5xl h-full flex items-center justify-center">
+            <div className="relative max-w-4xl max-h-[90vh] w-full h-full flex items-center justify-center">
               <button
                 onClick={() => setLightboxImage(null)}
-                className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 text-white bg-black/50 hover:bg-white/20 rounded-full p-3 transition-colors focus:outline-none"
+                className="absolute top-2 sm:top-4 right-2 sm:right-4 z-50 text-white bg-black/50 hover:bg-black/80 rounded-full p-1.5 sm:p-2 transition focus:outline-none"
                 aria-label="Close lightbox"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 sm:h-8 sm:w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-              <div className="relative w-full h-[85vh]" onClick={(e) => e.stopPropagation()}>
+              <div className="relative w-full h-full" onClick={(e) => e.stopPropagation()}>
                 <Image
                   src={lightboxImage}
                   alt="Expanded view"
                   fill
                   className="object-contain"
                   sizes="100vw"
-                  priority
                 />
               </div>
             </div>
@@ -998,12 +986,12 @@ export async function getServerSideProps({ params }) {
     const product = productRes.data.product;
 
     let vendor = null;
-    const vendorIdStr = typeof product.vendorId === "object" && product.vendorId._id
+    const vendorIdStr = typeof product.vendorId === 'object' && product.vendorId._id
       ? product.vendorId._id.toString()
       : product.vendorId;
 
     if (product.vendorId) {
-      if (typeof product.vendorId === "object" && product.vendorId.name) {
+      if (typeof product.vendorId === 'object' && product.vendorId.name) {
         vendor = product.vendorId;
       } else {
         try {

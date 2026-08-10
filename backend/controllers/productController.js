@@ -357,24 +357,44 @@ const deleteProduct = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const updateProduct = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { 
-    name, 
-    price, 
+  // NOTE: isSponsored intentionally excluded — vendor cannot set this from here.
+  const {
+    name,
+    description,
+    shortDescription,
+    tags: tagsRaw,
+    price,
     originalPrice,
-    compareAtPrice, 
+    compareAtPrice,
     discountPrice,
-    stock, 
-    brand, 
-    mainCategory, 
-    subCategory, 
+    stock,
+    brand,
+    manufacturer,
+    warranty,
+    condition,
+    saleStart,
+    saleEnd,
+    metaTitle,
+    metaDescription,
+    metaKeywords: metaKeywordsRaw,
+    mainCategory,
+    subCategory,
     subSubCategory,
-    isSponsored,
     variants: variantsRaw,
     specifications: specificationsRaw,
-      existingImages: existingImagesRaw
+    existingImages: existingImagesRaw
   } = req.body;
 
   try {
+    // ── Server-side validation ───────────────────────────────────────────────
+    const VALID_CONDITIONS = ['new', 'refurbished', 'used', 'open_box'];
+    if (condition && !VALID_CONDITIONS.includes(condition)) {
+      return res.status(400).json({ message: `Invalid condition. Must be one of: ${VALID_CONDITIONS.join(', ')}` });
+    }
+    if (saleStart && saleEnd && new Date(saleEnd) <= new Date(saleStart)) {
+      return res.status(400).json({ message: 'Sale end date must be after sale start date' });
+    }
+
     let finalPrice = price !== undefined ? Number(price) : undefined;
     let finalCompareAtPrice = compareAtPrice !== undefined ? Number(compareAtPrice) : undefined;
 
@@ -400,13 +420,50 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       }
     }
 
-    const finalStock = parsedVariants.length > 0 
+    let parsedTags = undefined;
+    if (tagsRaw !== undefined) {
+      try {
+        parsedTags = typeof tagsRaw === 'string' ? JSON.parse(tagsRaw) : tagsRaw;
+      } catch {
+        parsedTags = [tagsRaw]; // fallback: treat as single-item array
+      }
+    }
+
+    let parsedMetaKeywords = undefined;
+    if (metaKeywordsRaw !== undefined) {
+      try {
+        parsedMetaKeywords = typeof metaKeywordsRaw === 'string' ? JSON.parse(metaKeywordsRaw) : metaKeywordsRaw;
+      } catch {
+        parsedMetaKeywords = [metaKeywordsRaw];
+      }
+    }
+
+    const finalStock = parsedVariants.length > 0
       ? parsedVariants.reduce((acc, v) => acc + (Number(v.quantity) || 0), 0)
       : (stock !== undefined ? Number(stock) : undefined);
 
     const updateData = { name, brand };
+
+    // ── Scalar text fields ───────────────────────────────────────────────────
+    if (description !== undefined) updateData.description = description;
+    if (shortDescription !== undefined) updateData.shortDescription = shortDescription;
+    if (manufacturer !== undefined) updateData.manufacturer = manufacturer;
+    if (warranty !== undefined) updateData.warranty = warranty;
+    if (condition) updateData.condition = condition;
+    if (metaTitle !== undefined) updateData.metaTitle = metaTitle;
+    if (metaDescription !== undefined) updateData.metaDescription = metaDescription;
+
+    // ── Array fields ─────────────────────────────────────────────────────────
+    if (parsedTags !== undefined) updateData.tags = parsedTags;
+    if (parsedMetaKeywords !== undefined) updateData.metaKeywords = parsedMetaKeywords;
+
+    // ── Sale dates ───────────────────────────────────────────────────────────
+    if (saleStart !== undefined) updateData.saleStart = saleStart ? new Date(saleStart) : null;
+    if (saleEnd !== undefined) updateData.saleEnd = saleEnd ? new Date(saleEnd) : null;
+
+    // ── Stock / pricing ──────────────────────────────────────────────────────
     if (finalStock !== undefined) updateData.stock = finalStock;
-    
+
     if (finalPrice !== undefined) updateData.price = finalPrice;
     if (finalCompareAtPrice !== undefined) {
       updateData.compareAtPrice = finalCompareAtPrice;
@@ -453,23 +510,8 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       updateData.subSubCategory = existingSubSubCategory._id;
     }
 
-    if (isSponsored !== undefined) {
-      const isSponsoredReq = isSponsored === 'true' || isSponsored === true;
-      if (isSponsoredReq && !existingProduct.isSponsored) {
-        // Enforce Sponsored Slots Limit
-        const sponsorCheck = await subscriptionService.canSponsorProduct(existingProduct.vendorId);
-        if (!sponsorCheck.allowed) {
-          return res.status(403).json({
-            message: sponsorCheck.reason,
-          });
-        }
-        updateData.isSponsored = true;
-        updateData.sponsorshipPackage = "silver";
-      } else if (!isSponsoredReq && existingProduct.isSponsored) {
-        updateData.isSponsored = false;
-        updateData.sponsorshipPackage = "none";
-      }
-    }
+    // isSponsored intentionally stripped — cannot be toggled via vendor product update.
+    // Sponsorship is managed exclusively through the paid boost payment flow.
 
 
 

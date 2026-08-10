@@ -199,8 +199,8 @@ const MinimalProductCard = ({ product }) => {
 
         {/* ── Content Block ── */}
         <div className="flex flex-col px-0.5 flex-1">
-          {/* Title: one line on mobile, two lines from sm up */}
-          <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 line-clamp-1 sm:line-clamp-2 leading-tight sm:leading-snug mb-1 sm:min-h-[2.4rem] group-hover:text-blue-600 transition-colors">
+          {/* Title: one line on mobile and desktop */}
+          <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 truncate leading-tight sm:leading-snug mb-1 group-hover:text-blue-600 transition-colors">
             {productName}
           </h4>
 

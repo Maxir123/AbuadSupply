@@ -348,8 +348,8 @@ const ProductCard = ({
               </p>
             )}
 
-            {/* Added break-words so long SEO names wrap cleanly without pushing borders */}
-            <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 line-clamp-2 break-words leading-snug mb-0.5">
+            {/* Truncated so long SEO names stay on 1 line without breaking layout */}
+            <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 truncate leading-snug mb-0.5">
               {productName}
             </h4>
 

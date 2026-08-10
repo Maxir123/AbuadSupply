@@ -83,7 +83,7 @@ const FeatureBar = () => {
             <p className="text-gray-800 font-bold text-xs md:text-sm mt-0.5">
               {feature.title}
             </p>
-            <p className="text-gray-500 text-[11px] md:text-xs">
+            <p className="text-gray-500 text-[11px] md:text-xs truncate">
               {feature.description}
             </p>
           </Link>

@@ -146,52 +146,76 @@ const attributeIcons = {
   manufacturer: FaBuilding,
 };
 
-// ── Specifications — balanced card grid ──
-// Handles attributes completely differently from the old version:
-// - Label sits ABOVE the value (never side-by-side), so a long spec name
-//   can never get crushed by a long value fighting it for space on the
-//   same line — the bug that produced "pr...", "d.", "G...", "KE..." labels.
-// - Values are left-aligned normal body text, so long paragraph-length specs
-//   (full port lists, full GPU names) wrap naturally instead of being
-//   force-fit into a right-aligned single line.
-// - Uses CSS `columns` (not flex/grid) so the browser balances the two
-//   columns by actual rendered height, not raw item count — a handful of
-//   long specs no longer makes one column run twice as long as the other.
-const ProductSpecifications = ({ specifications }) => {
-  if (!specifications || specifications.length === 0) return null;
+// ── Full Specifications Section ──
+// Pulled completely out of the hero card and given its own section further
+// down the page — cramming every spec into the same card as name/price/cart
+// is what made the hero card so tall on mobile. This section:
+// - Uses a real 2-column grid starting at mobile (not just desktop), via
+//   CSS `columns` so the browser balances the two columns by actual
+//   rendered height rather than raw item count.
+// - Label sits above the value (never beside it), so a long spec name can
+//   never get crushed by a long value fighting it for space on one line —
+//   the bug that produced "pr...", "d.", "G...", "KE..." labels.
+// - Shows only a capped preview by default and lets the person opt into
+//   the full list, instead of dumping the entire spec sheet on mobile.
+const SPEC_PREVIEW_COUNT = 6;
 
+const ProductSpecificationsSection = ({ specifications }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!specifications || specifications.length === 0) return null;
   const validSpecs = specifications.filter((spec) => spec.name && spec.value);
   if (validSpecs.length === 0) return null;
 
+  const hasMore = validSpecs.length > SPEC_PREVIEW_COUNT;
+  const visibleSpecs = expanded ? validSpecs : validSpecs.slice(0, SPEC_PREVIEW_COUNT);
+
   return (
-    <div className="mt-6" id="specifications">
-      <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-        <span className="border-l-4 border-indigo-500 pl-3">Specifications</span>
-      </h3>
-      <dl className="sm:columns-2 sm:gap-x-6">
-        {validSpecs.map((spec, idx) => {
-          const Icon = attributeIcons[spec.name.toLowerCase()];
-          return (
-            <div
-              key={idx}
-              className="break-inside-avoid mb-3 rounded-xl border border-gray-200 bg-gray-50/60 p-4"
-            >
-              <dt className="flex items-center gap-2 text-gray-500 text-xs uppercase tracking-wide font-semibold mb-1.5">
-                {Icon ? (
-                  <Icon size={13} className="text-indigo-400 flex-shrink-0" />
-                ) : (
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-300 flex-shrink-0" />
-                )}
-                <span>{spec.name}</span>
-              </dt>
-              <dd className="text-gray-900 text-sm leading-relaxed">
-                {spec.value}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-    </div>
+    <section className="mt-8 bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100" id="specifications">
+      <div className="bg-indigo-50/70 px-5 sm:px-8 py-4 border-b border-indigo-100 flex items-center justify-between">
+        <h2 className="text-lg sm:text-xl font-bold text-gray-800">Full Specifications</h2>
+        <span className="text-xs text-indigo-600 font-semibold bg-indigo-100 px-2.5 py-1 rounded-full flex-shrink-0">
+          {validSpecs.length} {validSpecs.length === 1 ? "spec" : "specs"}
+        </span>
+      </div>
+
+      <div className="p-4 sm:p-8">
+        <dl className="columns-2 gap-3 sm:gap-x-6 lg:columns-3">
+          {visibleSpecs.map((spec, idx) => {
+            const Icon = attributeIcons[spec.name.toLowerCase()];
+            return (
+              <div
+                key={idx}
+                className="break-inside-avoid mb-3 rounded-xl border border-gray-200 bg-gray-50/60 p-3 sm:p-4"
+              >
+                <dt className="flex items-center gap-1.5 text-gray-500 text-[10px] sm:text-xs uppercase tracking-wide font-semibold mb-1">
+                  {Icon ? (
+                    <Icon size={12} className="text-indigo-400 flex-shrink-0" />
+                  ) : (
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-300 flex-shrink-0" />
+                  )}
+                  <span>{spec.name}</span>
+                </dt>
+                <dd className="text-gray-900 text-xs sm:text-sm leading-relaxed">
+                  {spec.value}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+
+        {hasMore && (
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="mt-1 w-full sm:w-auto text-indigo-600 hover:text-indigo-800 font-medium text-sm border border-indigo-200 hover:border-indigo-400 rounded-lg px-6 py-2.5 transition"
+          >
+            {expanded
+              ? "Show fewer specifications"
+              : `View all ${validSpecs.length} specifications`}
+          </button>
+        )}
+      </div>
+    </section>
   );
 };
 
@@ -671,9 +695,6 @@ const ProductDetailPage = ({
                   </div>
                 </div>
 
-                {/* ─── Specifications ─── */}
-                <ProductSpecifications specifications={product.specifications} />
-
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <div className="flex items-center border border-gray-300 rounded-full overflow-hidden">
                     <button
@@ -717,6 +738,8 @@ const ProductDetailPage = ({
               </div>
             </div>
           </div>
+
+          <ProductSpecificationsSection specifications={product.specifications} />
 
           {/* ── Reviews ── */}
           <div className="mt-10 bg-white rounded-3xl shadow-xl p-6 md:p-8 border border-gray-100">

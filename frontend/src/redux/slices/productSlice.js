@@ -143,7 +143,10 @@ const productSlice = createSlice({
       state.successMessage = null;
     },
     clearProducts: (state) => {
-      state.similarProducts = []; 
+      state.similarProducts = [];
+    },
+    clearProduct: (state) => {
+      state.product = null;
     },
   },
   extraReducers: (builder) => {
@@ -249,6 +252,7 @@ const productSlice = createSlice({
       })
       .addCase(fetchVendorSingleProduct.pending, (state) => {
         state.isLoading = true;
+        state.product = null; // clear stale product so modal shows the spinner
       })
       .addCase(fetchVendorSingleProduct.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -263,6 +267,6 @@ const productSlice = createSlice({
   },
 });
 
-export const { clearErrors, clearMessages, clearProducts } = productSlice.actions;
+export const { clearErrors, clearMessages, clearProducts, clearProduct } = productSlice.actions;
 
 export default productSlice.reducer;

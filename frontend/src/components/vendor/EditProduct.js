@@ -119,6 +119,7 @@ const EditProduct = ({ productId }) => {
   const { brands } = useSelector((state) => state.brands);
 
   const [loading, setLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(true);
   const [errors, setErrors] = useState({});
 
   const [productData, setProductData] = useState({
@@ -165,20 +166,27 @@ const EditProduct = ({ productId }) => {
 
   // ── Initial Loads ─────────────────────────────────────────────────────────
   useEffect(() => {
-    dispatch(fetchCategories());
-    dispatch(fetchAllBrands());
-    if (productId) dispatch(fetchVendorSingleProduct(productId));
+    const load = async () => {
+      setIsFetching(true);
+      await Promise.all([
+        dispatch(fetchCategories()),
+        dispatch(fetchAllBrands()),
+        productId ? dispatch(fetchVendorSingleProduct(productId)) : Promise.resolve(),
+      ]);
+      setIsFetching(false);
+    };
+    load();
   }, [dispatch, productId]);
 
   // ── Pre-fill form from loaded product ────────────────────────────────────
   useEffect(() => {
-    if (!product || product._id !== productId) return;
+    if (!product) return;
 
     const toDateInput = (d) => {
       if (!d) return "";
       const date = new Date(d);
       if (isNaN(date)) return "";
-      return date.toISOString().slice(0, 16); // "YYYY-MM-DDTHH:mm"
+      return date.toISOString().slice(0, 16);
     };
 
     const resolveId = (field) => {
@@ -186,6 +194,13 @@ const EditProduct = ({ productId }) => {
       if (typeof field === "string") return field;
       return String(field._id || field);
     };
+
+    // Price mapping:
+    // compareAtPrice = the higher crossed-out "original" price
+    // price          = the actual selling price
+    // If compareAtPrice exists and is higher, both fields are filled.
+    // If no compareAtPrice (no discount), originalPrice = price, discountPrice = ""
+    const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
 
     setProductData({
       name: product.name || "",
@@ -199,9 +214,9 @@ const EditProduct = ({ productId }) => {
       mainCategory: resolveId(product.mainCategory),
       subCategory: resolveId(product.subCategory),
       subSubCategory: resolveId(product.subSubCategory),
-      originalPrice: product.compareAtPrice || product.price || "",
-      discountPrice: product.compareAtPrice ? product.price : "",
-      stock: product.stock || "",
+      originalPrice: hasDiscount ? String(product.compareAtPrice) : String(product.price || ""),
+      discountPrice: hasDiscount ? String(product.price) : "",
+      stock: product.stock != null ? String(product.stock) : "",
       saleStart: toDateInput(product.saleStart),
       saleEnd: toDateInput(product.saleEnd),
       metaTitle: product.metaTitle || "",
@@ -211,7 +226,7 @@ const EditProduct = ({ productId }) => {
       variants: Array.isArray(product.variants) ? product.variants : [],
       isFeatured: product.isFeatured || false,
     });
-  }, [product, productId]);
+  }, [product]);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleInputChange = (e) => {
@@ -348,7 +363,7 @@ const EditProduct = ({ productId }) => {
   };
 
   // ── Loading ───────────────────────────────────────────────────────────────
-  if (isLoading && !productData.name) {
+  if (isFetching) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
@@ -700,72 +715,155 @@ const EditProduct = ({ productId }) => {
           </CardContent>
         </Card>
 
-        {/* ── Specifications ── */}
-        <Card className="border-gray-100 shadow-sm rounded-xl">
+        {/* ── Specifications (Jumia-style card grid) ── */}
+        <Card className="border-gray-100 shadow-sm rounded-xl overflow-hidden">
           <CardContent className="p-4 sm:p-5">
-            <SectionHeader icon={Search} title="Specifications" />
-            <hr className="mb-4 border-gray-100" />
-            <div className="space-y-3">
-              {productData.specifications.map((spec, index) => (
-                <div
-                  key={index}
-                  className="flex flex-wrap sm:flex-nowrap gap-2 items-end p-3 bg-gray-50 rounded-lg border border-gray-200"
-                >
-                  <div className="w-full sm:w-1/3">
-                    <Label className="text-xs font-semibold text-gray-700 block mb-1">Label</Label>
-                    <Input
-                      placeholder="e.g. Memory"
-                      className="bg-white"
-                      value={spec.name}
-                      onChange={(e) => updateSpecification(index, "name", e.target.value)}
-                    />
-                  </div>
-                  <div className="w-full sm:w-1/3">
-                    <Label className="text-xs font-semibold text-gray-700 block mb-1">Value</Label>
-                    <Input
-                      placeholder="e.g. 16GB"
-                      className="bg-white"
-                      value={spec.value}
-                      onChange={(e) => updateSpecification(index, "value", e.target.value)}
-                    />
-                  </div>
-                  <div className="w-full sm:w-1/4">
-                    <Label className="text-xs font-semibold text-gray-700 block mb-1">Group (Optional)</Label>
-                    <Input
-                      placeholder="e.g. Performance"
-                      className="bg-white"
-                      value={spec.group || ""}
-                      onChange={(e) => updateSpecification(index, "group", e.target.value)}
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => removeSpecification(index)}
-                    className="w-full sm:w-auto text-red-500 hover:text-red-700 hover:bg-red-50"
-                  >
-                    <Trash2 className="w-4 h-4 sm:mr-0" />
-                    <span className="sm:hidden ml-2">Remove</span>
-                  </Button>
-                </div>
-              ))}
+            <div className="flex items-center justify-between mb-3">
+              <SectionHeader icon={Search} title="Specifications" />
               <Button
                 type="button"
+                size="sm"
                 variant="outline"
                 onClick={addSpecification}
-                className="w-full sm:w-auto text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                className="h-9 shrink-0 text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
               >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Specification
+                <Plus className="w-4 h-4 mr-1" />
+                Add Spec
               </Button>
             </div>
+            <hr className="mb-4 border-gray-100" />
+
+            {productData.specifications.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
+                <Search className="w-8 h-8 text-gray-300 mb-2" />
+                <p className="text-sm font-medium text-gray-400">No specifications yet</p>
+                <p className="text-xs text-gray-300 mt-0.5">Click "Add Spec" to list technical details</p>
+              </div>
+            ) : (
+              <>
+                {/* Group specs by their group name */}
+                {(() => {
+                  const ungrouped = productData.specifications.filter(s => !s.group);
+                  const grouped = productData.specifications.reduce((acc, s, i) => {
+                    if (!s.group) return acc;
+                    if (!acc[s.group]) acc[s.group] = [];
+                    acc[s.group].push({ ...s, _idx: i });
+                    return acc;
+                  }, {});
+                  const ungroupedWithIdx = ungrouped.map((s) => ({
+                    ...s,
+                    _idx: productData.specifications.indexOf(s),
+                  }));
+
+                  return (
+                    <div className="space-y-5">
+                      {/* Ungrouped specs */}
+                      {ungroupedWithIdx.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 border border-gray-200 rounded-lg overflow-hidden divide-x divide-y divide-gray-200">
+                          {ungroupedWithIdx.map(({ _idx }) => {
+                            const spec = productData.specifications[_idx];
+                            return (
+                              <div key={_idx} className="relative group bg-white p-3 sm:p-4">
+                                {/* Delete overlay */}
+                                <button
+                                  type="button"
+                                  onClick={() => removeSpecification(_idx)}
+                                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 rounded-full bg-red-50 flex items-center justify-center text-red-400 hover:bg-red-100 hover:text-red-600"
+                                  title="Remove"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                                {/* Label */}
+                                <p className="text-[10px] uppercase font-bold tracking-wider text-gray-400 mb-1.5">
+                                  {spec.name || <span className="italic text-gray-300">Label</span>}
+                                </p>
+                                {/* Inputs */}
+                                <Input
+                                  placeholder="Label (e.g. Memory)"
+                                  value={spec.name}
+                                  onChange={(e) => updateSpecification(_idx, "name", e.target.value)}
+                                  className="h-7 text-xs mb-1.5 bg-gray-50 border-gray-200"
+                                />
+                                <Input
+                                  placeholder="Value (e.g. 16GB)"
+                                  value={spec.value}
+                                  onChange={(e) => updateSpecification(_idx, "value", e.target.value)}
+                                  className="h-7 text-xs mb-1.5 bg-gray-50 border-gray-200 font-medium text-gray-800"
+                                />
+                                <Input
+                                  placeholder="Group (optional)"
+                                  value={spec.group || ""}
+                                  onChange={(e) => updateSpecification(_idx, "group", e.target.value)}
+                                  className="h-7 text-[11px] bg-gray-50 border-gray-200 text-gray-400"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Grouped specs */}
+                      {Object.entries(grouped).map(([groupName, specs]) => (
+                        <div key={groupName}>
+                          <p className="text-[11px] uppercase font-bold tracking-wider text-gray-500 mb-2 px-1">
+                            {groupName}
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 border border-gray-200 rounded-lg overflow-hidden divide-x divide-y divide-gray-200">
+                            {specs.map(({ _idx }) => {
+                              const spec = productData.specifications[_idx];
+                              return (
+                                <div key={_idx} className="relative group bg-white p-3 sm:p-4">
+                                  <button
+                                    type="button"
+                                    onClick={() => removeSpecification(_idx)}
+                                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 rounded-full bg-red-50 flex items-center justify-center text-red-400 hover:bg-red-100 hover:text-red-600"
+                                    title="Remove"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                  <p className="text-[10px] uppercase font-bold tracking-wider text-gray-400 mb-1.5">
+                                    {spec.name || <span className="italic text-gray-300">Label</span>}
+                                  </p>
+                                  <Input
+                                    placeholder="Label"
+                                    value={spec.name}
+                                    onChange={(e) => updateSpecification(_idx, "name", e.target.value)}
+                                    className="h-7 text-xs mb-1.5 bg-gray-50 border-gray-200"
+                                  />
+                                  <Input
+                                    placeholder="Value"
+                                    value={spec.value}
+                                    onChange={(e) => updateSpecification(_idx, "value", e.target.value)}
+                                    className="h-7 text-xs mb-1.5 bg-gray-50 border-gray-200 font-medium text-gray-800"
+                                  />
+                                  <Input
+                                    placeholder="Group (optional)"
+                                    value={spec.group || ""}
+                                    onChange={(e) => updateSpecification(_idx, "group", e.target.value)}
+                                    className="h-7 text-[11px] bg-gray-50 border-gray-200 text-gray-400"
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+
+                <p className="text-xs text-gray-400 mt-2">
+                  💡 Hover over any tile to reveal the delete button. Use the <strong>Group</strong> field to cluster related specs (e.g. &quot;Performance&quot;, &quot;Connectivity&quot;).
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
 
-        {/* ── Variants ── */}
-        <Card className="border-gray-100 shadow-sm rounded-xl">
+        {/* ── Variants (Jumia-style structured table) ── */}
+        <Card className="border-gray-100 shadow-sm rounded-xl overflow-hidden">
           <CardContent className="p-4 sm:p-5">
-            <div className="flex justify-between items-center mb-3">
+            <div className="flex items-center justify-between mb-3">
               <SectionHeader icon={Tag} title="Product Variants" />
               <Button type="button" size="sm" variant="outline" onClick={addVariant} className="h-9 shrink-0">
                 <Plus className="w-4 h-4 mr-1" />
@@ -775,73 +873,117 @@ const EditProduct = ({ productId }) => {
             <hr className="mb-4 border-gray-100" />
 
             {productData.variants.length === 0 ? (
-              <p className="text-sm text-gray-400">No variants. Base price and stock will be used.</p>
+              <div className="flex flex-col items-center justify-center py-10 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
+                <Tag className="w-8 h-8 text-gray-300 mb-2" />
+                <p className="text-sm font-medium text-gray-400">No variants yet</p>
+                <p className="text-xs text-gray-300 mt-0.5">Add variants for different sizes or colours</p>
+              </div>
             ) : (
-              <div className="space-y-3">
-                {productData.variants.map((variant, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-6 sm:grid-cols-12 gap-2 items-end border p-3 rounded-lg bg-gray-50"
-                  >
-                    <div className="col-span-3 sm:col-span-2">
-                      <Label className="text-xs font-medium mb-1 block">Size</Label>
-                      <Input
-                        placeholder="e.g. M, 42"
-                        value={variant.size}
-                        onChange={(e) => updateVariant(idx, "size", e.target.value)}
-                        className="h-9"
-                      />
+              <div className="rounded-xl border border-gray-200 overflow-hidden">
+                {/* Table header */}
+                <div className="grid grid-cols-12 gap-0 bg-gray-50 border-b border-gray-200">
+                  {["Colour", "Size", "Price (₦)", "Stock", ""].map((h, i) => (
+                    <div
+                      key={i}
+                      className={`py-2 px-3 text-[10px] uppercase font-bold tracking-wider text-gray-500 ${
+                        i === 0 ? "col-span-4" : i === 1 ? "col-span-2" : i === 2 ? "col-span-2" : i === 3 ? "col-span-2" : "col-span-2 text-right"
+                      }`}
+                    >
+                      {h}
                     </div>
-                    <div className="col-span-3 sm:col-span-3">
-                      <Label className="text-xs font-medium mb-1 block">Color Name</Label>
-                      <Input
-                        placeholder="e.g. Red"
-                        value={variant.color}
-                        onChange={(e) => updateVariant(idx, "color", e.target.value)}
-                        className="h-9"
-                      />
+                  ))}
+                </div>
+
+                {/* Rows */}
+                <div className="divide-y divide-gray-100">
+                  {productData.variants.map((variant, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-0 items-center group hover:bg-blue-50/30 transition-colors">
+
+                      {/* Colour — swatch + name + hex */}
+                      <div className="col-span-4 flex items-center gap-2 px-3 py-2">
+                        <label
+                          className="w-7 h-7 rounded-full border-2 border-white shadow-md cursor-pointer shrink-0 ring-1 ring-gray-200 hover:ring-blue-400 transition-shadow"
+                          style={{ background: variant.colorHex || "#e5e7eb" }}
+                          title="Pick colour"
+                        >
+                          <input
+                            type="color"
+                            value={variant.colorHex || "#000000"}
+                            onChange={(e) => updateVariant(idx, "colorHex", e.target.value)}
+                            className="sr-only"
+                          />
+                        </label>
+                        <Input
+                          placeholder="Colour name"
+                          value={variant.color}
+                          onChange={(e) => updateVariant(idx, "color", e.target.value)}
+                          className="h-8 text-sm border-gray-200 bg-white"
+                        />
+                      </div>
+
+                      {/* Size */}
+                      <div className="col-span-2 px-2 py-2">
+                        <Input
+                          placeholder="M, XL, 42…"
+                          value={variant.size}
+                          onChange={(e) => updateVariant(idx, "size", e.target.value)}
+                          className="h-8 text-sm border-gray-200 bg-white"
+                        />
+                      </div>
+
+                      {/* Price */}
+                      <div className="col-span-2 px-2 py-2">
+                        <div className="relative">
+                          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">₦</span>
+                          <Input
+                            type="number"
+                            placeholder="0"
+                            value={variant.amount}
+                            onChange={(e) => updateVariant(idx, "amount", e.target.value)}
+                            className="h-8 text-sm pl-5 border-gray-200 bg-white"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Stock */}
+                      <div className="col-span-2 px-2 py-2">
+                        <Input
+                          type="number"
+                          placeholder="0"
+                          value={variant.quantity}
+                          onChange={(e) => updateVariant(idx, "quantity", e.target.value)}
+                          className="h-8 text-sm border-gray-200 bg-white"
+                        />
+                      </div>
+
+                      {/* Delete */}
+                      <div className="col-span-2 flex justify-end px-3">
+                        <button
+                          type="button"
+                          onClick={() => removeVariant(idx)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity w-7 h-7 rounded-full bg-red-50 flex items-center justify-center text-red-400 hover:bg-red-100 hover:text-red-600"
+                          title="Remove variant"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="col-span-2 sm:col-span-2">
-                      <Label className="text-xs font-medium mb-1 block">Color Hex</Label>
-                      <Input
-                        type="color"
-                        value={variant.colorHex || "#000000"}
-                        onChange={(e) => updateVariant(idx, "colorHex", e.target.value)}
-                        className="h-8 p-1 w-full"
-                      />
-                    </div>
-                    <div className="col-span-2 sm:col-span-2">
-                      <Label className="text-xs font-medium mb-1 block">Price (₦)</Label>
-                      <Input
-                        type="number"
-                        placeholder="Base"
-                        value={variant.amount}
-                        onChange={(e) => updateVariant(idx, "amount", e.target.value)}
-                        className="h-9"
-                      />
-                    </div>
-                    <div className="col-span-1 sm:col-span-2">
-                      <Label className="text-xs font-medium mb-1 block">Stock</Label>
-                      <Input
-                        type="number"
-                        value={variant.quantity}
-                        onChange={(e) => updateVariant(idx, "quantity", e.target.value)}
-                        className="h-9"
-                      />
-                    </div>
-                    <div className="col-span-1 sm:col-span-1 flex justify-end">
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        className="h-8 w-8 rounded-full"
-                        onClick={() => removeVariant(idx)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+
+                {/* Footer summary */}
+                <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-t border-gray-200">
+                  <p className="text-xs text-gray-500">
+                    {productData.variants.length} variant{productData.variants.length !== 1 ? "s" : ""} •{" "}
+                    Total stock:{" "}
+                    <strong className="text-gray-700">
+                      {productData.variants.reduce((s, v) => s + (Number(v.quantity) || 0), 0)}
+                    </strong>
+                  </p>
+                  <Button type="button" size="sm" variant="ghost" onClick={addVariant} className="h-7 text-xs text-blue-600 hover:bg-blue-50">
+                    <Plus className="w-3 h-3 mr-1" /> Add row
+                  </Button>
+                </div>
               </div>
             )}
           </CardContent>

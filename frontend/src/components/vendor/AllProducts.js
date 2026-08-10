@@ -34,6 +34,7 @@ import {
   vendorDeleteProduct,
   vendorGetAllProducts,
   vendorUpdateProduct,
+  clearProduct,
 } from "../../redux/slices/productSlice";
 import { fetchAllBrands } from "@/redux/slices/brandSlice";
 import {
@@ -199,6 +200,7 @@ const AllProducts = () => {
   };
 
   const handleViewProduct = async (productId) => {
+    dispatch(clearProduct());   // clear any stale product from a previous view/edit
     setIsViewLoading(true);
     setOpenViewModal(true);
     await dispatch(fetchVendorSingleProduct(productId));

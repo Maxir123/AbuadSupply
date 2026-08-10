@@ -326,9 +326,12 @@ const getVendorAllProducts = expressAsyncHandler(async (req, res) => {
       return res.status(400).json({ message: 'Invalid vendor ID' });
     }
 
-    const result = await rankingEngine._dbLevelSort({ vendorId }, 'newest', 1, 1000);
+    const products = await Product.find({ vendorId })
+      .select('-reviews')
+      .sort({ createdAt: -1 })
+      .lean();
 
-    return res.status(200).json({ success: true, products: result.products || [] });
+    return res.status(200).json({ success: true, products });
   } catch (error) {
     console.error('Error fetching products:', error.message);
     return res.status(500).json({ message: 'Server error' });

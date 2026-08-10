@@ -146,52 +146,51 @@ const attributeIcons = {
   manufacturer: FaBuilding,
 };
 
-// ── Specifications — responsive two-column layout ──
-// Handles attributes differently from the old version: instead of one long
-// flat, zebra-striped list, specs are split into two independent columns
-// that merge into a real 2-column grid at `sm:` and up. On mobile it's just
-// one clean stacked list (both halves render top to bottom, order preserved)
-// with no media-query hacks and no risk of cramped label/value pairs.
+// ── Specifications — balanced card grid ──
+// Handles attributes completely differently from the old version:
+// - Label sits ABOVE the value (never side-by-side), so a long spec name
+//   can never get crushed by a long value fighting it for space on the
+//   same line — the bug that produced "pr...", "d.", "G...", "KE..." labels.
+// - Values are left-aligned normal body text, so long paragraph-length specs
+//   (full port lists, full GPU names) wrap naturally instead of being
+//   force-fit into a right-aligned single line.
+// - Uses CSS `columns` (not flex/grid) so the browser balances the two
+//   columns by actual rendered height, not raw item count — a handful of
+//   long specs no longer makes one column run twice as long as the other.
 const ProductSpecifications = ({ specifications }) => {
   if (!specifications || specifications.length === 0) return null;
 
   const validSpecs = specifications.filter((spec) => spec.name && spec.value);
   if (validSpecs.length === 0) return null;
 
-  const midpoint = Math.ceil(validSpecs.length / 2);
-  const columns = [validSpecs.slice(0, midpoint), validSpecs.slice(midpoint)];
-
-  const SpecRow = ({ spec }) => {
-    const Icon = attributeIcons[spec.name.toLowerCase()];
-    return (
-      <div className="flex items-center justify-between gap-4 py-3 border-b border-gray-200 last:border-b-0">
-        <dt className="flex items-center gap-2 text-gray-500 text-sm min-w-0">
-          {Icon ? (
-            <Icon size={14} className="text-gray-400 flex-shrink-0" />
-          ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-gray-300 flex-shrink-0" />
-          )}
-          <span className="truncate">{spec.name}</span>
-        </dt>
-        <dd className="text-gray-900 font-medium text-sm text-right">{spec.value}</dd>
-      </div>
-    );
-  };
-
   return (
     <div className="mt-6" id="specifications">
       <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
         <span className="border-l-4 border-indigo-500 pl-3">Specifications</span>
       </h3>
-      <div className="rounded-2xl border border-gray-200 bg-gray-50/60 p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-10">
-        {columns.map((col, colIdx) => (
-          <dl key={colIdx}>
-            {col.map((spec, idx) => (
-              <SpecRow key={idx} spec={spec} />
-            ))}
-          </dl>
-        ))}
-      </div>
+      <dl className="sm:columns-2 sm:gap-x-6">
+        {validSpecs.map((spec, idx) => {
+          const Icon = attributeIcons[spec.name.toLowerCase()];
+          return (
+            <div
+              key={idx}
+              className="break-inside-avoid mb-3 rounded-xl border border-gray-200 bg-gray-50/60 p-4"
+            >
+              <dt className="flex items-center gap-2 text-gray-500 text-xs uppercase tracking-wide font-semibold mb-1.5">
+                {Icon ? (
+                  <Icon size={13} className="text-indigo-400 flex-shrink-0" />
+                ) : (
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-300 flex-shrink-0" />
+                )}
+                <span>{spec.name}</span>
+              </dt>
+              <dd className="text-gray-900 text-sm leading-relaxed">
+                {spec.value}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
     </div>
   );
 };

@@ -20,7 +20,7 @@ const VendorCreateFlashSale = () => {
 
         {/* Content Scroll Area */}
         <main className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden bg-gray-50" style={{ WebkitOverflowScrolling: 'touch' }}>
-          <div className="w-full py-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+          <div className="w-full pt-6 pb-24 lg:pb-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
             <CreateFlashSale />
           </div>
         </main>

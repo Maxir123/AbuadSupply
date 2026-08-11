@@ -14,7 +14,7 @@ const VendorCreateProductPage = () => {
         {/* Sidebar – hidden on mobile, visible on md+ */}
         <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={4} />
         </div>
-        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-3 sm:px-4 pt-4 sm:pt-6 md:pt-8 pb-24 lg:pb-8" style={{ WebkitOverflowScrolling: 'touch' }}>
           <CreateProduct />
         </div>
       </div>

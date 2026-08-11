@@ -37,6 +37,16 @@ const NAV_ITEMS = [  { path: "/vendor/dashboard", label: "Dashboard", icon: MdOu
 
 ];
 
+// The 4 always-visible bottom tabs on mobile — everything else lives behind
+// "More". requiresActive mirrors the same flag DashboardSideBar.js uses so
+// a pending/inactive vendor sees the same locked state in both places.
+const PRIMARY_TABS = [
+  { path: "/vendor/dashboard", label: "Home", icon: MdOutlineDashboard, requiresActive: false },
+  { path: "/vendor/products", label: "Products", icon: FiPackage, requiresActive: true },
+  { path: "/vendor/create-product", label: "Add", icon: IoMdAdd, requiresActive: true },
+  { path: "/vendor/orders", label: "Orders", icon: FiShoppingBag, requiresActive: true },
+];
+
 const DashboardHeader = () => {
   const dispatch = useDispatch();
   const router = useRouter();
@@ -211,14 +221,15 @@ const DashboardHeader = () => {
               </div>
             )}
           </div>
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="lg:hidden p-1 sm:p-1.5 rounded-md hover:bg-gray-100 transition text-gray-600">
-            {mobileMenuOpen ? <AiOutlineClose size={16} className="sm:w-5 sm:h-5" /> : <AiOutlineMenu size={16} className="sm:w-5 sm:h-5" />}
-          </button>
         </div>
         {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 top-[48px] sm:top-[56px] bg-black/40 z-40">
-            <div className="absolute right-0 w-56 sm:w-64 md:w-72 h-full bg-white shadow-lg flex flex-col">
-              <div className="p-2 sm:p-3 border-b bg-gray-50">
+          <>
+            <div
+              className="lg:hidden fixed inset-x-0 top-[48px] sm:top-[56px] bottom-16 bg-black/40 z-30"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <div className="lg:hidden fixed inset-x-0 bottom-16 z-40 bg-white rounded-t-2xl shadow-2xl max-h-[65vh] flex flex-col">
+              <div className="p-2 sm:p-3 border-b bg-gray-50 rounded-t-2xl flex-shrink-0">
                 <p className="font-semibold text-[10px] sm:text-xs text-gray-800">{vendorInfo?.name}</p>
                 <p className="text-[8px] sm:text-[9px] text-gray-500 mb-1">{vendorInfo?.email}</p>
                 {canSell ? (
@@ -229,7 +240,7 @@ const DashboardHeader = () => {
                   <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-semibold text-yellow-600 bg-yellow-50 border border-yellow-100 px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">Pending</span>
                 )}
               </div>
-              <nav className="flex flex-col p-1.5 sm:p-2 space-y-0.5 flex-grow overflow-y-auto">
+              <nav className="flex flex-col p-1.5 sm:p-2 space-y-0.5 overflow-y-auto">
                 {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
                   const active = isActive(path);
                   return (
@@ -240,14 +251,54 @@ const DashboardHeader = () => {
                   );
                 })}
               </nav>
-              <div className="p-1.5 sm:p-2 border-t">
+              <div className="p-1.5 sm:p-2 border-t flex-shrink-0">
                 <button onClick={() => { setMobileMenuOpen(false); handleLogout(); }} className="w-full flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3 py-1.5 md:py-1.5 sm:py-2 rounded-lg text-red-600 hover:bg-red-50 transition text-[9px] sm:text-xs">
                   <LuLogOut size={14} className="sm:w-4 sm:h-4" /> <span className="font-medium">Logout</span>
                 </button>
               </div>
             </div>
-          </div>
+          </>
         )}
+
+        {/* ── Fixed bottom tab bar (mobile/tablet only) ── */}
+        <nav
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 flex items-stretch"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          {PRIMARY_TABS.map(({ path, label, icon: Icon, requiresActive }) => {
+            const active = isActive(path);
+            const locked = requiresActive && !canSell;
+            if (locked) {
+              return (
+                <div key={path} className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2 text-gray-300 select-none">
+                  <div className="relative">
+                    <Icon size={20} />
+                    <FaLock size={7} className="absolute -bottom-0.5 -right-1.5 bg-white rounded-full p-[1px]" />
+                  </div>
+                  <span className="text-[10px] font-medium">{label}</span>
+                </div>
+              );
+            }
+            return (
+              <Link
+                key={path}
+                href={path}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition ${active ? "text-blue-600" : "text-gray-500"}`}
+              >
+                <Icon size={20} />
+                <span className="text-[10px] font-medium">{label}</span>
+              </Link>
+            );
+          })}
+          <button
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition ${mobileMenuOpen ? "text-blue-600" : "text-gray-500"}`}
+          >
+            {mobileMenuOpen ? <AiOutlineClose size={20} /> : <AiOutlineMenu size={20} />}
+            <span className="text-[10px] font-medium">More</span>
+          </button>
+        </nav>
       </header>
     </>
   );

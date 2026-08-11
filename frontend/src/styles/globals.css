@@ -47,21 +47,7 @@
   }
 }
 
-/* Fix for Quill's hidden paste container stretching the page layout.
-   When large text is pasted, Quill intercepts it into .ql-clipboard.
-   By default it is position:absolute, which can stretch the document's
-   scrollHeight and cause a huge empty space at the bottom of the page.
-   Forcing position:fixed and 1px dimensions prevents this entirely. */
-.ql-clipboard {
-  position: fixed !important;
-  left: -100000px !important;
-  top: 0 !important;
-  width: 1px !important;
-  height: 1px !important;
-  max-height: 1px !important;
-  overflow: hidden !important;
-  opacity: 0 !important;
-}
+
 
 
 /* Import fonts */

@@ -32,28 +32,37 @@ const RichTextEditor = ({ value, onChange, className }) => {
 
       quillInstance.current = quill;
 
-      // ── Height lock via inline styles (highest specificity – beats any stylesheet) ──
-      // quill.root is the .ql-editor contenteditable div
-      quill.root.style.minHeight = '110px';
-      quill.root.style.maxHeight = '260px';
-      quill.root.style.overflowY = 'auto';
-      quill.root.style.height   = 'auto'; // override Quill's own height:100%
-
-      // Also cap the .ql-container so it never reports a larger height to the page
       const qlContainer = quill.root.parentElement;
-      if (qlContainer) {
-        qlContainer.style.maxHeight = '260px';
-        qlContainer.style.overflow  = 'hidden';
-      }
+
+      // Re-applied on init AND every text-change (paste resets height otherwise)
+      const applyHeightLock = () => {
+        quill.root.style.height    = 'auto';   // override Quill's height:100%
+        quill.root.style.minHeight = '110px';
+        quill.root.style.maxHeight = '260px';
+        quill.root.style.overflowY = 'auto';
+        if (qlContainer) {
+          qlContainer.style.maxHeight = '260px';
+          qlContainer.style.overflow  = 'hidden';
+        }
+      };
+
+      // Apply immediately after init
+      applyHeightLock();
 
       if (value) {
         quill.root.innerHTML = value;
+        // Re-apply after setting initial content (innerHTML resets inline styles)
+        applyHeightLock();
       }
 
       quill.on('text-change', () => {
+        // Re-apply after every change — paste triggers text-change and Quill
+        // can recalculate layout, resetting the height constraint
+        applyHeightLock();
         onChangeRef.current?.(quill.root.innerHTML);
       });
     });
+
 
     const container = containerRef.current;
     return () => {

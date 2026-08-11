@@ -20,7 +20,7 @@ const VendorCouponsPage = () => {
         </div>
         
         {/* Content - scrolls independently */}
-        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden pb-24 md:pb-8" style={{ WebkitOverflowScrolling: 'touch' }}>
           <div className="px-3 sm:px-4 py-4 sm:py-6 md:py-8">
             <AllCoupons />
           </div>

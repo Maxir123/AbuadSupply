@@ -97,6 +97,17 @@ const RichTextEditor = ({ value, onChange, className }) => {
           line-height: 1.5;
         }
 
+        /* Quill's default image handler embeds images at native resolution
+           with no size constraint — without this, a normal photo blows out
+           of the editor box instead of scaling to fit. */
+        .rich-text-editor-responsive .ql-editor img {
+          max-width: 100%;
+          height: auto;
+          border-radius: 0.375rem;
+          margin: 0.5rem 0;
+          display: block;
+        }
+
         /* Toolbar buttons – touch‑friendly on mobile */
         .rich-text-editor-responsive .ql-toolbar button {
           width: 28px;

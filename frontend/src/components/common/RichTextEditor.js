@@ -50,8 +50,9 @@ const RichTextEditor = ({ value, onChange, className }) => {
       applyHeightLock();
 
       if (value) {
-        quill.root.innerHTML = value;
-        // Re-apply after setting initial content (innerHTML resets inline styles)
+        const delta = quill.clipboard.convert({ html: value });
+        quill.setContents(delta, 'silent');
+        // Re-apply after setting initial content
         applyHeightLock();
       }
 
@@ -78,7 +79,9 @@ const RichTextEditor = ({ value, onChange, className }) => {
     if (quillInstance.current && value !== undefined) {
       const currentHTML = quillInstance.current.root.innerHTML;
       if (currentHTML !== value && value !== `<p><br></p>`) {
-        quillInstance.current.root.innerHTML = value || '';
+        const safeValue = value || '';
+        const delta = quillInstance.current.clipboard.convert({ html: safeValue });
+        quillInstance.current.setContents(delta, 'silent');
       }
     }
   }, [value]);

@@ -43,6 +43,19 @@ const RichTextEditor = ({ value, onChange, className }) => {
         if (qlContainer) {
           qlContainer.style.maxHeight = '260px';
           qlContainer.style.overflow  = 'hidden';
+          
+          // JS-level fix for the clipboard stretching bug (bypasses CSS cache)
+          const clipboard = qlContainer.querySelector('.ql-clipboard');
+          if (clipboard) {
+            clipboard.style.position = 'fixed';
+            clipboard.style.left = '-100000px';
+            clipboard.style.top = '0';
+            clipboard.style.width = '1px';
+            clipboard.style.height = '1px';
+            clipboard.style.maxHeight = '1px';
+            clipboard.style.overflow = 'hidden';
+            clipboard.style.opacity = '0';
+          }
         }
       };
 

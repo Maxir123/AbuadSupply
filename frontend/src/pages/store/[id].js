@@ -21,7 +21,7 @@ const formatNaira = (amount) => {
   }).format(amount || 0);
 };
 
-const StorePage = ({ vendor, products = [], categories = [] }) => {
+const StorePage = ({ vendor, products = [], categories = [], sales = [] }) => {
   const router = useRouter();
   
   const { userInfo } = useSelector((state) => state.auth || state.user || {});
@@ -286,12 +286,32 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
             </div>
           </div>
 
-          {/* Products Section */}
-          {products.length === 0 ? (
-            <div className="bg-white rounded-xl p-8 sm:p-12 text-center">
-              <p className="text-gray-500 text-sm sm:text-lg">No products available from this store yet.</p>
+          {/* Active Sales Section */}
+          {sales && sales.length > 0 && (
+            <div className="mb-10 sm:mb-12">
+              <div className="flex justify-between items-center mb-4 sm:mb-6 bg-red-50 p-3 sm:p-4 rounded-xl border border-red-100">
+                <div className="flex items-center gap-2">
+                  <span className="text-xl sm:text-2xl">🔥</span>
+                  <div>
+                    <h2 className="text-base sm:text-xl md:text-2xl font-bold text-red-700">Active Flash Sales</h2>
+                    <p className="text-[10px] sm:text-xs text-red-500">Grab these limited-time deals from {vendor.name}!</p>
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-6">
+                {sales.map((sale) => (
+                  <ProductCard key={sale._id} product={sale} isSale={true} />
+                ))}
+              </div>
             </div>
-          ) : (
+          )}
+
+          {/* Products Section */}
+          {products.length === 0 && (!sales || sales.length === 0) ? (
+            <div className="bg-white rounded-xl p-8 sm:p-12 text-center shadow-sm">
+              <p className="text-gray-500 text-sm sm:text-lg">No products or sales available from this store yet.</p>
+            </div>
+          ) : products.length > 0 ? (
             <div>
               <div className="flex justify-between items-center mb-4 sm:mb-6">
                 <h2 className="text-base sm:text-xl md:text-2xl font-bold text-gray-800">All Products</h2>
@@ -311,7 +331,7 @@ const StorePage = ({ vendor, products = [], categories = [] }) => {
                 ))}
               </div>
             </div>
-          )}
+          ) : null}
 
           {/* Footer link to all vendors – compact */}
           <div className="mt-8 sm:mt-12 text-center">
@@ -338,19 +358,29 @@ export async function getServerSideProps({ params }) {
   const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
   try {
-    const [vendorRes, productsRes, categoriesRes] = await Promise.all([
+    const [vendorRes, productsRes, categoriesRes, salesRes] = await Promise.all([
       axios.get(`${baseURL}/api/vendors/${id}`).catch(() => null),
       axios.get(`${baseURL}/api/products/${id}/products`).catch(() => null),
       axios.get(`${baseURL}/api/categories`).catch(() => null),
+      axios.get(`${baseURL}/api/sales`).catch(() => null),
     ]);
 
     if (!vendorRes?.data?.vendor) return { notFound: true };
+
+    // Filter sales to only those belonging to this vendor
+    const allSales = salesRes?.data?.sales || [];
+    const vendorSales = allSales.filter(sale => 
+      sale.vendorId === id || 
+      sale.vendorId?._id === id || 
+      (sale.vendor && sale.vendor._id === id)
+    );
 
     return {
       props: {
         vendor: vendorRes.data.vendor,
         products: productsRes?.data?.products || [],
         categories: categoriesRes?.data?.categories || [],
+        sales: vendorSales,
       },
     };
   } catch (error) {

@@ -12,7 +12,8 @@ import {
   Percent,
   Loader2,
   PackageOpen,
-  Search
+  Search,
+  Plus
 } from "lucide-react";
 
 import { DataTable } from "@/components/ui/data-table";
@@ -373,10 +374,10 @@ const AllProducts = () => {
             </div>
           </div>
           <Button 
-            className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm h-7 px-3 text-[11px] ml-auto flex-shrink-0" 
+            className="bg-blue-600 hover:bg-blue-700 text-white shadow hover:shadow-md transition-all duration-200 h-8 px-4 text-xs font-medium rounded-full ml-auto flex-shrink-0 flex items-center gap-1.5" 
             onClick={() => router.push('/vendor/create-product')}
           >
-            Create Product
+            <Plus size={14} className="stroke-[2.5px]" /> Create Product
           </Button>
         </CardContent>
       </Card>

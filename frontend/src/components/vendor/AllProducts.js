@@ -372,6 +372,12 @@ const AllProducts = () => {
               <p className="text-sm md:text-xs text-gray-500">Manage catalog</p>
             </div>
           </div>
+          <Button 
+            className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm h-7 px-2 text-[11px]" 
+            onClick={() => router.push('/vendor/create-product')}
+          >
+            Create Product
+          </Button>
         </CardContent>
       </Card>
 

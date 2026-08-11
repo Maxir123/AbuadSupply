@@ -101,8 +101,8 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
 
   // Sidebar container – allow scrolling on both mobile and desktop
 const sidebarClass = isMobile
-  ? "w-full h-full bg-white flex flex-col overflow-y-auto"
-  : "hidden 800px:flex w-[60px] 800px:w-[220px] h-full bg-white/90 backdrop-blur-md shadow-xl z-10 flex-col border-r border-gray-100/50 transition-all duration-300 overflow-y-auto";
+  ? "w-full h-full bg-white flex flex-col overflow-hidden"
+  : "hidden 800px:flex w-[60px] 800px:w-[220px] h-full bg-white/90 backdrop-blur-md shadow-xl z-10 flex-col border-r border-gray-100/50 transition-all duration-300 overflow-hidden";
   
   return (
     <div className={sidebarClass}>

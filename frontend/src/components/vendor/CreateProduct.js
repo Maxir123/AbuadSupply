@@ -319,7 +319,7 @@ const CreateProduct = () => {
                     <span><strong>Tip:</strong> Skip long spec lists here — add those in <strong>Specifications</strong> below. Use this box to sell the product&apos;s features.</span>
                   </div>
 
-                  <div className={`prose max-w-none [&_.ql-container]:min-h-[110px] [&_.ql-editor]:min-h-[110px] [&_.ql-editor]:overflow-y-auto [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
+                  <div className={`prose max-w-none [&_.ql-container]:min-h-[110px] [&_.ql-editor]:min-h-[110px] [&_.ql-editor]:max-h-[260px] [&_.ql-editor]:overflow-y-auto [&_.ql-editor]:text-sm sm:[&_.ql-editor]:text-base ${errors.description ? "border-red-500 rounded-md" : ""}`}>
                     <RichTextEditor
                       value={productData.description}
                       onChange={handleDescriptionChange}

@@ -66,44 +66,35 @@ const RichTextEditor = ({ value, onChange, className }) => {
         .rich-text-editor-responsive {
           display: flex;
           flex-direction: column;
-          background: #ffffff; /* solid white */
+          background: #ffffff;
           border-radius: 0.5rem;
-          border: 1px solid #e5e7eb; /* gray-200 */
+          border: 1px solid #e5e7eb;
           overflow: hidden;
         }
 
-        /* Toolbar – solid background, responsive padding & button sizes */
+        /* Toolbar */
         .rich-text-editor-responsive .ql-toolbar.ql-snow {
           border: none;
           border-bottom: 1px solid #e5e7eb;
-          background: #f9fafb; /* gray-50 – still solid */
-          padding: 0.25rem 0.5rem; /* base mobile */
+          background: #f9fafb;
+          padding: 0.25rem 0.5rem;
         }
 
-        /* Editor container – solid white background. No max-height/overflow
-           here on purpose: a nested overflow-y:auto region whose content
-           changes via Quill's contentEditable mutations is what caused the
-           "looks broken until you scroll" bug — Chromium can leave that
-           kind of region visually stale until any scroll forces a repaint.
-           Letting the box grow naturally with the page removes the nested
-           scroll region entirely, so there's nothing left to go stale. */
+        /* Container */
         .rich-text-editor-responsive .ql-container.ql-snow {
           border: none;
           background: #ffffff;
-          min-height: 80px; /* mobile default */
-          font-size: 0.75rem; /* mobile */
+          font-size: 0.75rem;
         }
 
+        /* Editor – height locking is in globals.css */
         .rich-text-editor-responsive .ql-editor {
-          min-height: 80px;
           padding: 0.5rem 0.75rem;
           font-family: inherit;
           line-height: 1.5;
         }
 
-        /* Quill's default image handler embeds images at native resolution
-           with no size constraint — without this, a normal photo blows out
-           of the editor box instead of scaling to fit. */
+        /* Images */
         .rich-text-editor-responsive .ql-editor img {
           max-width: 100%;
           height: auto;
@@ -112,28 +103,24 @@ const RichTextEditor = ({ value, onChange, className }) => {
           display: block;
         }
 
-        /* Toolbar buttons – touch‑friendly on mobile */
+        /* Toolbar buttons */
         .rich-text-editor-responsive .ql-toolbar button {
           width: 28px;
           height: 28px;
           padding: 2px;
         }
-
         .rich-text-editor-responsive .ql-toolbar .ql-formats {
           margin-right: 0.25rem;
         }
 
-        /* ── Responsive breakpoints ── */
         @media (min-width: 640px) {
           .rich-text-editor-responsive .ql-toolbar.ql-snow {
             padding: 0.375rem 0.75rem;
           }
           .rich-text-editor-responsive .ql-container.ql-snow {
-            min-height: 120px;
             font-size: 0.875rem;
           }
           .rich-text-editor-responsive .ql-editor {
-            min-height: 120px;
             padding: 0.75rem 1rem;
           }
           .rich-text-editor-responsive .ql-toolbar button {
@@ -147,11 +134,9 @@ const RichTextEditor = ({ value, onChange, className }) => {
             padding: 0.5rem 1rem;
           }
           .rich-text-editor-responsive .ql-container.ql-snow {
-            min-height: 160px;
             font-size: 1rem;
           }
           .rich-text-editor-responsive .ql-editor {
-            min-height: 160px;
             padding: 1rem 1.25rem;
           }
           .rich-text-editor-responsive .ql-toolbar button {
@@ -160,7 +145,6 @@ const RichTextEditor = ({ value, onChange, className }) => {
           }
         }
 
-        /* Remove Quill’s default focus outlines, keep clean */
         .rich-text-editor-responsive .ql-editor:focus {
           outline: none;
         }
@@ -169,4 +153,4 @@ const RichTextEditor = ({ value, onChange, className }) => {
   );
 };
 
-export default RichTextEditor;
+export default RichTextEditor;

@@ -5,16 +5,20 @@ import withVendorAuth from "@/lib/withVendorAuth";
 
 const VendorCreateProductPage = () => {
   return (
-     <div className="flex flex-col h-dvh bg-gray-50">
-      <div className="flex-shrink-0">
+    <div className="flex flex-col min-h-screen bg-gray-50">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-50">
         <DashboardHeader active={4} />
-        </div>
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      </div>
 
-        {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={4} />
+      <div className="flex flex-1 w-full max-w-[100vw]">
+        {/* Sticky Sidebar */}
+        <div className="hidden md:flex flex-shrink-0 sticky top-[64px] h-[calc(100vh-64px)] border-r border-gray-200 bg-white z-10">
+          <DashboardSideBar active={4} />
         </div>
-        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-3 sm:px-4 pt-4 sm:pt-6 md:pt-8 pb-24 lg:pb-8" style={{ WebkitOverflowScrolling: 'touch' }}>
+
+        {/* Main Content (Scrolls naturally with the page window) */}
+        <div className="flex-1 px-3 sm:px-4 pt-4 sm:pt-6 md:pt-8 pb-24 lg:pb-8">
           <CreateProduct />
         </div>
       </div>

@@ -235,7 +235,7 @@ const CreateFlashSale = () => {
   };
 
   return (
-    <div className="w-full pb-10">
+    <div className="w-full">
       <div className="p-4 md:p-6 mb-6 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white border border-gray-200 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
@@ -629,7 +629,7 @@ const CreateFlashSale = () => {
         </Card>
 
         {/* ── Submit Button ── */}
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end pt-2 pb-2">
           <Button
             type="submit"
             size="default"

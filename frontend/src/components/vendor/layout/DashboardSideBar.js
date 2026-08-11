@@ -101,8 +101,8 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
 
   // Sidebar container – allow scrolling on both mobile and desktop
 const sidebarClass = isMobile
-  ? "w-full h-full bg-white flex flex-col overflow-hidden"
-  : "hidden 800px:flex w-[60px] 800px:w-[220px] h-full bg-white/90 backdrop-blur-md shadow-xl z-10 flex-col border-r border-gray-100/50 transition-all duration-300 overflow-hidden";
+  ? "w-full h-full bg-white flex flex-col overflow-y-auto"
+  : "hidden 800px:flex w-[60px] 800px:w-[220px] h-full bg-white/90 backdrop-blur-md shadow-xl z-10 flex-col border-r border-gray-100/50 transition-all duration-300 overflow-y-auto";
   
   return (
     <div className={sidebarClass}>
@@ -132,7 +132,7 @@ const sidebarClass = isMobile
       </div>
 
       {/* ── Navigation – scrollable area ── */}
-      <div className="flex-grow overflow-y-auto px-2 sm:px-3 py-1.5 md:py-1 sm:py-2 space-y-3 sm:space-y-4 no-scrollbar hover:overflow-y-auto">
+      <div className="flex-grow overflow-y-auto px-2 sm:px-3 py-1.5 md:py-1 sm:py-2 space-y-3 sm:space-y-4 no-scrollbar">
         {NAV_GROUPS.map((group, groupIndex) => (
           <Collapsible key={group.title} open={openGroups[groupIndex]} onOpenChange={() => toggleGroup(groupIndex)} className="space-y-0.5 sm:space-y-1">
             <CollapsibleTrigger className={`flex items-center justify-between w-full px-1.5 sm:px-2 py-1 sm:py-2 text-[9px] sm:text-xs font-semibold text-gray-400 uppercase tracking-wider hover:text-gray-600 transition-colors ${!isMobile && 'justify-center 800px:justify-between'}`}>

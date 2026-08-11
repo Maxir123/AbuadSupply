@@ -377,7 +377,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
 
                 <div className="relative mt-2">
                   <div 
-                    className={`text-gray-800 [&_*]:!text-gray-800 text-sm md:text-xs sm:text-sm leading-relaxed prose prose-sm max-w-none transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-[3000px]' : 'max-h-32 md:max-h-48'}`}
+                    className={`text-gray-800 [&_*]:!text-gray-800 text-sm md:text-xs sm:text-sm leading-relaxed prose prose-sm max-w-none transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-none' : 'max-h-32 md:max-h-48'}`}
                     style={!isDescriptionExpanded ? { WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' } : {}}
                     dangerouslySetInnerHTML={{ __html: sale.description }} 
                   />

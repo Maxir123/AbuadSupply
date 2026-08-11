@@ -663,7 +663,7 @@ const ProductDetailPage = ({
                   <div className="relative">
                     <div
                       className={`text-gray-700 [&_*]:!text-gray-700 leading-relaxed prose prose-sm max-w-none text-[10px] sm:text-sm transition-all duration-300 overflow-hidden ${
-                        isDescriptionExpanded ? 'max-h-[3000px]' : 'max-h-16 sm:max-h-24'
+                        isDescriptionExpanded ? 'max-h-none' : 'max-h-16 sm:max-h-24'
                       }`}
                       style={!isDescriptionExpanded ? { WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' } : {}}
                       dangerouslySetInnerHTML={{ __html: product.description }}

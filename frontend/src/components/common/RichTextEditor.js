@@ -80,13 +80,17 @@ const RichTextEditor = ({ value, onChange, className }) => {
           padding: 0.25rem 0.5rem; /* base mobile */
         }
 
-        /* Editor container – solid white background */
+        /* Editor container – solid white background. No max-height/overflow
+           here on purpose: a nested overflow-y:auto region whose content
+           changes via Quill's contentEditable mutations is what caused the
+           "looks broken until you scroll" bug — Chromium can leave that
+           kind of region visually stale until any scroll forces a repaint.
+           Letting the box grow naturally with the page removes the nested
+           scroll region entirely, so there's nothing left to go stale. */
         .rich-text-editor-responsive .ql-container.ql-snow {
           border: none;
           background: #ffffff;
           min-height: 80px; /* mobile default */
-          max-height: 200px;
-          overflow-y: auto;
           font-size: 0.75rem; /* mobile */
         }
 
@@ -126,8 +130,6 @@ const RichTextEditor = ({ value, onChange, className }) => {
           }
           .rich-text-editor-responsive .ql-container.ql-snow {
             min-height: 120px;
-            max-height: 250px;
-            overflow-y: auto;
             font-size: 0.875rem;
           }
           .rich-text-editor-responsive .ql-editor {
@@ -146,8 +148,6 @@ const RichTextEditor = ({ value, onChange, className }) => {
           }
           .rich-text-editor-responsive .ql-container.ql-snow {
             min-height: 160px;
-            max-height: 300px;
-            overflow-y: auto;
             font-size: 1rem;
           }
           .rich-text-editor-responsive .ql-editor {

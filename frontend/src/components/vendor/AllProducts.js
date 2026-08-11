@@ -374,7 +374,7 @@ const AllProducts = () => {
             </div>
           </div>
           <Button 
-            className="bg-blue-600 hover:bg-blue-700 text-white shadow hover:shadow-md transition-all duration-200 h-8 px-4 text-xs font-medium rounded-full ml-auto flex-shrink-0 flex items-center gap-1.5" 
+            className="bg-blue-600 hover:bg-blue-700 text-white shadow hover:shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-95 h-8 px-4 text-xs font-medium rounded-full ml-auto flex-shrink-0 flex items-center gap-1.5" 
             onClick={() => router.push('/vendor/create-product')}
           >
             <Plus size={14} className="stroke-[2.5px]" /> Create Product

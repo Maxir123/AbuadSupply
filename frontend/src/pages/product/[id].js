@@ -921,7 +921,7 @@ const ProductDetailPage = ({
           {vendorProducts.length > 0 && (
             <ScrollableRow title="More from this store">
               {vendorProducts.map((p) => (
-                <div key={p._id} className="w-36 sm:w-56 h-64 sm:h-72 flex-shrink-0 overflow-hidden">
+                <div key={p._id} className="w-36 sm:w-56 flex-shrink-0">
                   <ProductCard product={p} isMoreFromSeller />
                 </div>
               ))}

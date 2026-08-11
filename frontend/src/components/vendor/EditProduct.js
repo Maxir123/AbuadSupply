@@ -325,12 +325,18 @@ const EditProduct = ({ productId }) => {
     formData.append("subSubCategory", productData.subSubCategory);
     formData.append("originalPrice", productData.originalPrice);
     formData.append("discountPrice", productData.discountPrice || "");
-    if (!hasVariants) formData.append("stock", productData.stock);
+    if (!hasVariants) {
+      formData.append("stock", productData.stock);
+      formData.append("hasVariants", "false");
+      formData.append("variants", JSON.stringify([]));
+    } else {
+      formData.append("hasVariants", "true");
+      formData.append("variants", JSON.stringify(productData.variants));
+    }
     formData.append("metaTitle", productData.metaTitle);
     formData.append("metaDescription", productData.metaDescription);
     formData.append("metaKeywords", JSON.stringify(productData.metaKeywords));
     formData.append("specifications", JSON.stringify(productData.specifications));
-    formData.append("variants", JSON.stringify(productData.variants));
     formData.append("isFeatured", productData.isFeatured);
     // NOTE: No images appended — existing images are preserved untouched by backend
 

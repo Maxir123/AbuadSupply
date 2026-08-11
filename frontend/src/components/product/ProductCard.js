@@ -376,6 +376,25 @@ const ProductCard = ({
             </div>
           </Link>
 
+          {/* Variant swatches preview */}
+          {product?.variants?.length > 0 && (
+            <div className="flex items-center gap-1 my-0.5">
+              {product.variants.slice(0, 4).map((v, i) => (
+                <div 
+                  key={i} 
+                  className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-gray-200/60 shadow-sm" 
+                  style={{ backgroundColor: v.colorHex || '#ccc' }} 
+                  title={v.color || v.size} 
+                />
+              ))}
+              {product.variants.length > 4 && (
+                <span className="text-[8px] sm:text-[9px] text-gray-500 font-medium">
+                  +{product.variants.length - 4}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Low stock warning – Sleek inline pill */}
           {stock > 0 && stock < 5 && (
             <div className="my-0.5">
@@ -391,49 +410,60 @@ const ProductCard = ({
           {stock > 0 ? (
             <div className="flex items-center gap-1.5 sm:gap-2">
               
-              {/* Stepper: Tighter h-6 on mobile, h-7.5 on desktop */}
-              <div className="flex items-center justify-between bg-gray-100 rounded-md p-0.5 border border-gray-200/60 shrink-0 h-6 sm:h-7.5">
-                <button
-                  type="button"
-                  onClick={decrementQty}
-                  disabled={quantity <= 1}
-                  className="w-5 sm:w-6 h-full flex items-center justify-center rounded bg-white text-gray-600 shadow-2xs hover:text-blue-600 active:scale-95 disabled:opacity-30 disabled:hover:text-gray-600 disabled:shadow-none disabled:bg-transparent transition-all"
-                  aria-label="Decrease quantity"
+              {product?.hasVariants || product?.variants?.length > 0 ? (
+                <Link
+                  href={`${product?.isSale ? '/deals/' : '/product/'}${product._id}`}
+                  className="flex-1 h-6 sm:h-7.5 px-1.5 sm:px-2.5 rounded-md text-[10px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs hover:shadow-md active:scale-[0.98] bg-gray-900 hover:bg-black text-white"
                 >
-                  <FaMinus className="text-[8px] sm:text-[9px]" />
-                </button>
-                
-                <span className="w-4 sm:w-6 text-center text-[10px] sm:text-xs font-semibold text-gray-800 select-none">
-                  {quantity}
-                </span>
-                
-                <button
-                  type="button"
-                  onClick={incrementQty}
-                  disabled={quantity >= stock}
-                  className="w-5 sm:w-6 h-full flex items-center justify-center rounded bg-white text-gray-600 shadow-2xs hover:text-blue-600 active:scale-95 disabled:opacity-30 disabled:hover:text-gray-600 disabled:shadow-none disabled:bg-transparent transition-all"
-                  aria-label="Increase quantity"
-                >
-                  <FaPlus className="text-[8px] sm:text-[9px]" />
-                </button>
-              </div>
+                  <span className="truncate">Select Options</span>
+                </Link>
+              ) : (
+                <>
+                  {/* Stepper: Tighter h-6 on mobile, h-7.5 on desktop */}
+                  <div className="flex items-center justify-between bg-gray-100 rounded-md p-0.5 border border-gray-200/60 shrink-0 h-6 sm:h-7.5">
+                    <button
+                      type="button"
+                      onClick={decrementQty}
+                      disabled={quantity <= 1}
+                      className="w-5 sm:w-6 h-full flex items-center justify-center rounded bg-white text-gray-600 shadow-2xs hover:text-blue-600 active:scale-95 disabled:opacity-30 disabled:hover:text-gray-600 disabled:shadow-none disabled:bg-transparent transition-all"
+                      aria-label="Decrease quantity"
+                    >
+                      <FaMinus className="text-[8px] sm:text-[9px]" />
+                    </button>
+                    
+                    <span className="w-4 sm:w-6 text-center text-[10px] sm:text-xs font-semibold text-gray-800 select-none">
+                      {quantity}
+                    </span>
+                    
+                    <button
+                      type="button"
+                      onClick={incrementQty}
+                      disabled={quantity >= stock}
+                      className="w-5 sm:w-6 h-full flex items-center justify-center rounded bg-white text-gray-600 shadow-2xs hover:text-blue-600 active:scale-95 disabled:opacity-30 disabled:hover:text-gray-600 disabled:shadow-none disabled:bg-transparent transition-all"
+                      aria-label="Increase quantity"
+                    >
+                      <FaPlus className="text-[8px] sm:text-[9px]" />
+                    </button>
+                  </div>
 
-              {/* Add to Cart button: Tighter h-6 on mobile, h-7.5 on desktop */}
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={isAdding || isInCart}
-                className={`flex-1 h-6 sm:h-7.5 px-1.5 sm:px-2.5 rounded-md text-[10px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs hover:shadow-md active:scale-[0.98] ${
-                  isInCart
-                    ? "bg-emerald-600 text-white cursor-default shadow-none hover:shadow-none"
-                    : "bg-blue-600 hover:bg-blue-700 text-white disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none"
-                }`}
-              >
-                <FaShoppingCart className="text-[9px] sm:text-[11px] shrink-0" />
-                <span className="truncate">
-                  {isInCart ? "In Cart" : isAdding ? "Adding…" : "Add"}
-                </span>
-              </button>
+                  {/* Add to Cart button: Tighter h-6 on mobile, h-7.5 on desktop */}
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    disabled={isAdding || isInCart}
+                    className={`flex-1 h-6 sm:h-7.5 px-1.5 sm:px-2.5 rounded-md text-[10px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs hover:shadow-md active:scale-[0.98] ${
+                      isInCart
+                        ? "bg-emerald-600 text-white cursor-default shadow-none hover:shadow-none"
+                        : "bg-blue-600 hover:bg-blue-700 text-white disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none"
+                    }`}
+                  >
+                    <FaShoppingCart className="text-[9px] sm:text-[11px] shrink-0" />
+                    <span className="truncate">
+                      {isInCart ? "In Cart" : isAdding ? "Adding…" : "Add"}
+                    </span>
+                  </button>
+                </>
+              )}
               
             </div>
           ) : (

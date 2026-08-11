@@ -321,7 +321,7 @@ const EditSale = ({ saleId }) => {
     if (!validateForm()) return;
 
     setLoading(true);
-    const newForm = { ...productData };
+    const newForm = { ...productData, hasVariants };
 
     try {
       const resultAction = await dispatch(vendorUpdateSale({ id: saleId, updatedData: newForm }));

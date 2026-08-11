@@ -103,6 +103,7 @@ router.post(
 router.put(
   '/update-product/:id',
   isVendor,
+  upload.array('images', 5),
   requireFeature('featuredSlotGuaranteed', { ifBodyField: 'isFeatured' }),
   requireFeature('sponsoredEligibility', { ifBodyField: 'isSponsored' }),
   updateProduct

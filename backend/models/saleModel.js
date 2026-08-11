@@ -25,6 +25,15 @@ const saleSchema = new mongoose.Schema(
     stock: { type: Number, required: true },
     vendorId: { type: mongoose.Schema.Types.ObjectId, ref: "Vendor", required: true },
     isFeatured: { type: Boolean, default: false },
+    hasVariants: { type: Boolean, default: false },
+    variants: [{
+      size: { type: String }, // e.g. "M", "42"
+      color: { type: String }, // e.g. "Red"
+      colorHex: { type: String }, // e.g. "#FF0000"
+      amount: { type: Number }, // Optional override price
+      quantity: { type: Number, default: 0, min: 0 },
+      sku: { type: String }
+    }],
     images: [{ url: { type: String, required: true } }],
     attributes: { type: Map, of: String },
     reviews: [reviewSchema],

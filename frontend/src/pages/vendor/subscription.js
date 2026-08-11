@@ -169,8 +169,7 @@ const SubscriptionPage = () => {
     <div className="flex flex-col h-dvh bg-gray-50">
       <DashboardHeader active={15} />
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <div className="hidden md:flex flex-shrink-0">
-          <DashboardSideBar active={15} />
+        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={15} />
         </div>
 
         <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8" style={{ WebkitOverflowScrolling: 'touch' }}>

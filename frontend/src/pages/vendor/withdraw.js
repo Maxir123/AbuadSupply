@@ -11,8 +11,7 @@ const VendorWithdrawPage = () => {
         <DashboardHeader active={7} /></div>
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
-        <div className="hidden md:flex flex-shrink-0">
-          <DashboardSideBar active={7} />
+        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={7} />
         </div>
         <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-2 md:px-1 sm:px-2 md:px-3 py-1.5 md:py-1 sm:py-2" style={{ WebkitOverflowScrolling: 'touch' }}>
           <VendorWithdraw />

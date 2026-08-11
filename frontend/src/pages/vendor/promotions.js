@@ -47,8 +47,7 @@ const PromotionsPage = () => {
         <div className="flex flex-1 min-h-0 overflow-hidden">
 
           {/* Sidebar – hidden on mobile, visible on md+ */}
-          <div className="hidden md:flex flex-shrink-0">
-            <DashboardSideBar active={16} /> {/* ← changed from 10 to 16 */}
+          <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">            <DashboardSideBar active={16} /> {/* ← changed from 10 to 16 */}
           </div>
           <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto p-0.5 sm:p-2 md:p-4 lg:p-6" style={{ WebkitOverflowScrolling: 'touch' }}>
             <VendorPromotions />

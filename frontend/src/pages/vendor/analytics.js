@@ -258,8 +258,7 @@ const VendorAnalytics = () => {
       <DashboardHeader active={11} />
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <div className="hidden md:flex flex-shrink-0">
-          <DashboardSideBar active={11} />
+        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={11} />
         </div>
 
         <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-200" style={{ WebkitOverflowScrolling: 'touch' }}>

@@ -16,8 +16,7 @@ const EditProductPage = () => {
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:flex flex-shrink-0">
-          <DashboardSideBar active={3} />
+        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={3} />
         </div>
         <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8" style={{ WebkitOverflowScrolling: 'touch' }}>
           <div className="max-w-3xl mx-auto">

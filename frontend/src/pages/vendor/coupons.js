@@ -16,8 +16,7 @@ const VendorCouponsPage = () => {
       {/* Main layout - takes remaining space */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Sidebar */}
-        <div className="hidden md:flex flex-shrink-0">
-          <DashboardSideBar active={10} />
+        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={10} />
         </div>
         
         {/* Content - scrolls independently */}

@@ -405,36 +405,6 @@ const EditSale = ({ saleId }) => {
                 </div>
                 {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description}</p>}
               </div>
-
-              {/* Short Description */}
-              <div>
-                <Label htmlFor="shortDescription" className="text-sm font-medium block mb-1">
-                  Short Description
-                  <span className="text-gray-400 font-normal ml-1">(shown in product cards)</span>
-                </Label>
-                <Textarea
-                  id="shortDescription"
-                  name="shortDescription"
-                  value={productData.shortDescription}
-                  onChange={handleInputChange}
-                  rows={2}
-                  placeholder="One-liner summary shown in listings…"
-                  className="resize-none text-sm"
-                />
-              </div>
-
-              {/* Tags */}
-              <div>
-                <Label className="text-sm font-medium block mb-1">
-                  Tags
-                  <span className="text-gray-400 font-normal ml-1">(press Enter after each)</span>
-                </Label>
-                <ChipInput
-                  values={productData.tags}
-                  onChange={(val) => setProductData((prev) => ({ ...prev, tags: val }))}
-                  placeholder="e.g. electronics, laptop, wireless…"
-                />
-              </div>
             </div>
           </CardContent>
         </Card>
@@ -462,19 +432,6 @@ const EditSale = ({ saleId }) => {
                 </datalist>
               </div>
 
-              {/* Manufacturer */}
-              <div>
-                <Label htmlFor="manufacturer" className="text-sm font-medium block mb-1">Manufacturer</Label>
-                <Input
-                  id="manufacturer"
-                  name="manufacturer"
-                  value={productData.manufacturer}
-                  onChange={handleInputChange}
-                  placeholder="e.g. Samsung, Nike…"
-                  className="h-10"
-                />
-              </div>
-
               {/* Condition — locked Select */}
               <div>
                 <Label className="text-sm font-medium block mb-1">Condition</Label>
@@ -493,19 +450,6 @@ const EditSale = ({ saleId }) => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-
-              {/* Warranty */}
-              <div>
-                <Label htmlFor="warranty" className="text-sm font-medium block mb-1">Warranty</Label>
-                <Input
-                  id="warranty"
-                  name="warranty"
-                  value={productData.warranty}
-                  onChange={handleInputChange}
-                  placeholder="e.g. 1 year manufacturer warranty"
-                  className="h-10"
-                />
               </div>
             </div>
           </CardContent>
@@ -990,58 +934,6 @@ const EditSale = ({ saleId }) => {
                 />
                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
               </label>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* ── SEO ── */}
-        <Card className="border-gray-100 shadow-sm rounded-xl">
-          <CardContent className="p-4 sm:p-5">
-            <SectionHeader icon={Globe} title="SEO & Search" />
-            <hr className="mb-4 border-gray-100" />
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="metaTitle" className="text-sm font-medium block mb-1">
-                  Meta Title
-                  <span className="text-gray-400 font-normal ml-1">(max 60 chars)</span>
-                </Label>
-                <Input
-                  id="metaTitle"
-                  name="metaTitle"
-                  value={productData.metaTitle}
-                  onChange={handleInputChange}
-                  placeholder="SEO page title"
-                  maxLength={60}
-                  className="h-10"
-                />
-              </div>
-              <div>
-                <Label htmlFor="metaDescription" className="text-sm font-medium block mb-1">
-                  Meta Description
-                  <span className="text-gray-400 font-normal ml-1">(max 160 chars)</span>
-                </Label>
-                <Textarea
-                  id="metaDescription"
-                  name="metaDescription"
-                  value={productData.metaDescription}
-                  onChange={handleInputChange}
-                  rows={2}
-                  placeholder="Brief description for search engines…"
-                  maxLength={160}
-                  className="resize-none text-sm"
-                />
-              </div>
-              <div>
-                <Label className="text-sm font-medium block mb-1">
-                  Meta Keywords
-                  <span className="text-gray-400 font-normal ml-1">(press Enter after each)</span>
-                </Label>
-                <ChipInput
-                  values={productData.metaKeywords}
-                  onChange={(val) => setProductData((prev) => ({ ...prev, metaKeywords: val }))}
-                  placeholder="e.g. laptop, deal, electronics…"
-                />
-              </div>
             </div>
           </CardContent>
         </Card>

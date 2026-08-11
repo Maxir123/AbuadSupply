@@ -858,7 +858,7 @@ const EditProduct = ({ productId }) => {
                       {/* Colour — swatch + name + hex */}
                       <div className="col-span-4 flex items-center gap-2 px-3 py-2">
                         <label
-                          className="w-7 h-7 rounded-full border-2 border-white shadow-md cursor-pointer shrink-0 ring-1 ring-gray-200 hover:ring-blue-400 transition-shadow"
+                          className="relative w-7 h-7 rounded-full border-2 border-white shadow-md cursor-pointer shrink-0 ring-1 ring-gray-200 hover:ring-blue-400 transition-shadow overflow-hidden"
                           style={{ background: variant.colorHex || "#e5e7eb" }}
                           title="Pick colour"
                         >
@@ -866,7 +866,7 @@ const EditProduct = ({ productId }) => {
                             type="color"
                             value={variant.colorHex || "#000000"}
                             onChange={(e) => updateVariant(idx, "colorHex", e.target.value)}
-                            className="sr-only"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                           />
                         </label>
                         <Input

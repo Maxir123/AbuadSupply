@@ -9,16 +9,20 @@ const EditSalePage = () => {
   const { id } = router.query;
 
   return (
-    <div className="flex flex-col h-dvh bg-gray-50">
-      <div className="flex-shrink-0">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* ── Sticky Top Header ── */}
+      <div className="sticky top-0 z-50 flex-shrink-0 bg-white">
         <DashboardHeader active={5} />
       </div>
 
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Sidebar – hidden on mobile, visible on md+ */}
-        <div className="hidden md:flex flex-shrink-0 h-full border-r border-gray-200 bg-white z-10">          <DashboardSideBar active={5} />
+      <div className="flex flex-1 max-w-full">
+        {/* ── Sticky Desktop Sidebar ── */}
+        <div className="hidden md:flex flex-shrink-0 w-64 border-r border-gray-200 bg-white sticky top-[64px] h-[calc(100vh-64px)] z-10">
+          <DashboardSideBar active={5} />
         </div>
-        <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8" style={{ WebkitOverflowScrolling: 'touch' }}>
+
+        {/* ── Main Scrollable Content (Native Window Scroll) ── */}
+        <div className="flex-1 px-3 sm:px-4 pt-4 sm:pt-6 md:pt-8 pb-24 lg:pb-8">
           <div className="max-w-3xl mx-auto">
             {id ? <EditSale saleId={id} /> : <p className="text-center text-gray-500 py-10">Loading...</p>}
           </div>

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { updateAdminService, fetchAdminServices, resetServiceStatus } from '../../../redux/slices/adminServiceSlice';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { ArrowLeft, Save, UploadCloud } from 'lucide-react';
+import { compressImage } from '@/utils/imageCompression';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ const EditService = () => {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
 
-  const categories = ['Birthday Arrangement', 'Event Decoration', 'Tutoring', 'Photography', 'Hair/Beauty', 'Other'];
+  const categories = ['Birthday Arrangement', 'Event Decoration', 'Tutoring', 'Photography', 'Studio', 'Music Server', 'Hair/Beauty', 'Other'];
 
   useEffect(() => {
     if (!adminInfo) {
@@ -82,15 +83,21 @@ const EditService = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressedFile = await compressImage(file, 1024, 1024, 0.8);
+        setImageFile(compressedFile);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setImagePreview(reader.result);
+        };
+        reader.readAsDataURL(compressedFile);
+      } catch (error) {
+        toast.error('Failed to compress image');
+        console.error(error);
+      }
     }
   };
 

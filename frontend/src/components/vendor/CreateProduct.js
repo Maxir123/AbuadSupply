@@ -732,7 +732,7 @@ const CreateProduct = () => {
         </Card>
 
         {/* ── Submit Button ── */}
-        <div className="flex justify-center pb-2">
+        <div className="flex justify-end pt-2 pb-2">
           <Button
             type="submit"
             size="default"

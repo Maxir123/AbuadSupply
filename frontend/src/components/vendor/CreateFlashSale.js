@@ -222,7 +222,7 @@ const CreateFlashSale = () => {
       const result = await dispatch(createSale(newForm));
       if (result.type === "sales/createSale/fulfilled") {
         toast.success("Sale created successfully!");
-        router.push("/vendor/dashboard");
+        router.push("/vendor/sales");
       } else {
         toast.error(result.payload || "Sale creation failed.");
       }

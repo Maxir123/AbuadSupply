@@ -224,7 +224,7 @@ const CreateProduct = () => {
       const result = await dispatch(createProduct(formData));
       if (result.type === "products/createProduct/fulfilled") {
         toast.success("Product created!");
-        router.push("/vendor/dashboard");
+        router.push("/vendor/products");
       } else {
         toast.error(result.payload?.message || "Creation failed");
       }

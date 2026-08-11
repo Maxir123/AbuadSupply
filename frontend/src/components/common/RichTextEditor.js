@@ -32,6 +32,20 @@ const RichTextEditor = ({ value, onChange, className }) => {
 
       quillInstance.current = quill;
 
+      // ── Height lock via inline styles (highest specificity – beats any stylesheet) ──
+      // quill.root is the .ql-editor contenteditable div
+      quill.root.style.minHeight = '110px';
+      quill.root.style.maxHeight = '260px';
+      quill.root.style.overflowY = 'auto';
+      quill.root.style.height   = 'auto'; // override Quill's own height:100%
+
+      // Also cap the .ql-container so it never reports a larger height to the page
+      const qlContainer = quill.root.parentElement;
+      if (qlContainer) {
+        qlContainer.style.maxHeight = '260px';
+        qlContainer.style.overflow  = 'hidden';
+      }
+
       if (value) {
         quill.root.innerHTML = value;
       }

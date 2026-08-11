@@ -72,7 +72,7 @@ const CategoryShowcaseGrid = ({ title, category }) => {
             {title}
           </h2>
           <Link
-            href={`/search?category=${category}`}
+            href={`/category/${category.replace(/\\s+/g, '-')}`}
             className="text-xs font-medium text-emerald-600 active:text-emerald-700 whitespace-nowrap ml-2 py-1"
           >
             See all →
@@ -120,7 +120,7 @@ const CategoryShowcaseGrid = ({ title, category }) => {
             {title}
           </h2>
           <Link
-            href={`/search?category=${category}`}
+            href={`/category/${category.replace(/\\s+/g, '-')}`}
             className="text-[9px] font-medium text-emerald-600 hover:text-emerald-700 transition-colors whitespace-nowrap ml-2"
           >
             See all →

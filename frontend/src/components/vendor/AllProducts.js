@@ -357,23 +357,23 @@ const AllProducts = () => {
     <div className="p-1.5 sm:p-2 bg-gray-50/30 min-h-screen space-y-1.5">
       {/* ── Header – ultra compact ── */}
       <Card className="shadow-sm border-gray-200">
-        <CardContent className="p-2 flex justify-between items-center flex-wrap gap-1">
-          <div className="flex items-center gap-1.5">
-            <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
+        <CardContent className="p-2 flex justify-between items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-1 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100 flex-shrink-0">
               <PackageOpen className="text-blue-600" size={14} />
             </div>
-            <div>
+            <div className="truncate">
               <div className="flex items-center gap-1">
-                <h1 className="text-sm font-bold tracking-tight text-gray-900">Products</h1>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-sm md:text-xs px-2 md:px-1.5 py-0.5">
+                <h1 className="text-sm font-bold tracking-tight text-gray-900 truncate">Products</h1>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-sm md:text-xs px-2 md:px-1.5 py-0.5 flex-shrink-0">
                   {vendorProducts?.length || 0}
                 </Badge>
               </div>
-              <p className="text-sm md:text-xs text-gray-500">Manage catalog</p>
+              <p className="text-sm md:text-xs text-gray-500 truncate">Manage catalog</p>
             </div>
           </div>
           <Button 
-            className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm h-7 px-2 text-[11px]" 
+            className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm h-7 px-3 text-[11px] ml-auto flex-shrink-0" 
             onClick={() => router.push('/vendor/create-product')}
           >
             Create Product

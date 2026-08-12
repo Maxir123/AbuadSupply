@@ -10,6 +10,7 @@ import {
   FaRegHeart,
 } from "react-icons/fa";
 import { addItemToCart } from "@/redux/slices/cartSlice";
+import { addItemToWishList, removeItemFromWishList } from "@/redux/slices/wishListSlice";
 import VendorBadge from "../vendor/VendorBadge";
 
 /** Format amount in Nigerian Naira (whole numbers, no decimals) */
@@ -53,8 +54,10 @@ const resolveBadge = (product) => {
 const MinimalProductCard = ({ product }) => {
   const dispatch = useDispatch();
   const { cartItems } = useSelector((state) => state.cart);
+  const { wishListItems } = useSelector((state) => state.wishList);
   const [isAdding, setIsAdding] = useState(false);
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  
+  const isWishlisted = wishListItems?.some((item) => item._id === product._id);
 
   // Extract prices safely
   const currentPrice  = parseFloat(product?.price ?? product?.discountPrice) || 0;
@@ -102,11 +105,18 @@ const MinimalProductCard = ({ product }) => {
     }
   };
 
-  const handleWishlist = (e) => {
+  const handleWishlist = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsWishlisted(!isWishlisted);
-    toast.success(!isWishlisted ? "Added to wishlist" : "Removed from wishlist");
+    try {
+      if (isWishlisted) {
+        await dispatch(removeItemFromWishList(product._id)).unwrap();
+      } else {
+        await dispatch(addItemToWishList(product)).unwrap();
+      }
+    } catch (err) {
+      toast.error(err || "Failed to update wishlist");
+    }
   };
 
   // ── Render ────────────────────────────────────────────────────────────────

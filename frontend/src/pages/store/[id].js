@@ -47,12 +47,10 @@ const StorePage = ({ vendor, products = [], categories = [], sales = [] }) => {
         const { data } = await axiosInstance.put(`/api/users/unfollow/${vendor._id}`);
         setIsFollowing(false);
         setFollowersCount(data.followerCount);
-        toast.success("Unfollowed store");
       } else {
         const { data } = await axiosInstance.put(`/api/users/follow/${vendor._id}`);
         setIsFollowing(true);
         setFollowersCount(data.followerCount);
-        toast.success("Followed store!");
       }
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to update follow status");

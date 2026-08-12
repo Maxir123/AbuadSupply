@@ -150,11 +150,9 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
     if (isInWishlist) {
       dispatch(removeItemFromWishList(sale));
       setIsInWishlist(false);
-      toast.info("Removed from wishlist");
     } else {
       dispatch(addItemToWishList(sale));
       setIsInWishlist(true);
-      toast.success("❤️ Added to wishlist");
     }
   };
 

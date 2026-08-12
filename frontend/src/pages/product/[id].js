@@ -375,11 +375,9 @@ const ProductDetailPage = ({
     if (isInWishlist) {
       dispatch(removeItemFromWishList(product));
       setIsInWishlist(false);
-      toast.info("Removed from wishlist");
     } else {
       dispatch(addItemToWishList(product));
       setIsInWishlist(true);
-      toast.success("Added to wishlist");
     }
   };
 

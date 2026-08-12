@@ -64,17 +64,13 @@ const withSuperAdminAuth = (Wrapped) => {
     // ── Render guards ──────────────────────────────────────────────────────────
 
     // SSR / Clerk not yet initialised
-    if (!isClient || !isLoaded) {
-      return <div className="p-6 text-center text-gray-500">Verifying session…</div>;
+    // SSR / Clerk not yet initialised or adminInfo is loading (profile fetch in flight)
+    if (!isClient || !isLoaded || (!isProfileLoaded && !adminInfo)) {
+      return <div className="p-6 text-center text-gray-500">Loading admin profile…</div>;
     }
 
     // Not signed in
     if (!isSignedIn) return null;
-
-    // adminInfo is loading (profile fetch in flight)
-    if (!isProfileLoaded && !adminInfo) {
-      return <div className="p-6 text-center text-gray-500">Loading admin profile…</div>;
-    }
 
     // adminInfo resolved to null (not an admin)
     if (!adminInfo) return null;

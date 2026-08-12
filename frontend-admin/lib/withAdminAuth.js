@@ -37,15 +37,11 @@ const withAdminAuth = (Wrapped) => {
       }
     }, [isClient, isLoaded, isSignedIn, adminInfo, isProfileLoaded, router]);
 
-    if (!isClient || !isLoaded) {
-      return <div className="p-6 text-center text-gray-500">Verifying session…</div>;
+    if (!isClient || !isLoaded || (!isProfileLoaded && !adminInfo)) {
+      return <div className="p-6 text-center text-gray-500">Loading admin profile…</div>;
     }
 
     if (!isSignedIn || (!adminInfo && isProfileLoaded)) return null;
-
-    if (!isProfileLoaded && !adminInfo) {
-      return <div className="p-6 text-center text-gray-500">Loading admin profile…</div>;
-    }
 
     return <Wrapped {...props} />;
   };

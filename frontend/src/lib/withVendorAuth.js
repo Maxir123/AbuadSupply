@@ -47,19 +47,10 @@ const withVendorAuth = (Wrapped) => {
       }
     }, [isLoaded, isSignedIn, isLoading, getToken, dispatch, router]);
 
-    if (!isLoaded || (!vendorInfo?.email && isLoading)) {
+    if (!isLoaded || (!vendorInfo?.email)) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        </div>
-      );
-    }
-    
-    if (!vendorInfo?.email) {
-      return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-800">
-          <p className="text-lg font-semibold">Loading profile data...</p>
-          <p className="text-sm text-gray-500 mt-2">If this persists, try refreshing.</p>
         </div>
       );
     }

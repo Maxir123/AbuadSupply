@@ -342,7 +342,7 @@ const SubscriptionPage = () => {
                         </div>
                         <Separator className="my-3" />
                         <div className="flex-1 space-y-1.5 mb-4">
-                          {plan.features?.slice(0, 4).map((feat, idx) => (
+                          {plan.features?.map(feat => feat.toLowerCase().includes('product limit') ? 'Priority Product Approval' : feat).slice(0, 4).map((feat, idx) => (
                             <div key={idx} className="flex items-start gap-1.5">
                               <Check className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${planColor.accent}`} style={{ color: planColor.hex }} />
                               <span className="text-sm md:text-xs text-gray-600 leading-tight">{feat}</span>

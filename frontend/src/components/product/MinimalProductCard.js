@@ -113,18 +113,20 @@ const MinimalProductCard = ({ product }) => {
 
   return (
     <div className="relative flex flex-col h-full group select-none">
-      <Link
-        href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`}
-        className="absolute inset-0 z-10"
-        title={productName}
-      >
-        <span className="sr-only">View {productName}</span>
-      </Link>
+
 
       <div className="flex flex-col h-full w-full bg-white rounded-lg sm:rounded-xl border border-gray-100/80 transition-all duration-300 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50 p-1.5 sm:p-2.5 relative z-0">
 
         {/* ── Image Stage ── */}
         <div className="relative w-full aspect-square bg-gray-50/60 rounded-md sm:rounded-lg overflow-hidden mb-1.5 sm:mb-2.5 flex items-center justify-center transition-colors group-hover:bg-gray-50">
+          <Link
+            href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`}
+            className="absolute inset-0 z-10"
+            title={productName}
+          >
+            <span className="sr-only">View {productName}</span>
+          </Link>
+
           <Image
             src={imageUrl}
             alt={productName}
@@ -198,11 +200,13 @@ const MinimalProductCard = ({ product }) => {
         </div>
 
         {/* ── Content Block ── */}
-        <div className="flex flex-col px-0.5 flex-1">
+        <div className="flex flex-col px-0.5 flex-1 relative z-20">
           {/* Title: one line on mobile and desktop */}
-          <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 truncate leading-tight sm:leading-snug mb-1 group-hover:text-blue-600 transition-colors">
-            {productName}
-          </h4>
+          <Link href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`}>
+            <h4 className="text-[11px] sm:text-sm font-medium text-gray-800 truncate leading-tight sm:leading-snug mb-1 group-hover:text-blue-600 transition-colors">
+              {productName}
+            </h4>
+          </Link>
 
           {/* Price block, pinned to the bottom of the content area */}
           <div className="mt-auto flex items-baseline gap-1.5 flex-wrap">

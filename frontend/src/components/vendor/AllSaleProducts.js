@@ -199,7 +199,7 @@ const AllSaleProducts = () => {
   // ─── Desktop columns (Crash-Proof) ──────────────────────────────
   const columns = [
     {
-      accessorKey: "image",
+      id: "image",
       header: "Image",
       cell: ({ row }) => {
         const imageUrl = row.original.images?.[0]?.url || "/images/fallbackImage.jpg";
@@ -360,17 +360,26 @@ const AllSaleProducts = () => {
             <Card key={sale.id} className="border-gray-200 shadow-sm">
               <CardContent className="p-2 space-y-1.5">
                 <div className="flex justify-between items-start">
-                  <div>
-                    <div className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
-                      {sale.name || "Unnamed Product"}
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-8 h-8 rounded border border-gray-100 overflow-hidden bg-gray-50 flex-shrink-0">
+                      {sale.images?.[0]?.url ? (
+                        <Image src={sale.images[0].url} alt={sale.name || "Sale item"} width={32} height={32} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-gray-200" />
+                      )}
                     </div>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <Badge className="text-[10px] px-2 md:px-1.5 py-0.5 bg-purple-100 text-purple-800 border-none">
-                        {sale.brand || "N/A"}
-                      </Badge>
-                      <span className="text-sm md:text-xs font-semibold text-green-600">
-                        {formatNaira(sale.discountPrice)}
-                      </span>
+                    <div>
+                      <div className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
+                        {sale.name || "Unnamed Product"}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <Badge className="text-[10px] px-2 md:px-1.5 py-0.5 bg-purple-100 text-purple-800 border-none">
+                          {sale.brand || "N/A"}
+                        </Badge>
+                        <span className="text-sm md:text-xs font-semibold text-green-600">
+                          {formatNaira(sale.discountPrice)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <Badge className={`text-[10px] px-1.5 py-0.5 ${

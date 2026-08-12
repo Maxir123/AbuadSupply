@@ -114,7 +114,7 @@ const AllSellersPage = ({ categories = [] }) => {
                 const avatarUrl = vendor.avatar?.url || "/images/store-backup.png";
                 const bannerUrl = vendor.banner?.url || "/images/bg-banner.png";
                 const rating = vendor.rating || 0;
-                const reviewCount = vendor.totalReviews || 0;
+                const salesCount = vendor.totalOrders || 0;
                 const productCount = vendor.productCount || 0;
                 return (
                   <Link href={`/store/${vendor._id}`} key={vendor._id} className="group">
@@ -174,8 +174,8 @@ const AllSellersPage = ({ categories = [] }) => {
                             <p className="text-[10px] sm:text-xs text-gray-500">Products</p>
                           </div>
                           <div className="text-center">
-                            <p className="font-bold text-sm sm:text-base text-gray-800">{reviewCount}</p>
-                            <p className="text-[10px] sm:text-xs text-gray-500">Reviews</p>
+                            <p className="font-bold text-sm sm:text-base text-gray-800">{salesCount}</p>
+                            <p className="text-[10px] sm:text-xs text-gray-500">Sales</p>
                           </div>
                         </div>
                       </div>

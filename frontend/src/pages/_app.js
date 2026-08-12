@@ -113,14 +113,14 @@ function MyApp({ Component, ...rest }) {
             <ErrorBoundary>
               <AuthSync />
               <InnerApp Component={Component} pageProps={pageProps} />
-              <ToastContainer />
+              <ToastContainer toastClassName="bg-white text-gray-900 shadow-xl rounded-lg border border-gray-100" />
             </ErrorBoundary>
           ) : (
             <SessionProvider session={pageProps.session}>
               <ErrorBoundary>
                 <AuthSync />
                 <InnerApp Component={Component} pageProps={pageProps} />
-                <ToastContainer />
+                <ToastContainer toastClassName="bg-white text-gray-900 shadow-xl rounded-lg border border-gray-100" />
               </ErrorBoundary>
             </SessionProvider>
           )}

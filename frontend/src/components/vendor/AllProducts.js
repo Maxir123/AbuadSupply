@@ -423,9 +423,6 @@ const AllProducts = () => {
                       </div>
                     </div>
                   </div>
-                  <Badge className={`text-[10px] px-1.5 py-0.5 ${product.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                    {product.status?.toUpperCase() || 'PENDING'}
-                  </Badge>
                 </div>
                 <div className="flex items-center gap-2 text-sm md:text-xs text-gray-500">
                   <span>Stock: {product.stock}</span>

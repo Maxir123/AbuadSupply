@@ -38,7 +38,7 @@ const AllRefundsPage = () => {
     if (vendorInfo?._id) {
       dispatch(fetchVendorRefundedOrders(vendorInfo._id));
     }
-  }, [dispatch, vendorInfo]);
+  }, [dispatch, vendorInfo?._id]);
 
   useEffect(() => {
     if (!searchQuery) {

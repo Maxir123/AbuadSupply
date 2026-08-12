@@ -69,7 +69,7 @@ const AllCoupons = () => {
       dispatch(vendorGetAllProducts(vendorInfo._id));
     }
     dispatch(fetchCategories());
-  }, [dispatch, vendorInfo]);
+  }, [dispatch, vendorInfo?._id]);
 
   useEffect(() => {
     if (mainCategory) {

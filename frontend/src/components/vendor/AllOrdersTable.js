@@ -66,7 +66,7 @@ const AllOrdersTable = () => {
     if (vendorInfo?._id) {
       dispatch(fetchVendorOrders(vendorInfo._id));
     }
-  }, [dispatch, vendorInfo]);
+  }, [dispatch, vendorInfo?._id]);
 
   useEffect(() => {
     let filtered = [...(orders || [])];

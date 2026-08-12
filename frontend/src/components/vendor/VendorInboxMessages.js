@@ -77,7 +77,7 @@ const VendorInboxMessages = () => {
     } finally {
       setLoadingConversations(false);
     }
-  }, [vendorInfo]);
+  }, [vendorInfo?._id]);
 
   // ── Fetch messages ─────────────────────────────────────────────────────────
   const fetchMessages = useCallback(async (conversationId) => {
@@ -130,7 +130,7 @@ const VendorInboxMessages = () => {
     } finally {
       initializingConversation.current = false;
     }
-  }, [vendorInfo, fetchMessages, fetchConversations]);
+  }, [vendorInfo?._id, fetchMessages, fetchConversations]);
 
   // ── Socket event listeners ─────────────────────────────────────────────────
   useEffect(() => {
@@ -262,7 +262,7 @@ const VendorInboxMessages = () => {
     } finally {
       setSendingMessage(false);
     }
-  }, [newMessage, selectedConversation, socket, vendorInfo, fetchMessages, fetchConversations]);
+  }, [newMessage, selectedConversation, socket, vendorInfo?._id, fetchMessages, fetchConversations]);
 
   // ── Typing indicator with debounced clear ────────────────────────────────
   const handleTyping = (e) => {
@@ -307,7 +307,7 @@ const VendorInboxMessages = () => {
     }, 30000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vendorInfo]);
+  }, [vendorInfo?._id]);
 
   const handleSelectConversation = (conv) => {
     setSelectedConversation(conv);

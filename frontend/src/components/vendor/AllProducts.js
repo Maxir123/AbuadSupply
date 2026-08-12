@@ -215,7 +215,7 @@ const AllProducts = () => {
     }
     dispatch(fetchCategories());
     dispatch(fetchAllBrands());
-  }, [dispatch, vendorInfo]);
+  }, [dispatch, vendorInfo?._id]);
 
   useEffect(() => {
     if (mainCategory) {

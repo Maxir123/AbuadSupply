@@ -38,7 +38,7 @@ const VendorPromotions = () => {
       dispatch(vendorGetAllProducts(vendorInfo._id));
       dispatch(vendorGetAllSales(vendorInfo._id));
     }
-  }, [dispatch, vendorInfo]);
+  }, [dispatch, vendorInfo?._id]);
 
   const handleBoost = (product) => {
     setProductToBoost(product);

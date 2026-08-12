@@ -54,7 +54,7 @@ const VendorBankInfo = () => {
         bankAccountNumber: vendorInfo.vendorBankInfo.bankAccountNumber || "",
       });
     }
-  }, [vendorInfo]);
+  }, [vendorInfo?._id]);
 
   const validateForm = () => {
     const newErrors = {};

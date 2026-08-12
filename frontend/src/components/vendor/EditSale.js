@@ -179,7 +179,7 @@ const EditSale = ({ saleId }) => {
       }
     };
     loadSale();
-  }, [dispatch, saleId, vendorInfo]);
+  }, [dispatch, saleId, vendorInfo?._id]);
 
   useEffect(() => {
     dispatch(fetchCategories());

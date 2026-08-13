@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { useSelector } from "react-redux";
 
-const FEATURES = [
+const BASE_FEATURES = [
   {
     id: 1,
     emoji: "🔍",
@@ -44,6 +45,20 @@ const FEATURES = [
 ];
 
 const FeatureBar = () => {
+  const { vendorInfo } = useSelector((state) => state.vendors);
+  
+  const FEATURES = BASE_FEATURES.map((feature) => {
+    if (feature.id === 3 && (vendorInfo?.email || vendorInfo?._id)) {
+      return {
+        ...feature,
+        title: "Vendor Dashboard",
+        description: "Manage your store",
+        href: "/vendor/dashboard",
+      };
+    }
+    return feature;
+  });
+
   return (
     <div className="max-w-7xl mx-auto px-2 pt-1 pb-1">
       {/* Mobile: compact horizontal scroll with snap */}

@@ -27,6 +27,7 @@ const ClientOnly = ({ children, fallback = null }) => {
 const HeaderBottom = ({ categories, handleSearchChange }) => {
   const router = useRouter();
   const { userInfo } = useSelector((state) => state.user);
+  const { vendorInfo } = useSelector((state) => state.vendors);
   const { cartItems } = useSelector((state) => state.cart);
   const { wishListItems } = useSelector((state) => state.wishList);
 
@@ -375,16 +376,32 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
               </div>
             </li>
 
-            {navItems.map((item) => (
-              <li key={item.url}>
-                <Link
-                  href={item.url}
-                  className="px-3 py-1.5 block text-gray-700 hover:text-emerald-600 font-medium transition-all duration-200 rounded-lg hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 relative after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-emerald-400 after:to-teal-400 after:transition-all after:duration-300 hover:after:w-4/5"
-                >
-                  {item.title}
-                </Link>
-              </li>
-            ))}
+            {navItems.map((item) => {
+              const isVendor = vendorInfo?.email || vendorInfo?._id;
+              if (item.title === "Become a Vendor" && isVendor) {
+                return (
+                  <li key="/vendor/dashboard">
+                    <Link
+                      href="/vendor/dashboard"
+                      className="px-3 py-1.5 block text-gray-700 hover:text-emerald-600 font-medium transition-all duration-200 rounded-lg hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 relative after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-emerald-400 after:to-teal-400 after:transition-all after:duration-300 hover:after:w-4/5"
+                    >
+                      Vendor Dashboard
+                    </Link>
+                  </li>
+                );
+              }
+
+              return (
+                <li key={item.url}>
+                  <Link
+                    href={item.url}
+                    className="px-3 py-1.5 block text-gray-700 hover:text-emerald-600 font-medium transition-all duration-200 rounded-lg hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 relative after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-emerald-400 after:to-teal-400 after:transition-all after:duration-300 hover:after:w-4/5"
+                  >
+                    {item.title}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </nav>
@@ -499,7 +516,13 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
 
               {/* Footer Links */}
               <div className="px-4 py-6 flex flex-col gap-4">
-                <Link href="/vendor/login" onClick={closeSidebar} className="text-sm font-medium text-gray-700 hover:text-emerald-600">Sell on Marketplace</Link>
+                <Link 
+                  href={(vendorInfo?.email || vendorInfo?._id) ? "/vendor/dashboard" : "/vendor/login"} 
+                  onClick={closeSidebar} 
+                  className="text-sm font-medium text-gray-700 hover:text-emerald-600"
+                >
+                  {(vendorInfo?.email || vendorInfo?._id) ? "Vendor Dashboard" : "Sell on Marketplace"}
+                </Link>
                 <Link href="/careers" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Careers</Link>
                 <Link href="/support" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Service Center</Link>
                 <Link href="/support#contact" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Contact us</Link>

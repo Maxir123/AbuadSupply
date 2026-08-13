@@ -532,7 +532,7 @@ const VendorInboxMessages = () => {
 
       {/* Notifications Drawer */}
       <Sheet open={notificationsDrawerOpen} onOpenChange={setNotificationsDrawerOpen}>
-        <SheetContent className="w-full sm:max-w-sm md:max-w-md p-0 flex flex-col bg-white !bg-white opacity-100 shadow-2xl z-[100]">
+        <SheetContent className="w-full sm:max-w-sm md:max-w-md p-0 flex flex-col">
           <SheetHeader className="p-2 sm:p-3 md:p-4 border-b border-gray-100 bg-gray-50/50">
             <SheetTitle className="text-[10px] sm:text-xs md:text-sm font-semibold">Notifications</SheetTitle>
           </SheetHeader>

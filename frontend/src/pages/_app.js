@@ -26,7 +26,7 @@ const inter = Inter({ subsets: ["latin"], display: "swap" });
  * Runs silently in the background after every Clerk sign-in.
  */
 function AuthSync() {
-  const { isSignedIn, isLoaded } = useAuth();
+  const { isSignedIn, isLoaded, getToken } = useAuth();
   const { user: clerkUser } = useUser();
   const dispatch = useDispatch();
   const { userInfo } = useSelector((state) => state.user);
@@ -37,7 +37,9 @@ function AuthSync() {
 
     if (isSignedIn && !syncedRef.current) {
       // Fetch the full platform profile from backend
-      dispatch(fetchCurrentUser());
+      getToken().then((token) => {
+        dispatch(fetchCurrentUser(token));
+      });
       syncedRef.current = true;
     }
 

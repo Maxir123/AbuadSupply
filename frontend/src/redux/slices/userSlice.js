@@ -22,9 +22,13 @@ const getStoreInfoFromStorage = () => {
  */
 export const fetchCurrentUser = createAsyncThunk(
   "user/fetchCurrentUser",
-  async (_, { rejectWithValue }) => {
+  async (clerkToken, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.get("/api/users/me", { withCredentials: true });
+      const headers = clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {};
+      const { data } = await axiosInstance.get("/api/users/me", { 
+        withCredentials: true,
+        headers
+      });
       if (isBrowser()) {
         localStorage.setItem("userInfo", JSON.stringify(data.user));
       }

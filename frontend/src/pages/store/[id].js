@@ -262,8 +262,8 @@ const StorePage = ({ vendor, products = [], categories = [], sales = [] }) => {
                     </svg>
                   </div>
                   <div>
-                    <p className="font-bold text-gray-900 text-sm sm:text-base leading-none">{vendor.totalOrders || 0}</p>
-                    <p className="text-[9px] sm:text-xs text-gray-500 mt-1 uppercase tracking-wider font-medium">Sells</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base leading-none">{sales?.length || 0}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500 mt-1 uppercase tracking-wider font-medium">Deals</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2">

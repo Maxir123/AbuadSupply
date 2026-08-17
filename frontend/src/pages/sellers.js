@@ -114,7 +114,7 @@ const AllSellersPage = ({ categories = [] }) => {
                 const avatarUrl = vendor.avatar?.url || "/images/store-backup.png";
                 const bannerUrl = vendor.banner?.url || "/images/bg-banner.png";
                 const rating = vendor.rating || 0;
-                const salesCount = vendor.totalOrders || 0;
+                const salesCount = vendor.activeSalesCount || 0;
                 const productCount = vendor.productCount || 0;
                 const reviewCount = vendor.totalReviews || 0;
                 return (
@@ -178,7 +178,7 @@ const AllSellersPage = ({ categories = [] }) => {
                           </div>
                           <div className="flex items-center gap-1.5 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
                             <span className="font-bold text-blue-700 text-xs sm:text-sm">{salesCount}</span>
-                            <span className="text-[10px] sm:text-xs text-blue-600 font-medium uppercase tracking-wider">Sells</span>
+                            <span className="text-[10px] sm:text-xs text-blue-600 font-medium uppercase tracking-wider">Deals</span>
                           </div>
                         </div>
                       </div>

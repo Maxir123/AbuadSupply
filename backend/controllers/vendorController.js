@@ -8,10 +8,11 @@ const crypto = require("crypto");
 const sendEmail = require("../utils/sendEmail");
 const { buildEmailTemplate } = require("../utils/emailTemplate");
 const Product = require("../models/productModel");
+const Order = require("../models/orderModel");
+const Sale = require("../models/saleModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel"); 
 const SubscriptionService = require("../services/subscriptionService");
-const Order = require("../models/orderModel");
 const axios = require("axios");
 const mongoose = require('mongoose');
 const { AUTH_MESSAGES } = require("../utils/errorMessages");
@@ -155,6 +156,16 @@ const getAllVendors = expressAsyncHandler(async (req, res) => {
     ]);
     const orderStatsMap = new Map(orderStats.map(o => [o._id.toString(), o]));
 
+    // Get deals (sales) stats per vendor
+    const dealStats = await Sale.aggregate([
+      { $group: {
+          _id: "$vendorId",
+          activeSalesCount: { $sum: 1 }
+        }
+      }
+    ]);
+    const dealStatsMap = new Map(dealStats.map(d => [d._id.toString(), d]));
+
     const vendorsWithStats = vendors.map(v => ({
       ...v,
       productCount: statsMap.get(v._id.toString())?.productCount || 0,
@@ -162,6 +173,7 @@ const getAllVendors = expressAsyncHandler(async (req, res) => {
       rating: statsMap.get(v._id.toString())?.avgRating || 0,
       totalOrders: orderStatsMap.get(v._id.toString())?.totalOrders || 0,
       totalSales: orderStatsMap.get(v._id.toString())?.totalSales || 0,
+      activeSalesCount: dealStatsMap.get(v._id.toString())?.activeSalesCount || 0,
     }));
 
     res.status(200).json({ success: true, vendors: vendorsWithStats });

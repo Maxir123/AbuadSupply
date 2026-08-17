@@ -242,42 +242,61 @@ const StorePage = ({ vendor, products = [], categories = [], sales = [] }) => {
                 </div>
               </div>
 
-              {/* Stats – compact grid on mobile */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100">
+              {/* Stats – flexible flex-wrap layout */}
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100">
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <svg className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                  </svg>
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-50 flex items-center justify-center">
+                    <svg className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                  </div>
                   <div>
-                    <p className="font-bold text-gray-900 text-sm sm:text-base">{productCount}</p>
-                    <p className="text-[9px] sm:text-xs text-gray-500">Products</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base leading-none">{productCount}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500 mt-1 uppercase tracking-wider font-medium">Products</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <svg className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-green-50 flex items-center justify-center">
+                    <svg className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                  </div>
                   <div>
-                    <p className="font-bold text-gray-900 text-sm sm:text-base">{followersCount}</p>
-                    <p className="text-[9px] sm:text-xs text-gray-500">Followers</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base leading-none">{vendor.totalOrders || 0}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500 mt-1 uppercase tracking-wider font-medium">Sells</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <svg className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-purple-50 flex items-center justify-center">
+                    <svg className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                  </div>
                   <div>
-                    <p className="font-bold text-gray-900 text-sm sm:text-base">{avgRating.toFixed(1)}</p>
-                    <p className="text-[9px] sm:text-xs text-gray-500">Store Rating</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base leading-none">{followersCount}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500 mt-1 uppercase tracking-wider font-medium">Followers</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <svg className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-yellow-50 flex items-center justify-center">
+                    <svg className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                  </div>
                   <div>
-                    <p className="font-bold text-gray-900 text-sm sm:text-base">{vendor.joinedDate || "N/A"}</p>
-                    <p className="text-[9px] sm:text-xs text-gray-500">Joined</p>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base leading-none">{avgRating.toFixed(1)}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500 mt-1 uppercase tracking-wider font-medium">Rating</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center border border-gray-100">
+                    <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-bold text-gray-900 text-sm sm:text-base leading-none">{vendor.joinedDate || "N/A"}</p>
+                    <p className="text-[9px] sm:text-xs text-gray-500 mt-1 uppercase tracking-wider font-medium">Joined</p>
                   </div>
                 </div>
               </div>

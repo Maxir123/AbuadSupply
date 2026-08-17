@@ -116,10 +116,11 @@ const AllSellersPage = ({ categories = [] }) => {
                 const rating = vendor.rating || 0;
                 const salesCount = vendor.totalOrders || 0;
                 const productCount = vendor.productCount || 0;
+                const reviewCount = vendor.totalReviews || 0;
                 return (
                   <Link href={`/store/${vendor._id}`} key={vendor._id} className="group">
-                    <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 h-full flex flex-col">
-                      {/* Banner – smaller on mobile */}
+                    <div className="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden border border-gray-100 h-full flex flex-col">
+                      {/* Banner */}
                       <div className="relative h-20 sm:h-24 md:h-28 bg-gradient-to-r from-gray-200 to-gray-100 flex-shrink-0">
                         <Image
                           src={bannerUrl}
@@ -129,9 +130,9 @@ const AllSellersPage = ({ categories = [] }) => {
                           sizes="(max-width: 640px) 100vw, 300px"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                        {/* Avatar – smaller on mobile */}
+                        {/* Avatar */}
                         <div className="absolute -bottom-6 sm:-bottom-8 left-3 sm:left-4">
-                          <div className="relative w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden">
+                          <div className="relative w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full border-4 border-white bg-white shadow-md overflow-hidden">
                             <Image
                               src={avatarUrl}
                               alt={vendor.name}
@@ -142,14 +143,14 @@ const AllSellersPage = ({ categories = [] }) => {
                         </div>
                       </div>
 
-                      {/* Vendor info – compact on mobile */}
-                      <div className="pt-8 sm:pt-10 pb-3 sm:pb-4 px-3 sm:px-4 flex-grow">
+                      {/* Vendor info */}
+                      <div className="pt-8 sm:pt-10 pb-4 sm:pb-5 px-3 sm:px-4 flex-grow flex flex-col">
                         <h3 className="font-bold text-base sm:text-lg text-gray-800 truncate group-hover:text-blue-600 transition">
                           {vendor.name}
                         </h3>
 
-                        {/* Rating stars – smaller on mobile */}
-                        <div className="flex items-center mt-1">
+                        {/* Rating stars */}
+                        <div className="flex items-center mt-1 mb-3">
                           <div className="flex text-yellow-400">
                             {[...Array(5)].map((_, i) => (
                               <svg
@@ -162,23 +163,24 @@ const AllSellersPage = ({ categories = [] }) => {
                               </svg>
                             ))}
                           </div>
-                          <span className="text-sm md:text-xs sm:text-sm text-gray-500 ml-2">
-                            ({reviewCount} reviews)
+                          <span className="text-xs text-gray-500 ml-1.5 font-medium">
+                            ({reviewCount})
                           </span>
                         </div>
 
-                        {/* Stats – compact */}
-                        <div className="grid grid-cols-2 gap-1 sm:gap-2 mt-3 sm:mt-4 pt-3 border-t border-gray-100">
-                          <div className="text-center">
-                            <p className="font-bold text-sm sm:text-base text-gray-800">{productCount}</p>
-                            <p className="text-[10px] sm:text-xs text-gray-500">Products</p>
+                        <div className="mt-auto"></div>
+
+                        {/* Stats - clean pill style */}
+                        <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+                          <div className="flex items-center gap-1.5 bg-gray-50 px-2.5 py-1 rounded-full border border-gray-100">
+                            <span className="font-bold text-gray-700 text-xs sm:text-sm">{productCount}</span>
+                            <span className="text-[10px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">Products</span>
                           </div>
-                          <div className="text-center">
-                            <p className="font-bold text-sm sm:text-base text-gray-800">{salesCount}</p>
-                            <p className="text-[10px] sm:text-xs text-gray-500">Sales</p>
+                          <div className="flex items-center gap-1.5 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+                            <span className="font-bold text-blue-700 text-xs sm:text-sm">{salesCount}</span>
+                            <span className="text-[10px] sm:text-xs text-blue-600 font-medium uppercase tracking-wider">Sells</span>
                           </div>
                         </div>
-                      </div>
                     </div>
                   </Link>
                 );

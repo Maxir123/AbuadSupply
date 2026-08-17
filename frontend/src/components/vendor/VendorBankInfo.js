@@ -54,6 +54,7 @@ const VendorBankInfo = () => {
         bankAccountNumber: vendorInfo.vendorBankInfo.bankAccountNumber || "",
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendorInfo?._id]);
 
   const validateForm = () => {

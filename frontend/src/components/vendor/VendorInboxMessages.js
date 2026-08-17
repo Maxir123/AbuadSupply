@@ -262,6 +262,7 @@ const VendorInboxMessages = () => {
     } finally {
       setSendingMessage(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newMessage, selectedConversation, socket, vendorInfo?._id, fetchMessages, fetchConversations]);
 
   // ── Typing indicator with debounced clear ────────────────────────────────

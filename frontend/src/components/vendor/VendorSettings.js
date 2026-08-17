@@ -52,6 +52,7 @@ const VendorSettings = () => {
       setBanner(vendorInfo.banner?.url || '');
       setStoreNameColor(vendorInfo.storeNameColor || '#111827');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendorInfo?._id]);
 
   const updateVendorHandler = async (e) => {

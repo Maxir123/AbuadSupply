@@ -181,6 +181,7 @@ const AllSellersPage = ({ categories = [] }) => {
                             <span className="text-[10px] sm:text-xs text-blue-600 font-medium uppercase tracking-wider">Sells</span>
                           </div>
                         </div>
+                      </div>
                     </div>
                   </Link>
                 );

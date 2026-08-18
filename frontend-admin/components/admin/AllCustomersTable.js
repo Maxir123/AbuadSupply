@@ -184,13 +184,6 @@ const AllCustomersTable = () => {
             <DropdownMenuItem onClick={() => handleViewOrders(row.original.id)} className="text-xs sm:text-sm py-2 cursor-pointer">
               <Eye className="mr-2 h-4 w-4 text-muted-foreground" /> View Orders
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Password reset email sent" })} className="text-xs sm:text-sm py-2 cursor-pointer">
-              <Key className="mr-2 h-4 w-4 text-muted-foreground" /> Reset Password
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Account suspended" })} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
-              <Ban className="mr-2 h-4 w-4" /> Suspend Account
-            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleDeleteClick(row.original.id)} className="text-xs sm:text-sm py-2 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
               <Trash2 className="mr-2 h-4 w-4" /> Delete User
             </DropdownMenuItem>
@@ -323,13 +316,6 @@ const AllCustomersTable = () => {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleViewOrders(user.id)} className="text-xs sm:text-sm py-2 cursor-pointer">
                       <Eye className="mr-2 h-4 w-4 text-muted-foreground" /> View Orders
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Password reset email sent" })} className="text-xs sm:text-sm py-2 cursor-pointer">
-                      <Key className="mr-2 h-4 w-4 text-muted-foreground" /> Reset Password
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setAlert({ type: "success", message: "Account suspended" })} className="text-xs sm:text-sm py-2 cursor-pointer text-orange-600 focus:bg-orange-50 focus:text-orange-600">
-                      <Ban className="mr-2 h-4 w-4" /> Suspend Account
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleDeleteClick(user.id)} className="text-xs sm:text-sm py-2 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
                       <Trash2 className="mr-2 h-4 w-4" /> Delete User

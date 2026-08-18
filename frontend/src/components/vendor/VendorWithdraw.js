@@ -32,7 +32,9 @@ const VendorWithdraw = () => {
 
   // Fetch withdrawals on mount
   useEffect(() => {
-    dispatch(getWithdrawals());
+    dispatch(getWithdrawals())
+      .unwrap()
+      .catch((err) => toast.error(err?.message || err || "Failed to load withdrawals."));
   }, [dispatch]);
 
   const withdrawableBalance = vendorInfo?.wallet?.availableBalance || 0;

@@ -1,4 +1,5 @@
 // backend/controllers/paystackController.js
+const expressAsyncHandler = require('express-async-handler');
 const axios = require('axios');
 const crypto = require('crypto');
 const orderModel = require('../models/orderModel');
@@ -8,7 +9,7 @@ const Notification = require('../models/notificationModel');
 const { sendRegistrationPaymentEmails, sendSubscriptionPaymentEmails, sendBoostPaymentEmails } = require('../utils/vendorEmailHelper');
 
 // Initialize Paystack transaction
-exports.initializePayment = async (req, res) => {
+exports.initializePayment = expressAsyncHandler(async (req, res) => {
   const { email, amount, orderId } = req.body;
   try {
     const payload = {
@@ -33,10 +34,12 @@ exports.initializePayment = async (req, res) => {
     console.error('Paystack initialize error:', err.response?.data || err.message);
     res.status(500).json({ error: 'Failed to initialize payment' });
   }
-};
+});
 
 // Handle Payment Callback (After vendor completes payment on Paystack)
-exports.handlePaymentCallback = async (req, res) => {
+exports.handlePaymentCallback = expressAsyncHandler(async (req, res) => {
+  // Declare finalVendorId here so the catch block can always reference it
+  let finalVendorId = null;
   try {
     const { reference, vendorId } = req.query;
 
@@ -67,7 +70,7 @@ exports.handlePaymentCallback = async (req, res) => {
     }
 
     const { vendorId: metadataVendorId, type } = paymentData.metadata;
-    const finalVendorId = vendorId || metadataVendorId;
+    finalVendorId = vendorId || metadataVendorId;
 
     if (!finalVendorId) {
       return res.redirect(
@@ -156,15 +159,16 @@ exports.handlePaymentCallback = async (req, res) => {
     );
   } catch (error) {
     console.error('❌ Payment callback error:', error.message);
+    const redirectId = finalVendorId || '';
     return res.redirect(
-      `${process.env.FRONTEND_URL}/vendor/dashboard/${finalVendorId}?payment=error&message=${encodeURIComponent(error.message)}`
+      `${process.env.FRONTEND_URL}/vendor/dashboard${redirectId ? '/' + redirectId : ''}?payment=error&message=${encodeURIComponent(error.message)}`
     );
   }
 
-};
+});
 
 // Verify Vendor Payment (Registration Fee or Subscription)
-exports.verifyVendorPayment = async (req, res) => {
+exports.verifyVendorPayment = expressAsyncHandler(async (req, res) => {
   try {
     const { reference } = req.query;
 
@@ -216,9 +220,9 @@ exports.verifyVendorPayment = async (req, res) => {
       });
       // --- NEW: Send Vendor Payment Emails ---
       if (type === 'registration_fee') {
-        await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
+        await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
       } else {
-        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
+        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
       }
     } else {
       // Update existing payment record if it wasn't already completed
@@ -230,9 +234,9 @@ exports.verifyVendorPayment = async (req, res) => {
       // --- NEW: Send Vendor Payment Emails ---
       if (wasPending) {
         if (type === 'registration_fee') {
-          await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount).catch(err => console.error(err));
+          await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
         } else {
-          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount).catch(err => console.error(err));
+          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
         }
       }
     }
@@ -265,11 +269,11 @@ exports.verifyVendorPayment = async (req, res) => {
     console.error('Payment verification error:', error);
     res.status(500).json({ error: 'Payment verification failed', details: error.message });
   }
-};
+});
 
 // Handle Paystack webhook
-exports.handleWebhook = async (req, res) => {
-  // Verify Paystack signature【55†L175-L184】
+exports.handleWebhook = expressAsyncHandler(async (req, res) => {
+  // Verify Paystack signature
   const hash = crypto
     .createHmac('sha512', process.env.PAYSTACK_SECRET_KEY)
     .update(JSON.stringify(req.body))
@@ -510,9 +514,9 @@ exports.handleWebhook = async (req, res) => {
 
   // Acknowledge receipt of webhook
   res.sendStatus(200);
-};
+});
 
-exports.verifyOrderPayment = async (req, res) => {
+exports.verifyOrderPayment = expressAsyncHandler(async (req, res) => {
   try {
     const { reference, orderId } = req.body;
     if (!reference) {
@@ -595,9 +599,9 @@ exports.verifyOrderPayment = async (req, res) => {
     console.error('Verify Order Payment Error:', error.response?.data || error.message);
     return res.status(500).json({ error: 'Verification failed' });
   }
-};
+});
 
-exports.verifyBoostPayment = async (req, res) => {
+exports.verifyBoostPayment = expressAsyncHandler(async (req, res) => {
   try {
     const { reference } = req.query;
     if (!reference) return res.status(400).json({ error: 'Reference required' });
@@ -649,14 +653,14 @@ exports.verifyBoostPayment = async (req, res) => {
     console.error('Verify Boost Error:', error);
     return res.status(500).json({ error: 'Verification failed' });
   }
-};
+});
 
 // --- Bank Resolution & Payout Logic ---
 
 let cachedBanks = null;
 let banksCacheTime = 0;
 
-exports.getBanks = async (req, res) => {
+exports.getBanks = expressAsyncHandler(async (req, res) => {
   try {
     const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
     if (cachedBanks && (Date.now() - banksCacheTime < CACHE_TTL)) {
@@ -674,9 +678,9 @@ exports.getBanks = async (req, res) => {
     console.error('Fetch Banks Error:', error.response?.data || error.message);
     return res.status(500).json({ error: 'Failed to fetch banks' });
   }
-};
+});
 
-exports.resolveAccountNumber = async (req, res) => {
+exports.resolveAccountNumber = expressAsyncHandler(async (req, res) => {
   const { account_number, bank_code } = req.query;
   
   if (!account_number || !bank_code) {
@@ -691,7 +695,7 @@ exports.resolveAccountNumber = async (req, res) => {
   } catch (error) {
     return res.status(400).json({ error: error.response?.data?.message || 'Could not resolve account name' });
   }
-};
+});
 
 exports.verifyAndCreateTransferRecipient = async (name, account_number, bank_code) => {
   try {

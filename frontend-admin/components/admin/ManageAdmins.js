@@ -120,6 +120,8 @@ const ManageAdmins = () => {
       });
       setShowCreate(false);
       setCreateForm({ name: "", email: "" });
+    } else {
+      setAlert({ type: "error", message: result.payload || result.error?.message || "Failed to create admin account" });
     }
     setIsSubmitting(false);
   };
@@ -139,6 +141,8 @@ const ManageAdmins = () => {
     if (result.meta.requestStatus === "fulfilled") {
       setAlert({ type: "success", message: "Admin updated" });
       setShowEdit(false);
+    } else {
+      setAlert({ type: "error", message: result.payload || result.error?.message || "Failed to update admin account" });
     }
     setIsSubmitting(false);
   };
@@ -155,6 +159,8 @@ const ManageAdmins = () => {
     if (result.meta.requestStatus === "fulfilled") {
       setAlert({ type: "success", message: "Admin account deactivated" });
       setShowDeactivate(false);
+    } else {
+      setAlert({ type: "error", message: result.payload || result.error?.message || "Failed to deactivate admin account" });
     }
     setIsSubmitting(false);
   };

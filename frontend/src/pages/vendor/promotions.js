@@ -1,40 +1,14 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import Head from 'next/head';
-import { useRouter } from 'next/router';
-import { toast } from 'react-toastify';
-import axiosInstance from '@/utils/axiosInstance';
+import useBoostVerification from '@/hooks/useBoostVerification';
 import DashboardHeader from '@/components/vendor/layout/DashboardHeader';
 import DashboardSideBar from '@/components/vendor/layout/DashboardSideBar';
 import VendorPromotions from '@/components/vendor/VendorPromotions';
 import withVendorAuth from '@/lib/withVendorAuth';
 
 const PromotionsPage = () => {
-  const router = useRouter();
+  useBoostVerification('/vendor/promotions');
 
-  useEffect(() => {
-    const verifyBoost = async () => {
-      const { reference } = router.query;
-      if (reference) {
-        try {
-          const { data } = await axiosInstance.get(`/api/paystack/verify-boost-payment?reference=${reference}`);
-          if (data.success) {
-            toast.success("Boost payment verified and activated successfully!");
-            window.location.href = '/vendor/promotions';
-          }
-        } catch (error) {
-          console.error("Boost verification failed:", error);
-          if (error.response?.data?.error === 'Not a boost payment') {
-             // Ignore
-          } else {
-             toast.error("Could not verify boost payment automatically.");
-          }
-        }
-      }
-    };
-    if (router.isReady) {
-      verifyBoost();
-    }
-  }, [router.isReady, router.query]);
   return (
     <>
       <Head>

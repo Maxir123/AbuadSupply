@@ -1,9 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import InlineAlert from "@/components/common/InlineAlert";
-import { Landmark, Wallet, TrendingUp, CreditCard, CheckCircle, XCircle, ChevronRight, Download, Loader2 } from "lucide-react";
+import { Landmark, Wallet, TrendingUp, CreditCard, CheckCircle, XCircle, Download, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { getFinanceSummary, getWithdrawalRequests, getLedger, approveWithdrawal, rejectWithdrawal } from "@/redux/slices/financeSlice";
 
 const formatNaira = (amount) => {
@@ -16,9 +25,19 @@ const formatNaira = (amount) => {
 
 const BankOverview = () => {
   const dispatch = useDispatch();
-  const [activeTab, setActiveTab] = useState("payouts"); // 'payouts' or 'transactions'
+  const [activeTab, setActiveTab] = useState("payouts");
   const [processingId, setProcessingId] = useState(null);
   const [alert, setAlert] = useState(null);
+
+  // ── Approve confirm dialog state ──
+  const [approveDialogOpen, setApproveDialogOpen] = useState(false);
+  const [pendingApproveId, setPendingApproveId] = useState(null);
+  const [pendingApproveReq, setPendingApproveReq] = useState(null);
+
+  // ── Reject dialog state ──
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [pendingRejectId, setPendingRejectId] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   const {
     summary,
@@ -33,31 +52,52 @@ const BankOverview = () => {
     dispatch(getLedger({ page: 1, limit: 50, type: 'all' }));
   }, [dispatch]);
 
-  const handleApprove = async (id) => {
-    setProcessingId(id);
+  // Opens the approve confirmation dialog
+  const openApproveDialog = (req) => {
+    setPendingApproveId(req._id);
+    setPendingApproveReq(req);
+    setApproveDialogOpen(true);
+  };
+
+  // Fires only after admin confirms in the dialog
+  const handleApproveConfirmed = async () => {
+    setApproveDialogOpen(false);
+    setProcessingId(pendingApproveId);
     try {
-      await dispatch(approveWithdrawal(id)).unwrap();
+      await dispatch(approveWithdrawal(pendingApproveId)).unwrap();
       setAlert({ type: "success", message: "Withdrawal approved and transfer initiated." });
       dispatch(getFinanceSummary());
     } catch (err) {
       setAlert({ type: "error", message: err || "Failed to approve withdrawal" });
     } finally {
       setProcessingId(null);
+      setPendingApproveId(null);
+      setPendingApproveReq(null);
     }
   };
 
-  const handleReject = async (id) => {
-    const reason = window.prompt("Reason for rejection:");
-    if (!reason) return;
-    setProcessingId(id);
+  // Opens the reject dialog
+  const openRejectDialog = (id) => {
+    setPendingRejectId(id);
+    setRejectReason("");
+    setRejectDialogOpen(true);
+  };
+
+  // Fires only after admin submits reason in the dialog
+  const handleRejectConfirmed = async () => {
+    if (!rejectReason.trim()) return;
+    setRejectDialogOpen(false);
+    setProcessingId(pendingRejectId);
     try {
-      await dispatch(rejectWithdrawal({ id, reason })).unwrap();
+      await dispatch(rejectWithdrawal({ id: pendingRejectId, reason: rejectReason })).unwrap();
       setAlert({ type: "success", message: "Withdrawal rejected." });
       dispatch(getFinanceSummary());
     } catch (err) {
       setAlert({ type: "error", message: err || "Failed to reject withdrawal" });
     } finally {
       setProcessingId(null);
+      setPendingRejectId(null);
+      setRejectReason("");
     }
   };
 
@@ -167,10 +207,10 @@ const BankOverview = () => {
                       <td className="px-4 py-3 text-right">
                         {req.status === 'pending' ? (
                           <div className="flex justify-end gap-1">
-                            <Button disabled={processingId === req._id} onClick={() => handleApprove(req._id)} size="sm" variant="outline" className="h-7 text-xs bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800">
+                            <Button disabled={processingId === req._id} onClick={() => openApproveDialog(req)} size="sm" variant="outline" className="h-7 text-xs bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800">
                               {processingId === req._id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <CheckCircle className="w-3 h-3 mr-1" />} Approve
                             </Button>
-                            <Button disabled={processingId === req._id} onClick={() => handleReject(req._id)} size="sm" variant="outline" className="h-7 text-xs bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800">
+                            <Button disabled={processingId === req._id} onClick={() => openRejectDialog(req._id)} size="sm" variant="outline" className="h-7 text-xs bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800">
                               {processingId === req._id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <XCircle className="w-3 h-3 mr-1" />} Reject
                             </Button>
                           </div>
@@ -219,6 +259,79 @@ const BankOverview = () => {
           )}
         </div>
       </div>
+
+      {/* ── Approve Confirmation Dialog ── */}
+      <Dialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-emerald-700">
+              <CheckCircle className="w-5 h-5" />
+              Confirm Payout Approval
+            </DialogTitle>
+            <DialogDescription className="pt-2">
+              You are about to approve the following withdrawal. <strong>This cannot be undone</strong> — the transfer will be initiated immediately.
+            </DialogDescription>
+          </DialogHeader>
+          {pendingApproveReq && (
+            <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-3 space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Vendor</span>
+                <span className="font-semibold">{pendingApproveReq.vendorId?.name || "Unknown"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-bold text-emerald-700">{formatNaira(pendingApproveReq.amount)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Bank</span>
+                <span className="font-medium text-right">{pendingApproveReq.bankAccountDetails?.bankName} — {pendingApproveReq.bankAccountDetails?.accountNumber}</span>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setApproveDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleApproveConfirmed} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              <CheckCircle className="w-4 h-4 mr-1.5" /> Yes, Approve Payout
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Reject Dialog ── */}
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-700">
+              <XCircle className="w-5 h-5" />
+              Reject Withdrawal Request
+            </DialogTitle>
+            <DialogDescription className="pt-1">
+              Provide a reason for rejection. This will be recorded in the audit log.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-gray-700">Reason for rejection <span className="text-red-500">*</span></label>
+            <Textarea
+              id="reject-reason-input"
+              placeholder="e.g. Bank details don't match, duplicate request, etc."
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              rows={3}
+              className="resize-none"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={!rejectReason.trim()}
+              onClick={handleRejectConfirmed}
+            >
+              Reject Withdrawal
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

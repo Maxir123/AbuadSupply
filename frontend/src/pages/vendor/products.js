@@ -2,40 +2,10 @@ import DashboardHeader from "@/components/vendor/layout/DashboardHeader";
 import DashboardSideBar from "@/components/vendor/layout/DashboardSideBar";
 import AllProducts from '@/components/vendor/AllProducts';
 import withVendorAuth from "@/lib/withVendorAuth";
-
-import { useEffect } from "react";
-import { useRouter } from "next/router";
-import { toast } from "react-toastify";
-import axiosInstance from "@/utils/axiosInstance";
+import useBoostVerification from "@/hooks/useBoostVerification";
 
 const VendorProducts = () => {
-  const router = useRouter();
-
-  useEffect(() => {
-    const verifyBoost = async () => {
-      const { reference } = router.query;
-      if (reference) {
-        try {
-          const { data } = await axiosInstance.get(`/api/paystack/verify-boost-payment?reference=${reference}`);
-          if (data.success) {
-            toast.success("Boost payment verified and activated successfully!");
-            // Remove reference from URL so it doesn't verify again on refresh
-            window.location.href = '/vendor/products';
-          }
-        } catch (error) {
-          console.error("Boost verification failed:", error);
-          if (error.response?.data?.error === 'Not a boost payment') {
-             // Ignore, might be a different payment type redirected here
-          } else {
-             toast.error("Could not verify boost payment automatically.");
-          }
-        }
-      }
-    };
-    if (router.isReady) {
-      verifyBoost();
-    }
-  }, [router.isReady, router.query]);
+  useBoostVerification('/vendor/products');
 
   return (
      <div className="flex flex-col h-dvh bg-gray-50">

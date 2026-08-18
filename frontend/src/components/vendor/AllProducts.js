@@ -34,7 +34,6 @@ import {
   fetchVendorSingleProduct,
   vendorDeleteProduct,
   vendorGetAllProducts,
-  vendorUpdateProduct,
   clearProduct,
 } from "../../redux/slices/productSlice";
 import { fetchAllBrands } from "@/redux/slices/brandSlice";
@@ -78,7 +77,6 @@ const AllProducts = () => {
   const [subSubCategory, setSubSubCategory] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [openEditModal, setOpenEditModal] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
   const [openViewModal, setOpenViewModal] = useState(false);
@@ -86,16 +84,6 @@ const AllProducts = () => {
   const [isViewLoading, setIsViewLoading] = useState(false);
   const [boostModalOpen, setBoostModalOpen] = useState(false);
   const [productToBoost, setProductToBoost] = useState(null);
-
-  const [updatedProduct, setUpdatedProduct] = useState({
-    name: "",
-    price: "",
-    stock: "",
-    brand: "",
-    mainCategory: "",
-    subCategory: "",
-    subSubCategory: "",
-  });
 
   // Handlers
   const handleSearchChange = (e) => setSearchQuery(e.target.value);
@@ -111,13 +99,6 @@ const AllProducts = () => {
   const handleProductEdit = (product) => {
     router.push(`/vendor/edit-product/${product._id || product.id}`);
   };
-
-  const closeEditModal = () => {
-    setOpenEditModal(false);
-    setSelectedProduct(null);
-  };
-
-  const handleBrandChange = (e) => setSelectedBrand(e.target.value);
 
   const handleCategoryChange = (e) => {
     const selectedCategory = e.target.value;
@@ -135,42 +116,6 @@ const AllProducts = () => {
   };
 
   const handleSubSubCategoryChange = (e) => setSubSubCategory(e.target.value);
-
-  const handleUpdateProduct = async () => {
-    if (!subCategory || !subSubCategory) {
-      return toast.error(
-        `Please select ${!subCategory ? "Sub-Category" : "Sub-Sub Category"} before updating.`
-      );
-    }
-
-    const payload = {
-      id: updatedProduct.id,
-      name: updatedProduct.name,
-      originalPrice: updatedProduct.originalPrice,
-      discountPrice: updatedProduct.discountPrice,
-      stock: updatedProduct.stock,
-      brand: selectedBrand,
-      mainCategory,
-      subCategory,
-      subSubCategory,
-      variants: updatedProduct.variants,
-      specifications: updatedProduct.specifications,
-    };
-
-    try {
-      const result = await dispatch(vendorUpdateProduct(payload));
-      if (result.type === "products/vendorUpdateProduct/fulfilled") {
-        toast.success("Product updated successfully!");
-        dispatch(vendorGetAllProducts(vendorInfo._id));
-        setOpenEditModal(false);
-      } else {
-        toast.error("Failed to update the product.");
-      }
-    } catch (error) {
-      console.error("Error updating product:", error);
-      toast.error("An unexpected error occurred.");
-    }
-  };
 
   const handleDelete = async (id) => {
     try {
@@ -190,14 +135,6 @@ const AllProducts = () => {
   const openDeleteModalHandler = (productId) => {
     setProductToDelete(productId);
     setOpenDeleteModal(true);
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setUpdatedProduct((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
   };
 
   const handleViewProduct = async (productId) => {

@@ -93,7 +93,9 @@ const AllVendorApplicationsTable = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [moreInfoOpen, setMoreInfoOpen] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState(null);
+  const [pendingApproveVendorId, setPendingApproveVendorId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [moreInfoReason, setMoreInfoReason] = useState('');
   const [editData, setEditData] = useState({ name: '', email: '', phoneNumber: '' });
@@ -125,12 +127,11 @@ const AllVendorApplicationsTable = () => {
     try {
       switch (action) {
         case 'approve': {
-          result = await dispatch(approveVendor(id));
-          if (result.type.endsWith('/fulfilled')) {
-            setAlert({ type: 'success', message: 'Vendor approved!' });
-            dispatch(fetchVendorApplications());
-          }
-          break;
+          // Open confirm dialog instead of immediately dispatching
+          setPendingApproveVendorId(id);
+          setApproveOpen(true);
+          setIsSubmitting(false);
+          return;
         }
         case 'reject': {
           setSelectedVendor(id);
@@ -232,6 +233,20 @@ const AllVendorApplicationsTable = () => {
       setAlert({ type: 'error', message: 'Delete failed.' });
     }
     setIsSubmitting(false);
+  };
+
+  const confirmApprove = async () => {
+    setApproveOpen(false);
+    setIsSubmitting(true);
+    const result = await dispatch(approveVendor(pendingApproveVendorId));
+    if (result.type.endsWith('/fulfilled')) {
+      setAlert({ type: 'success', message: 'Vendor approved!' });
+      dispatch(fetchVendorApplications());
+    } else {
+      setAlert({ type: 'error', message: 'Failed to approve vendor.' });
+    }
+    setIsSubmitting(false);
+    setPendingApproveVendorId(null);
   };
 
   // ─── Desktop columns ──────────────────────────────────────────
@@ -614,6 +629,26 @@ const AllVendorApplicationsTable = () => {
           <DialogFooter className="mt-4 gap-2 flex-col sm:flex-row">
             <Button variant="outline" className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm" onClick={() => setMoreInfoOpen(false)}>Cancel</Button>
             <Button className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm" onClick={confirmMoreInfo} disabled={isSubmitting}>Send Request</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Approve Confirmation Dialog */}
+      <Dialog open={approveOpen} onOpenChange={setApproveOpen}>
+        <DialogContent className="w-[92vw] max-w-sm p-4 sm:p-6 rounded-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-emerald-700 text-base sm:text-lg font-bold">
+              <CheckCircle className="w-5 h-5" /> Confirm Vendor Approval
+            </DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">
+              This will grant the vendor full access to the platform. <strong>This action cannot be undone</strong> without manually editing the vendor's status.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 gap-2 flex-col sm:flex-row">
+            <Button variant="outline" className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm" onClick={() => setApproveOpen(false)}>Cancel</Button>
+            <Button className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white" onClick={confirmApprove} disabled={isSubmitting}>
+              <CheckCircle className="w-4 h-4 mr-1.5" /> Yes, Approve Vendor
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

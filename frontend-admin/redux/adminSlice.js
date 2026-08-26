@@ -77,13 +77,9 @@ const withStaticCache = (stateKey) => {
  */
 export const fetchCurrentAdmin = createAsyncThunk(
   "admin/fetchCurrentAdmin",
-  async (clerkToken, { rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const headers = clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {};
-      const { data } = await axiosInstance.get("/api/admin/me", { 
-        withCredentials: true,
-        headers 
-      });
+      const { data } = await axiosInstance.get("/api/admin/me");
       console.log("[fetchCurrentAdmin] Success response:", data);
       if (isBrowser() && data.admin) {
         saveAdminInfoToStorage(data.admin);

@@ -9,7 +9,7 @@ import { useRouter } from 'next/router';
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 
-import { fetchCurrentAdmin, clearAdminUser, setAdminLoading } from "@/redux/adminSlice";
+import { fetchCurrentAdmin, clearAdminUser } from "@/redux/adminSlice";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 
 /**
@@ -26,17 +26,8 @@ function AdminAuthSync() {
     if (!isLoaded) return;
 
     if (isSignedIn && !syncedRef.current) {
-      const syncAdmin = async () => {
-        try {
-          dispatch(setAdminLoading(true)); // PREVENT RACE CONDITION
-          const clerkToken = await window.Clerk.session.getToken();
-          dispatch(fetchCurrentAdmin(clerkToken));
-          syncedRef.current = true;
-        } catch (error) {
-          console.error("Failed to get Clerk token for admin sync", error);
-        }
-      };
-      syncAdmin();
+      dispatch(fetchCurrentAdmin());
+      syncedRef.current = true;
     }
 
     if (!isSignedIn && syncedRef.current) {

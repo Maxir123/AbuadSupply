@@ -71,6 +71,17 @@ const productSchema = new mongoose.Schema(
       email: String,
     },
 
+    // Campus Availability
+    // Derived at creation from vendor.vendorType (student/faculty → on_campus, else → off_campus).
+    // Vendors can override this before submitting. No schema-level default — an absent value
+    // at creation time is a bug in the controller, not a valid state.
+    campusAvailability: {
+      type: String,
+      enum: ["on_campus", "off_campus"],
+      required: true,
+      index: true,
+    },
+
     // Categorization
     mainCategory: { type: mongoose.Schema.Types.ObjectId, ref: "MainCategory", index: true },
     subCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubCategory", index: true },

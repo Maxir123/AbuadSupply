@@ -403,6 +403,23 @@ const ProductCard = ({
               </span>
             </div>
           )}
+
+          {/* Campus availability tag — separate from promo badges */}
+          {product?.campusAvailability && (
+            <div className="my-0.5">
+              {product.campusAvailability === "on_campus" ? (
+                <span className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200/60 text-emerald-700 text-[9px] sm:text-[10px] font-medium py-0.5 px-1.5 rounded leading-none">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  On Campus
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 bg-sky-50 border border-sky-200/60 text-sky-700 text-[9px] sm:text-[10px] font-medium py-0.5 px-1.5 rounded leading-none">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                  Off Campus
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* ── Sleek Responsive Action Row ── */}

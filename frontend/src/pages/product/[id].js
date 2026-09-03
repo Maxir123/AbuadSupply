@@ -571,6 +571,23 @@ const ProductDetailPage = ({
                   </div>
                 </div>
 
+                {/* Campus availability tag — same visual system as ProductCard */}
+                {product?.campusAvailability && (
+                  <div className="mt-1.5 sm:mt-2">
+                    {product.campusAvailability === "on_campus" ? (
+                      <span className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] sm:text-xs font-medium py-0.5 px-2 rounded-full leading-none">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                        On Campus
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 bg-sky-50 border border-sky-200 text-sky-700 text-[10px] sm:text-xs font-medium py-0.5 px-2 rounded-full leading-none">
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                        Off Campus
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className="mt-2 sm:mt-4 flex flex-wrap items-baseline gap-x-2 sm:gap-x-3 gap-y-0.5 sm:gap-y-1">
                   <span className="text-2xl sm:text-3xl font-bold text-indigo-600">
                     {formatNaira(currentPrice)}

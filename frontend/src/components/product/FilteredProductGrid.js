@@ -83,6 +83,9 @@ const FilteredProductGrid = ({ categories = [], baseFilters = {} }) => {
     if (currentFilters.minPrice) params.set("minPrice", currentFilters.minPrice);
     if (currentFilters.maxPrice) params.set("maxPrice", currentFilters.maxPrice);
     if (currentFilters.rating > 0) params.set("rating", String(currentFilters.rating));
+    if (currentFilters.campusAvailability && currentFilters.campusAvailability !== "all") {
+      params.set("campusAvailability", currentFilters.campusAvailability);
+    }
     
     params.set("sort", baseFilters.sort || currentFilters.sortBy);
 

@@ -107,6 +107,7 @@ class RankingEngine {
       brand,
       section,
       flatten = false,
+      campusAvailability, // "on_campus" | "off_campus" | undefined (no filter)
       // Opaque token from the frontend (e.g. Clerk userId or a localStorage UUID).
       // Combined with today's date to seed the PRNG so the feed is stable
       // within a session and across pages, but rotates daily.
@@ -115,6 +116,11 @@ class RankingEngine {
 
     // ── Build the base MongoDB query ────────────────────────────────────────
     const query = addStockFilter({ isActive: true, isApproved: true });
+
+    // Campus availability exact-match filter
+    if (campusAvailability === 'on_campus' || campusAvailability === 'off_campus') {
+      query.campusAvailability = campusAvailability;
+    }
 
     // Category filter — supports ObjectId, slug, or comma-separated list
     if (category) {

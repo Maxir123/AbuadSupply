@@ -151,6 +151,7 @@ const SidebarContent = ({
   setPriceMax,
   emit,
   handleRatingChange,
+  handleCampusChange,
 }) => (
   <div className="space-y-3 text-slate-900">
     {/* Header */}
@@ -181,7 +182,7 @@ const SidebarContent = ({
     {/* Accordion Sections */}
     <Accordion 
       type="multiple" 
-      defaultValue={["sort", "categories", "price", "rating"]} 
+      defaultValue={["sort", "categories", "price", "rating", "campus"]} 
       className="w-full space-y-1"
     >
       {/* Sort By */}
@@ -293,7 +294,7 @@ const SidebarContent = ({
       </AccordionItem>
 
       {/* Minimum Rating */}
-      <AccordionItem value="rating" className="border-b-0">
+      <AccordionItem value="rating" className="border-b border-slate-100">
         <AccordionTrigger className="hover:no-underline py-2 text-xs sm:text-sm font-semibold text-slate-800">
           <span className="flex items-center gap-2">
             <Star className="w-3.5 h-3.5 text-slate-500" />
@@ -335,6 +336,45 @@ const SidebarContent = ({
           </RadioGroup>
         </AccordionContent>
       </AccordionItem>
+
+      {/* Campus Availability */}
+      <AccordionItem value="campus" className="border-b-0">
+        <AccordionTrigger className="hover:no-underline py-2 text-xs sm:text-sm font-semibold text-slate-800">
+          <span className="flex items-center gap-2">
+            {/* Using a simple map-pin emoji as icon to avoid adding a new lucide import */}
+            <span className="text-slate-500 text-sm leading-none">📍</span>
+            <span>Campus Availability</span>
+          </span>
+        </AccordionTrigger>
+        <AccordionContent className="pt-1 pb-2">
+          <RadioGroup
+            value={filters.campusAvailability}
+            onValueChange={handleCampusChange}
+            className="space-y-1.5"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="all" id="campus-all" className="border-slate-300" />
+              <label htmlFor="campus-all" className="text-xs sm:text-sm text-slate-600 cursor-pointer select-none py-0.5">
+                All locations
+              </label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="on_campus" id="campus-on" className="border-slate-300 focus:ring-emerald-400" />
+              <label htmlFor="campus-on" className="flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer select-none py-0.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                On Campus
+              </label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="off_campus" id="campus-off" className="border-slate-300 focus:ring-sky-400" />
+              <label htmlFor="campus-off" className="flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer select-none py-0.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-sky-500 shrink-0" />
+                Off Campus
+              </label>
+            </div>
+          </RadioGroup>
+        </AccordionContent>
+      </AccordionItem>
     </Accordion>
   </div>
 );
@@ -355,6 +395,7 @@ const ProductFilterSidebar = ({
     maxPrice: "",
     rating: 0,
     sortBy: "ranked",
+    campusAvailability: "all", // "all" | "on_campus" | "off_campus"
   });
 
   // Local price input values
@@ -433,6 +474,10 @@ const ProductFilterSidebar = ({
     emit({ ...filters, sortBy: value });
   };
 
+  const handleCampusChange = (value) => {
+    emit({ ...filters, campusAvailability: value });
+  };
+
   const resetFilters = () => {
     const blank = {
       categories: [],
@@ -440,6 +485,7 @@ const ProductFilterSidebar = ({
       maxPrice: "",
       rating: 0,
       sortBy: "ranked",
+      campusAvailability: "all",
     };
     setPriceMin("");
     setPriceMax("");
@@ -450,7 +496,8 @@ const ProductFilterSidebar = ({
     filters.categories.length +
     (filters.rating > 0 ? 1 : 0) +
     (filters.minPrice || filters.maxPrice ? 1 : 0) +
-    (filters.sortBy !== "ranked" ? 1 : 0);
+    (filters.sortBy !== "ranked" ? 1 : 0) +
+    (filters.campusAvailability !== "all" ? 1 : 0);
 
   const sidebarProps = {
     categories,
@@ -470,6 +517,7 @@ const ProductFilterSidebar = ({
     setPriceMax,
     emit,
     handleRatingChange,
+    handleCampusChange,
   };
 
   // ----- Mobile View (100% Solid White shadcn Sheet / Drawer) -----

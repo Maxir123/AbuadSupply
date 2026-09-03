@@ -65,6 +65,7 @@ const getRankedProducts = expressAsyncHandler(async (req, res) => {
       excludeSponsored,
       brand,
       section,         // "deals"|"new"|"promoted"|"subscription"
+      campusAvailability, // "on_campus" | "off_campus" — omit for no filter
     } = req.query;
 
     const result = await rankingEngine.getHomepageProducts({
@@ -79,6 +80,7 @@ const getRankedProducts = expressAsyncHandler(async (req, res) => {
       excludeSponsored: excludeSponsored === 'true',
       brand: brand || undefined,
       section: section || undefined,
+      campusAvailability: campusAvailability || undefined,
       // Session seed for stable PRNG across pages/reloads within a session.
       // Frontend passes Clerk userId (logged in) or a localStorage UUID (guest).
       sessionSeed: req.query.seed || '0',
@@ -118,7 +120,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       discountPrice,
       stock,
       variants: variantsRaw,
+      campusAvailability: campusAvailabilityRaw,
     } = req.body;
+
 
   try {
     const vendor = await Vendor.findById(vendorId);
@@ -169,6 +173,28 @@ const createProduct = expressAsyncHandler(async (req, res) => {
         message: 'You need an active subscription to upload products.',
       });
     }
+
+    // ── Campus Availability derivation ──────────────────────────────────────
+    // Student and faculty vendors sell on-campus by default; all others are off-campus.
+    // The vendor can explicitly override this before submitting.
+    const CAMPUS_ENUM = ['on_campus', 'off_campus'];
+    const ON_CAMPUS_VENDOR_TYPES = ['student', 'faculty'];
+    const derivedCampus = ON_CAMPUS_VENDOR_TYPES.includes(vendor.vendorType)
+      ? 'on_campus'
+      : 'off_campus';
+
+    let campusAvailability;
+    if (campusAvailabilityRaw !== undefined && campusAvailabilityRaw !== '') {
+      if (!CAMPUS_ENUM.includes(campusAvailabilityRaw)) {
+        return res.status(400).json({
+          message: `Invalid campusAvailability. Must be one of: ${CAMPUS_ENUM.join(', ')}`,
+        });
+      }
+      campusAvailability = campusAvailabilityRaw;
+    } else {
+      campusAvailability = derivedCampus;
+    }
+    // ────────────────────────────────────────────────────────────────────────
 
     let attributes = {};
     if (attributesRaw) {
@@ -259,6 +285,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
         phoneNumber: vendor.phoneNumber,
         email: vendor.email,
       },
+      campusAvailability,
       isFeatured,
       isSponsored,
       sponsorshipPackage,
@@ -385,7 +412,8 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     subSubCategory,
     variants: variantsRaw,
     specifications: specificationsRaw,
-    existingImages: existingImagesRaw
+    existingImages: existingImagesRaw,
+    campusAvailability: campusAvailabilityRaw,
   } = req.body;
 
   try {
@@ -396,6 +424,12 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     }
     if (saleStart && saleEnd && new Date(saleEnd) <= new Date(saleStart)) {
       return res.status(400).json({ message: 'Sale end date must be after sale start date' });
+    }
+    const CAMPUS_ENUM = ['on_campus', 'off_campus'];
+    if (campusAvailabilityRaw !== undefined && campusAvailabilityRaw !== '' && !CAMPUS_ENUM.includes(campusAvailabilityRaw)) {
+      return res.status(400).json({
+        message: `Invalid campusAvailability. Must be one of: ${CAMPUS_ENUM.join(', ')}`,
+      });
     }
 
     let finalPrice = price !== undefined ? Number(price) : undefined;
@@ -455,6 +489,9 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     if (condition) updateData.condition = condition;
     if (metaTitle !== undefined) updateData.metaTitle = metaTitle;
     if (metaDescription !== undefined) updateData.metaDescription = metaDescription;
+    if (campusAvailabilityRaw !== undefined && campusAvailabilityRaw !== '') {
+      updateData.campusAvailability = campusAvailabilityRaw;
+    }
 
     // ── Array fields ─────────────────────────────────────────────────────────
     if (parsedTags !== undefined) updateData.tags = parsedTags;

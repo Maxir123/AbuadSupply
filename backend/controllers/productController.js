@@ -320,7 +320,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       to: process.env.ADMIN_EMAIL,
       subject: `New Product Listed: "${product.name}" by ${vendor.name}`,
       html: buildEmailTemplate({ title: 'New Product Listed', body: productBodyHtml, preheader: `${vendor.name} just added "${product.name}" for ₦${Number(product.price).toLocaleString()}.` }),
-    });
+    }).catch(err => console.error('[productController] Admin notify error:', err));
     // ────────────────────────────────────────────────────────────────────────────
 
     // Phase 4.2 - Automatic Badge Trigger

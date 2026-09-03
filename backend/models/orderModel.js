@@ -225,6 +225,10 @@ const orderSchema = new mongoose.Schema({
     default: 'pending',
   },
   awaitingManualRefund: { type: Boolean, default: false },
+  // Idempotency flag: set to true the first time an order confirmation email is sent.
+  // Both the handleWebhook and verifyOrderPayment paths check this before sending,
+  // so only one ever fires regardless of race conditions between the two.
+  confirmationEmailSent: { type: Boolean, default: false },
 }, { timestamps: true });
 
 // Indexes

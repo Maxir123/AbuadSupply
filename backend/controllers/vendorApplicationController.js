@@ -205,7 +205,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
         to: adminEmail,
         subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
         html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
-      });
+      }).catch(err => console.error('[vendorApplicationController] Admin notify error:', err));
     });
   } else if (process.env.ADMIN_EMAIL) {
     // Fallback if no superadmins exist yet
@@ -213,7 +213,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
       to: process.env.ADMIN_EMAIL,
       subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
       html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
-    });
+    }).catch(err => console.error('[vendorApplicationController] Admin notify fallback error:', err));
   }
 
   // --- NEW: Notify the Vendor that their application was received ---

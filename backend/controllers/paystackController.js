@@ -113,7 +113,11 @@ exports.handlePaymentCallback = expressAsyncHandler(async (req, res) => {
       if (type === 'registration_fee') {
         await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
       } else {
-        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+        // Resolve actual plan name from the vendor's current subscription
+        const VendorSubscription = require('../models/vendorSubscriptionModel');
+        const vendorSub = await VendorSubscription.findOne({ vendor: finalVendorId }).populate('plan', 'name').lean();
+        const resolvedPlanName = vendorSub?.plan?.name || 'Subscription';
+        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, resolvedPlanName, paymentData.amount / 100).catch(err => console.error(err));
       }
     } else {
       const wasPending = vendorPayment.paymentStatus !== 'completed';
@@ -126,7 +130,10 @@ exports.handlePaymentCallback = expressAsyncHandler(async (req, res) => {
         if (type === 'registration_fee') {
           await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
         } else {
-          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+          const VendorSubscription = require('../models/vendorSubscriptionModel');
+          const vendorSub = await VendorSubscription.findOne({ vendor: finalVendorId }).populate('plan', 'name').lean();
+          const resolvedPlanName = vendorSub?.plan?.name || 'Subscription';
+          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, resolvedPlanName, paymentData.amount / 100).catch(err => console.error(err));
         }
       }
     }  console.log('✅ VendorPayment updated:', vendorPayment._id);
@@ -222,7 +229,10 @@ exports.verifyVendorPayment = expressAsyncHandler(async (req, res) => {
       if (type === 'registration_fee') {
         await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
       } else {
-        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+        const VendorSubscription = require('../models/vendorSubscriptionModel');
+        const vendorSub = await VendorSubscription.findOne({ vendor: vendorId }).populate('plan', 'name').lean();
+        const resolvedPlanName = vendorSub?.plan?.name || 'Subscription';
+        await sendSubscriptionPaymentEmails(vendor.email, vendor.name, resolvedPlanName, paymentData.amount / 100).catch(err => console.error(err));
       }
     } else {
       // Update existing payment record if it wasn't already completed
@@ -236,7 +246,10 @@ exports.verifyVendorPayment = expressAsyncHandler(async (req, res) => {
         if (type === 'registration_fee') {
           await sendRegistrationPaymentEmails(vendor.email, vendor.name, paymentData.amount / 100).catch(err => console.error(err));
         } else {
-          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", paymentData.amount / 100).catch(err => console.error(err));
+          const VendorSubscription = require('../models/vendorSubscriptionModel');
+          const vendorSub = await VendorSubscription.findOne({ vendor: vendorId }).populate('plan', 'name').lean();
+          const resolvedPlanName = vendorSub?.plan?.name || 'Subscription';
+          await sendSubscriptionPaymentEmails(vendor.email, vendor.name, resolvedPlanName, paymentData.amount / 100).catch(err => console.error(err));
         }
       }
     }
@@ -400,6 +413,23 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
             isRead: false,
           });
 
+          // ── Send order confirmation email (idempotency-guarded) ──────────────
+          // Set the flag atomically BEFORE calling the helper so that if
+          // verifyOrderPayment fires concurrently it will see the flag already
+          // set and skip. findOneAndUpdate with $set + returnDocument avoids a
+          // read-then-write race between the two paths.
+          const emailFlagResult = await orderModel.findOneAndUpdate(
+            { _id: existingOrder._id, confirmationEmailSent: { $ne: true } },
+            { $set: { confirmationEmailSent: true } },
+            { new: false } // returns the OLD doc; non-null means we won the race
+          );
+          if (emailFlagResult) {
+            const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
+            sendOrderConfirmationEmails(existingOrder._id).catch(err =>
+              console.error('[handleWebhook] Confirmation email error:', err.message)
+            );
+          }
+
           console.log(`Order ${orderId} paid and moved to in_fulfillment`);
         }
       }
@@ -431,7 +461,10 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
             if (type === 'registration_fee') {
               await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
             } else {
-              await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
+              const VendorSubscription = require('../models/vendorSubscriptionModel');
+              const vendorSub = await VendorSubscription.findOne({ vendor: vendorId }).populate('plan', 'name').lean();
+              const resolvedPlanName = vendorSub?.plan?.name || 'Subscription';
+              await sendSubscriptionPaymentEmails(vendor.email, vendor.name, resolvedPlanName, amount / 100).catch(err => console.error(err));
             }
           } else {
             const wasPending = vendorPayment.paymentStatus !== 'completed';
@@ -444,7 +477,10 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
               if (type === 'registration_fee') {
                 await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
               } else {
-                await sendSubscriptionPaymentEmails(vendor.email, vendor.name, "Subscription", amount / 100).catch(err => console.error(err));
+                const VendorSubscription = require('../models/vendorSubscriptionModel');
+                const vendorSub = await VendorSubscription.findOne({ vendor: vendorId }).populate('plan', 'name').lean();
+                const resolvedPlanName = vendorSub?.plan?.name || 'Subscription';
+                await sendSubscriptionPaymentEmails(vendor.email, vendor.name, resolvedPlanName, amount / 100).catch(err => console.error(err));
               }
             }
           }
@@ -585,9 +621,20 @@ exports.verifyOrderPayment = expressAsyncHandler(async (req, res) => {
         const { processOrderPaymentCommission } = require('../services/commissionService');
         await processOrderPaymentCommission(existingOrder);
 
-        // --- NEW: Send Confirmation Emails ---
+        // --- Send Confirmation Emails (idempotency-guarded) ---
+        // Uses the same atomic flag as handleWebhook. Whichever path runs
+        // first wins; the other finds the flag already set and skips.
         const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
-        sendOrderConfirmationEmails(existingOrder._id).catch(err => console.error('[verifyOrderPayment] Email error:', err.message));
+        const emailFlagResult = await orderModel.findOneAndUpdate(
+          { _id: existingOrder._id, confirmationEmailSent: { $ne: true } },
+          { $set: { confirmationEmailSent: true } },
+          { new: false }
+        );
+        if (emailFlagResult) {
+          sendOrderConfirmationEmails(existingOrder._id).catch(err =>
+            console.error('[verifyOrderPayment] Email error:', err.message)
+          );
+        }
 
         return res.status(200).json({ success: true, message: 'Payment verified and order updated' });
       }

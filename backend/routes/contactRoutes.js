@@ -19,18 +19,17 @@ router.post('/contact', async (req, res) => {
       <p>${message}</p>
     `;
 
-    await sendEmail({
+    // Fire-and-forget: do not await, so a failure here won't trigger the 500 error catch block.
+    sendEmail({
       to: adminEmail,
       subject: `Customer Support Request: ${subject}`,
       html: bodyHtml,
-      // If we wanted to, we could add replyTo to sendEmail.js in the future,
-      // but for now the admin can see the email in the body.
-    });
+    }).catch(err => console.error('[contactRoutes] Support email error:', err));
       
     res.status(200).json({ message: 'Email sent successfully.' });
   } catch (error) {
-    console.error('Email error:', error);
-    res.status(500).json({ message: 'Email sending failed.' });
+    console.error('Contact route error:', error);
+    res.status(500).json({ message: 'Failed to process request.' });
   }
 });
 

@@ -74,8 +74,8 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
   };
 
   // 3. Process metrics for Current vs Previous periods
-  let currentRevenue = 0, currentOrders = 0;
-  let previousRevenue = 0, previousOrders = 0;
+  let currentRevenue = 0, currentOrders = 0, currentProductsSold = 0;
+  let previousRevenue = 0, previousOrders = 0, previousProductsSold = 0;
   const productSales = {};
   const categorySales = {};
   const trendsMap = {};
@@ -103,11 +103,13 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
         }
 
         items.forEach(item => {
-          const itemTotal = (item.price || 0) * (item.quantity || 1);
+          const qty = item.quantity || 1;
+          currentProductsSold += qty;
+          const itemTotal = (item.price || 0) * qty;
           if (item.productId) {
             const pId = item.productId.toString();
             if (!productSales[pId]) productSales[pId] = { productName: item.name || "Unknown Product", quantity: 0, revenue: 0 };
-            productSales[pId].quantity += item.quantity || 1;
+            productSales[pId].quantity += qty;
             productSales[pId].revenue += itemTotal;
           }
           // Note: we don't have deeply populated categories here, so we will use product name as a proxy or skip true category breakdown for now, let's just do Top Products instead of deep categories if it's too complex.
@@ -128,6 +130,9 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
       if (isValid) {
         previousOrders++;
         previousRevenue += rev;
+        items.forEach(item => {
+          previousProductsSold += item.quantity || 1;
+        });
       }
     }
   });
@@ -227,12 +232,13 @@ const getVendorDashboardAnalytics = expressAsyncHandler(async (req, res) => {
     data: {
       totalRevenue: currentRevenue,
       totalOrders: currentOrders,
-      totalProducts,
+      totalProducts: currentProductsSold,
+      totalListedProducts: totalProducts,
       avgOrderValue: currentAvg,
       revenueChange: calcChange(currentRevenue, previousRevenue),
       ordersChange: calcChange(currentOrders, previousOrders),
       avgOrderChange: calcChange(currentAvg, previousAvg),
-      productsChange: 0, // Static for now
+      productsChange: calcChange(currentProductsSold, previousProductsSold),
       chartData,
       topProducts,
       recentOrders,

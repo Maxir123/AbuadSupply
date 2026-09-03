@@ -16,6 +16,9 @@ const AbuadEmailLayout = ({ previewText, title, children }) => {
           {/* Removed harsh borders, added a soft shadow and pure white background */}
           <Container className="mx-auto max-w-2xl bg-white p-8 shadow-sm rounded-xl overflow-hidden border border-solid border-slate-100">
             
+            {/* 4px brand accent stripe — matches buildEmailTemplate top bar */}
+            <Section style={{ height: '4px', backgroundColor: '#00B074', margin: '0 0 0 0', padding: 0, borderRadius: '12px 12px 0 0' }} />
+
             <Section className="text-center pb-6 mb-6">
               <Img
                 src={logoUrl}

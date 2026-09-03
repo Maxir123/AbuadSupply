@@ -49,7 +49,7 @@ const subscribe = expressAsyncHandler(async (req, res) => {
       body: welcomeBody,
       preheader: 'Thanks for subscribing — deals, drops, and campus updates are on their way.',
     }),
-  });
+  }).catch(err => console.error('[newsletterController] Welcome email error:', err));
 
   // Notify admin of new subscriber (fire-and-forget)
   sendEmail({
@@ -61,7 +61,7 @@ const subscribe = expressAsyncHandler(async (req, res) => {
              <p style="color:#111827;font-weight:600;font-size:16px;">${email}</p>`,
       preheader: `${email} just subscribed to the AbuadSupply newsletter.`,
     }),
-  });
+  }).catch(err => console.error('[newsletterController] Admin notify error:', err));
 
   res.status(201).json({
     success: true,

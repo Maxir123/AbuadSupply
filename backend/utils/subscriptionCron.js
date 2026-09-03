@@ -203,7 +203,7 @@ const startSubscriptionCron = () => {
             to: process.env.ADMIN_EMAIL,
             subject: `Subscription Digest: ${expiringSoon.length} expiring soon, ${recentlyExpired.length} just expired`,
             html: buildEmailTemplate({ title: "Daily Subscription Digest", body: digestBodyHtml, preheader: `${expiringSoon.length} subscription(s) expiring soon, ${recentlyExpired.length} expired today.` }),
-          });
+          }).catch(err => console.error('[subscriptionCron] Admin digest email error:', err));
           console.log(`  📧 Subscription digest email queued (${expiringSoon.length} expiring, ${recentlyExpired.length} expired)`);
         } else {
           console.log("  ✅ No subscriptions to digest today");

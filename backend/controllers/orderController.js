@@ -452,6 +452,21 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     await order.save();
 
     const statusFormatted = status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+    // ── Notify buyer of status change (fire-and-forget) ──────────────────────
+    // Send for all meaningful forward-progress states so the customer always
+    // gets an email when their order moves (accepted → out_for_delivery → delivered).
+    // Skip pure cancellation/refund states — those have dedicated comms elsewhere.
+    const EMAIL_NOTIFY_STATUSES = [
+      'accepted', 'processing', 'out_for_delivery', 'delivered', 'completed'
+    ];
+    if (EMAIL_NOTIFY_STATUSES.includes(status)) {
+      const { sendOrderStatusEmail } = require('../utils/orderEmailHelper');
+      sendOrderStatusEmail(order, statusFormatted).catch(err =>
+        console.error('[updateOrderStatus] Status email error (non-fatal):', err.message)
+      );
+    }
+
     res.status(200).json({ message: `Order status updated to "${statusFormatted}"`, order });
   } catch (error) {
     console.error("Error updating order status:", error);

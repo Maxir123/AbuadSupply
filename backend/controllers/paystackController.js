@@ -339,7 +339,7 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
            }
            console.log(`Product/Sale ${productId} boosted successfully via Paystack`);
 
-           // --- NEW: Send Boost Payment Emails ---
+           // Send Boost Payment Emails
            const vendor = await Vendor.findById(vendorId);
            if (vendor) {
              await sendBoostPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
@@ -347,16 +347,46 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
         }
         return res.sendStatus(200);
       }
-      // Handle order payment
+
+      // ── Handle order payment ─────────────────────────────────────────────────
+      // Idempotency: keyed on paystackReference. We first try the orderId from
+      // metadata; if that finds nothing (e.g. the order was auto-cancelled by the
+      // stale-order cron before the webhook landed), we fall back to looking up
+      // any order that already has this reference stored on it. This ensures a
+      // paid-but-lost-webhook order is always recovered rather than silently dropped.
       if (orderId) {
-        const existingOrder = await orderModel.findById(orderId);
-        if (existingOrder && existingOrder.paymentStatus !== 'paid') {
-          existingOrder.paymentStatus = 'paid';
-          existingOrder.parentStatus = 'in_fulfillment';
-          existingOrder.isPaid = true;
-          existingOrder.paidAt = new Date();
-          existingOrder.paymentInfo = {
-            ...existingOrder.paymentInfo,
+        const VendorNotification = require('../models/vendorNotificationModel');
+
+        // ── Primary lookup: by orderId from metadata ──────────────────────────
+        let targetOrder = await orderModel.findById(orderId);
+
+        // ── Fallback lookup: by paymentReference (handles auto-cancelled orders) ──
+        // If the cron cancelled an order that was actually charged, we need to
+        // resurrect it.  Look it up by reference and un-cancel it.
+        if (!targetOrder || targetOrder.paymentStatus === 'paid') {
+          if (!targetOrder) {
+            // orderId was deleted or never existed — try reference lookup
+            targetOrder = await orderModel.findOne({ paymentReference: reference });
+          }
+        }
+
+        if (targetOrder && targetOrder.paymentStatus !== 'paid') {
+          // ── Resurrect a cancelled-but-charged order ────────────────────────
+          const wasCancelled = ['cancelled', 'payment_pending'].includes(targetOrder.status);
+          if (wasCancelled) {
+            console.warn(
+              `[handleWebhook] ⚠️  Order ${targetOrder._id} was in status ` +
+              `"${targetOrder.status}" but Paystack says charge ${reference} succeeded — ` +
+              `resurrecting order.`
+            );
+          }
+
+          targetOrder.paymentStatus = 'paid';
+          targetOrder.parentStatus = 'in_fulfillment';
+          targetOrder.isPaid = true;
+          targetOrder.paidAt = new Date();
+          targetOrder.paymentInfo = {
+            ...targetOrder.paymentInfo,
             transactionId: event.data.id,
             status: 'Completed',
             method: 'paystack',
@@ -364,77 +394,92 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
             paidAmount: amount / 100,
             paidAt: new Date(),
           };
-          existingOrder.paymentReference = reference;
-          existingOrder.statusHistory = existingOrder.statusHistory || [];
-          existingOrder.statusHistory.push({
+          targetOrder.paymentReference = reference;
+          targetOrder.status = 'pending';
+          targetOrder.statusHistory = targetOrder.statusHistory || [];
+          targetOrder.statusHistory.push({
             status: 'paid',
             timestamp: new Date(),
-            note: `Payment confirmed via Paystack. Ref: ${reference}`,
+            note: `Payment confirmed via Paystack webhook. Ref: ${reference}${wasCancelled ? ' (order resurrected — was auto-cancelled before webhook landed)' : ''}`,
           });
 
-          existingOrder.status = 'pending';
-
-          // Update sub-orders and send vendor notifications
-          const VendorNotification = require('../models/vendorNotificationModel');
-          if (existingOrder.subOrders && existingOrder.subOrders.length > 0) {
-            for (const sub of existingOrder.subOrders) {
+          // Update sub-orders to pending_acceptance
+          if (targetOrder.subOrders && targetOrder.subOrders.length > 0) {
+            for (const sub of targetOrder.subOrders) {
               sub.status = 'pending_acceptance';
-              sub.statusHistory.push({ status: 'pending_acceptance', timestamp: new Date(), note: 'Order paid - awaiting vendor acceptance' });
-              
+              sub.statusHistory.push({
+                status: 'pending_acceptance',
+                timestamp: new Date(),
+                note: 'Order paid - awaiting vendor acceptance'
+              });
+
               await VendorNotification.create({
                 vendor: sub.vendorId,
-                type: "new_order",
+                type: 'new_order',
                 message: `📦 You received a new sub-order with ${sub.items.length} item(s)!`,
               });
             }
           }
+
           await Notification.create({
-            type:    "new_order",
-            message: `📦 New parent order paid with ${existingOrder.items.length} item(s)!`,
-            relatedEntityId: existingOrder._id,
+            type: 'new_order',
+            message: `📦 New parent order paid with ${targetOrder.items.length} item(s)!`,
+            relatedEntityId: targetOrder._id,
             relatedEntityType: 'order',
           });
 
-          await existingOrder.save();
+          await targetOrder.save();
 
-          // Process commission and pending wallet balance
+          // Commission / wallet credit
           const { processOrderPaymentCommission } = require('../services/commissionService');
-          await processOrderPaymentCommission(existingOrder);
+          await processOrderPaymentCommission(targetOrder);
 
-          // Notify customer
-          const Notification = require('../models/notificationModel');
+          // Customer notification
           await Notification.create({
-            userId: existingOrder.user,
+            userId: targetOrder.user,
             target: 'user',
             type: 'payment_received',
-            message: `Your order #${existingOrder.orderNumber} has been paid successfully and is now in fulfillment.`,
-            relatedEntityId: existingOrder._id,
+            message: `Your order #${targetOrder.orderNumber} has been paid successfully and is now in fulfillment.`,
+            relatedEntityId: targetOrder._id,
             relatedEntityType: 'order',
             isRead: false,
           });
 
-          // ── Send order confirmation email (idempotency-guarded) ──────────────
-          // Set the flag atomically BEFORE calling the helper so that if
-          // verifyOrderPayment fires concurrently it will see the flag already
-          // set and skip. findOneAndUpdate with $set + returnDocument avoids a
-          // read-then-write race between the two paths.
+          // ── Order confirmation email — atomic idempotency guard ──────────────
+          // findOneAndUpdate ensures exactly one of webhook / verifyOrderPayment
+          // sends the email even if both run concurrently.
           const emailFlagResult = await orderModel.findOneAndUpdate(
-            { _id: existingOrder._id, confirmationEmailSent: { $ne: true } },
+            { _id: targetOrder._id, confirmationEmailSent: { $ne: true } },
             { $set: { confirmationEmailSent: true } },
-            { new: false } // returns the OLD doc; non-null means we won the race
+            { new: false }
           );
           if (emailFlagResult) {
             const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
-            sendOrderConfirmationEmails(existingOrder._id).catch(err =>
+            sendOrderConfirmationEmails(targetOrder._id).catch(err =>
               console.error('[handleWebhook] Confirmation email error:', err.message)
             );
           }
 
-          console.log(`Order ${orderId} paid and moved to in_fulfillment`);
+          console.log(`[handleWebhook] Order ${targetOrder._id} paid and moved to in_fulfillment (ref: ${reference})`);
+        } else if (targetOrder && targetOrder.paymentStatus === 'paid') {
+          // Already processed — idempotency: do nothing, still ack 200
+          console.log(`[handleWebhook] Order ${targetOrder._id} already marked paid. Idempotency — no-op.`);
+        } else {
+          // Could not find order by id or by reference — log and flag
+          console.error(
+            `[handleWebhook] ❌ charge.success for ref ${reference} but could not find ` +
+            `order by id "${orderId}" or by paymentReference. Payment may be orphaned.`
+          );
+          const FailedWebhook = require('../models/failedWebhookModel');
+          await FailedWebhook.create({
+            event: event.event,
+            payload: event,
+            error: `Order not found by id "${orderId}" or paymentReference "${reference}" — orphaned payment, needs manual review.`
+          });
         }
       }
 
-      // Handle vendor payment
+      // ── Handle vendor payment ────────────────────────────────────────────────
       if (vendorId) {
         const vendor = await Vendor.findById(vendorId);
         if (vendor) {
@@ -444,7 +489,7 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
             vendorPayment = await VendorPayment.create({
               vendor: vendorId,
               type: type || 'registration_fee',
-              amount: amount / 100, // Convert from kobo to Naira
+              amount: amount / 100,
               currency: currency,
               paystackReference: reference,
               paymentStatus: 'completed',
@@ -457,7 +502,6 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
               },
             });
 
-            // --- NEW: Send Vendor Payment Emails ---
             if (type === 'registration_fee') {
               await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
             } else {
@@ -472,7 +516,6 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
             vendorPayment.paystackResponse = event.data;
             await vendorPayment.save();
 
-            // --- NEW: Send Vendor Payment Emails ---
             if (wasPending) {
               if (type === 'registration_fee') {
                 await sendRegistrationPaymentEmails(vendor.email, vendor.name, amount / 100).catch(err => console.error(err));
@@ -489,7 +532,7 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
         }
       }
     } catch (dbErr) {
-      console.error('DB update error:', dbErr);
+      console.error('[handleWebhook] charge.success DB error:', dbErr);
       const FailedWebhook = require('../models/failedWebhookModel');
       await FailedWebhook.create({
         event: event.event,
@@ -498,6 +541,8 @@ exports.handleWebhook = expressAsyncHandler(async (req, res) => {
       });
       return res.status(500).send('Webhook processing failed, flagged for retry');
     }
+
+    return res.sendStatus(200);
   } else if (event.event === 'transfer.success' || event.event === 'transfer.failed' || event.event === 'transfer.reversed') {
     try {
       const { reference, status } = event.data;

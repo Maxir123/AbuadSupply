@@ -565,6 +565,11 @@ startPayoutJobs();
 require('./cron/orderCron');
 
 // ======================
+// START PAYSTACK RECONCILIATION CRON
+// ======================
+require('./cron/paystackReconciliation');
+
+// ======================
 // 404 HANDLER
 // ======================
 app.use(notFound);

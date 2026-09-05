@@ -154,7 +154,13 @@ async function refreshProductBadges(productDoc, vendorDoc = null, avgViews = 0) 
       ["best_seller", "trending", "top_rated", "hot", "new_arrival", "limited"].includes(b)
     );
     productDoc.badge = legacyCandidate || "";
-    await productDoc.save();
+    
+    // FIX: Use updateOne instead of save() to avoid validation errors on legacy 
+    // products (e.g. missing campusAvailability) crashing the checkout flow.
+    await Product.updateOne(
+      { _id: productDoc._id },
+      { $set: { badges: newBadges, badge: productDoc.badge } }
+    );
   }
 
   return productDoc;

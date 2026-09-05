@@ -6,6 +6,7 @@ import MinimalProductCard from '@/components/product/MinimalProductCard';
 const RankedCarousel = ({
   title,
   section,
+  sort,
   limit = 10,
   emptyMessage = 'No products found',
   icon = '✨',
@@ -22,7 +23,7 @@ const RankedCarousel = ({
     const fetchProducts = async () => {
       try {
         const { data } = await axios.get(`/api/products/ranked`, {
-          params: { section, limit },
+          params: { section, sort, limit },
         });
         setProducts(data.products || []);
       } catch (error) {
@@ -32,7 +33,7 @@ const RankedCarousel = ({
       }
     };
     fetchProducts();
-  }, [section, limit]);
+  }, [section, sort, limit]);
 
   const scroll = (direction) => {
     if (!containerRef.current) return;

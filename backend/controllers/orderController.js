@@ -534,6 +534,7 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
     const orders = await Order.find({
       user: targetUserId,
     })
+      .populate({ path: "items.productId", select: "images" })
       .sort({ createdAt: -1 })
       .lean();
 
@@ -544,60 +545,39 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
       });
     }
 
-    const ordersWithReviews = await Promise.all(
-      orders.map(async (order) => {
-        const items = order.items || [];
-        let orderChanged = false;
+    // Fetch all reviews by this user once
+    const userReviews = await Review.find({ user: targetUserId }).select("product").lean();
+    const reviewedProductIds = new Set(userReviews.map(r => r.product.toString()));
 
-        const updatedItems = await Promise.all(
-          items.map(async (item) => {
-            let itemImage = item.image;
-            let hasReviewed = false;
-            try {
-              const product = await Product.findById(
-                item.productId
-              ).select("images");
+    const ordersWithReviews = orders.map((order) => {
+      const items = order.items || [];
+      
+      const updatedItems = items.map((item) => {
+        let itemImage = item.image;
+        const product = item.productId; // Now populated
+        const productIdStr = product ? (product._id ? product._id.toString() : product.toString()) : null;
+        
+        const hasReviewed = productIdStr ? reviewedProductIds.has(productIdStr) : false;
 
-              const reviewExists = await Review.exists({
-                product: item.productId,
-                user: targetUserId,
-              });
-              
-              hasReviewed = !!reviewExists;
-
-              if (!itemImage || itemImage === '') {
-                if (product && product.images && product.images.length > 0) {
-                  const primaryImage = product.images.find(img => img.isPrimary)?.url;
-                  itemImage = primaryImage || product.images[0].url || "";
-                  orderChanged = true;
-                }
-              }
-
-              return {
-                ...item,
-                image: itemImage,
-                hasReviewed,
-              };
-            } catch (error) {
-              return {
-                ...item,
-                image: itemImage,
-                hasReviewed: false,
-              };
-            }
-          })
-        );
-
-        if (orderChanged) {
-          await Order.updateOne({ _id: order._id }, { items: updatedItems });
+        // Fallback to product image if item image is missing
+        if ((!itemImage || itemImage === '') && product && product.images && product.images.length > 0) {
+          const primaryImage = product.images.find(img => img.isPrimary)?.url;
+          itemImage = primaryImage || product.images[0].url || "";
         }
 
         return {
-          ...order,
-          items: updatedItems,
+          ...item,
+          productId: productIdStr, // Ensure it stays an ID string for the frontend
+          image: itemImage,
+          hasReviewed,
         };
-      })
-    );
+      });
+
+      return {
+        ...order,
+        items: updatedItems,
+      };
+    });
 
     res.status(200).json({
       success: true,

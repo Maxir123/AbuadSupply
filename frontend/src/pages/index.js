@@ -93,7 +93,12 @@ const HomePage = ({
 
         {/* 5. Fresh Content & Vendor Social Proof */}
         <RankedCarousel section="new" title="New Arrivals" icon="🆕" />
+        <RankedCarousel sort="best_selling" title="Best Sellers" icon="🏆" limit={15} />
+
+        {/* 6. High Rated & Discovery */}
+        <RankedCarousel sort="rating" title="Top Rated Choices" icon="🌟" />
         <RankedCarousel section="subscription" title="Featured Sellers" icon="💎" />
+        <RankedCarousel sort="ranked" title="Just For You" icon="🎯" limit={15} />
 
       </div>
 

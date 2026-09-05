@@ -444,22 +444,38 @@ const AllOrdersTable = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Card className="border-0 shadow-none">
-                  <CardContent className="p-2">
-                    <h4 className="text-xs font-semibold mb-1">Customer</h4>
-                    <Separator className="mb-1" />
-                    <p className="text-sm font-medium">
-                      {singleOrder.shippingAddress?.fullName || singleOrder.user?.name}
+                <Card className="border-0 shadow-none bg-slate-50 rounded-xl">
+                  <CardContent className="p-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Customer</h4>
+                    <Separator className="mb-2" />
+                    <p className="text-sm font-semibold text-slate-800">
+                      {singleOrder.user?.name || singleOrder.shippingAddress?.fullName || "—"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {singleOrder.shippingAddress?.address}, {singleOrder.shippingAddress?.city}
-                    </p>
+                    {(singleOrder.user?.email || singleOrder.shippingAddress?.email) && (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        ✉️ {singleOrder.user?.email || singleOrder.shippingAddress?.email}
+                      </p>
+                    )}
+                    {(singleOrder.user?.phoneNumber || singleOrder.shippingAddress?.phone) && (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        📞 {singleOrder.user?.phoneNumber || singleOrder.shippingAddress?.phone}
+                      </p>
+                    )}
+                    {singleOrder.shippingAddress?.deliveryType === "campus" ? (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        🏠 {singleOrder.shippingAddress?.roomNumber}, {singleOrder.shippingAddress?.hostelName} Hostel
+                      </p>
+                    ) : singleOrder.shippingAddress?.address ? (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        📍 {singleOrder.shippingAddress.address}, {singleOrder.shippingAddress.city}
+                      </p>
+                    ) : null}
                   </CardContent>
                 </Card>
-                <Card className="border-0 shadow-none">
-                  <CardContent className="p-2">
-                    <h4 className="text-xs font-semibold mb-1">Payment</h4>
-                    <Separator className="mb-1" />
+                <Card className="border-0 shadow-none bg-slate-50 rounded-xl">
+                  <CardContent className="p-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Payment</h4>
+                    <Separator className="mb-2" />
                     <div className="flex items-center gap-1 flex-wrap">
                       <span className="text-xs font-semibold uppercase px-2 py-0.5 bg-primary/10 text-primary rounded">
                         {singleOrder.paymentInfo?.method || "N/A"}
@@ -477,28 +493,42 @@ const AllOrdersTable = () => {
                   <h4 className="text-xs font-semibold mb-1">Items</h4>
                   <Separator className="mb-1" />
                   {singleOrder.subOrders?.length > 0 ? (
-                    singleOrder.subOrders.map((sub, i) => (
+                    singleOrder.subOrders.map((sub, i) => {
+                      const vendor = sub.vendorId; // now populated with contact fields
+                      const vendorName = vendor?.businessName || vendor?.name || sub.vendorName || "Vendor";
+                      return (
                       <div key={i} className="mb-4 last:mb-0 border border-gray-100 rounded-md p-2 bg-gray-50/50">
-                        <div className="flex justify-between items-center mb-2 border-b border-gray-100 pb-2">
-                          <p className="text-xs font-bold text-primary">
-                            {sub.vendorId?.name || sub.vendorName || "Vendor"}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-[10px]">{sub.status}</Badge>
-                            <select 
-                              className="text-xs p-1 border rounded"
-                              value={sub.status}
-                              onChange={(e) => handleUpdateSuborderStatus(singleOrder._id, sub._id, e.target.value)}
-                            >
-                              <option value="pending_acceptance">Pending Acceptance</option>
-                              <option value="accepted">Accepted</option>
-                              <option value="processing">Processing</option>
-                              <option value="out_for_delivery">Out for Delivery</option>
-                              <option value="delivered">Delivered</option>
-                              <option value="completed">Completed</option>
-                              <option value="cancelled">Cancelled</option>
-
-                            </select>
+                        {/* Vendor contact header */}
+                        <div className="mb-2 border-b border-gray-100 pb-2">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="text-xs font-bold text-primary">{vendorName}</p>
+                              {vendor?.email && (
+                                <p className="text-[10px] text-slate-500">✉️ {vendor.email}</p>
+                              )}
+                              {vendor?.phoneNumber && (
+                                <p className="text-[10px] text-slate-500">📞 {vendor.phoneNumber}</p>
+                              )}
+                              {vendor?.vendorType === "student" && vendor?.matricNumber && (
+                                <p className="text-[10px] text-slate-500">🎓 {vendor.matricNumber}</p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-col items-end">
+                              <Badge variant="outline" className="text-[10px]">{sub.status}</Badge>
+                              <select
+                                className="text-xs p-1 border rounded"
+                                value={sub.status}
+                                onChange={(e) => handleUpdateSuborderStatus(singleOrder._id, sub._id, e.target.value)}
+                              >
+                                <option value="pending_acceptance">Pending Acceptance</option>
+                                <option value="accepted">Accepted</option>
+                                <option value="processing">Processing</option>
+                                <option value="out_for_delivery">Out for Delivery</option>
+                                <option value="delivered">Delivered</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                              </select>
+                            </div>
                           </div>
                         </div>
                         {sub.items.map((item, idx) => (
@@ -513,7 +543,8 @@ const AllOrdersTable = () => {
                           </div>
                         ))}
                       </div>
-                    ))
+                      );
+                    })
                   ) : (
                     singleOrder.items?.map((item, idx) => (
                       <div key={idx} className="flex justify-between items-center mb-0.5">

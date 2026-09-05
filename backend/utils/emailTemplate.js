@@ -6,8 +6,8 @@ const buildEmailTemplate = ({ title, body, preheader = '' }) => {
   const cardBorder = '#f1f5f9';       // Soft slate border
   const textDark  = '#334155';        // Slate-700
   const textMuted = '#64748b';        // Slate-500
-  const frontendUrl = process.env.FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app';
-  const logoUrl = process.env.EMAIL_LOGO_URL || 'https://abuad-supply-kappa.vercel.app/logo.png';
+  const frontendUrl = process.env.FRONTEND_URL || 'https://www.abuadsupply.com';
+  const logoUrl = process.env.EMAIL_LOGO_URL || 'https://www.abuadsupply.com/logo.png';
   const supportEmail = process.env.SUPPORT_EMAIL || 'support@abuadsupply.com';
 
   const logoHtml = logoUrl

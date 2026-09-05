@@ -8,13 +8,13 @@ const OrderConfirmationEmail = ({ order }) => {
   }
 
   const { items, shippingAddress, summary, customerName } = order;
-  const frontendUrl = process.env.FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app';
+  const frontendUrl = process.env.FRONTEND_URL || 'https://www.abuadsupply.com';
 
   const paymentMethodMap = { cod: 'Pay on Delivery', paystack: 'Paystack', stripe: 'Stripe', wallet: 'Wallet' };
   const paymentMethodFormatted = paymentMethodMap[summary?.paymentMethod] || summary?.paymentMethod || 'Unknown';
   const estimatedDateFormatted = summary?.estimatedDate 
     ? new Date(summary.estimatedDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-    : 'Pending Schedule';
+    : '1 – 5 business days';
 
   return (
     <AbuadEmailLayout title="Order Confirmed" previewText={`Your ABUADSupply order #${order._id} is confirmed!`}>

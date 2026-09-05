@@ -94,6 +94,15 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       vendorOrdersMap.get(vendorId).push(item);
     }
 
+    // Fetch real vendor names up-front so they're stored on each subOrder
+    const vendorIds = [...vendorOrdersMap.keys()];
+    const Vendor = require('../models/vendorModel');
+    const vendorDocs = await Vendor.find({ _id: { $in: vendorIds } }).select('_id name businessName').lean();
+    const vendorNameMap = new Map();
+    for (const v of vendorDocs) {
+      vendorNameMap.set(v._id.toString(), v.businessName || v.name || 'Unknown Vendor');
+    }
+
     const isCOD = (paymentMethod || paymentInfo?.method || '').toLowerCase() === 'cash on delivery' || (paymentMethod || paymentInfo?.method || '').toLowerCase() === 'cod';
     const mainOrderStatus = isCOD ? 'pending' : 'payment_pending';
     const subOrderStatus = isCOD ? 'pending_acceptance' : 'payment_pending';
@@ -110,7 +119,7 @@ const createOrder = expressAsyncHandler(async (req, res) => {
 
       subOrders.push({
         vendorId,
-        vendorName: 'Vendor', // Will be populated when we need it
+        vendorName: vendorNameMap.get(vendorId.toString()) || 'Unknown Vendor',
         items: vendorItems.map((item) => ({
           productId: item.productId,
           name:      item.name,

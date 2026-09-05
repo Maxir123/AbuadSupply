@@ -377,9 +377,9 @@ const getAllOrders = expressAsyncHandler(async (req, res) => {
 
 const getOrderById = expressAsyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id)
-    .populate("user")
+    .populate("user", "name email phoneNumber")
     .populate("items.productId")
-    .populate("subOrders.vendorId", "name");
+    .populate("subOrders.vendorId", "name businessName email phoneNumber vendorType matricNumber hostelName roomNumber department level");
   if (!order) return res.status(404).json({ message: "Order not found" });
   return res.status(200).json({ success: true, order });
 });

@@ -3,8 +3,8 @@ const { Html, Head, Body, Container, Section, Row, Column, Text, Img, Link, Tail
 
 const AbuadEmailLayout = ({ previewText, title, children }) => {
   const currentYear = new Date().getFullYear();
-  const frontendUrl = process.env.FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app';
-  const logoUrl = 'https://abuad-supply-kappa.vercel.app/logo.png';
+  const frontendUrl = process.env.FRONTEND_URL || 'https://www.abuadsupply.com';
+  const logoUrl = 'https://www.abuadsupply.com/logo.png';
 
   return (
     <Html>

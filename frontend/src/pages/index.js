@@ -90,6 +90,7 @@ const HomePage = ({
         {/* 4. Monetization & High-Impact Breaker */}
         <RankedCarousel section="promoted" title="Sponsored Products" icon="⭐" />
         <SurpriseDealsBanner />
+        <RankedCarousel section="deals" title="Special Deals" icon="🏷️" limit={15} />
 
         {/* 5. Fresh Content & Vendor Social Proof */}
         <RankedCarousel section="new" title="New Arrivals" icon="🆕" />

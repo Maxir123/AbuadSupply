@@ -131,7 +131,7 @@ async function sendOrderConfirmationEmails(orderId) {
   }
 }
 
-async function sendOrderStatusEmail(order, statusFormatted) {
+async function sendOrderStatusEmail(order, statusFormatted, subOrder = null, allSameStatus = true) {
   try {
     const buyer = await User.findById(order.userId || order.user).select('name email').lean();
     if (!buyer || !buyer.email) return;
@@ -139,10 +139,28 @@ async function sendOrderStatusEmail(order, statusFormatted) {
     const frontendUrl = process.env.FRONTEND_URL || 'https://abuad-supply-kappa.vercel.app';
     const orderCustomerLink = `${frontendUrl}/user/orders/${order._id}`;
 
+    // Scope check: if it's a multi-vendor order and only ONE vendor changed status,
+    // we must tell the customer exactly whose items moved, not imply the whole order moved.
+    const isMultiVendorScoped = subOrder && !allSameStatus;
+    const vendorName = subOrder?.vendorName || 'a vendor';
+    const orderNumStr = order.orderNumber || order._id.toString().substring(0, 8);
+
+    const contextText = isMultiVendorScoped 
+      ? `The status of your items from <strong style="color:#334155;">${vendorName}</strong> (Order <strong style="color:#334155;">#${orderNumStr}</strong>) has been updated.`
+      : `The status of your order <strong style="color:#334155;">#${orderNumStr}</strong> has been updated.`;
+    
+    const preheaderText = isMultiVendorScoped
+      ? `Your items from ${vendorName} are now ${statusFormatted}.`
+      : `Your order #${orderNumStr} is now ${statusFormatted}.`;
+
+    const subjectText = isMultiVendorScoped
+      ? `Order Update (${vendorName}) — Status: ${statusFormatted} 📦`
+      : `Order Update — Status: ${statusFormatted} 📦`;
+
     // Updated to light modern theme with #00B074 brand color
     const buyerOrderBodyHtml = `
       <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${buyer.name || 'Customer'}</strong>,</p>
-      <p style="margin:0 0 24px;color:#64748b;font-size:14px;line-height:1.6;">The status of your order <strong style="color:#334155;">#${order.orderNumber || order._id.toString().substring(0, 8)}</strong> has been updated.</p>
+      <p style="margin:0 0 24px;color:#64748b;font-size:14px;line-height:1.6;">${contextText}</p>
       
       <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:20px;margin-bottom:28px;text-align:center;">
         <p style="margin:0 0 8px;font-weight:600;color:#64748b;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;">New Status</p>
@@ -157,11 +175,11 @@ async function sendOrderStatusEmail(order, statusFormatted) {
 
     await sendEmail({
       to: buyer.email,
-      subject: `Order Update — Status: ${statusFormatted} 📦`,
+      subject: subjectText,
       html: buildEmailTemplate({ 
         title: 'Order Status Updated', 
         body: buyerOrderBodyHtml, 
-        preheader: `Your order #${order.orderNumber || order._id.toString().substring(0, 8)} is now ${statusFormatted}.` 
+        preheader: preheaderText 
       }),
     });
   } catch (error) {

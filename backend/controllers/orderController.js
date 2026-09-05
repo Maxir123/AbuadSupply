@@ -462,7 +462,15 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     ];
     if (EMAIL_NOTIFY_STATUSES.includes(status)) {
       const { sendOrderStatusEmail } = require('../utils/orderEmailHelper');
-      sendOrderStatusEmail(order, statusFormatted).catch(err =>
+      
+      // Determine if every vendor in the parent order is now at this exact status.
+      // If yes, we can send a general "Your order is now X" email.
+      // If no, we must scope the email to "Your items from Vendor X are now Y".
+      const allSameStatus = order.subOrders && order.subOrders.length > 0 
+        ? order.subOrders.every(sub => sub.status === status) 
+        : true;
+
+      sendOrderStatusEmail(order, statusFormatted, subOrder, allSameStatus).catch(err =>
         console.error('[updateOrderStatus] Status email error (non-fatal):', err.message)
       );
     }

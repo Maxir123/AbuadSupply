@@ -7,14 +7,14 @@
 // vendor registration) can be blocked by an email failure.
 //
 // Required .env variables:
-//   RESEND_API_KEY - From resend.com
-//   SMTP_USER or RESEND_FROM_EMAIL - e.g. hello@abuadsupply.com
-//   ADMIN_EMAIL  - destination address for all admin notification emails
+//   RESEND_API_KEY       - From resend.com (must be set — no hardcoded fallback)
+//   RESEND_FROM_EMAIL    - Verified sender address e.g. hello@support.abuadsupply.com
+//   ADMIN_EMAIL          - Destination for all admin notification emails
 
 const { Resend } = require('resend');
 
-// Initialize Resend with the provided API key (or fallback to the one provided by user)
-const resend = new Resend(process.env.RESEND_API_KEY || 're_QhGAqdnR_Gtj3B92NxvhoiHc5weMbnhrq');
+// No hardcoded API key fallback — RESEND_API_KEY must be set in environment.
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 /**
  * Send a platform notification email using Resend API.
@@ -29,26 +29,25 @@ const resend = new Resend(process.env.RESEND_API_KEY || 're_QhGAqdnR_Gtj3B92Nxvh
  */
 async function sendEmail({ to, subject, html, text }) {
   try {
-    // Note: Resend requires a verified domain to send from (e.g. support@yourdomain.com).
-    // If you haven't verified a domain yet, use onboarding@resend.dev, but note that
-    // it will ONLY send to the email address you registered your Resend account with.
-    // Set RESEND_FROM_EMAIL in your Vercel .env once you verify your custom domain!
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
-    const fromName = "AbuadSupply";
+    const fromEmail = process.env.RESEND_FROM_EMAIL;
+    const fromName = 'AbuadSupply';
 
-    // If the fromEmail is the default onboarding address, we are in a testing sandbox.
-    // In this case, Resend ONLY allows sending to the verified owner's email address.
-    // We try to override the `to` address with ADMIN_EMAIL so the tester actually receives it.
-    let finalTo = to;
-    if (fromEmail === 'onboarding@resend.dev' && process.env.ADMIN_EMAIL) {
-      console.warn(`[sendEmail] ⚠️  Sandbox mode detected. Overriding recipient '${to}' to ADMIN_EMAIL '${process.env.ADMIN_EMAIL}' to prevent Resend validation errors.`);
-      finalTo = process.env.ADMIN_EMAIL;
+    // Guard: if RESEND_FROM_EMAIL is missing, skip sending rather than falling
+    // into sandbox mode or hitting a Resend validation error.
+    if (!fromEmail) {
+      console.error('[sendEmail] ❌ RESEND_FROM_EMAIL is not set. Email skipped. Set it to your verified domain address (e.g. hello@support.abuadsupply.com).');
+      return;
+    }
+
+    if (!process.env.RESEND_API_KEY) {
+      console.error('[sendEmail] ❌ RESEND_API_KEY is not set. Email skipped.');
+      return;
     }
 
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
-      to: finalTo,
-      subject: (finalTo !== to) ? `[TESTING for ${to}] ${subject}` : subject,
+      to,
+      subject,
       html,
       text: text || html.replace(/<[^>]*>/g, ''), // strip tags as plain-text fallback
     });

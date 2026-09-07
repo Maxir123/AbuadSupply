@@ -2,6 +2,18 @@ import axios from 'axios';
 
 const EXTERNAL_DATA_URL = 'https://www.abuadsupply.com';
 
+function escapeXmlUrl(url) {
+  // 1. Encode the URI to handle spaces (turning them to %20) and non-ASCII chars
+  let encoded = encodeURI(url);
+  // 2. Escape special XML characters
+  return encoded
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 function generateSiteMap(products, categories) {
   return `<?xml version="1.0" encoding="UTF-8"?>
    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -35,9 +47,10 @@ function generateSiteMap(products, categories) {
      <!-- Dynamic Categories -->
      ${categories
        .map((category) => {
+         const catPath = category.slug || category.name.toLowerCase();
          return `
        <url>
-           <loc>${EXTERNAL_DATA_URL}/category/${category.slug || category.name.toLowerCase()}</loc>
+           <loc>${escapeXmlUrl(`${EXTERNAL_DATA_URL}/category/${catPath}`)}</loc>
            <changefreq>weekly</changefreq>
            <priority>0.7</priority>
        </url>
@@ -48,9 +61,10 @@ function generateSiteMap(products, categories) {
      <!-- Dynamic Products -->
      ${products
        .map((product) => {
+         const prodPath = product.slug || product._id;
          return `
        <url>
-           <loc>${EXTERNAL_DATA_URL}/product/${product.slug || product._id}</loc>
+           <loc>${escapeXmlUrl(`${EXTERNAL_DATA_URL}/product/${prodPath}`)}</loc>
            <changefreq>daily</changefreq>
            <priority>0.8</priority>
        </url>

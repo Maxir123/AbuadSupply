@@ -49,7 +49,7 @@ const Footer = () => {
             {[
               { Icon: FaInstagram, url: 'https://www.instagram.com/abuadsupply?' },
               { Icon: FaTiktok, url: 'https://www.tiktok.com/@abuadsupply?_r=1&_t=ZS-99cIwzwoPRo' },
-              { Icon: FaFacebookF, url: 'https://www.instagram.com/abuadsupply?stkn=MW5pcDYyZ2preGFkeQ%3D%3D&utm_source=qr' },
+              { Icon: FaFacebookF, url: 'https://www.facebook.com/share/1DhJw1f8Xs/?mibextid=wwXIfr' },
               { Icon: FaXTwitter, url: ' https://x.com/abuadsupply?s=11' }
             ].map(({ Icon, url }, idx) => (
               <a

@@ -47,10 +47,10 @@ const Footer = () => {
           </span>
           <div className="flex space-x-2 sm:space-x-4">
             {[
-              { Icon: FaInstagram, url: '#' },
-              { Icon: FaTiktok, url: '#' },
-              { Icon: FaFacebookF, url: '#' },
-              { Icon: FaXTwitter, url: '#' }
+              { Icon: FaInstagram, url: 'https://www.instagram.com/abuadsupply?' },
+              { Icon: FaTiktok, url: 'https://www.tiktok.com/@abuadsupply?_r=1&_t=ZS-99cIwzwoPRo' },
+              { Icon: FaFacebookF, url: 'https://www.instagram.com/abuadsupply?stkn=MW5pcDYyZ2preGFkeQ%3D%3D&utm_source=qr' },
+              { Icon: FaXTwitter, url: ' https://x.com/abuadsupply?s=11' }
             ].map(({ Icon, url }, idx) => (
               <a
                 key={idx}

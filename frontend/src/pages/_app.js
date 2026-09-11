@@ -36,11 +36,14 @@ function AuthSync() {
     if (!isLoaded) return;
 
     if (isSignedIn && !syncedRef.current) {
+      syncedRef.current = true;
       // Fetch the full platform profile from backend
       getToken().then((token) => {
         dispatch(fetchCurrentUser(token));
+      }).catch(err => {
+        syncedRef.current = false;
+        console.error("Failed to get token", err);
       });
-      syncedRef.current = true;
     }
 
     if (!isSignedIn && syncedRef.current) {

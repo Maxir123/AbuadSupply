@@ -444,14 +444,39 @@ module.exports.onlineUsers = onlineUsers;
 // Socket authentication middleware
 io.use(async (socket, next) => {
   try {
+    const token = socket.handshake.auth?.token;
+    
+    if (token) {
+      const { verifyToken } = require('@clerk/clerk-sdk-node');
+      const decoded = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
+      const clerkUserId = decoded.sub;
+
+      // Check if user is an Admin
+      const admin = await Admin.findOne({ clerkUserId }).select('_id name');
+      if (admin) {
+        socket.user = { id: admin._id.toString(), role: 'admin', name: admin.name };
+        return next();
+      }
+
+      // Check if user is a Vendor
+      const vendor = await Vendor.findOne({ clerkUserId }).select('_id name');
+      if (vendor) {
+        socket.user = { id: vendor._id.toString(), role: 'vendor', name: vendor.name };
+        return next();
+      }
+
+      return next(new Error('User not found in Admin or Vendor collections'));
+    }
+
+    // Fallback to legacy cookie logic (for transitioning clients)
     const cookie = socket.handshake.headers.cookie;
-    if (!cookie) return next(new Error('No cookie provided'));
+    if (!cookie) return next(new Error('No cookie or token provided'));
 
-    let token = cookie.split('; ').find(c => c.startsWith('vendor_token='))?.split('=')[1];
-    if (!token) token = cookie.split('; ').find(c => c.startsWith('admin_token='))?.split('=')[1];
-    if (!token) return next(new Error('Authentication token missing'));
+    let cookieToken = cookie.split('; ').find(c => c.startsWith('vendor_token='))?.split('=')[1];
+    if (!cookieToken) cookieToken = cookie.split('; ').find(c => c.startsWith('admin_token='))?.split('=')[1];
+    if (!cookieToken) return next(new Error('Authentication token missing'));
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(cookieToken, process.env.JWT_SECRET);
     const vendor = await Vendor.findById(decoded.id).select('_id name');
     if (vendor) {
       socket.user = { id: vendor._id.toString(), role: 'vendor', name: vendor.name };

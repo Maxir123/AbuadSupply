@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import io from 'socket.io-client';
 
+import { useAuth } from '@clerk/nextjs';
+
 const SocketContext = createContext();
 
 export const useSocket = () => useContext(SocketContext);
@@ -8,7 +10,7 @@ export const useSocket = () => useContext(SocketContext);
 export const SocketProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
 
-  const { getToken, isSignedIn } = require('@clerk/nextjs').useAuth();
+  const { getToken, isSignedIn } = useAuth();
 
   useEffect(() => {
     let newSocket = null;

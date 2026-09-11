@@ -5,7 +5,9 @@ const NEXT_API_URL =
 
 const nextConfig = {
   output: "standalone",
-  reactStrictMode: true,
+  // reactStrictMode is disabled: in dev it double-invokes effects causing duplicate
+  // API calls and misleading 401s in the console. Re-enable only for targeted debugging.
+  reactStrictMode: false,
   compress: true,
 
   images: {

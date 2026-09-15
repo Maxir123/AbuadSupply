@@ -5,7 +5,8 @@ import Footer from '@/components/layout/Footer';
 import Link from 'next/link';
 import { 
   Store, TrendingUp, ShieldCheck, 
-  Megaphone, Gem, CheckCircle2, ArrowRight, Zap 
+  Megaphone, Gem, CheckCircle2, ArrowRight, Zap,
+  PackageCheck, Clock, Wallet, Percent
 } from 'lucide-react';
 
 const Badge = ({ children }) => (
@@ -132,12 +133,38 @@ const VendorLandingPage = () => {
           </div>
         </section>
 
+        {/* ── Payouts & Commission – how vendors get paid ── */}
+        <section className="py-4 sm:py-8 md:py-12 bg-white">
+          <div className="container mx-auto px-3">
+            <div className="text-center mb-3 sm:mb-6">
+              <h2 className="text-sm sm:text-lg md:text-2xl font-bold text-slate-900">Getting paid, made simple.</h2>
+              <p className="text-[10px] sm:text-sm text-slate-600">Transparent commission, no surprises.</p>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 max-w-6xl mx-auto">
+              {[
+                { icon: <PackageCheck className="w-5 h-5 sm:w-5 sm:h-5 text-emerald-500" />, title: "Order Delivered", desc: "Funds move to your wallet once the customer confirms delivery.", bg: "bg-emerald-50" },
+                { icon: <Clock className="w-5 h-5 sm:w-5 sm:h-5 text-amber-500" />, title: "Short Protection Hold", desc: "A brief hold safeguards both you and the buyer before release.", bg: "bg-amber-50" },
+                { icon: <Wallet className="w-5 h-5 sm:w-5 sm:h-5 text-blue-500" />, title: "Weekly Withdrawals", desc: "Request a payout once a week, straight to your bank account.", bg: "bg-blue-50" },
+                { icon: <Percent className="w-5 h-5 sm:w-5 sm:h-5 text-violet-500" />, title: "Low Commission", desc: "A small commission per sale — no listing fees, no hidden charges.", bg: "bg-violet-50" }
+              ].map((f, i) => (
+                <div key={i} className="p-2.5 sm:p-4 rounded-xl border border-slate-100 bg-white hover:shadow-sm transition">
+                  <div className={`w-7 h-7 sm:w-10 sm:h-10 rounded-lg ${f.bg} flex items-center justify-center mb-1.5 sm:mb-2`}>
+                    {f.icon}
+                  </div>
+                  <h3 className="text-sm md:text-xs sm:text-sm font-bold text-slate-900">{f.title}</h3>
+                  <p className="text-[9px] sm:text-xs text-slate-600">{f.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* ── Pricing – ultra tight ── */}
         <section id="pricing" className="py-4 sm:py-8 md:py-12 bg-white">
           <div className="container mx-auto px-3">
             <div className="text-center mb-3 sm:mb-6">
               <h2 className="text-sm sm:text-lg md:text-2xl font-bold text-slate-900">Simple registration.</h2>
-              <p className="text-[10px] sm:text-sm text-slate-600">One-time verification fee.</p>
+              <p className="text-[10px] sm:text-sm text-slate-600">Start selling today.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-5 max-w-4xl mx-auto">
               {/* Student */}
@@ -145,8 +172,7 @@ const VendorLandingPage = () => {
                 <h3 className="text-sm sm:text-lg font-bold text-slate-900">ABUAD Student</h3>
                 <p className="text-[9px] sm:text-sm text-slate-500">For enrolled students.</p>
                 <div className="my-1.5 sm:my-3">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">₦5,000</span>
-                  <span className="text-slate-500 text-[9px] sm:text-xs"> / once</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">Free</span>
                 </div>
                 <ul className="space-y-1 sm:space-y-2 mb-3 sm:mb-4 flex-1">
                   {['Valid University ID', 'Matriculation Number', 'Fast-track approval', 'Student promos'].map((item, i) => (
@@ -173,8 +199,7 @@ const VendorLandingPage = () => {
                   <p className="text-[9px] sm:text-sm text-slate-400">For businesses & brands.</p>
                 </div>
                 <div className="my-1.5 sm:my-3">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-white">₦15,000</span>
-                  <span className="text-slate-400 text-[9px] sm:text-xs"> / once</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold text-white">Free</span>
                 </div>
                 <ul className="space-y-1 sm:space-y-2 mb-3 sm:mb-4 flex-1">
                   {['CAC Registration', 'Guarantor details', 'Full student access', 'Premium positioning'].map((item, i) => (

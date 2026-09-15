@@ -21,17 +21,7 @@ dotenv.config({ path: path.join(__dirname, "../.env") });
 const MainCategory = require("../models/mainCategory");
 const SubCategory = require("../models/subCategory");
 
-// Safely try to load SubSubCategory in case the file casing varies
-let SubSubCategory = null;
-try {
-  SubSubCategory = require("../models/subSubCategory");
-} catch (e) {
-  try {
-    SubSubCategory = require("../models/subsubcategory");
-  } catch (err) {
-    console.log("ℹ️ Notice: No SubSubCategory model found, skipping Level 3 children.");
-  }
-}
+const SubSubCategory = require("../models/subSubCategory");
 
 // ─── 3. Your Category JSON Data ─────────────────────────────────────────────
 const categoriesData = [

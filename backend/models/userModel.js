@@ -63,11 +63,13 @@ const userSchema = new mongoose.Schema(
     avatar: {
       public_id: {
         type: String,
-        required: true,
+        required: false,
+        default: "",
       },
       url: {
         type: String,
-        required: true,
+        required: false,
+        default: "",
       },
     },
     // Payment method - only stores a reference/token, never raw card details

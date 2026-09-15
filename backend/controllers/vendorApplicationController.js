@@ -450,13 +450,7 @@ const adminGetApplicationById = expressAsyncHandler(async (req, res) => {
     return res.status(404).json({ error: "Application not found" });
   }
 
-  // Generate signed URL for secure ID access
-  const signedUrl = aiVerificationService.generateSignedUrl(application.studentIdCard.url, 5);
-  const appWithSecureId = application.toObject();
-  appWithSecureId.studentIdCard.signedUrl = signedUrl.url;
-  appWithSecureId.studentIdCard.expiresAt = new Date(signedUrl.expires);
-
-  res.status(200).json({ success: true, application: appWithSecureId });
+  res.status(200).json({ success: true, application });
 });
 
 // ============= ADMIN: APPROVE APPLICATION =============
@@ -470,12 +464,15 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: `Application is already approved` });
   }
 
-  if (application.registrationFee.status !== "paid") {
-    return res.status(400).json({ error: "Registration fee not yet paid" });
+  if (!application.user) {
+    return res.status(404).json({ error: "Associated user not found for this application" });
   }
 
   // Fetch the user to get their clerkUserId and password (for migration safety)
   const user = await User.findById(application.user._id).select("+password");
+  if (!user) {
+    return res.status(404).json({ error: "Associated user not found in the database" });
+  }
 
   // Create Paystack Transfer Recipient
   let recipientCode = "";
@@ -627,9 +624,8 @@ const adminViewStudentId = expressAsyncHandler(async (req, res) => {
     return res.status(404).json({ error: "Application not found" });
   }
 
-  const filePath = path.join(__dirname, "..", application.studentIdCard.url);
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).json({ error: "ID card file not found" });
+  if (!application.studentIdCard || !application.studentIdCard.url) {
+    return res.status(404).json({ error: "Student ID card not found for this application" });
   }
 
   // Audit log
@@ -641,7 +637,7 @@ const adminViewStudentId = expressAsyncHandler(async (req, res) => {
     description: "Admin viewed student ID card",
   });
 
-  res.sendFile(filePath);
+  return res.redirect(application.studentIdCard.url);
 });
 
 const adminNeedsMoreInfo = expressAsyncHandler(async (req, res) => {

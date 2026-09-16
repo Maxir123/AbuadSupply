@@ -248,52 +248,69 @@ const TermsOfService = () => {
 
               {/* 7 */}
               <section>
-                <SectionTitle number="7" title="Vendor Registration Fees" />
+              <SectionTitle number="7" title="Vendor Registration & Subscription" />
 
-                <p>
-                  Abuad Supply may charge a registration, onboarding,
-                  verification or vendor activation fee where applicable.
-                </p>
+              <p>
+                Registering to become a vendor on Abuad Supply is free. You do not need
+                to pay a registration fee to create a vendor account or submit your
+                vendor application.
+              </p>
 
-                <p className="mt-4">
-                  The applicable fee will be shown during the relevant
-                  registration or payment process. Fees may differ depending
-                  on vendor type or the current vendor program.
-                </p>
+              <p className="mt-4">
+                Abuad Supply may offer optional paid subscription plans or other paid
+                vendor services. These are separate from vendor registration and are not
+                required simply to register as a vendor. Where applicable, the available
+                subscription plans, prices and benefits will be clearly shown before
+                payment.
+              </p>
 
-                <p className="mt-4">
-                  Unless expressly stated otherwise, payment of a registration
-                  fee does not create a guarantee of future sales or customer
-                  demand.
-                </p>
-              </section>
+              <p className="mt-4">
+                Vendor approval is not guaranteed by registration or by purchasing an
+                optional subscription. Vendors must still meet the applicable Abuad
+                Supply requirements and may be subject to verification or approval.
+              </p>
+
+              <p className="mt-4">
+                Subscription plans, vendor services, commissions and other applicable
+                charges may be updated as Abuad Supply&apos;s marketplace programs evolve.
+                Any applicable price will be displayed before you are asked to make a
+                payment.
+              </p>
+            </section>
 
               {/* 8 */}
               <section>
                 <SectionTitle number="8" title="Vendor Subscriptions" />
 
                 <p>
-                  Abuad Supply may require vendors to maintain an active
-                  subscription in order to access certain selling features or
-                  continue selling through the marketplace.
+                  Vendor subscriptions on Abuad Supply are optional. Vendors may register
+                  without purchasing a subscription, and registration does not require a
+                  subscription payment.
                 </p>
 
                 <p className="mt-4">
-                  Subscription plans may differ in price, duration, listing
-                  capacity, analytics, visibility, support and other features.
+                  Abuad Supply may offer optional subscription plans that provide additional
+                  features, benefits or marketplace services. Subscription plans may differ
+                  in price, duration, listing capacity, analytics, visibility, support and
+                  other features.
                 </p>
 
                 <p className="mt-4">
-                  The subscription price and features applicable to your account
-                  are those displayed in the applicable subscription or
-                  dashboard experience at the time of purchase or renewal.
+                  The subscription price, duration and features applicable to a plan are
+                  those displayed in the relevant subscription or vendor dashboard
+                  experience before payment is made.
                 </p>
 
                 <p className="mt-4">
-                  If a subscription expires, fails or is otherwise deactivated,
-                  some vendor functionality may be restricted. Vendors remain
-                  responsible for fulfilling orders that they have already
-                  accepted where applicable.
+                  If a vendor chooses to purchase a subscription and it expires, fails or is
+                  otherwise deactivated, access to subscription-specific features or
+                  benefits may be restricted. Vendor registration and account access are not
+                  automatically converted into a paid subscription.
+                </p>
+
+                <p className="mt-4">
+                  Purchasing a subscription does not guarantee sales, customer demand,
+                  visibility, revenue or any particular business result.
                 </p>
               </section>
 
@@ -592,26 +609,37 @@ const TermsOfService = () => {
 
               {/* 22 */}
               <section>
-                <SectionTitle number="22" title="Returns and Refunds" />
+                <SectionTitle number="22" title="Order, Payment and Delivery Support" />
 
                 <p>
-                  Eligible customers may request a return, refund,
-                  replacement or another resolution according to the applicable
-                  product and marketplace rules.
+                  Abuad Supply does not currently operate a general product return or
+                  refund program. Customers should review product information and order
+                  details carefully before completing a purchase.
                 </p>
 
                 <p className="mt-4">
-                  Abuad Supply&apos;s planned general customer-protection/return
-                  period is up to 5 days after delivery for eligible cases,
-                  unless a different period or condition applies to the specific
-                  transaction.
+                  If you experience an issue with your payment, such as a failed payment,
+                  incorrect payment status or being charged without the order being
+                  completed, please contact Abuad Supply support with your order and
+                  payment details so the issue can be reviewed.
                 </p>
 
                 <p className="mt-4">
-                  Certain products or services may have different return,
-                  cancellation or refund conditions, including digital products,
-                  personalised products, consumable items, hygiene-sensitive
-                  products and services.
+                  If you experience a delivery issue, including a delayed, missing or
+                  incorrectly handled order, please contact Abuad Supply support with your
+                  order number and relevant delivery information.
+                </p>
+
+                <p className="mt-4">
+                  Where an issue is reported, Abuad Supply may review the relevant
+                  transaction, order and delivery information and provide appropriate
+                  assistance based on the circumstances.
+                </p>
+
+                <p className="mt-4">
+                  Contacting support does not automatically create an entitlement to a
+                  return, refund, replacement or other remedy unless Abuad Supply expressly
+                  agrees to provide one in the particular circumstances.
                 </p>
               </section>
 
@@ -705,25 +733,28 @@ const TermsOfService = () => {
                 </p>
               </section>
 
-              {/* 27 */}
-              <section>
-                <SectionTitle number="27" title="Loyalty and Rewards" />
+            {/* 27 */}
+            <section>
+              <SectionTitle number="27" title="Loyalty and Rewards" />
 
-                <p>
-                  Abuad Supply may operate a loyalty or rewards program.
-                </p>
+              <p>
+                Abuad Supply does not currently operate a loyalty, points or rewards
+                program.
+              </p>
 
-                <p className="mt-4">
-                  Where active, the applicable program may specify how points
-                  are earned, redeemed, transferred, limited or expired.
-                </p>
+              <p className="mt-4">
+                Customers should not expect points, rewards, loyalty benefits, cashback or
+                similar incentives unless Abuad Supply officially introduces such a
+                program and provides the applicable terms.
+              </p>
 
-                <p className="mt-4">
-                  Rewards are not guaranteed unless expressly included in an
-                  active program and may be modified or discontinued subject to
-                  applicable law and the applicable program terms.
-                </p>
-              </section>
+              <p className="mt-4">
+                If a loyalty or rewards program is introduced in the future, Abuad Supply
+                may publish separate terms explaining how the program works, including any
+                eligibility requirements, earning rules, redemption conditions,
+                limitations and expiration rules.
+              </p>
+            </section>
 
               {/* 28 */}
               <section>
@@ -861,21 +892,34 @@ const TermsOfService = () => {
                   made available by Abuad Supply.
                 </p>
               </section>
-
               {/* 34 */}
               <section>
                 <SectionTitle number="34" title="Customer and Vendor Communications" />
 
                 <p>
-                  Users may communicate with vendors, customers or Abuad Supply
-                  through features made available on the Platform.
+                  Customers and vendors do not have direct communication channels with each
+                  other through the Platform. Communication regarding orders, products,
+                  payments, deliveries or other marketplace matters is handled through
+                  Abuad Supply.
                 </p>
 
                 <p className="mt-4">
-                  Communications must remain relevant to legitimate marketplace
-                  activity and must not be used for harassment, fraud,
-                  impersonation, spam, prohibited solicitation or attempts to
-                  bypass Platform controls.
+                  Customers and vendors may contact Abuad Supply through the communication or
+                  support channels made available on the Platform. Abuad Supply may review
+                  the information provided and communicate with the relevant party where
+                  necessary to assist with a marketplace-related matter.
+                </p>
+
+                <p className="mt-4">
+                  Users must not attempt to bypass Abuad Supply&apos;s communication
+                  channels, obtain another user&apos;s private contact information through
+                  the Platform, or use the Platform to arrange unauthorized direct
+                  transactions.
+                </p>
+
+                <p className="mt-4">
+                  Abuad Supply may restrict or take other appropriate action where a user
+                  attempts to misuse the Platform&apos;s communication or support channels.
                 </p>
               </section>
 

@@ -36,6 +36,7 @@ import {
   Store,
   Users,
   ChevronDown,
+  Info,
 } from 'lucide-react';
 
 const BuyerLandingPage = () => {
@@ -43,7 +44,7 @@ const BuyerLandingPage = () => {
     {
       question: 'Do I need an account to shop on Abuad Supply?',
       answer:
-        'You may browse products without an account, but an account is required for customer features such as placing orders, managing your profile, tracking purchases, viewing order history and using supported loyalty or account features.',
+        'You may browse products without an account, but an account is required for customer features such as placing orders, managing your profile, tracking purchases, viewing order history.',
     },
     {
       question: 'Who can buy on Abuad Supply?',
@@ -73,43 +74,20 @@ const BuyerLandingPage = () => {
     {
       question: 'When will my order arrive?',
       answer:
-        'Delivery time depends on the vendor, product, availability, delivery location, order volume and the selected delivery method. The applicable delivery information shown during the order process should be used as your reference.',
+        '3 to 6 days. however, Delivery time depends on the vendor, product, availability, delivery location, order volume and the selected delivery method. The applicable delivery information shown during the order process should be used as your reference.',
     },
     {
       question: 'Can I change my delivery information after ordering?',
       answer:
         'Contact Abuad Supply support as soon as possible if your delivery details are incorrect. Changes may not always be possible once an order has entered fulfilment or delivery.',
     },
-    {
-      question: 'Can I cancel an order?',
-      answer:
-        'Cancellation depends on the order status and applicable marketplace policy. Contact support quickly because an order that has already been processed, dispatched or delivered may not be cancellable.',
-    },
-    {
-      question: 'Can I return an item?',
-      answer:
-        'Eligible orders may be returned within the applicable return window and according to the product-specific and marketplace return rules. Not every product or service will necessarily qualify for a return.',
-    },
-    {
-      question: 'What happens if I receive the wrong or damaged item?',
-      answer:
-        'Report the problem promptly through the appropriate Abuad Supply support process and provide the requested order details and evidence. The order can then be reviewed for the appropriate resolution.',
-    },
-    {
-      question: 'When do I get a refund?',
-      answer:
-        'Refund timing depends on the reason for the refund, the resolution of the case and the payment method used. Once a refund is approved and processed, the actual posting time can also depend on the payment provider.',
-    },
+    
     {
       question: 'Can I review a product?',
       answer:
         'Eligible customers may be able to leave a review after purchasing a product. Reviews should reflect your genuine experience and should not be manipulated or submitted dishonestly.',
     },
-    {
-      question: 'What are loyalty points?',
-      answer:
-        'Where the loyalty program is active, eligible purchases or activities may earn points according to the current Abuad Supply loyalty rules. Points, redemption values, expiry conditions and eligible transactions are determined by the active program terms.',
-    },
+  
     {
       question: 'Can I buy digital products or services?',
       answer:
@@ -773,141 +751,88 @@ const BuyerLandingPage = () => {
           </div>
         </section>
 
-        {/* =========================================================
-            CANCEL
-        ========================================================== */}
-        <section className="py-10 sm:py-14 md:py-20 bg-white">
-          <div className="container mx-auto px-4">
-            <div className="text-center max-w-3xl mx-auto mb-7 sm:mb-10">
-              <div className="text-[8px] sm:text-[10px] md:text-xs font-bold uppercase tracking-[0.18em] text-slate-600 mb-2">
-                Changes & cancellations
-              </div>
 
-              <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-slate-900">
-                Need to change your order?
-              </h2>
-            </div>
-
-            <div className="max-w-4xl mx-auto rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-7">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                  {
-                    icon: <Clock className="w-5 h-5 text-amber-600" />,
-                    title: 'Act quickly',
-                    desc: 'The earlier you contact support, the more likely it is that an eligible change can be handled before fulfilment advances.',
-                  },
-                  {
-                    icon: <RefreshCw className="w-5 h-5 text-blue-600" />,
-                    title: 'Changes are not guaranteed',
-                    desc: 'Once an order has been processed, dispatched or otherwise progressed, changes may no longer be possible.',
-                  },
-                  {
-                    icon: <Ban className="w-5 h-5 text-rose-600" />,
-                    title: 'Cancellation rules apply',
-                    desc: 'Cancellation and refund outcomes depend on order status and the applicable marketplace rules.',
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl bg-white border border-slate-200 p-4"
-                  >
-                    {item.icon}
-
-                    <h3 className="font-bold text-slate-900 text-sm mt-3">
-                      {item.title}
-                    </h3>
-
-                    <p className="text-[10px] sm:text-xs text-slate-600 mt-1.5 leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* =========================================================
-            RETURNS
+            ORDER SUPPORT
         ========================================================== */}
         <section
-          id="returns"
+          id="order-support"
           className="py-10 sm:py-14 md:py-20 bg-slate-50 border-y border-slate-200"
         >
           <div className="container mx-auto px-4">
             <div className="text-center max-w-3xl mx-auto mb-7 sm:mb-10">
-              <div className="text-[8px] sm:text-[10px] md:text-xs font-bold uppercase tracking-[0.18em] text-rose-600 mb-2">
-                Returns & refunds
+              <div className="text-[8px] sm:text-[10px] md:text-xs font-bold uppercase tracking-[0.18em] text-blue-600 mb-2">
+                Order support
               </div>
 
               <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-slate-900">
-                Something isn&apos;t right? Here&apos;s what to do.
+                Having an issue with your order?
               </h2>
 
               <p className="text-[10px] sm:text-sm md:text-base text-slate-600 mt-2 sm:mt-3">
-                Eligible customers can use the applicable return and dispute
-                process for qualifying orders.
+                If you experience a problem with payment, delivery or your order,
+                contact Abuad Supply support and we&apos;ll help you with the issue.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
               <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7">
-                <RotateCcw className="w-6 h-6 text-rose-600" />
-
-                <h3 className="font-extrabold text-slate-900 text-lg mt-3">
-                  Report promptly
-                </h3>
-
-                <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
-                  Abuad Supply&apos;s planned buyer protection/return window is
-                  generally up to 5 days after delivery for eligible cases.
-                  Product-specific rules can apply.
-                </p>
-              </div>
-
-              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7">
-                <Search className="w-6 h-6 text-blue-600" />
-
-                <h3 className="font-extrabold text-slate-900 text-lg mt-3">
-                  Provide evidence
-                </h3>
-
-                <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
-                  Keep the order number and provide useful information such as
-                  photographs, videos, package condition or a description of
-                  what went wrong when requested.
-                </p>
-              </div>
-
-              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7">
                 <Wallet className="w-6 h-6 text-emerald-600" />
 
                 <h3 className="font-extrabold text-slate-900 text-lg mt-3">
-                  Refund outcome
+                  Payment issues
                 </h3>
 
                 <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
-                  Depending on the case, the resolution may involve a return,
-                  replacement, partial refund, full refund or another permitted
-                  outcome.
+                  If you were charged but your order was not completed, your payment
+                  failed, or you notice an incorrect payment status, contact support
+                  with your order details.
+                </p>
+              </div>
+
+              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7">
+                <Truck className="w-6 h-6 text-blue-600" />
+
+                <h3 className="font-extrabold text-slate-900 text-lg mt-3">
+                  Delivery issues
+                </h3>
+
+                <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
+                  If your order is delayed, you have not received it, or there is a
+                  problem with the delivery, contact support so we can help investigate
+                  the issue.
+                </p>
+              </div>
+
+              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7">
+                <Headphones className="w-6 h-6 text-rose-600" />
+
+                <h3 className="font-extrabold text-slate-900 text-lg mt-3">
+                  Need assistance?
+                </h3>
+
+                <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
+                  Contact Abuad Supply support and provide your order number,
+                  registered account details and a clear description of the issue.
                 </p>
               </div>
             </div>
 
-            <div className="max-w-4xl mx-auto mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <div className="max-w-4xl mx-auto mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-5">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
 
                 <div>
-                  <h3 className="font-bold text-amber-900 text-sm">
-                    Not every item has the same return conditions.
+                  <h3 className="font-bold text-blue-900 text-sm">
+                    Important order information
                   </h3>
 
-                  <p className="text-[10px] sm:text-xs md:text-sm text-amber-800 mt-1.5 leading-relaxed">
-                    Products that are digital, personalised, consumable,
-                    hygienic, service-based or otherwise subject to special
-                    conditions may have different return or cancellation
-                    rules. Check the applicable product and marketplace terms.
+                  <p className="text-[10px] sm:text-xs md:text-sm text-blue-800 mt-1.5 leading-relaxed">
+                    Abuad Supply does not operate a general product-return program.
+                    If there is an issue with your payment, delivery or order, please
+                    contact support so the situation can be reviewed and the appropriate
+                    assistance can be provided.
                   </p>
                 </div>
               </div>
@@ -1018,66 +943,6 @@ const BuyerLandingPage = () => {
                   </h3>
 
                   <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================
-            LOYALTY
-        ========================================================== */}
-        <section
-          id="loyalty"
-          className="py-10 sm:py-14 md:py-20 bg-white"
-        >
-          <div className="container mx-auto px-4">
-            <div className="text-center max-w-3xl mx-auto mb-7 sm:mb-10">
-              <div className="text-[8px] sm:text-[10px] md:text-xs font-bold uppercase tracking-[0.18em] text-violet-600 mb-2">
-                Loyalty
-              </div>
-
-              <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-slate-900">
-                Rewards can make repeat shopping more valuable.
-              </h2>
-
-              <p className="text-[10px] sm:text-sm md:text-base text-slate-600 mt-2 sm:mt-3">
-                Loyalty features are controlled by the active Abuad Supply
-                rewards program.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
-              {[
-                {
-                  icon: <Trophy className="w-6 h-6 text-violet-600" />,
-                  title: 'Earn',
-                  desc: 'Eligible purchases or activities may earn points according to the current loyalty rules.',
-                },
-                {
-                  icon: <Gift className="w-6 h-6 text-rose-600" />,
-                  title: 'Redeem',
-                  desc: 'Eligible points may be exchanged for supported rewards, discounts or benefits.',
-                },
-                {
-                  icon: <Clock className="w-6 h-6 text-amber-600" />,
-                  title: 'Know the rules',
-                  desc: 'Points may have expiry dates, eligible products, minimums or other restrictions.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-7"
-                >
-                  {item.icon}
-
-                  <h3 className="font-extrabold text-slate-900 text-lg mt-3">
-                    {item.title}
-                  </h3>
-
-                  <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
                     {item.desc}
                   </p>
                 </div>

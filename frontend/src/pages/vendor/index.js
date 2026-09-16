@@ -429,7 +429,7 @@ const VendorLandingPage = () => {
               <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-4 leading-relaxed">
                 External and business vendors can also apply to sell on Abuad
                 Supply completely free of charge. Vendor applications are
-                reviewed according to Abuad Supply's vendor approval process.
+                reviewed according to Abuad Supply&apos;s vendor approval process.
               </p>
 
               <div className="mt-5 space-y-2">
@@ -513,7 +513,7 @@ const VendorLandingPage = () => {
                 Applying to become a vendor is completely free for both
                 student and external vendors. There is no vendor application
                 or onboarding payment required to submit an application.
-                Approval is subject to Abuad Supply's vendor requirements
+                Approval is subject to Abuad Supply&apos;s vendor requirements
                 and review process.
               </p>
             </div>

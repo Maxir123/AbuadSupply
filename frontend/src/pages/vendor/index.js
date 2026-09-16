@@ -146,7 +146,7 @@ const VendorLandingPage = () => {
           <div className="container mx-auto px-3">
             <div className="text-center mb-3 sm:mb-6 md:mb-10">
               <h2 className="text-sm sm:text-lg md:text-3xl font-bold text-slate-900">Getting paid, made simple.</h2>
-              <p className="text-[10px] sm:text-sm md:text-base text-slate-600">No hidden fees — here's exactly when and how you get paid.</p>
+              <p className="text-[10px] sm:text-sm md:text-base text-slate-600">No hidden fees — here&apos;s exactly when and how you get paid.</p>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 md:gap-6 max-w-6xl mx-auto">
               {[

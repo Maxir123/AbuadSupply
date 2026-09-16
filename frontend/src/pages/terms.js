@@ -383,7 +383,7 @@ const TermsOfService = () => {
 
                 <p>
                   Vendors must not list products or services that are unlawful,
-                  prohibited by Abuad Supply's marketplace rules, counterfeit,
+                  prohibited by Abuad Supply&apos;s marketplace rules, counterfeit,
                   stolen, fraudulent or otherwise unsuitable for the Platform.
                 </p>
 
@@ -452,7 +452,7 @@ const TermsOfService = () => {
 
                 <p className="mt-4">
                   Abuad Supply does not ask customers to bypass the official
-                  checkout process by sending money directly to a vendor's
+                  checkout process by sending money directly to a vendor&apos;s
                   personal account where such payment is not expressly
                   supported.
                 </p>
@@ -498,7 +498,7 @@ const TermsOfService = () => {
                 </p>
 
                 <p className="mt-4">
-                  A vendor's available balance is not necessarily equal to the
+                  A vendor&apos;s available balance is not necessarily equal to the
                   gross amount paid by customers because commissions, refunds,
                   adjustments and other applicable deductions may apply.
                 </p>
@@ -601,7 +601,7 @@ const TermsOfService = () => {
                 </p>
 
                 <p className="mt-4">
-                  Abuad Supply's planned general customer-protection/return
+                  Abuad Supply&apos;s planned general customer-protection/return
                   period is up to 5 days after delivery for eligible cases,
                   unless a different period or condition applies to the specific
                   transaction.
@@ -647,7 +647,7 @@ const TermsOfService = () => {
                 </p>
 
                 <p className="mt-4">
-                  Reviews must represent the reviewer's genuine experience.
+                  Reviews must represent the reviewer&apos;s genuine experience.
                 </p>
 
                 <p className="mt-4">
@@ -743,7 +743,7 @@ const TermsOfService = () => {
                     Abuse payment, refund, promotion or loyalty systems.
                   </li>
                   <li>
-                    Interfere with the Platform's normal operation or security.
+                    Interfere with the Platform&apos;s normal operation or security.
                   </li>
                   <li>
                     Upload malicious code, harmful software or unauthorized
@@ -770,14 +770,14 @@ const TermsOfService = () => {
                 <p className="mt-4">
                   Users may not copy, reproduce, modify, distribute, scrape,
                   reverse engineer, resell or commercially exploit Abuad
-                  Supply's intellectual property except where expressly
+                  Supply&apos;s intellectual property except where expressly
                   permitted by law or written permission.
                 </p>
 
                 <p className="mt-4">
                   Vendors remain responsible for ensuring that their uploaded
                   photographs, logos, descriptions, videos and other materials
-                  do not infringe another person's intellectual-property rights.
+                  do not infringe another person&apos;s intellectual-property rights.
                 </p>
               </section>
 
@@ -790,7 +790,7 @@ const TermsOfService = () => {
                   logos or other content to Abuad Supply, a vendor grants Abuad
                   Supply a non-exclusive permission to use that content as
                   reasonably necessary to operate, display, advertise and
-                  promote the vendor's listing and marketplace presence.
+                  promote the vendor&apos;s listing and marketplace presence.
                 </p>
 
                 <p className="mt-4">
@@ -918,7 +918,7 @@ const TermsOfService = () => {
                   The Platform may occasionally be unavailable because of
                   maintenance, updates, technical failures, security events,
                   third-party service interruptions or circumstances outside
-                  Abuad Supply's reasonable control.
+                  Abuad Supply&apos;s reasonable control.
                 </p>
               </section>
 

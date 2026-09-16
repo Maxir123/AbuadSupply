@@ -675,7 +675,7 @@ const BuyerLandingPage = () => {
                 </div>
 
                 <p className="text-xs sm:text-sm text-slate-600 mt-4 leading-relaxed">
-                  Eligible orders may be delivered to the customer's
+                  Eligible orders may be delivered to the customer&apos;s
                   applicable hostel, room or other supported campus location.
                   Enter a clear and accurate delivery location.
                 </p>
@@ -841,7 +841,7 @@ const BuyerLandingPage = () => {
               </div>
 
               <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-slate-900">
-                Something isn't right? Here's what to do.
+                Something isn&apos;t right? Here&apos;s what to do.
               </h2>
 
               <p className="text-[10px] sm:text-sm md:text-base text-slate-600 mt-2 sm:mt-3">
@@ -859,7 +859,7 @@ const BuyerLandingPage = () => {
                 </h3>
 
                 <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
-                  Abuad Supply's planned buyer protection/return window is
+                  Abuad Supply&apos;s planned buyer protection/return window is
                   generally up to 5 days after delivery for eligible cases.
                   Product-specific rules can apply.
                 </p>
@@ -943,7 +943,7 @@ const BuyerLandingPage = () => {
                     Reviews should describe your genuine experience with the
                     product and purchase. Do not submit fake reviews, receive
                     incentives in exchange for misleading ratings, impersonate
-                    another customer or attempt to manipulate a vendor's
+                    another customer or attempt to manipulate a vendor&apos;s
                     reputation.
                   </p>
 
@@ -1143,7 +1143,7 @@ const BuyerLandingPage = () => {
                 </strong>{' '}
                 A digital product or service may not follow the same delivery,
                 cancellation or return process as a physical item. Review the
-                product's applicable information before checkout.
+                product&apos;s applicable information before checkout.
               </p>
             </div>
           </div>

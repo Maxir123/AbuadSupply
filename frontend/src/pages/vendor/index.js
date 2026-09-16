@@ -320,9 +320,8 @@ const VendorLandingPage = () => {
                 ['01', 'Create Account', 'Create or access your Abuad Supply account.'],
                 ['02', 'Choose Vendor Type', 'Select Student or External Vendor.'],
                 ['03', 'Submit Details', 'Complete your vendor information and required documents.'],
-                ['04', 'Pay Required Fee', 'Complete any applicable registration/onboarding payment.'],
-                ['05', 'Admin Review', 'Your information is reviewed by Abuad Supply.'],
-                ['06', 'Start Selling', 'After approval and activation, create and manage listings.'],
+                ['04', 'Admin Review', 'Your information is reviewed by Abuad Supply.'],
+                ['05', 'Start Selling', 'After approval and activation, create and manage listings.'],
               ].map(([num, title, desc]) => (
                 <div
                   key={num}
@@ -364,209 +363,360 @@ const VendorLandingPage = () => {
         {/* =========================================================
             FEES
         ========================================================== */}
-        <section id="vendor-fees" className="py-10 sm:py-14 md:py-20 bg-slate-950 text-white">
-          <div className="container mx-auto px-4">
-            <SectionHeading
-              eyebrow="Money matters"
-              title="Vendor fees and subscription"
-              description="These are the vendor charges you need to understand before selling. Your checkout screen or dashboard will show the current applicable amount."
-            />
+      <section id="vendor-fees" className="py-10 sm:py-14 md:py-20 bg-slate-950 text-white">
+        <div className="container mx-auto px-4">
+          <SectionHeading
+            eyebrow="Money matters"
+            title="Vendor fees and subscription"
+            description="Applying to become a vendor on Abuad Supply is completely free for both student and external vendors. Subscriptions are optional and are designed to provide additional visibility, lower applicable commissions, ranking benefits, promotional opportunities, and extra features."
+          />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-6xl mx-auto">
-              {/* Student */}
-              <div className="rounded-3xl bg-white/5 border border-white/10 p-5 md:p-7">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-emerald-300 font-bold uppercase tracking-wider">
-                      Student Vendor
-                    </p>
-                    <h3 className="text-xl md:text-2xl font-extrabold mt-1">
-                      ₦3,000–₦5,000
-                    </h3>
-                  </div>
-
-                  <Wallet className="w-7 h-7 text-emerald-400" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-6xl mx-auto">
+            {/* Student Vendor Application */}
+            <div className="rounded-3xl bg-white/5 border border-white/10 p-5 md:p-7">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs text-emerald-300 font-bold uppercase tracking-wider">
+                    Student Vendor
+                  </p>
+                  <h3 className="text-xl md:text-2xl font-extrabold mt-1">
+                    Application — Free
+                  </h3>
                 </div>
 
-                <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-4 leading-relaxed">
-                  The student onboarding/vendor registration charge may be
-                  configured within the current Abuad Supply registration
-                  flow. Always confirm the amount presented during payment.
-                </p>
+                <Wallet className="w-7 h-7 text-emerald-400" />
               </div>
 
-              {/* External */}
-              <div className="rounded-3xl bg-white/5 border border-white/10 p-5 md:p-7">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-orange-300 font-bold uppercase tracking-wider">
-                      External Vendor
-                    </p>
-                    <h3 className="text-xl md:text-2xl font-extrabold mt-1">
-                      ₦15,000
-                    </h3>
-                  </div>
+              <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-4 leading-relaxed">
+                Student vendors can apply to become vendors on Abuad Supply
+                completely free of charge. There is no application or
+                onboarding fee for submitting a student vendor application.
+              </p>
 
-                  <Building2Icon className="w-7 h-7 text-orange-400" />
+              <div className="mt-5 space-y-2">
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+                  <span className="text-emerald-400">✓</span>
+                  Free vendor application
                 </div>
 
-                <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-4 leading-relaxed">
-                  External/business vendors have a higher onboarding
-                  requirement because additional business and trust
-                  information may be required.
-                </p>
-              </div>
-
-              {/* Subscription */}
-              <div className="rounded-3xl bg-emerald-500 p-5 md:p-7 text-slate-950">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider opacity-70">
-                      Vendor Subscription
-                    </p>
-                    <h3 className="text-xl md:text-2xl font-extrabold mt-1">
-                      ₦25,000 → ₦20,000/mo
-                    </h3>
-                  </div>
-
-                  <Gem className="w-7 h-7" />
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+                  <span className="text-emerald-400">✓</span>
+                  No mandatory subscription
                 </div>
 
-                <p className="text-[10px] sm:text-xs md:text-sm mt-4 leading-relaxed opacity-80">
-                  The vendor subscription model currently planned for Abuad
-                  Supply provides the introductory subscription period at
-                  ₦25,000, followed by the applicable continuing rate of
-                  ₦20,000/month. The active checkout/dashboard price is the
-                  final amount to rely on.
-                </p>
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+                  <span className="text-emerald-400">✓</span>
+                  Sell without a paid plan
+                </div>
               </div>
             </div>
 
-            <div className="max-w-5xl mx-auto mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5">
-                <h3 className="font-bold text-white flex items-center gap-2 text-sm">
-                  <CircleDollarSign className="w-4 h-4 text-emerald-400" />
-                  Registration fee vs subscription
-                </h3>
-                <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-2 leading-relaxed">
-                  These are separate concepts. A registration/onboarding fee
-                  relates to becoming a vendor, while an active subscription
-                  controls continued access to applicable vendor features and
-                  selling privileges.
-                </p>
+            {/* External Vendor Application */}
+            <div className="rounded-3xl bg-white/5 border border-white/10 p-5 md:p-7">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs text-orange-300 font-bold uppercase tracking-wider">
+                    External Vendor
+                  </p>
+                  <h3 className="text-xl md:text-2xl font-extrabold mt-1">
+                    Application — Free
+                  </h3>
+                </div>
+
+                <Building2Icon className="w-7 h-7 text-orange-400" />
               </div>
 
-              <div className="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5">
-                <h3 className="font-bold text-white flex items-center gap-2 text-sm">
-                  <CalendarDays className="w-4 h-4 text-amber-400" />
-                  Keep your subscription active
-                </h3>
-                <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-2 leading-relaxed">
-                  Vendors should keep any required subscription active to
-                  maintain access to vendor selling functionality. An expired
-                  or suspended subscription may restrict listing or selling
-                  activity.
-                </p>
+              <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-4 leading-relaxed">
+                External and business vendors can also apply to sell on Abuad
+                Supply completely free of charge. Vendor applications are
+                reviewed according to Abuad Supply's vendor approval process.
+              </p>
+
+              <div className="mt-5 space-y-2">
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+                  <span className="text-orange-400">✓</span>
+                  Free vendor application
+                </div>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+                  <span className="text-orange-400">✓</span>
+                  No mandatory subscription
+                </div>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+                  <span className="text-orange-400">✓</span>
+                  Sell without a paid plan
+                </div>
+              </div>
+            </div>
+
+            {/* Optional Subscription */}
+            <div className="rounded-3xl bg-emerald-500 p-5 md:p-7 text-slate-950">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider opacity-70">
+                    Optional Subscription
+                  </p>
+                  <h3 className="text-xl md:text-2xl font-extrabold mt-1">
+                    ₦5,000 – ₦50,000
+                  </h3>
+                </div>
+
+                <Gem className="w-7 h-7" />
+              </div>
+
+              <p className="text-[10px] sm:text-xs md:text-sm mt-4 leading-relaxed opacity-80">
+                Subscriptions are completely optional. Vendors who want
+                additional marketplace advantages can choose from plans
+                ranging from ₦5,000 to ₦50,000, depending on the selected
+                plan and its benefits.
+              </p>
+
+              <div className="mt-5 space-y-2">
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span>✓</span>
+                  Greater product visibility
+                </div>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span>✓</span>
+                  Lower applicable commissions
+                </div>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span>✓</span>
+                  Additional ranking benefits
+                </div>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span>✓</span>
+                  Advertising and promotional opportunities
+                </div>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span>✓</span>
+                  Additional vendor features
+                </div>
               </div>
             </div>
           </div>
-        </section>
+
+          <div className="max-w-5xl mx-auto mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Application vs Subscription */}
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5">
+              <h3 className="font-bold text-white flex items-center gap-2 text-sm">
+                <CircleDollarSign className="w-4 h-4 text-emerald-400" />
+                Application is free
+              </h3>
+
+              <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-2 leading-relaxed">
+                Applying to become a vendor is completely free for both
+                student and external vendors. There is no vendor application
+                or onboarding payment required to submit an application.
+                Approval is subject to Abuad Supply's vendor requirements
+                and review process.
+              </p>
+            </div>
+
+            {/* Subscription is Optional */}
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5">
+              <h3 className="font-bold text-white flex items-center gap-2 text-sm">
+                <CalendarDays className="w-4 h-4 text-amber-400" />
+                Subscription is optional
+              </h3>
+
+              <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-2 leading-relaxed">
+                You do not need a paid subscription to sell on Abuad Supply.
+                Vendors can list products and sell using the standard
+                marketplace features. Subscriptions are available for vendors
+                who want additional visibility, ranking benefits, lower
+                applicable commissions, promotional opportunities, and extra
+                features.
+              </p>
+            </div>
+          </div>
+
+          {/* Ranking & Visibility */}
+          <div className="max-w-5xl mx-auto mt-4 rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5">
+            <h3 className="font-bold text-white flex items-center gap-2 text-sm">
+              <Gem className="w-4 h-4 text-emerald-400" />
+              Ranking, visibility and advertising
+            </h3>
+
+            <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-2 leading-relaxed">
+              Subscription plans may provide additional ranking, visibility,
+              advertising, and promotional benefits. Abuad Supply may use
+              subscription status as one factor within its marketplace
+              ranking and promotional systems. A subscription does not
+              guarantee a specific ranking position, number of sales, or
+              business results.
+            </p>
+          </div>
+
+          {/* Pricing Notice */}
+          <div className="max-w-5xl mx-auto mt-6 rounded-2xl bg-emerald-500/10 border border-emerald-400/20 p-4 sm:p-5">
+            <p className="text-[10px] sm:text-xs md:text-sm text-emerald-100 leading-relaxed text-center">
+              <span className="font-bold text-white">
+                Pricing notice:
+              </span>{" "}
+              Vendor applications are free for both student and external
+              vendors. Optional subscription prices and benefits may change
+              as Abuad Supply updates its vendor plans. The price and plan
+              information displayed on the active checkout page and vendor
+              dashboard is the final information to rely on at the time of
+              purchase.
+            </p>
+          </div>
+        </div>
+      </section>
 
         {/* =========================================================
             COMMISSION
         ========================================================== */}
-        <section className="py-10 sm:py-14 md:py-20 bg-white">
-          <div className="container mx-auto px-4">
-            <SectionHeading
-              eyebrow="Every sale"
-              title="How Abuad Supply commission works"
-              description="Commission is separate from your vendor registration or subscription payment."
-            />
+      <section className="py-10 sm:py-14 md:py-20 bg-white">
+        <div className="container mx-auto px-4">
+          <SectionHeading
+            eyebrow="Every sale"
+            title="How Abuad Supply commission works"
+            description="Commission is separate from your vendor registration or subscription payment."
+          />
 
-            <div className="max-w-5xl mx-auto">
-              <div className="rounded-3xl border-2 border-violet-100 bg-violet-50 p-5 sm:p-7 md:p-9">
-                <div className="flex flex-col md:flex-row gap-5">
-                  <div className="w-14 h-14 rounded-2xl bg-violet-100 flex items-center justify-center shrink-0">
-                    <Percent className="w-7 h-7 text-violet-600" />
+          <div className="max-w-5xl mx-auto">
+            <div className="rounded-3xl border-2 border-violet-100 bg-violet-50 p-5 sm:p-7 md:p-9">
+              <div className="flex flex-col md:flex-row gap-5">
+                <div className="w-14 h-14 rounded-2xl bg-violet-100 flex items-center justify-center shrink-0">
+                  <Percent className="w-7 h-7 text-violet-600" />
+                </div>
+
+                <div className="flex-1">
+                  <h3 className="font-extrabold text-slate-900 text-lg md:text-2xl">
+                    Standard commission is 5% per eligible completed sale.
+                  </h3>
+
+                  <p className="text-xs sm:text-sm md:text-base text-slate-600 mt-2 leading-relaxed">
+                    Abuad Supply&apos;s standard marketplace commission is{' '}
+                    <span className="font-bold text-violet-700">5%</span> on eligible
+                    completed sales. Vendors who choose a paid subscription can
+                    receive a lower commission rate depending on their active
+                    subscription plan, with rates potentially reducing as low as{' '}
+                    <span className="font-bold text-emerald-600">0.5%</span>.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+                    <div className="rounded-xl bg-white p-4 border border-violet-100">
+                      <p className="font-bold text-slate-900 text-sm">
+                        Standard rate
+                      </p>
+                      <p className="text-xl sm:text-2xl font-extrabold text-violet-600 mt-1">
+                        5%
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
+                        The standard marketplace commission for eligible completed
+                        sales.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-white p-4 border border-emerald-100">
+                      <p className="font-bold text-slate-900 text-sm">
+                        Subscription benefit
+                      </p>
+                      <p className="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">
+                        Lower fees
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
+                        An eligible subscription plan can reduce your applicable
+                        marketplace commission.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-white p-4 border border-blue-100">
+                      <p className="font-bold text-slate-900 text-sm">
+                        Lowest possible rate
+                      </p>
+                      <p className="text-xl sm:text-2xl font-extrabold text-blue-600 mt-1">
+                        0.5%
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
+                        Depending on the active subscription plan, the rate may be
+                        reduced as low as 0.5%.
+                      </p>
+                    </div>
                   </div>
 
-                  <div>
-                    <h3 className="font-extrabold text-slate-900 text-lg md:text-2xl">
-                      A commission is deducted from eligible completed sales.
-                    </h3>
-
-                    <p className="text-xs sm:text-sm md:text-base text-slate-600 mt-2 leading-relaxed">
-                      When a customer buys your product through Abuad Supply,
-                      the platform may deduct the applicable marketplace
-                      commission and other applicable transaction/platform
-                      charges before the vendor&apos;s final available balance is
-                      calculated.
-                    </p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
-                      <div className="rounded-xl bg-white p-4 border border-violet-100">
-                        <p className="font-bold text-slate-900 text-sm">
-                          What you should expect
-                        </p>
-                        <p className="text-[10px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
-                          You receive the amount remaining after applicable
-                          commission, refunds, adjustments and other permitted
-                          deductions.
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl bg-white p-4 border border-violet-100">
-                        <p className="font-bold text-slate-900 text-sm">
-                          Where to check the rate
-                        </p>
-                        <p className="text-[10px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
-                          The applicable rate and calculation should be
-                          displayed in your vendor dashboard, sale/order
-                          breakdown or relevant vendor terms.
-                        </p>
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                    <div className="rounded-xl bg-white p-4 border border-violet-100">
+                      <p className="font-bold text-slate-900 text-sm">
+                        What you should expect
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
+                        You receive the amount remaining after applicable commission,
+                        refunds, adjustments and other permitted deductions.
+                      </p>
                     </div>
+
+                    <div className="rounded-xl bg-white p-4 border border-violet-100">
+                      <p className="font-bold text-slate-900 text-sm">
+                        Where to check your rate
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
+                        Your exact commission rate and calculation should be shown
+                        in your vendor dashboard, sale/order breakdown or applicable
+                        vendor terms.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 rounded-xl bg-violet-100/70 border border-violet-200 px-4 py-3">
+                    <p className="text-[10px] sm:text-xs md:text-sm text-violet-900 leading-relaxed">
+                      <span className="font-bold">Important:</span> The commission
+                      rate depends on your current subscription plan. Your
+                      subscription is optional, and the applicable rate shown in
+                      your vendor dashboard or checkout is the rate that applies to
+                      your account.
+                    </p>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
-                {[
-                  {
-                    title: 'Customer pays',
-                    desc: 'The customer completes checkout through the supported payment method.',
-                    icon: <CreditCard className="w-5 h-5 text-blue-600" />,
-                  },
-                  {
-                    title: 'Order is fulfilled',
-                    desc: 'The vendor processes the order and the order moves through the delivery workflow.',
-                    icon: <PackageCheck className="w-5 h-5 text-emerald-600" />,
-                  },
-                  {
-                    title: 'Vendor balance updates',
-                    desc: 'After applicable deductions, the eligible vendor amount becomes available according to the payout rules.',
-                    icon: <Wallet className="w-5 h-5 text-violet-600" />,
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl border border-slate-200 bg-white p-4"
-                  >
-                    <div className="flex items-center gap-2">
-                      {item.icon}
-                      <h3 className="font-bold text-slate-900 text-sm">
-                        {item.title}
-                      </h3>
-                    </div>
-                    <p className="text-[10px] sm:text-xs text-slate-600 mt-2 leading-relaxed">
-                      {item.desc}
-                    </p>
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+              {[
+                {
+                  title: 'Customer pays',
+                  desc: 'The customer completes checkout through the supported payment method.',
+                  icon: <CreditCard className="w-5 h-5 text-blue-600" />,
+                },
+                {
+                  title: 'Order is fulfilled',
+                  desc: 'The vendor processes the order and the order moves through the delivery workflow.',
+                  icon: <PackageCheck className="w-5 h-5 text-emerald-600" />,
+                },
+                {
+                  title: 'Vendor balance updates',
+                  desc: 'After applicable commission, refunds, adjustments and other permitted deductions, the eligible vendor amount becomes available according to the payout rules.',
+                  icon: <Wallet className="w-5 h-5 text-violet-600" />,
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-slate-200 bg-white p-4"
+                >
+                  <div className="flex items-center gap-2">
+                    {item.icon}
+                    <h3 className="font-bold text-slate-900 text-sm">
+                      {item.title}
+                    </h3>
                   </div>
-                ))}
-              </div>
+
+                  <p className="text-[10px] sm:text-xs text-slate-600 mt-2 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
         {/* =========================================================
             WALLET & PAYOUT
@@ -700,13 +850,13 @@ const VendorLandingPage = () => {
             />
 
             <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {[
-                ['Accept and review', 'Check the ordered product, quantity, variants, customer details and delivery instructions.'],
-                ['Prepare the order', 'Pack the correct item safely and make sure it matches the listing.'],
-                ['Update status', 'Use your vendor dashboard to keep the order status accurate.'],
-                ['Communicate', 'Respond to relevant buyer or admin messages promptly.'],
-                ['Deliver / hand over', 'Follow the applicable Abuad Supply delivery or collection process.'],
-                ['Keep proof', 'Where required, keep evidence of dispatch, delivery, customer confirmation or handover.'],
+              {[                           
+              ['Accept and review', 'Review the order details, including the product, quantity, variants, customer details and delivery instructions.'],
+              ['Prepare the order', 'Pack the correct item safely and make sure it matches the approved listing and order details.'],
+              ['Wait for pickup', 'The Abuad Supply team will contact you when the order is ready for pickup and arrange the collection with you.'],
+              ['Hand over the order', 'Have the prepared order ready and hand it over to the Abuad Supply team or designated pickup representative.'],
+              ['Abuad Supply handles delivery', 'The Abuad Supply team will manage the delivery or collection process and update the order status as the order progresses.'],
+              ['Keep proof', 'Where required, keep evidence of the order preparation, pickup handover or other relevant confirmation requested by Abuad Supply.'],
               ].map(([title, desc], index) => (
                 <div
                   key={title}
@@ -1200,52 +1350,6 @@ const VendorLandingPage = () => {
           </div>
         </section>
 
-        {/* =========================================================
-            SUBSCRIPTION EXPLANATION
-        ========================================================== */}
-        <section className="py-10 sm:py-14 md:py-20 bg-slate-50 border-y border-slate-200">
-          <div className="container mx-auto px-4">
-            <SectionHeading
-              eyebrow="Subscription"
-              title="What an active vendor subscription means"
-              description="Subscription is more than a badge. It is connected to your continuing access to vendor functionality."
-            />
-
-            <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7">
-                <div className="flex items-center gap-3">
-                  <Gem className="w-6 h-6 text-violet-600" />
-                  <h3 className="font-extrabold text-slate-900 text-lg">
-                    Active subscription
-                  </h3>
-                </div>
-
-                <ul className="mt-5 space-y-3">
-                  <Rule>Maintain access to applicable vendor selling features.</Rule>
-                  <Rule>Use available vendor management tools.</Rule>
-                  <Rule>Access the features attached to your active plan.</Rule>
-                  <Rule>Continue managing eligible listings and orders.</Rule>
-                </ul>
-              </div>
-
-              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7">
-                <div className="flex items-center gap-3">
-                  <Clock className="w-6 h-6 text-amber-600" />
-                  <h3 className="font-extrabold text-slate-900 text-lg">
-                    Expired or inactive subscription
-                  </h3>
-                </div>
-
-                <p className="text-xs sm:text-sm text-slate-600 mt-4 leading-relaxed">
-                  If your subscription expires, fails or is otherwise
-                  deactivated, vendor features may be limited until the account
-                  becomes eligible again. Existing orders may continue to
-                  require fulfilment even when new selling access is restricted.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* =========================================================
             VENDOR RESPONSIBILITIES
@@ -1421,53 +1525,66 @@ const VendorLandingPage = () => {
             <div className="max-w-4xl mx-auto space-y-3">
               {[
                 [
-                  'Can anyone become a vendor?',
-                  'Anyone who meets the applicable Abuad Supply requirements may apply. Student vendors and external vendors follow different verification/onboarding requirements.',
-                ],
-                [
-                  'Does registration automatically approve me?',
-                  'No. Registration is an application. Vendor information may be reviewed before selling access is granted.',
-                ],
-                [
-                  'What is the difference between a vendor fee and commission?',
-                  'A vendor fee relates to joining/onboarding or another vendor charge. Commission is deducted from applicable marketplace sales.',
-                ],
-                [
-                  'Do I get the full amount the customer pays?',
-                  'Not necessarily. Your final vendor balance can be affected by commission, refunds, adjustments, pending settlement and other applicable deductions.',
-                ],
-                [
-                  'Why is money showing as pending?',
-                  'Pending funds can relate to an order that has not yet completed delivery, buyer protection, dispute or settlement requirements.',
-                ],
-                [
-                  'When can I withdraw my money?',
-                  'When the funds become eligible under the current Abuad Supply payout rules and your account satisfies the applicable withdrawal requirements.',
-                ],
-                [
-                  'Can I sell services or digital products?',
-                  'The marketplace can support physical products, digital products and services where the relevant category and operational workflow allows them.',
-                ],
-                [
-                  'Can I cancel orders whenever I want?',
-                  'Vendors should not accept orders they cannot fulfil. Repeated or avoidable cancellations can negatively affect customer experience and vendor standing.',
-                ],
-                [
-                  'How do refunds affect me?',
-                  'An eligible refund or order adjustment can reduce or reverse the vendor amount associated with that order depending on the circumstances.',
-                ],
-                [
-                  'Can I pay to rank higher?',
-                  'Abuad Supply can provide paid promotional/sponsored placement for eligible products. Ranking is not necessarily determined only by advertising.',
-                ],
-                [
-                  'Can I have multiple stores?',
-                  'This depends on Abuad Supply account and vendor rules. Do not create duplicate accounts or stores to bypass restrictions.',
-                ],
-                [
-                  'Who controls the marketplace rules?',
-                  'Abuad Supply may update its vendor requirements, fees, commission, subscriptions, promotions and operational policies as the marketplace evolves.',
-                ],
+                'Is vendor registration free?',
+                'Yes. Creating a vendor account and submitting your vendor registration application is completely free. You do not need to pay a registration fee just to apply to become a vendor.',
+              ],
+              [
+                'Is a subscription required to become a vendor?',
+                'No. A subscription is optional. You can register as a vendor for free without subscribing. Optional subscription plans may provide additional benefits, features or promotional opportunities where applicable.',
+              ],
+              [
+                'What is the difference between registration and subscription?',
+                'Registration is the free process of creating your vendor account and applying to sell on Abuad Supply. Subscription is an optional paid service that may provide additional vendor benefits. Paying for a subscription is not the same as registering.',
+              ],
+              [
+                'Can anyone become a vendor?',
+                'Anyone who meets the applicable Abuad Supply requirements may apply. Student vendors and external vendors may have different verification and onboarding requirements.',
+              ],
+              [
+                'Does registration automatically approve me?',
+                'No. Registration is an application and is free, but approval is not automatic. Your vendor information may be reviewed before selling access is granted.',
+              ],
+              [
+                'Do I have to pay before I can register?',
+                'No. You can complete the vendor registration process without paying a registration fee. Any optional subscription or other applicable charges are separate from registration.',
+              ],
+              [
+                'What is commission?',
+                'Commission is separate from vendor registration and optional subscriptions. Where applicable, a percentage or other marketplace commission may be deducted from completed sales according to the current Abuad Supply commission rules.',
+              ],
+              [
+                'Do I get the full amount the customer pays?',
+                'Not necessarily. Your final vendor balance can be affected by applicable commission, refunds, adjustments, pending settlement and other marketplace deductions.',
+              ],
+              [
+                'Why is money showing as pending?',
+                'Pending funds can relate to an order that has not yet completed delivery, buyer protection, dispute or settlement requirements.',
+              ],
+              [
+                'When can I withdraw my money?',
+                'When the funds become eligible under the current Abuad Supply payout rules and your account satisfies the applicable withdrawal requirements.',
+              ],
+              [
+                'Can I sell services or digital products?',
+                'The marketplace can support physical products, digital products and services where the relevant category and operational workflow allows them.',
+              ],
+              [
+                'Can I cancel orders whenever I want?',
+                'Vendors should not accept orders they cannot fulfil. Repeated or avoidable cancellations can negatively affect customer experience and vendor standing, contact Abuadsupply to cancel order.',
+              ],
+              
+              [
+                'Can I pay to rank higher?',
+                'Abuad Supply may provide paid promotional or sponsored placement for eligible products. Promotional placement is separate from vendor registration and does not necessarily determine all marketplace ranking.',
+              ],
+              [
+                'Can I have multiple stores?',
+                'This depends on Abuad Supply account and vendor rules. Do not create duplicate accounts or stores to bypass restrictions.',
+              ],
+              [
+                'Who controls the marketplace rules?',
+                'AbuadSupply may update its vendor requirements, commission, optional subscriptions, promotions and operational policies as the marketplace evolves. Any applicable changes will be communicated through the appropriate channels.',
+              ],
               ].map(([question, answer]) => (
                 <details
                   key={question}

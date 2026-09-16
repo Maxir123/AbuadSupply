@@ -77,8 +77,8 @@ const server = http.createServer(app);
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
-  process.env.FRONTEND_URL,
-  process.env.ADMIN_URL,
+  process.env.FRONTEND_URL?.replace(/\/+$/, ''),
+  process.env.ADMIN_FRONTEND_URL?.replace(/\/+$/, ''),
 ].filter(Boolean);
 
 app.use(cors({

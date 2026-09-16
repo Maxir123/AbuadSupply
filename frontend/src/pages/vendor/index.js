@@ -499,7 +499,7 @@ const VendorLandingPage = () => {
                       When a customer buys your product through Abuad Supply,
                       the platform may deduct the applicable marketplace
                       commission and other applicable transaction/platform
-                      charges before the vendor's final available balance is
+                      charges before the vendor&apos;s final available balance is
                       calculated.
                     </p>
 
@@ -594,7 +594,7 @@ const VendorLandingPage = () => {
                 title="Available Balance"
               >
                 Funds that have become eligible for withdrawal under Abuad
-                Supply's settlement and payout rules.
+                Supply&apos;s settlement and payout rules.
               </InfoCard>
 
               <InfoCard
@@ -633,7 +633,7 @@ const VendorLandingPage = () => {
               </div>
 
               <p className="text-[10px] sm:text-xs md:text-sm text-slate-500 mt-4 leading-relaxed">
-                Never treat an order's gross selling price as the same thing
+                Never treat an order&apos;s gross selling price as the same thing
                 as withdrawable profit. Commission, refunds, adjustments,
                 pending settlement and other permitted deductions can affect
                 the final available amount.
@@ -802,7 +802,7 @@ const VendorLandingPage = () => {
                 icon={<RotateCcw className="w-5 h-5 text-rose-600" />}
                 title="Return window"
               >
-                Abuad Supply's planned buyer protection/return window is
+                Abuad Supply&apos;s planned buyer protection/return window is
                 generally up to 5 days after delivery for eligible cases,
                 subject to the applicable product and return rules.
               </InfoCard>
@@ -1053,7 +1053,7 @@ const VendorLandingPage = () => {
                 Subscription and promotion are not the same thing.
               </h3>
               <p className="text-[10px] sm:text-xs md:text-sm text-slate-600 mt-2 leading-relaxed">
-                A subscription is connected to the vendor's active plan and
+                A subscription is connected to the vendor&apos;s active plan and
                 marketplace access/features. Sponsored promotion is an
                 advertising/visibility mechanism for selected listings.
               </p>
@@ -1086,7 +1086,7 @@ const VendorLandingPage = () => {
                 title="Better listings"
               >
                 Strong photos, relevant keywords, clear descriptions and
-                accurate categories improve the customer's ability to find and
+                accurate categories improve the customer&apos;s ability to find and
                 understand your item.
               </InfoCard>
 
@@ -1152,7 +1152,7 @@ const VendorLandingPage = () => {
                   <DarkRule>Do not fake reviews, ratings or customer activity.</DarkRule>
                   <DarkRule>Do not falsely mark an order as delivered.</DarkRule>
                   <DarkRule>Do not manipulate prices or promotions deceptively.</DarkRule>
-                  <DarkRule>Do not bypass Abuad Supply's payment or marketplace systems to avoid applicable charges.</DarkRule>
+                  <DarkRule>Do not bypass Abuad Supply&apos;s payment or marketplace systems to avoid applicable charges.</DarkRule>
                   <DarkRule>Do not harass, threaten or deceive customers, riders or administrators.</DarkRule>
                 </ul>
               </div>

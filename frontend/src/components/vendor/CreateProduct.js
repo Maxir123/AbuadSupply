@@ -101,8 +101,8 @@ const CreateProduct = () => {
 
   // Pre-fill campusAvailability from vendor type as soon as the profile loads.
   // student/faculty → on_campus; everyone else → off_campus.
-  const ON_CAMPUS_VENDOR_TYPES = ["student", "faculty"];
   useEffect(() => {
+    const ON_CAMPUS_VENDOR_TYPES = ["student", "faculty"];
     if (!vendorInfo?.vendorType) return;
     const derived = ON_CAMPUS_VENDOR_TYPES.includes(vendorInfo.vendorType)
       ? "on_campus"

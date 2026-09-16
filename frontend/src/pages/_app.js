@@ -52,7 +52,7 @@ function AuthSync() {
       }
       syncedRef.current = false;
     }
-  }, [isSignedIn, isLoaded, dispatch]);
+  }, [isSignedIn, isLoaded, dispatch, getToken]);
 
   return null; // Renders nothing — side-effects only
 }

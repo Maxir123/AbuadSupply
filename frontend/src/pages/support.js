@@ -19,7 +19,13 @@ const sendSupportRequest = async (email, subject, message) => {
 // --- Knowledge Base Articles ---
 const allArticles = [
   { id: 1, category: 'Vendor', title: 'How to verify vendor identity?', content: 'Upload business documents in Vendor Dashboard → Verification. Takes 1-2 days.' },
-  { id: 2, category: 'Refunds', title: 'Customer refund process', content: 'System holds amount until resolution. Vendor & buyer collaborate.' },
+ {
+id: 2,
+category: 'Complaints',
+title: 'Have a complaint or issue?',
+content: 'If you have any complaint or issue with your order or website, please contact us on WhatsApp so we can assist you. Our WhatsApp number is provided in the website footer.'
+},
+
   { id: 3, category: 'Promotion', title: 'Promote your products', content: 'Use coupons, featured listings, flash sales from dashboard.' },
   { id: 4, category: 'Fees', title: 'Platform fees explained', content: 'No hidden fees. See Vendor Dashboard → Fees & Commissions.' },
   { id: 5, category: 'Account', title: 'Change account settings', content: 'Go to Profile → Account Settings to update email, password, etc.' },

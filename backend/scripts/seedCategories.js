@@ -1,115 +1,216 @@
 // ─── 1. THIS MUST BE ON LINE 1 ──────────────────────────────────────────────
-// Fixes Windows SRV DNS resolution errors before Mongoose loads into memory
 const dns = require("node:dns");
-if (process.platform === "win32" && process.env.NODE_ENV !== "production") {
+if (process.platform === "win32") {
   try {
     dns.setServers(["8.8.8.8", "1.1.1.1"]);
+    
+    // Override dns.lookup to force MongoDB driver to use our custom DNS servers
+    // instead of the failing Windows system DNS (getaddrinfo).
+    const originalLookup = dns.lookup;
+    dns.lookup = function(hostname, options, callback) {
+      if (typeof options === 'function') {
+        callback = options;
+        options = {};
+      }
+      dns.resolve4(hostname, (err, addresses) => {
+        if (err || !addresses || addresses.length === 0) {
+          return originalLookup(hostname, options, callback);
+        }
+        callback(null, addresses[0], 4);
+      });
+    };
   } catch (e) {
     console.log("⚠️ Could not set custom DNS servers, continuing...");
   }
 }
 
-// ─── 2. Safe Imports ────────────────────────────────────────────────────────
+// ─── 2. Imports ─────────────────────────────────────────────────────────────
 const mongoose = require("mongoose");
 const dotenv = require("dotenv");
 const path = require("path");
+const readline = require("readline");
 
-// Force dotenv to look one folder up in the main 'backend' directory
 dotenv.config({ path: path.join(__dirname, "../.env") });
 
-// ⚠️ IMPORTING YOUR EXACT MODEL FILES (matching your project):
 const MainCategory = require("../models/mainCategory");
 const SubCategory = require("../models/subCategory");
-
 const SubSubCategory = require("../models/subSubCategory");
 
-// ─── 3. Your Category JSON Data ─────────────────────────────────────────────
+// ─── 3. Helpers ──────────────────────────────────────────────────────────────
+function slugify(str) {
+  return str
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/'/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// Icons8's fuzzy-search endpoint — matches by MEANING, not by exact filename,
+// so it doesn't break the way /color/96/<name>.png does when the slug is off.
+const ICON = (term) =>
+  `https://img.icons8.com/search?name=${encodeURIComponent(term)}&style=color&size=96`;
+
+// ─── 4. Taxonomy: ABUAD Supply, 9 one-word top-level categories ────────────
 const categoriesData = [
   {
-    name: "Electronics",
-    slug: "electronics",
-    image: "https://img.icons8.com/color/96/laptop.png",
-    subCategories: [
-      {
-        name: "Computers",
-        slug: "computers",
-        image: "https://img.icons8.com/color/96/computer.png",
-        children: [
-          { name: "Laptops", slug: "laptops", image: "https://img.icons8.com/color/96/laptop.png" },
-          { name: "Desktop PCs", slug: "desktop-pcs", image: "https://img.icons8.com/color/96/monitor.png" },
-          { name: "Gaming PCs", slug: "gaming-pcs", image: "https://img.icons8.com/color/96/controller.png" }
-        ]
-      },
-      {
-        name: "Phones",
-        slug: "phones",
-        image: "https://img.icons8.com/color/96/smartphone.png",
-        children: [
-          { name: "Android Phones", slug: "android-phones", image: "https://img.icons8.com/color/96/android-os.png" },
-          { name: "iPhones", slug: "iphones", image: "https://img.icons8.com/color/96/mac-os.png" },
-          { name: "Accessories", slug: "phone-accessories", image: "https://img.icons8.com/color/96/charger.png" }
-        ]
-      }
-    ]
-  },
-  {
     name: "Fashion",
-    slug: "fashion",
-    image: "https://img.icons8.com/color/96/t-shirt.png",
+    image: ICON("t-shirt"),
     subCategories: [
-      {
-        name: "Men",
-        slug: "men",
-        image: "https://img.icons8.com/color/96/suit.png",
-        children: [
-          { name: "Shirts", slug: "men-shirts", image: "https://img.icons8.com/color/96/shirt.png" },
-          { name: "Shoes", slug: "men-shoes", image: "https://img.icons8.com/color/96/trainers.png" },
-          { name: "Watches", slug: "men-watches", image: "https://img.icons8.com/color/96/watch.png" }
-        ]
-      },
-      {
-        name: "Women",
-        slug: "women",
-        image: "https://img.icons8.com/color/96/dress-front-view.png",
-        children: [
-          { name: "Dresses", slug: "women-dresses", image: "https://img.icons8.com/color/96/dress-front-view.png" },
-          { name: "Heels", slug: "heels", image: "https://img.icons8.com/color/96/high-heel.png" },
-          { name: "Handbags", slug: "handbags", image: "https://img.icons8.com/color/96/handbag.png" }
-        ]
-      }
-    ]
+      { name: "Men", image: ICON("men's shirt"), children: ["Vintage Shirts", "Graphic T-Shirts", "Denim & Cargo Pants", "Joggers & Sweatpants", "Native/Traditional Wear", "Corporate Shirts"] },
+      { name: "Women", image: ICON("dress"), children: ["Tops & Bodysuits", "Gowns & Dresses", "Two-Piece Sets", "Skirts & Trousers", "Corporate Wear", "Activewear"] },
+      { name: "Footwear", image: ICON("sneakers"), children: ["Sneakers", "Crocs & Clogs", "Slides/Palms", "Corporate Shoes", "Heels", "Boots"] },
+      { name: "Bags", image: ICON("handbag"), children: ["Backpacks", "Tote Bags", "Crossbody/Messenger Bags", "Belts", "Face Caps & Beanies", "Sunglasses"] },
+    ],
   },
   {
-    name: "Groceries",
-    slug: "groceries",
-    image: "https://img.icons8.com/color/96/shopping-basket.png",
+    name: "Beauty",
+    image: ICON("cosmetics"),
     subCategories: [
-      {
-        name: "Food",
-        slug: "food",
-        image: "https://img.icons8.com/color/96/meal.png",
-        children: [
-          { name: "Rice", slug: "rice", image: "https://img.icons8.com/color/96/rice-bowl.png" },
-          { name: "Beans", slug: "beans", image: "https://img.icons8.com/color/96/beans.png" },
-          { name: "Pasta", slug: "pasta", image: "https://img.icons8.com/color/96/spaghetti.png" }
-        ]
-      },
-      {
-        name: "Drinks",
-        slug: "drinks",
-        image: "https://img.icons8.com/color/96/cocktail.png",
-        children: [
-          { name: "Soft Drinks", slug: "soft-drinks", image: "https://img.icons8.com/color/96/soda.png" },
-          { name: "Water", slug: "water", image: "https://img.icons8.com/color/96/water-bottle.png" },
-          { name: "Juice", slug: "juice", image: "https://img.icons8.com/color/96/orange-juice.png" }
-        ]
-      }
-    ]
-  }
+      { name: "Skincare", image: ICON("skincare"), children: ["Cleansers", "Face Serums", "Sunscreen", "Body Lotions", "Exfoliators"] },
+      { name: "Makeup", image: ICON("lipstick"), children: ["Foundations & Concealers", "Lip Gloss & Tints", "Eyelashes", "Makeup Brushes", "Powders"] },
+      { name: "Fragrance", image: ICON("perfume bottle"), children: ["Designer Perfumes", "Perfume Oils", "Body Mists", "Roll-on Deodorants"] },
+      { name: "Haircare", image: ICON("hair dryer"), children: ["Wigs & Hair Extensions", "Edge Control", "Hair Creams", "Shaving Sticks", "Clippers"] },
+    ],
+  },
+  {
+    name: "Jewelry",
+    image: ICON("necklace"),
+    subCategories: [
+      { name: "Men", image: ICON("bracelet"), children: ["Cuban Link Chains", "Signet Rings", "Beaded Bracelets", "Stud Earrings"] },
+      { name: "Women", image: ICON("necklace"), children: ["Necklaces & Pendants", "Hoop & Drop Earrings", "Anklets", "Ring Sets"] },
+      { name: "Watches", image: ICON("wristwatch"), children: ["Analog Wristwatches", "Digital Watches", "Smartwatches"] },
+    ],
+  },
+  {
+    name: "Food",
+    image: ICON("groceries"),
+    subCategories: [
+      { name: "Meals", image: ICON("meal"), children: ["Rice & Pasta Dishes", "Soups & Swallows", "Shawarma", "Burgers", "Pastries & Meatpies"] },
+      { name: "Groceries", image: ICON("grocery bag"), children: ["Noodles", "Milk & Beverages", "Cereals", "Garri", "Sugar", "Groundnut", "Raw Foodstuff"] },
+      { name: "Snacks", image: ICON("snacks"), children: ["Carbonated Drinks", "Yoghurt", "Bottled Water", "Plantain Chips", "Biscuits", "Chocolates"] },
+    ],
+  },
+  {
+    name: "Hostel",
+    image: ICON("dormitory"),
+    subCategories: [
+      { name: "Bedding", image: ICON("bed sheets"), children: ["Bed Sheets & Pillowcases", "Duvets", "Towels", "Blankets"] },
+      { name: "Decor", image: ICON("home decor"), children: ["LED Strip Lights", "Wall Posters", "Aesthetic Mirrors", "Rugs", "Throw Pillows"] },
+      { name: "Appliances", image: ICON("electric kettle"), children: ["Electric Kettles", "Pressing Irons", "Rechargeable Fans", "Small Blenders"] },
+      { name: "Organization", image: ICON("storage box"), children: ["Shoe Racks", "Laundry Baskets", "Cloth Hangers", "Storage Boxes"] },
+    ],
+  },
+  {
+    name: "Electronics",
+    image: ICON("laptop"),
+    subCategories: [
+      { name: "Phones", image: ICON("smartphone"), children: ["iOS Devices", "Android Devices", "iPads"] },
+      { name: "Computers", image: ICON("laptop"), children: ["MacBooks", "Windows Laptops", "External Hard Drives", "Flash Drives"] },
+      { name: "Power", image: ICON("power bank"), children: ["Power Banks", "Fast Chargers & Adapters", "Extension Boards", "USB Cables"] },
+      { name: "Audio", image: ICON("headphones"), children: ["AirPods", "Earbuds", "Bluetooth Speakers", "Over-ear Headphones"] },
+    ],
+  },
+  {
+    name: "Gaming",
+    image: ICON("game controller"),
+    subCategories: [
+      { name: "Consoles", image: ICON("game console"), children: ["PlayStation (PS4, PS5)", "Xbox"] },
+      { name: "Games", image: ICON("video game"), children: ["Sports (EA Sports FC 24)", "Action/Adventure (Grand Theft Auto V, God of War)", "Shooters"] },
+      { name: "Accessories", image: ICON("gaming headset"), children: ["Console Controllers", "Gaming Headsets", "Console Skins", "Controller Grips"] },
+    ],
+  },
+  {
+    name: "Books",
+    image: ICON("book"),
+    subCategories: [
+      { name: "Textbooks", image: ICON("textbook"), children: ["Engineering Textbooks", "Medical & Law Books", "General Studies Manuals", "Literature"] },
+      { name: "Stationery", image: ICON("pencil"), children: ["Notebooks & Jotters", "Pens & Pencils", "Scientific Calculators", "Sticky Notes"] },
+      { name: "Lab", image: ICON("lab flask"), children: ["Lab Coats", "Drawing Boards", "T-Squares", "Tool Kits"] },
+    ],
+  },
+  {
+    name: "Entertainment",
+    image: ICON("ticket"),
+    subCategories: [
+      { name: "Tickets", image: ICON("movie ticket"), children: ["Campus Party Tickets", "Departmental Dinners", "Seminars"] },
+      { name: "Fitness", image: ICON("dumbbell"), children: ["Gym Wear", "Dumbbells", "Football Boots", "Yoga Mats"] },
+    ],
+  },
 ];
 
-// ─── 4. Seeding Logic ───────────────────────────────────────────────────────
+// ─── 5. Confirm before running against a non-local DB ──────────────────────
+async function confirmProductionRun(dbUri) {
+  const looksLocal = /localhost|127\.0\.0\.1/.test(dbUri);
+  if (looksLocal || process.env.SEED_CONFIRM === "yes") return true;
+
+  console.log(`\n⚠️  Target DB does not look local: ${dbUri}`);
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await new Promise((resolve) =>
+    rl.question('Type "yes" to continue seeding this database: ', resolve)
+  );
+  rl.close();
+  return answer.trim().toLowerCase() === "yes";
+}
+
+// ─── 6. Idempotent upserts ───────────────────────────────────────────────────
+async function upsertMain(catData, counts) {
+  let doc = await MainCategory.findOne({ name: catData.name });
+  if (doc) {
+    counts.categories.skipped++;
+  } else {
+    doc = await MainCategory.create({
+      name: catData.name,
+      slug: slugify(catData.name),
+      imageUrl: catData.image,
+      subcategories: [],
+    });
+    counts.categories.created++;
+  }
+  return doc;
+}
+
+async function upsertSub(subData, mainDoc, counts) {
+  let doc = await SubCategory.findOne({ name: subData.name, mainCategory: mainDoc._id });
+  if (doc) {
+    counts.subcategories.skipped++;
+  } else {
+    // Prefix with main category name to ensure unique slugs
+    const uniqueSlug = slugify(mainDoc.name + "-" + subData.name);
+    doc = await SubCategory.create({
+      name: subData.name,
+      slug: uniqueSlug,
+      imageUrl: subData.image,
+      mainCategory: mainDoc._id,
+      subsubcategories: [],
+    });
+    counts.subcategories.created++;
+  }
+  await MainCategory.updateOne({ _id: mainDoc._id }, { $addToSet: { subcategories: doc._id } });
+  return doc;
+}
+
+async function upsertChild(name, subDoc, counts) {
+  let doc = await SubSubCategory.findOne({ name, subCategory: subDoc._id });
+  if (doc) {
+    counts.subsubcategories.skipped++;
+  } else {
+    const uniqueSlug = slugify(subDoc.name + "-" + name);
+    doc = await SubSubCategory.create({ name, slug: uniqueSlug, subCategory: subDoc._id });
+    counts.subsubcategories.created++;
+  }
+  await SubCategory.updateOne({ _id: subDoc._id }, { $addToSet: { subsubcategories: doc._id } });
+  return doc;
+}
+
+// ─── 7. Main ────────────────────────────────────────────────────────────────
 const seedCategories = async () => {
+  const counts = {
+    categories: { created: 0, skipped: 0 },
+    subcategories: { created: 0, skipped: 0 },
+    subsubcategories: { created: 0, skipped: 0 },
+  };
+
   try {
     const dbUri =
       process.env.MONGO_URI ||
@@ -117,72 +218,32 @@ const seedCategories = async () => {
       process.env.DATABASE_URL ||
       "mongodb://localhost:27017/abuadsupply";
 
-    console.log("⏳ Attempting to connect to MongoDB...");
-    await mongoose.connect(dbUri);
-    console.log("📦 Connected successfully to MongoDB!");
-
-    // Clear old collections
-    await MainCategory.deleteMany({});
-    await SubCategory.deleteMany({});
-    if (SubSubCategory) await SubSubCategory.deleteMany({});
-    console.log("🧹 Cleared old category data...");
-
-    // Loop through Main Categories
-    for (const catData of categoriesData) {
-      const createdMain = await MainCategory.create({
-        name: catData.name,
-        slug: catData.slug,
-        imageUrl: catData.image,
-        subcategories: [],
-      });
-
-      const subCategoryIds = [];
-
-      // Loop through SubCategories
-      if (catData.subCategories && catData.subCategories.length > 0) {
-        for (const subCatData of catData.subCategories) {
-          
-          // ⚠️ THIS IS THE CRITICAL LINK:
-          // We explicitly pass mainCategory: createdMain._id so MongoDB links them
-          const createdSub = await SubCategory.create({
-            name: subCatData.name,
-            slug: subCatData.slug,
-            imageUrl: subCatData.image,
-            mainCategory: createdMain._id, 
-            subsubcategories: [],
-          });
-
-          const subSubCategoryIds = [];
-
-          // Loop through Children (SubSubCategories) if the model exists
-          if (subCatData.children && subCatData.children.length > 0 && SubSubCategory) {
-            for (const childData of subCatData.children) {
-              const createdChild = await SubSubCategory.create({
-                name: childData.name,
-                slug: childData.slug,
-                image: childData.image,
-                imageUrl: childData.image,
-                subCategory: createdSub._id,
-              });
-
-              subSubCategoryIds.push(createdChild._id);
-            }
-          }
-
-          createdSub.subsubcategories = subSubCategoryIds;
-          await createdSub.save();
-
-          subCategoryIds.push(createdSub._id);
-        }
-      }
-
-      createdMain.subcategories = subCategoryIds;
-      await createdMain.save();
-
-      console.log(`✅ Linked & Seeded: ${createdMain.name}`);
+    if (!(await confirmProductionRun(dbUri))) {
+      console.log("Aborted — no changes made.");
+      process.exit(0);
     }
 
-    console.log("\n🎉 All relationships saved correctly!");
+    console.log("⏳ Connecting to MongoDB...");
+    await mongoose.connect(dbUri, { family: 4 });
+    console.log("📦 Connected.");
+
+    for (const catData of categoriesData) {
+      const mainDoc = await upsertMain(catData, counts);
+
+      for (const subData of catData.subCategories) {
+        const subDoc = await upsertSub(subData, mainDoc, counts);
+
+        for (const childName of subData.children) {
+          await upsertChild(childName, subDoc, counts);
+        }
+      }
+      console.log(`✅ Processed: ${mainDoc.name}`);
+    }
+
+    console.log("\n🎉 Seed complete.");
+    console.log(`Categories        — created: ${counts.categories.created}, skipped: ${counts.categories.skipped}`);
+    console.log(`Subcategories     — created: ${counts.subcategories.created}, skipped: ${counts.subcategories.skipped}`);
+    console.log(`Sub-subcategories — created: ${counts.subsubcategories.created}, skipped: ${counts.subsubcategories.skipped}`);
     process.exit(0);
   } catch (error) {
     console.error("\n❌ Error seeding categories:", error.message || error);

@@ -14,13 +14,70 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const DEPARTMENTS = [
-  "Accounting", "Architecture", "Banking and Finance", "Biochemistry",
-  "Business Administration", "Chemical Engineering", "Civil Engineering",
-  "Computer Engineering", "Computer Science", "Economics", "Electrical Engineering",
-  "Estate Management", "Information Technology", "Law", "Mass Communication",
-  "Mechanical Engineering", "Medicine and Surgery", "Nursing Science",
-  "Petroleum Engineering", "Pharmacy", "Political Science", "Public Health",
-  "Software Engineering",
+  // College of Engineering
+  "Aeronautical and Astronautical Engineering",
+  "Agricultural Engineering",
+  "Biomedical Engineering",
+  "Chemical Engineering",
+  "Civil Engineering",
+  "Computer Engineering",
+  "Electrical/Electronics Engineering",
+  "Mechanical Engineering",
+  "Mechatronics Engineering",
+  "Petroleum Engineering",
+
+  // College of Science & Technology
+  "Agriculture",
+  "Anatomy",
+  "Biochemistry",
+  "Biotechnology",
+  "Computer Science",
+  "Geology",
+  "Human Biology",
+  "Human Nutrition and Dietetics",
+  "Industrial Chemistry",
+  "Mathematics",
+  "Medical Laboratory Science",
+  "Microbiology",
+  "Petroleum Chemistry",
+  "Pharmacology",
+  "Physics",
+  "Physiology",
+
+  // College of Health Sciences
+  "Dentistry",
+  "Medicine and Surgery",
+  "Nursing",
+  "Optometry",
+  "Pharmacy",
+  "Public Health",
+
+  // College of Management Sciences
+  "Accounting",
+  "Banking & Finance",
+  "Business Administration",
+  "Entrepreneurship",
+  "Marketing",
+  "Tourism and Events Management",
+
+  // College of Arts, Social & Management Sciences
+  "Economics",
+  "English",
+  "Intelligence and Security Studies",
+  "International Relations and Diplomacy",
+  "Law",
+  "Media & Communication Studies",
+  "Peace and Conflict Studies",
+  "Performing & Theater Arts",
+  "Political Science",
+  "Social Justice",
+  "Sociology",
+
+  // College of Environmental Sciences
+  "Architecture",
+
+  // General
+  "GST",
 ];
 
 const VendorRegister = () => {

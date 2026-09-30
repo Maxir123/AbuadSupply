@@ -78,7 +78,6 @@ const ABUAD_HOSTELS = [
   "Female Hostel 6",
   "Female medical hostel 1",
   "Female medical hostel 2",
-  "Staff Quarters",
 ];
 
 // ── Even smaller stepper labels on mobile ──

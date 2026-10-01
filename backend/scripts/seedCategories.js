@@ -46,10 +46,9 @@ function slugify(str) {
     .replace(/^-+|-+$/g, "");
 }
 
-// Icons8's fuzzy-search endpoint — matches by MEANING, not by exact filename,
-// so it doesn't break the way /color/96/<name>.png does when the slug is off.
-const ICON = (term) =>
-  `https://img.icons8.com/search?name=${encodeURIComponent(term)}&style=color&size=96`;
+// Free Icons8 hotlink — path-based, no API key required.
+// Multi-word names must be hyphenated. Style=color, size=96.
+const ICON = (name) => `https://img.icons8.com/color/96/${name}.png`;
 
 // ─── 4. Taxonomy: ABUAD Supply, 9 one-word top-level categories ────────────
 const categoriesData = [
@@ -57,83 +56,83 @@ const categoriesData = [
     name: "Fashion",
     image: ICON("t-shirt"),
     subCategories: [
-      { name: "Men", image: ICON("men's shirt"), children: ["Vintage Shirts", "Graphic T-Shirts", "Denim & Cargo Pants", "Joggers & Sweatpants", "Native/Traditional Wear", "Corporate Shirts"] },
-      { name: "Women", image: ICON("dress"), children: ["Tops & Bodysuits", "Gowns & Dresses", "Two-Piece Sets", "Skirts & Trousers", "Corporate Wear", "Activewear"] },
-      { name: "Footwear", image: ICON("sneakers"), children: ["Sneakers", "Crocs & Clogs", "Slides/Palms", "Corporate Shoes", "Heels", "Boots"] },
-      { name: "Bags", image: ICON("handbag"), children: ["Backpacks", "Tote Bags", "Crossbody/Messenger Bags", "Belts", "Face Caps & Beanies", "Sunglasses"] },
+      { name: "Men",      image: ICON("men-shirt"),  children: ["Vintage Shirts", "Graphic T-Shirts", "Denim & Cargo Pants", "Joggers & Sweatpants", "Native/Traditional Wear", "Corporate Shirts"] },
+      { name: "Women",    image: ICON("dress"),       children: ["Tops & Bodysuits", "Gowns & Dresses", "Two-Piece Sets", "Skirts & Trousers", "Corporate Wear", "Activewear"] },
+      { name: "Footwear", image: ICON("sneakers"),    children: ["Sneakers", "Crocs & Clogs", "Slides/Palms", "Corporate Shoes", "Heels", "Boots"] },
+      { name: "Bags",     image: ICON("hand-bag"),    children: ["Backpacks", "Tote Bags", "Crossbody/Messenger Bags", "Belts", "Face Caps & Beanies", "Sunglasses"] },
     ],
   },
   {
     name: "Beauty",
     image: ICON("cosmetics"),
     subCategories: [
-      { name: "Skincare", image: ICON("skincare"), children: ["Cleansers", "Face Serums", "Sunscreen", "Body Lotions", "Exfoliators"] },
-      { name: "Makeup", image: ICON("lipstick"), children: ["Foundations & Concealers", "Lip Gloss & Tints", "Eyelashes", "Makeup Brushes", "Powders"] },
-      { name: "Fragrance", image: ICON("perfume bottle"), children: ["Designer Perfumes", "Perfume Oils", "Body Mists", "Roll-on Deodorants"] },
-      { name: "Haircare", image: ICON("hair dryer"), children: ["Wigs & Hair Extensions", "Edge Control", "Hair Creams", "Shaving Sticks", "Clippers"] },
+      { name: "Skincare",   image: ICON("cream"),        children: ["Cleansers", "Face Serums", "Sunscreen", "Body Lotions", "Exfoliators"] },
+      { name: "Makeup",     image: ICON("lipstick"),      children: ["Foundations & Concealers", "Lip Gloss & Tints", "Eyelashes", "Makeup Brushes", "Powders"] },
+      { name: "Fragrance",  image: ICON("perfume"),       children: ["Designer Perfumes", "Perfume Oils", "Body Mists", "Roll-on Deodorants"] },
+      { name: "Haircare",   image: ICON("hair-dryer"),    children: ["Wigs & Hair Extensions", "Edge Control", "Hair Creams", "Shaving Sticks", "Clippers"] },
     ],
   },
   {
     name: "Jewelry",
     image: ICON("necklace"),
     subCategories: [
-      { name: "Men", image: ICON("bracelet"), children: ["Cuban Link Chains", "Signet Rings", "Beaded Bracelets", "Stud Earrings"] },
-      { name: "Women", image: ICON("necklace"), children: ["Necklaces & Pendants", "Hoop & Drop Earrings", "Anklets", "Ring Sets"] },
-      { name: "Watches", image: ICON("wristwatch"), children: ["Analog Wristwatches", "Digital Watches", "Smartwatches"] },
+      { name: "Men",     image: ICON("bracelet"),    children: ["Cuban Link Chains", "Signet Rings", "Beaded Bracelets", "Stud Earrings"] },
+      { name: "Women",   image: ICON("necklace"),    children: ["Necklaces & Pendants", "Hoop & Drop Earrings", "Anklets", "Ring Sets"] },
+      { name: "Watches", image: ICON("wristwatch"),  children: ["Analog Wristwatches", "Digital Watches", "Smartwatches"] },
     ],
   },
   {
     name: "Food",
-    image: ICON("groceries"),
+    image: ICON("restaurant"),
     subCategories: [
-      { name: "Meals", image: ICON("meal"), children: ["Rice & Pasta Dishes", "Soups & Swallows", "Shawarma", "Burgers", "Pastries & Meatpies"] },
-      { name: "Groceries", image: ICON("grocery bag"), children: ["Noodles", "Milk & Beverages", "Cereals", "Garri", "Sugar", "Groundnut", "Raw Foodstuff"] },
-      { name: "Snacks", image: ICON("snacks"), children: ["Carbonated Drinks", "Yoghurt", "Bottled Water", "Plantain Chips", "Biscuits", "Chocolates"] },
+      { name: "Meals",     image: ICON("meal"),          children: ["Rice & Pasta Dishes", "Soups & Swallows", "Shawarma", "Burgers", "Pastries & Meatpies"] },
+      { name: "Groceries", image: ICON("grocery-bag"),   children: ["Noodles", "Milk & Beverages", "Cereals", "Garri", "Sugar", "Groundnut", "Raw Foodstuff"] },
+      { name: "Snacks",    image: ICON("snack"),          children: ["Carbonated Drinks", "Yoghurt", "Bottled Water", "Plantain Chips", "Biscuits", "Chocolates"] },
     ],
   },
   {
     name: "Hostel",
     image: ICON("dormitory"),
     subCategories: [
-      { name: "Bedding", image: ICON("bed sheets"), children: ["Bed Sheets & Pillowcases", "Duvets", "Towels", "Blankets"] },
-      { name: "Decor", image: ICON("home decor"), children: ["LED Strip Lights", "Wall Posters", "Aesthetic Mirrors", "Rugs", "Throw Pillows"] },
-      { name: "Appliances", image: ICON("electric kettle"), children: ["Electric Kettles", "Pressing Irons", "Rechargeable Fans", "Small Blenders"] },
-      { name: "Organization", image: ICON("storage box"), children: ["Shoe Racks", "Laundry Baskets", "Cloth Hangers", "Storage Boxes"] },
+      { name: "Bedding",      image: ICON("bedding"),         children: ["Bed Sheets & Pillowcases", "Duvets", "Towels", "Blankets"] },
+      { name: "Decor",        image: ICON("home"),            children: ["LED Strip Lights", "Wall Posters", "Aesthetic Mirrors", "Rugs", "Throw Pillows"] },
+      { name: "Appliances",   image: ICON("kettle"),          children: ["Electric Kettles", "Pressing Irons", "Rechargeable Fans", "Small Blenders"] },
+      { name: "Organization", image: ICON("storage-box"),     children: ["Shoe Racks", "Laundry Baskets", "Cloth Hangers", "Storage Boxes"] },
     ],
   },
   {
     name: "Electronics",
-    image: ICON("laptop"),
+    image: ICON("electronics"),
     subCategories: [
-      { name: "Phones", image: ICON("smartphone"), children: ["iOS Devices", "Android Devices", "iPads"] },
-      { name: "Computers", image: ICON("laptop"), children: ["MacBooks", "Windows Laptops", "External Hard Drives", "Flash Drives"] },
-      { name: "Power", image: ICON("power bank"), children: ["Power Banks", "Fast Chargers & Adapters", "Extension Boards", "USB Cables"] },
-      { name: "Audio", image: ICON("headphones"), children: ["AirPods", "Earbuds", "Bluetooth Speakers", "Over-ear Headphones"] },
+      { name: "Phones",    image: ICON("smartphone-tablet"), children: ["iOS Devices", "Android Devices", "iPads"] },
+      { name: "Computers", image: ICON("laptop"),            children: ["MacBooks", "Windows Laptops", "External Hard Drives", "Flash Drives"] },
+      { name: "Power",     image: ICON("power-bank"),        children: ["Power Banks", "Fast Chargers & Adapters", "Extension Boards", "USB Cables"] },
+      { name: "Audio",     image: ICON("headphones"),        children: ["AirPods", "Earbuds", "Bluetooth Speakers", "Over-ear Headphones"] },
     ],
   },
   {
     name: "Gaming",
-    image: ICON("game controller"),
+    image: ICON("game-controller"),
     subCategories: [
-      { name: "Consoles", image: ICON("game console"), children: ["PlayStation (PS4, PS5)", "Xbox"] },
-      { name: "Games", image: ICON("video game"), children: ["Sports (EA Sports FC 24)", "Action/Adventure (Grand Theft Auto V, God of War)", "Shooters"] },
-      { name: "Accessories", image: ICON("gaming headset"), children: ["Console Controllers", "Gaming Headsets", "Console Skins", "Controller Grips"] },
+      { name: "Consoles",    image: ICON("game-console"),   children: ["PlayStation (PS4, PS5)", "Xbox"] },
+      { name: "Games",       image: ICON("video-game"),      children: ["Sports (EA Sports FC 24)", "Action/Adventure (Grand Theft Auto V, God of War)", "Shooters"] },
+      { name: "Accessories", image: ICON("gaming-headset"), children: ["Console Controllers", "Gaming Headsets", "Console Skins", "Controller Grips"] },
     ],
   },
   {
     name: "Books",
     image: ICON("book"),
     subCategories: [
-      { name: "Textbooks", image: ICON("textbook"), children: ["Engineering Textbooks", "Medical & Law Books", "General Studies Manuals", "Literature"] },
-      { name: "Stationery", image: ICON("pencil"), children: ["Notebooks & Jotters", "Pens & Pencils", "Scientific Calculators", "Sticky Notes"] },
-      { name: "Lab", image: ICON("lab flask"), children: ["Lab Coats", "Drawing Boards", "T-Squares", "Tool Kits"] },
+      { name: "Textbooks",  image: ICON("books"),   children: ["Engineering Textbooks", "Medical & Law Books", "General Studies Manuals", "Literature"] },
+      { name: "Stationery", image: ICON("pencil"),  children: ["Notebooks & Jotters", "Pens & Pencils", "Scientific Calculators", "Sticky Notes"] },
+      { name: "Lab",        image: ICON("flask"),   children: ["Lab Coats", "Drawing Boards", "T-Squares", "Tool Kits"] },
     ],
   },
   {
     name: "Entertainment",
     image: ICON("ticket"),
     subCategories: [
-      { name: "Tickets", image: ICON("movie ticket"), children: ["Campus Party Tickets", "Departmental Dinners", "Seminars"] },
+      { name: "Tickets", image: ICON("ticket"),   children: ["Campus Party Tickets", "Departmental Dinners", "Seminars"] },
       { name: "Fitness", image: ICON("dumbbell"), children: ["Gym Wear", "Dumbbells", "Football Boots", "Yoga Mats"] },
     ],
   },

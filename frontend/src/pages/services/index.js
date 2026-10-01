@@ -19,8 +19,16 @@ const ServicesPage = () => {
 
   const { services, loading, error, pages, page } = useSelector((state) => state.services);
   const { products, categories } = useSelector((state) => state.products);
-
-  const categoriesList = ['All', 'Birthday Arrangement', 'Event Decoration', 'Tutoring', 'Photography', 'Hair/Beauty', 'Other'];
+  const categoriesList = [
+  'All',
+  'Hair & Beauty',
+  'Events & Parties',
+  'Photo & Video',
+  'Design & Creative',
+  'Tech & Programming',
+  'Music & Audio',
+  'Other',
+];
 
   useEffect(() => {
     if (router.isReady) {

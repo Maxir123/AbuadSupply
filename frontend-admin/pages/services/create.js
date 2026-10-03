@@ -34,7 +34,16 @@ const CreateService = () => {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
 
-  const categories = ['Birthday Arrangement', 'Event Decoration', 'Tutoring', 'Photography', 'Studio', 'Music Server', 'Hair/Beauty', 'Other'];
+  const categories =[
+  'All',
+  'Hair & Beauty',
+  'Events & Parties',
+  'Photo & Video',
+  'Design & Creative',
+  'Tech & Programming',
+  'Music & Audio',
+  'Other',
+];
 
   useEffect(() => {
     if (!adminInfo) {

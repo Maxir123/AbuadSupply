@@ -13,72 +13,6 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const DEPARTMENTS = [
-  // College of Engineering
-  "Aeronautical and Astronautical Engineering",
-  "Agricultural Engineering",
-  "Biomedical Engineering",
-  "Chemical Engineering",
-  "Civil Engineering",
-  "Computer Engineering",
-  "Electrical/Electronics Engineering",
-  "Mechanical Engineering",
-  "Mechatronics Engineering",
-  "Petroleum Engineering",
-
-  // College of Science & Technology
-  "Agriculture",
-  "Anatomy",
-  "Biochemistry",
-  "Biotechnology",
-  "Computer Science",
-  "Geology",
-  "Human Biology",
-  "Human Nutrition and Dietetics",
-  "Industrial Chemistry",
-  "Mathematics",
-  "Medical Laboratory Science",
-  "Microbiology",
-  "Petroleum Chemistry",
-  "Pharmacology",
-  "Physics",
-  "Physiology",
-
-  // College of Health Sciences
-  "Dentistry",
-  "Medicine and Surgery",
-  "Nursing",
-  "Optometry",
-  "Pharmacy",
-  "Public Health",
-
-  // College of Management Sciences
-  "Accounting",
-  "Banking & Finance",
-  "Business Administration",
-  "Entrepreneurship",
-  "Marketing",
-  "Tourism and Events Management",
-
-  // College of Arts, Social & Management Sciences
-  "Economics",
-  "English",
-  "Intelligence and Security Studies",
-  "International Relations and Diplomacy",
-  "Law",
-  "Media & Communication Studies",
-  "Peace and Conflict Studies",
-  "Performing & Theater Arts",
-  "Political Science",
-  "Social Justice",
-  "Sociology",
-
-  // College of Environmental Sciences
-  "Architecture",
-
-  // General
-  "GST",
-];
 
 const VendorRegister = () => {
   const router = useRouter();
@@ -92,12 +26,6 @@ const VendorRegister = () => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-
-  const [matricNumber, setMatricNumber] = useState("");
-  const [department, setDepartment] = useState("");
-  const [level, setLevel] = useState("");
-  const [idCardFile, setIdCardFile] = useState(null);
-  const [idCardPreview, setIdCardPreview] = useState(null);
 
   const [businessName, setBusinessName] = useState("");
   const [businessType, setBusinessType] = useState("");
@@ -222,10 +150,7 @@ const VendorRegister = () => {
       return;
     }
 
-    if (vendorType === "student" && !idCardFile) {
-      toast.error("Student ID required.");
-      return;
-    }
+    // Student ID no longer required for student vendors
     if (vendorType === "external" && !govIdFile) {
       toast.error("Government ID required.");
       return;
@@ -239,10 +164,7 @@ const VendorRegister = () => {
     formData.append("phoneNumber", phoneNumber);
 
     if (vendorType === "student") {
-      formData.append("matricNumber", matricNumber);
-      formData.append("department", department);
-      formData.append("level", level);
-      formData.append("studentIdCard", idCardFile);
+      if (businessName) formData.append("businessName", businessName);
     } else {
       formData.append("businessName", businessName);
       formData.append("businessType", businessType);
@@ -367,61 +289,12 @@ const VendorRegister = () => {
 
                 {/* Student fields */}
                 {vendorType === "student" && (
-                  <>
-                    <div className="bg-blue-50 border border-blue-100 rounded p-1 sm:p-2 md:p-3 text-[7px] sm:text-xs md:text-sm text-blue-700">
-                      🎓 Verify your ABUAD student status.
+                  <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <Label htmlFor="businessName" className="text-[7px] sm:text-xs md:text-sm font-medium">Store / Brand Name (Optional)</Label>
+                      <Input id="businessName" type="text" placeholder="e.g. Campus Fits (Defaults to your full name)" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
                     </div>
-                    <div className="grid grid-cols-1 gap-1 sm:gap-3 md:gap-4 sm:grid-cols-2">
-                      <div>
-                        <Label htmlFor="matricNumber" className="text-[7px] sm:text-xs md:text-sm font-medium">Matric No. *</Label>
-                        <Input id="matricNumber" type="text" required value={matricNumber} onChange={(e) => setMatricNumber(e.target.value)} className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl" />
-                      </div>
-                      <div>
-                        <Label htmlFor="level" className="text-[7px] sm:text-xs md:text-sm font-medium">Level *</Label>
-                        <Select required value={level} onValueChange={setLevel}>
-                          <SelectTrigger id="level" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
-                            <SelectValue placeholder="Select" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {["100","200","300","400","500","600","PG"].map(l => <SelectItem key={l} value={l} className="text-[8px] sm:text-sm md:text-base">{l}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <Label htmlFor="department" className="text-[7px] sm:text-xs md:text-sm font-medium">Department *</Label>
-                        <Select required value={department} onValueChange={setDepartment}>
-                          <SelectTrigger id="department" className="h-6 sm:h-9 md:h-10 text-[8px] sm:text-sm md:text-base px-2 md:px-1.5 sm:px-3 md:px-4 rounded sm:rounded-lg md:rounded-xl">
-                            <SelectValue placeholder="Select" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {DEPARTMENTS.map((d) => <SelectItem key={d} value={d} className="text-[8px] sm:text-sm md:text-base">{d}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <Label className="text-[7px] sm:text-xs md:text-sm font-medium">Student ID (Front) *</Label>
-                        {!idCardPreview ? (
-                          <Label htmlFor="idCardFile" className="flex flex-col items-center justify-center w-full h-16 sm:h-24 md:h-32 border-2 border-dashed border-gray-300 rounded cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition">
-                            <Upload className="text-gray-400 w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 mb-0.5 sm:mb-1 md:mb-2" />
-                            <span className="text-[7px] sm:text-xs md:text-sm text-gray-400 font-normal">Upload ID (Image/PDF)</span>
-                            <input id="idCardFile" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden text-base" onChange={(e) => handleFileChange(e, setIdCardFile, setIdCardPreview)} />
-                          </Label>
-                        ) : (
-                          <div className="relative rounded overflow-hidden border border-gray-200 h-16 sm:h-24 md:h-32">
-                            {idCardPreview === "PDF_DOCUMENT" ? (
-                              <div className="w-full h-full bg-gray-100 flex items-center justify-center text-[8px] sm:text-xs md:text-sm text-gray-500">PDF</div>
-                            ) : (
-                              <>
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={idCardPreview} alt="Preview" className="w-full h-full object-cover" />
-                              </>
-                            )}
-                            <Button type="button" variant="destructive" size="sm" onClick={() => { setIdCardFile(null); setIdCardPreview(null); }} className="absolute top-0.5 right-0.5 h-5 sm:h-6 md:h-7 px-2 md:px-1 sm:px-1.5 md:px-2 text-[6px] sm:text-[8px] md:text-[10px]">✕</Button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </>
+                  </div>
                 )}
 
                 {/* External fields */}

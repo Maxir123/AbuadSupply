@@ -41,9 +41,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Bank payout details are required" });
   }
 
-  if (vendorType === "student" && (!matricNumber || !department || !level)) {
-    return res.status(400).json({ error: "Matric number, department, and level are required for students" });
-  }
+  // Matric number, department, and level no longer required for student vendors
 
   if (vendorType === "external" && (!businessName || !businessType)) {
     return res.status(400).json({ error: "Business name and type are required for external vendors" });
@@ -108,9 +106,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
 
   const files = req.files || {};
   
-  if (vendorType === "student" && !files.studentIdCard) {
-    return res.status(400).json({ error: "Student ID card image is required" });
-  }
+  // Student ID card is no longer required for student vendors
   
   if (vendorType === "external" && !files.governmentId) {
     return res.status(400).json({ error: "Government ID is required for external vendors" });
@@ -124,12 +120,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
   application.email = finalEmail;
 
   if (vendorType === "student") {
-    application.matricNumber = matricNumber;
-    application.department = department;
-    application.level = level;
-    application.faculty = faculty;
-    if (files.studentIdCard) application.studentIdCard = await uploadFile(files.studentIdCard);
-    if (files.selfieHoldingId) application.selfieHoldingId = await uploadFile(files.selfieHoldingId);
+    if (businessName) application.businessName = businessName;
   } else {
     application.businessName = businessName;
     application.businessType = businessType;
@@ -188,10 +179,8 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
       <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Email</td><td style="padding:8px 6px;color:#111827;">${application.email || 'Not provided'}</td></tr>
       <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Phone</td><td style="padding:8px 0;color:#111827;">${application.phoneNumber}</td></tr>
       <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Vendor Type</td><td style="padding:8px 6px;color:#111827;">${isStudent ? '🎓 Student' : '🏢 External Business'}</td></tr>
-      ${isStudent ? `<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Matric No.</td><td style="padding:8px 0;color:#111827;">${application.matricNumber || '—'}</td></tr>
-      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Department</td><td style="padding:8px 6px;color:#111827;">${application.department || '—'}</td></tr>
-      <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Level</td><td style="padding:8px 0;color:#111827;">${application.level || '—'}</td></tr>` : `<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Business Name</td><td style="padding:8px 0;color:#111827;">${application.businessName || '—'}</td></tr>
-      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Business Type</td><td style="padding:8px 6px;color:#111827;">${application.businessType || '—'}</td></tr>`}
+      ${application.businessName ? `<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">${isStudent ? 'Store Name' : 'Business Name'}</td><td style="padding:8px 0;color:#111827;">${application.businessName}</td></tr>` : ''}
+      ${!isStudent && application.businessType ? `<tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Business Type</td><td style="padding:8px 6px;color:#111827;">${application.businessType}</td></tr>` : ''}
       <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Reg. Fee</td><td style="padding:8px 6px;color:#111827;">₦${application.registrationFee?.amount?.toLocaleString() || '—'}</td></tr>
     </table>
     <a href="${adminLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Review Application →</a>
@@ -258,8 +247,6 @@ const getApplicationStatus = expressAsyncHandler(async (req, res) => {
       _id: application._id,
       status: application.status,
       fullName: application.fullName,
-      matricNumber: application.matricNumber,
-      department: application.department,
       phoneNumber: application.phoneNumber,
       aiVerification: application.aiVerification,
       registrationFee: application.registrationFee,
@@ -485,22 +472,16 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
   }
 
   // Create vendor account
-  const vendor = await Vendor.create({
+  const vendorData = {
     clerkUserId: user.clerkUserId,
     vendorType: application.vendorType,
     name: application.businessName || application.fullName,
     email: application.user?.email || application.email,
     phoneNumber: application.phoneNumber,
-    matricNumber: application.matricNumber,
-    department: application.department,
-    level: application.level,
-    faculty: application.faculty,
     businessName: application.businessName,
     businessType: application.businessType,
     cacNumber: application.cacNumber,
     socialMediaUrl: application.socialMediaUrl,
-    studentIdCard: application.studentIdCard,
-    selfieHoldingId: application.selfieHoldingId,
     governmentId: application.governmentId,
     utilityBill: application.utilityBill,
     cacCertificate: application.cacCertificate,
@@ -516,7 +497,16 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     status: "approved",
     registrationFeePaid: true,
     isVerified: true,
-  });
+  };
+
+  if (application.matricNumber) vendorData.matricNumber = application.matricNumber;
+  if (application.department) vendorData.department = application.department;
+  if (application.level) vendorData.level = application.level;
+  if (application.faculty) vendorData.faculty = application.faculty;
+  if (application.studentIdCard && application.studentIdCard.url) vendorData.studentIdCard = application.studentIdCard;
+  if (application.selfieHoldingId && application.selfieHoldingId.url) vendorData.selfieHoldingId = application.selfieHoldingId;
+
+  const vendor = await Vendor.create(vendorData);
 
   // Copy the hashed password directly to avoid double-hashing (migration safety)
   if (user.password) {

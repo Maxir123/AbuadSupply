@@ -87,7 +87,6 @@ const vendorSchema = new mongoose.Schema(
     },
     matricNumber: {
       type: String,
-      unique: true,
       sparse: true,
       trim: true,
     },

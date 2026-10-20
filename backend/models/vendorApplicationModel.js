@@ -15,7 +15,7 @@ const vendorApplicationSchema = new mongoose.Schema({
   email: { type: String, unique: true, sparse: true, lowercase: true, trim: true }, // For external vendors
   
   // Student Vendor fields
-  matricNumber: { type: String, unique: true, sparse: true },
+  matricNumber: { type: String, sparse: true },
   department: { type: String },
   level: { type: String },
   faculty: { type: String },

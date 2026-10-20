@@ -220,7 +220,7 @@ const SidebarContent = ({
             </span>
           </AccordionTrigger>
           <AccordionContent className="pt-1 pb-3">
-            <ScrollArea className="max-h-64 pr-3">
+            <div className="max-h-72 overflow-y-auto pr-2 overscroll-contain">
               <div className="space-y-1 py-1">
                 {categories.map((cat) => (
                   <CategoryNode
@@ -234,7 +234,7 @@ const SidebarContent = ({
                   />
                 ))}
               </div>
-            </ScrollArea>
+            </div>
           </AccordionContent>
         </AccordionItem>
       )}
@@ -554,7 +554,7 @@ const ProductFilterSidebar = ({
 
   // ----- Desktop View (Sticky Solid White Sidebar) -----
   return (
-    <div className="w-64 lg:w-72 bg-white text-slate-900 p-4 sm:p-5 rounded-xl shadow-xs border border-slate-200 sticky top-24 h-full flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+    <div className="w-64 lg:w-72 bg-white text-slate-900 p-4 sm:p-5 rounded-xl shadow-xs border border-slate-200 sticky top-24 max-h-[calc(100vh-7rem)] flex flex-col min-h-0 overflow-y-auto">
       <SidebarContent {...sidebarProps} />
     </div>
   );

@@ -267,9 +267,8 @@ const VendorLandingPage = () => {
                 </div>
 
                 <ul className="mt-5 space-y-2.5">
-                  <Rule>Provide the required student information.</Rule>
-                  <Rule>Provide a valid school identification document when requested.</Rule>
-                  <Rule>Provide your matriculation details where required.</Rule>
+                  <Rule>Provide your basic contact and profile information.</Rule>
+                  <Rule>Provide your verified bank payout details.</Rule>
                   <Rule>Complete vendor verification and admin approval.</Rule>
                   <Rule>Keep your account information accurate and current.</Rule>
                 </ul>

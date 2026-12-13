@@ -77,7 +77,7 @@ const OrderConfirmationEmail = ({ order }) => {
               <Text className="text-sm m-0 font-medium text-slate-700">
                 {shippingAddress?.deliveryType === 'campus' 
                   ? `${shippingAddress.roomNumber}, ${shippingAddress.hostelName} Hostel` 
-                  : shippingAddress?.address || 'N/A'}
+                  : [shippingAddress?.address, shippingAddress?.city, shippingAddress?.state].filter(Boolean).join(', ') || 'N/A'}
               </Text>
             </Column>
           </Row>
@@ -143,14 +143,15 @@ OrderConfirmationEmail.PreviewProps = {
     _id: "64b1f3c5e4b0a1d2c3e4f5g6",
     customerName: "Jane Doe",
     shippingAddress: {
-      address: "Hostel A, Room 204",
-      city: "Ado-Ekiti",
-      state: "Ekiti"
+      deliveryType: "delivery",
+      address: "12 Allen Avenue, Ikeja",
+      city: "Ikeja",
+      state: "Lagos"
     },
     summary: {
       subtotal: 15500,
-      deliveryFee: 1000,
-      total: 16500,
+      deliveryFee: 3500,
+      total: 19000,
       paymentMethod: "paystack",
       estimatedDate: new Date().toISOString()
     },
@@ -160,14 +161,14 @@ OrderConfirmationEmail.PreviewProps = {
         quantity: 1,
         price: 12000,
         image: "https://via.placeholder.com/150",
-        vendorName: "Campus Groceries"
+        vendorName: "Lagos Groceries Store"
       },
       {
         name: "Coca-Cola 50cl",
         quantity: 2,
         price: 1750,
         image: "https://via.placeholder.com/150",
-        vendorName: "Campus Groceries"
+        vendorName: "Lagos Groceries Store"
       }
     ]
   }

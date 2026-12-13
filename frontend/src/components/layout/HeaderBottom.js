@@ -311,12 +311,12 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
               Today&apos;s Deals
             </Link>
 
-            {/* Our Campus Service */}
+            {/* Services */}
             <Link
               href="/services"
               className="text-[11px] font-medium text-gray-800 hover:text-emerald-600 transition-colors tracking-tight block py-0.5 whitespace-nowrap"
             >
-              Campus Service
+              Services
             </Link>
 
             {/* Rest of the dynamic categories */}
@@ -499,7 +499,7 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
 
               {/* Footer Links */}
               <div className="px-4 py-6 flex flex-col gap-4">
-                <Link href="/vendor/login" onClick={closeSidebar} className="text-sm font-medium text-gray-700 hover:text-emerald-600">Sell on Marketplace</Link>
+                <Link href="/deals" onClick={closeSidebar} className="text-sm font-medium text-gray-700 hover:text-emerald-600">Today&apos;s Deals</Link>
                 <Link href="/careers" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Careers</Link>
                 <Link href="/support" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Service Center</Link>
                 <Link href="/support#contact" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Contact us</Link>

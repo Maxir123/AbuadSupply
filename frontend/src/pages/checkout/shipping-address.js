@@ -57,28 +57,8 @@ const formatNaira = (amount) =>
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
 
 const TAX_AMOUNT = 200;
-const SHIPPING_COST = 8000;
-const CAMPUS_DELIVERY_FEE = 1000;
-
-const ABUAD_HOSTELS = [
-  "Male Hostel 1",
-  "Male Hostel 2",
-  "Male Hostel 3",
-  "Male Hostel 4",
-  "Male Hostel 5",
-  "Male Hostel 6",
-  "Male Hostel 7",
-  "Male medical hostel 1",
-  "Male medical hostel 2",
-  "Female Hostel 1",
-  "Female Hostel 2",
-  "Female Hostel 3",
-  "Female Hostel 4",
-  "Female Hostel 5",
-  "Female Hostel 6",
-  "Female medical hostel 1",
-  "Female medical hostel 2",
-];
+const STANDARD_DELIVERY_FEE = 3500;
+const PICKUP_FEE = 0;
 
 // ── Even smaller stepper labels on mobile ──
 const CustomStepLabel = styled(StepLabel)(({ theme }) => ({
@@ -107,16 +87,15 @@ const ShippingAddress = ({ categories }) => {
     [userInfo?.addresses]
   );
 
-  const [deliveryType, setDeliveryType] = useState("campus");
-  const [campusForm, setCampusForm] = useState({
-    hostelName: "",
-    roomNumber: "",
+  const [deliveryType, setDeliveryType] = useState("delivery");
+  const [pickupForm, setPickupForm] = useState({
     phoneNumber: "",
+    instructions: "",
   });
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [addrForm, setAddrForm] = useState({
-    country: null,
+    country: Country.getCountryByCode("NG") || null,
     state: null,
     city: null,
     street: "",
@@ -134,15 +113,14 @@ const ShippingAddress = ({ categories }) => {
 
     const storedShipping = JSON.parse(localStorage.getItem("shippingAddress")) || null;
     if (storedShipping) {
-      if (storedShipping.deliveryType === "campus") {
-        setDeliveryType("campus");
-        setCampusForm({
-          hostelName: storedShipping.hostelName || "",
-          roomNumber: storedShipping.roomNumber || "",
+      if (storedShipping.deliveryType === "pickup") {
+        setDeliveryType("pickup");
+        setPickupForm({
           phoneNumber: storedShipping.phoneNumber || "",
+          instructions: storedShipping.instructions || "",
         });
-      } else if (storedShipping.deliveryType === "external") {
-        setDeliveryType("external");
+      } else {
+        setDeliveryType("delivery");
         setSelectedAddress(storedShipping);
       }
       dispatch(setShippingAddress(storedShipping));
@@ -151,14 +129,14 @@ const ShippingAddress = ({ categories }) => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (deliveryType === "external" && addresses.length > 0 && !selectedAddress) {
+    if (deliveryType === "delivery" && addresses.length > 0 && !selectedAddress) {
       const homeAddress =
         addresses.find((a) => a.addressType === "Home") || addresses[0];
       setSelectedAddress(homeAddress);
-      dispatch(setShippingAddress({ ...homeAddress, deliveryType: "external" }));
+      dispatch(setShippingAddress({ ...homeAddress, deliveryType: "delivery" }));
       localStorage.setItem(
         "shippingAddress",
-        JSON.stringify({ ...homeAddress, deliveryType: "external" })
+        JSON.stringify({ ...homeAddress, deliveryType: "delivery" })
       );
     }
   }, [deliveryType, addresses, selectedAddress, dispatch]);
@@ -179,47 +157,42 @@ const ShippingAddress = ({ categories }) => {
     setSelectedAddress(null);
   };
 
-  const handleCampusFormChange = (field, value) => {
-    setCampusForm((prev) => ({ ...prev, [field]: value }));
+  const handlePickupFormChange = (field, value) => {
+    setPickupForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleAddressSelection = (address) => {
-    const payload = { ...address, deliveryType: "external" };
+    const payload = { ...address, deliveryType: "delivery" };
     setSelectedAddress(payload);
     dispatch(setShippingAddress(payload));
     localStorage.setItem("shippingAddress", JSON.stringify(payload));
   };
 
   const handleContinueToPayment = () => {
-    if (deliveryType === "campus") {
-      const { hostelName, roomNumber, phoneNumber } = campusForm;
-      if (!hostelName || !roomNumber.trim() || !phoneNumber.trim()) {
-        toast.error("Please fill in all campus delivery fields.");
+    if (deliveryType === "pickup") {
+      const phone = (pickupForm.phoneNumber || userInfo?.phoneNumber || "").trim();
+      if (!phone) {
+        toast.error("Please enter a phone number for pickup coordination.");
         return;
       }
-      if (!/^\d{10,11}$/.test(phoneNumber.replace(/\s/g, ""))) {
+      if (!/^\d{10,11}$/.test(phone.replace(/\s/g, ""))) {
         toast.error("Please enter a valid Nigerian phone number.");
         return;
       }
       const payload = {
-        deliveryType: "campus",
-        hostelName,
-        roomNumber: roomNumber.trim(),
-        phoneNumber: phoneNumber.trim(),
-        street: `${hostelName} Room ${roomNumber.trim()}`,
-        city: "ABUAD",
-        state: "Ekiti",
+        deliveryType: "pickup",
+        phoneNumber: phone,
+        instructions: pickupForm.instructions.trim(),
         country: "Nigeria",
-        zipCode: "360001",
       };
       dispatch(setShippingAddress(payload));
       localStorage.setItem("shippingAddress", JSON.stringify(payload));
     } else {
       if (!selectedAddress) {
-        toast.error("Please select or add a shipping address.");
+        toast.error("Please select or add a delivery address.");
         return;
       }
-      const payload = { ...selectedAddress, deliveryType: "external" };
+      const payload = { ...selectedAddress, deliveryType: "delivery" };
       dispatch(setShippingAddress(payload));
       localStorage.setItem("shippingAddress", JSON.stringify(payload));
     }
@@ -263,9 +236,9 @@ const ShippingAddress = ({ categories }) => {
     0
   );
   const shippingCost =
-    deliveryType === "campus"
-      ? CAMPUS_DELIVERY_FEE
-      : SHIPPING_COST;
+    deliveryType === "pickup"
+      ? PICKUP_FEE
+      : STANDARD_DELIVERY_FEE;
   const finalTotal = totalItemPrice + shippingCost + TAX_AMOUNT;
 
   const countryOptions = Country.getAllCountries();
@@ -305,21 +278,21 @@ const ShippingAddress = ({ categories }) => {
               </h3>
               <div className="grid grid-cols-2 gap-1 sm:gap-3">
                 <button
-                  onClick={() => handleDeliveryTypeChange("campus")}
+                  onClick={() => handleDeliveryTypeChange("delivery")}
                   className={`flex flex-col items-center justify-center gap-0 p-1 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
-                    deliveryType === "campus"
+                    deliveryType === "delivery"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdApartment className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
+                  <MdLocationOn className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
                   <span className="font-semibold text-[8px] sm:text-xs md:text-sm text-center leading-tight">
-                    Campus
+                    Home / Office Delivery
                   </span>
                   <span className="text-[7px] sm:text-[10px] md:text-xs text-gray-500 text-center">
-                    {formatNaira(CAMPUS_DELIVERY_FEE)}
+                    {formatNaira(STANDARD_DELIVERY_FEE)}
                   </span>
-                  {deliveryType === "campus" && (
+                  {deliveryType === "delivery" && (
                     <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-2 md:px-1 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
@@ -327,21 +300,21 @@ const ShippingAddress = ({ categories }) => {
                 </button>
 
                 <button
-                  onClick={() => handleDeliveryTypeChange("external")}
+                  onClick={() => handleDeliveryTypeChange("pickup")}
                   className={`flex flex-col items-center justify-center gap-0 p-1 sm:p-3 md:p-4 rounded-xl border-2 transition-all ${
-                    deliveryType === "external"
+                    deliveryType === "pickup"
                       ? "border-blue-600 bg-blue-50 text-blue-700"
                       : "border-gray-200 bg-white text-gray-600 hover:border-blue-300"
                   }`}
                 >
-                  <MdLocationOn className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
+                  <MdApartment className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-6 md:w-7 md:h-7" />
                   <span className="font-semibold text-[8px] sm:text-xs md:text-sm text-center leading-tight">
-                    External
+                    Pickup
                   </span>
                   <span className="text-[7px] sm:text-[10px] md:text-xs text-gray-500 text-center">
-                    {formatNaira(SHIPPING_COST)}
+                    Free
                   </span>
-                  {deliveryType === "external" && (
+                  {deliveryType === "pickup" && (
                     <span className="text-[6px] sm:text-[10px] bg-blue-600 text-white px-2 md:px-1 sm:px-2 py-0.5 rounded-full">
                       Selected
                     </span>
@@ -351,49 +324,16 @@ const ShippingAddress = ({ categories }) => {
             </CardContent>
           </Card>
 
-          {/* ── CAMPUS DELIVERY FORM – compact ── */}
-          {deliveryType === "campus" && (
+          {/* ── PICKUP CONTACT DETAILS – compact ── */}
+          {deliveryType === "pickup" && (
             <Card className="shadow-md rounded-xl border border-gray-100">
               <CardContent className="p-2 sm:p-5">
                 <h3 className="text-sm md:text-xs sm:text-lg md:text-xl font-semibold mb-0.5">
-                  Campus Delivery Details
+                  Pickup Contact Details
                 </h3>
                 <p className="text-[8px] sm:text-xs md:text-sm text-gray-500 mb-1 sm:mb-4">
-                  Your order will be delivered to your hostel room.
+                  Arrange collection directly with the seller or dispatch hub.
                 </p>
-
-                <FormControl fullWidth margin="dense" size="small">
-                  <InputLabel className="text-[10px] sm:text-sm">Hostel Name *</InputLabel>
-                  <MSelect
-                    label="Hostel Name *"
-                    value={campusForm.hostelName}
-                    onChange={(e) =>
-                      handleCampusFormChange("hostelName", e.target.value)
-                    }
-                    size="small"
-                    className="text-[10px] sm:text-sm"
-                  >
-                    {ABUAD_HOSTELS.map((h) => (
-                      <MenuItem key={h} value={h} className="text-[10px] sm:text-sm">
-                        {h}
-                      </MenuItem>
-                    ))}
-                  </MSelect>
-                </FormControl>
-
-                <TextField
-                  fullWidth
-                  margin="dense"
-                  size="small"
-                  label="Room Number *"
-                  placeholder="e.g. B12, 204"
-                  value={campusForm.roomNumber}
-                  onChange={(e) =>
-                    handleCampusFormChange("roomNumber", e.target.value)
-                  }
-                  InputLabelProps={{ className: "text-[10px] sm:text-sm" }}
-                  inputProps={{ className: "text-[10px] sm:text-sm" }}
-                />
 
                 <TextField
                   fullWidth
@@ -401,33 +341,35 @@ const ShippingAddress = ({ categories }) => {
                   size="small"
                   label="Phone Number *"
                   placeholder="08012345678"
-                  value={campusForm.phoneNumber}
+                  value={pickupForm.phoneNumber}
                   onChange={(e) =>
-                    handleCampusFormChange("phoneNumber", e.target.value)
+                    handlePickupFormChange("phoneNumber", e.target.value)
                   }
-                  helperText="Vendor will call this number."
+                  helperText="Seller or rider will call this number when your order is ready."
                   FormHelperTextProps={{ className: "text-[8px] sm:text-xs" }}
                   InputLabelProps={{ className: "text-[10px] sm:text-sm" }}
                   inputProps={{ className: "text-[10px] sm:text-sm" }}
                 />
 
-                {campusForm.hostelName && campusForm.roomNumber && (
-                  <div className="mt-2 sm:mt-5 bg-blue-50 border border-blue-100 rounded-lg p-1.5 sm:p-4 text-[9px] sm:text-sm text-blue-800">
-                    <p className="font-semibold mb-0.5">📍 Delivery Location</p>
-                    <p>
-                      {campusForm.hostelName}, Room {campusForm.roomNumber}
-                    </p>
-                    {campusForm.phoneNumber && (
-                      <p className="text-gray-600 mt-0.5">📞 {campusForm.phoneNumber}</p>
-                    )}
-                  </div>
-                )}
+                <TextField
+                  fullWidth
+                  margin="dense"
+                  size="small"
+                  label="Pickup Note (Optional)"
+                  placeholder="Preferred pickup time or location note"
+                  value={pickupForm.instructions}
+                  onChange={(e) =>
+                    handlePickupFormChange("instructions", e.target.value)
+                  }
+                  InputLabelProps={{ className: "text-[10px] sm:text-sm" }}
+                  inputProps={{ className: "text-[10px] sm:text-sm" }}
+                />
               </CardContent>
             </Card>
           )}
 
-          {/* ── EXTERNAL ADDRESS – compact ── */}
-          {deliveryType === "external" && userInfo && (
+          {/* ── DELIVERY ADDRESS – compact ── */}
+          {deliveryType === "delivery" && userInfo && (
             <Card className="shadow-md rounded-xl border border-gray-100">
               <CardContent className="p-2 sm:p-5">
                 <h3 className="text-sm md:text-xs sm:text-lg md:text-xl font-semibold mb-1">
@@ -604,10 +546,10 @@ const ShippingAddress = ({ categories }) => {
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>
-                    {deliveryType === "campus" ? "Campus Fee" : "Shipping"}
+                    {deliveryType === "pickup" ? "Pickup" : "Nationwide Delivery"}
                   </span>
                   <span>
-                    {deliveryType === "external" && shippingCost === 0
+                    {shippingCost === 0
                       ? "Free"
                       : formatNaira(shippingCost)}
                   </span>
@@ -616,12 +558,6 @@ const ShippingAddress = ({ categories }) => {
                   <span>Tax</span>
                   <span>{formatNaira(TAX_AMOUNT)}</span>
                 </div>
-
-                {deliveryType === "campus" && (
-                  <p className="text-[8px] sm:text-xs text-blue-600 bg-blue-50 px-2 md:px-1.5 py-1.5 md:py-1 rounded-lg">
-                    🏠 Delivering to your hostel room.
-                  </p>
-                )}
 
                 <div className="border-t pt-1 flex justify-between font-bold text-gray-800">
                   <span>Total</span>
@@ -742,7 +678,7 @@ const ShippingAddress = ({ categories }) => {
             fullWidth
             margin="dense"
             size="small"
-            label="Zip Code *"
+            label="Postal / Zip Code (Optional)"
             value={addrForm.zipCode}
             onChange={(e) =>
               setAddrForm((prev) => ({ ...prev, zipCode: e.target.value }))
@@ -781,13 +717,13 @@ const ShippingAddress = ({ categories }) => {
                 !addrForm.country ||
                 !addrForm.state ||
                 !addrForm.city ||
-                !addrForm.street.trim() ||
-                !addrForm.zipCode.trim()
+                !addrForm.street.trim()
               ) {
-                toast.error("Please fill all the fields!");
+                toast.error("Please fill country, state, city, and street!");
                 return;
               }
               const addressData = {
+                deliveryType: "delivery",
                 country: addrForm.country.name,
                 state: addrForm.state.name,
                 city: addrForm.city.name,
@@ -801,7 +737,7 @@ const ShippingAddress = ({ categories }) => {
                 toast.success(result.payload?.message || "Address added");
                 setAddOpen(false);
                 setAddrForm({
-                  country: null,
+                  country: Country.getCountryByCode("NG") || null,
                   state: null,
                   city: null,
                   street: "",

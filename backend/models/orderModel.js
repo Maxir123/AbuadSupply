@@ -47,7 +47,7 @@ const orderSchema = new mongoose.Schema({
     state: String,
     country: String,
     zipCode: String,
-    deliveryType: { type: String, enum: ["campus", "external", "pickup"] },
+    deliveryType: { type: String, enum: ["delivery", "pickup", "external", "campus"], default: "delivery" },
     hostelName: String,
     roomNumber: String,
     instructions: String,
@@ -153,8 +153,8 @@ const orderSchema = new mongoose.Schema({
   }],
   createdAt: { type: Date, default: Date.now },
 
-  // ── Campus delivery (spec §13.1) ────────────────────────────────────────────
-  deliveryType: { type: String, enum: ['campus', 'external', 'pickup'], default: 'campus' },
+  // ── Delivery & pickup fields ────────────────────────────────────────────────
+  deliveryType: { type: String, enum: ['delivery', 'pickup', 'external', 'campus'], default: 'delivery' },
   hostelName: { type: String, trim: true },
   roomNumber: { type: String, trim: true },
   deliveryNotes: { type: String },

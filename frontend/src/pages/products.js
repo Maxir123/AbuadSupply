@@ -11,7 +11,7 @@ const ProductsPage = ({ categories = [] }) => {
         <title>Products | ABUAD Marketplace</title>
         <meta
           name="description"
-          content="Browse campus products — ranked by sales velocity, ratings and reviews."
+          content="Browse products across Nigeria — ranked by sales velocity, ratings and reviews."
         />
       </Head>
 

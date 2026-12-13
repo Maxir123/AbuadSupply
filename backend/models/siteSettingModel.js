@@ -10,7 +10,7 @@ const siteSettingSchema = new mongoose.Schema(
     siteDescription: {
       type: String,
       default:
-        "AbuadSupply is your trusted marketplace for quality products, connecting buyers with reliable vendors across multiple categories.",
+        "AbuadSupply is Nigeria's trusted general online marketplace, connecting buyers with reliable vendors across all states and categories.",
     },
 
     logo: {
@@ -70,13 +70,13 @@ const siteSettingSchema = new mongoose.Schema(
 
       defaultMetaTitle: {
         type: String,
-        default: "AbuadSupply - Your Trusted Marketplace",
+        default: "AbuadSupply - Nigeria's Online Marketplace",
       },
 
       defaultMetaDescription: {
         type: String,
         default:
-          "Shop quality products from trusted vendors on AbuadSupply. Fast, secure, and convenient online marketplace.",
+          "Shop quality products from trusted vendors across Nigeria on AbuadSupply. Fast, secure, nationwide delivery.",
       },
 
       enableErrorLogging: {
@@ -95,9 +95,10 @@ const siteSettingSchema = new mongoose.Schema(
     },
     vendorRegistration: {
       fees: {
-        student: { type: Number, default: 5000 },
-        external: { type: Number, default: 15000 },
-        renewal: { type: Number, default: 5000 },
+        standard: { type: Number, default: 0 },
+        student: { type: Number, default: 0 },
+        external: { type: Number, default: 0 },
+        renewal: { type: Number, default: 0 },
         featured: { type: Number, default: 10000 }
       },
       commissionPercentage: { type: Number, default: 5 },
@@ -106,8 +107,8 @@ const siteSettingSchema = new mongoose.Schema(
 
     // Delivery fee configuration (spec §12)
     deliveryFees: {
-      campusDeliveryFee: { type: Number, default: 1000 },     // ₦1,000 flat campus fee
-      externalDeliveryFee: { type: Number, default: 5000 },   // ₦5,000 standard external
+      campusDeliveryFee: { type: Number, default: 1000 },     // Legacy fallback
+      externalDeliveryFee: { type: Number, default: 3500 },   // Standard Nigeria delivery fee
       freeShippingThreshold: { type: Number, default: 50000 }, // ₦50,000+ free shipping
       pickupDiscount: { type: Number, default: 0 },
     },

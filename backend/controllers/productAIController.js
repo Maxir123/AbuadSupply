@@ -51,8 +51,8 @@ const generateProductDetails = expressAsyncHandler(async (req, res) => {
       ? JSON.stringify(existingAttributes)
       : 'None provided';
 
-  const systemPrompt = `You are an expert e-commerce copywriter for Abuad Supply, a Nigerian university campus marketplace. 
-Your job is to generate compelling, benefits-led product listings that resonate with Nigerian students and young professionals.
+  const systemPrompt = `You are an expert e-commerce copywriter for AbuadSupply, a general online marketplace in Nigeria. 
+Your job is to generate compelling, benefits-led product listings that resonate with shoppers across Nigeria.
 
 Rules:
 - Write the description in HTML using only these tags: <h3>, <p>, <ul>, <li>, <strong>, <em>. No <div>, no inline styles.

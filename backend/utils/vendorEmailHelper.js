@@ -77,7 +77,7 @@ async function sendVendorApprovedEmail(vendorEmail, vendorName) {
         <p style="margin:0 0 16px;color:#334155;font-size:16px;">Congratulations, <strong>${vendorName}</strong> — you're officially a vendor! 🚀</p>
         <p style="margin:0 0 20px;color:#64748b;font-size:14px;line-height:1.6;">Welcome aboard! Your application was approved and we've set you up with a free subscription plan to get started, no strings attached. We can't wait to see what you bring to the marketplace.</p>
         <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
-          <p style="margin:0;color:#64748b;font-size:14px;line-height:1.5;">Head into your dashboard to add your first products, set up your store profile, and start reaching customers across campus.</p>
+          <p style="margin:0;color:#64748b;font-size:14px;line-height:1.5;">Head into your dashboard to add your first products, set up your store profile, and start reaching customers across Nigeria.</p>
         </div>
         <a href="${frontendUrl}/vendor/dashboard" style="display:inline-block;background:#00B074;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,0.05);">Access Your Dashboard →</a>
       `;

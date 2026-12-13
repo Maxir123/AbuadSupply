@@ -3,8 +3,8 @@ const mongoose = require("mongoose");
 const vendorApplicationSchema = new mongoose.Schema({
   vendorType: { 
     type: String, 
-    enum: ["student", "external", "company", "organization", "faculty"], 
-    default: "student" 
+    enum: ["standard", "individual", "business", "student", "external", "company", "organization", "faculty"], 
+    default: "standard" 
   },
   
   // Base fields
@@ -12,7 +12,7 @@ const vendorApplicationSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
   fullName: { type: String, required: true },
   phoneNumber: { type: String, required: true },
-  email: { type: String, unique: true, sparse: true, lowercase: true, trim: true }, // For external vendors
+  email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
   
   // Student Vendor fields
   matricNumber: { type: String, sparse: true },
@@ -37,6 +37,9 @@ const vendorApplicationSchema = new mongoose.Schema({
   // External Vendor fields
   businessName: { type: String },
   businessType: { type: String },
+  address: { type: String },
+  state: { type: String },
+  city: { type: String },
   cacNumber: { type: String },
   socialMediaUrl: { type: String },
   governmentId: {

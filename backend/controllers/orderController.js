@@ -162,8 +162,8 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       paymentInfo,
       isPaid:  isPaid  || false,
       paidAt:  paidAt  || null,
-      // Campus delivery fields
-      deliveryType:  req.body.deliveryType  || shippingAddress?.deliveryType || 'campus',
+      // Delivery / pickup fields
+      deliveryType:  req.body.deliveryType  || shippingAddress?.deliveryType || 'delivery',
       hostelName:    req.body.hostelName    || shippingAddress?.hostelName   || undefined,
       roomNumber:    req.body.roomNumber    || shippingAddress?.roomNumber   || undefined,
       deliveryNotes: req.body.deliveryNotes || shippingAddress?.instructions || undefined,

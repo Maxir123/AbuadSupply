@@ -341,7 +341,7 @@ const updateVendor = expressAsyncHandler(async (req, res) => {
 const deleteVendor = expressAsyncHandler(async (req, res) => {
   const vendor = await Vendor.findById(req.params.id);
   if (!vendor) return res.status(404).json({ message: "Vendor not found" });
-  // Guard: system vendors (official university stores) cannot be deleted
+  // Guard: system vendors (official flagship stores) cannot be deleted
   if (vendor.isSystemVendor && vendor.officialStoreConfig?.isLocked) {
     return res.status(403).json({ message: `Cannot delete locked official store: ${vendor.officialStoreConfig.displayName || vendor.name}` });
   }
@@ -379,7 +379,7 @@ const getOrderById = expressAsyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id)
     .populate("user", "name email phoneNumber")
     .populate("items.productId")
-    .populate("subOrders.vendorId", "name businessName email phoneNumber vendorType matricNumber hostelName roomNumber department level");
+    .populate("subOrders.vendorId", "name businessName email phoneNumber vendorType address state city");
   if (!order) return res.status(404).json({ message: "Order not found" });
   return res.status(200).json({ success: true, order });
 });
@@ -590,7 +590,7 @@ const getUserOrders = expressAsyncHandler(async (req, res) => {
 // When the admin creates a product from the Admin Portal, it is automatically
 // stamped as an Official ABUAD Supply product. The admin does NOT select this.
 // The storeType query param (default: "abuad_supply") routes the product to the
-// correct official university store.
+// official flagship store.
 const createProduct = expressAsyncHandler(async (req, res) => {
   try {
     const { name, description, mainCategory, subCategory, subSubCategory, brand, price, compareAtPrice, originalPrice, discountPrice, stock, vendorId, isFeatured, attributes, officialPriority, variants: variantsRaw } = req.body;
@@ -613,9 +613,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       // If the supplied vendor is a system vendor, mark the product as official
       if (owningVendor.isSystemVendor) isOfficial = true;
     } else {
-      // No vendorId — auto-assign to the official store
+      // No vendorId — auto-assign to the official store if initialized
       owningVendor = await getSystemVendorByStoreType(storeType);
-      if (!owningVendor) return res.status(500).json({ message: `Official store not initialized: ${storeType}` });
+      if (!owningVendor) return res.status(400).json({ message: "Please select a vendor for this product" });
       isOfficial = true;
     }
 
@@ -1370,16 +1370,34 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
     status: { $in: ['open', 'vendor_response_pending', 'under_review', 'escalated'] } 
   }).populate('orderId', 'orderNumber paymentReference').sort({ createdAt: -1 }).limit(5).lean();
 
-  const totalCampusOrders = await Order.countDocuments({ deliveryType: 'campus', hostelName: { $exists: true, $ne: "" } });
-  const topHostelsAggregate = await Order.aggregate([
-    { $match: { deliveryType: 'campus', hostelName: { $exists: true, $ne: "" } } },
-    { $group: { _id: "$hostelName", count: { $sum: 1 } } },
+  const locationQuery = {
+    $or: [
+      { "shippingAddress.state": { $exists: true, $ne: "" } },
+      { "shippingAddress.city": { $exists: true, $ne: "" } },
+      { hostelName: { $exists: true, $ne: "" } }
+    ]
+  };
+  const totalLocationOrders = await Order.countDocuments(locationQuery);
+  const topLocationsAggregate = await Order.aggregate([
+    { $match: locationQuery },
+    {
+      $group: {
+        _id: {
+          $ifNull: [
+            "$shippingAddress.state",
+            { $ifNull: ["$shippingAddress.city", "$hostelName"] }
+          ]
+        },
+        count: { $sum: 1 }
+      }
+    },
+    { $match: { _id: { $nin: [null, ""] } } },
     { $sort: { count: -1 } },
     { $limit: 3 }
   ]);
-  const topHostels = topHostelsAggregate.map(h => ({ 
-    name: h._id, 
-    percentage: totalCampusOrders > 0 ? Math.round((h.count / totalCampusOrders) * 100) : 0 
+  const topLocations = topLocationsAggregate.map(loc => ({
+    name: loc._id,
+    percentage: totalLocationOrders > 0 ? Math.round((loc.count / totalLocationOrders) * 100) : 0
   }));
 
   const legacyVendors = await Order.aggregate([
@@ -1456,7 +1474,8 @@ const getAdminDashboardStats = expressAsyncHandler(async (req, res) => {
       monthlyRevenue: officialMonthlyRevenue,
     },
     activeDisputes: activeDisputesList,
-    topHostels,
+    topLocations,
+    topHostels: topLocations,
     topVendors,
     totalDeliveryFees,
     totalBoostRevenue
@@ -1604,7 +1623,7 @@ const deleteAdminNotification = expressAsyncHandler(async (req, res) => {
 // ---------- VENDOR PAYMENT MANAGEMENT ----------
 const getPendingVendorPayments = expressAsyncHandler(async (req, res) => {
   const VendorPayment = require('../models/vendorPaymentModel');
-  const payments = await VendorPayment.find({ approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber department matricNumber avatar').sort({ createdAt: -1 }).lean();
+  const payments = await VendorPayment.find({ approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber businessName state city avatar').sort({ createdAt: -1 }).lean();
   res.status(200).json({ success: true, count: payments.length, payments });
 });
 const getAllVendorPayments = expressAsyncHandler(async (req, res) => {
@@ -1614,7 +1633,7 @@ const getAllVendorPayments = expressAsyncHandler(async (req, res) => {
   if (status) filter.paymentStatus = status;
   if (approvalStatus) filter.approvalStatus = approvalStatus;
   if (type) filter.type = type;
-  const payments = await VendorPayment.find(filter).populate('vendor', 'name email phoneNumber department matricNumber avatar status').sort({ createdAt: -1 }).lean();
+  const payments = await VendorPayment.find(filter).populate('vendor', 'name email phoneNumber businessName state city avatar status').sort({ createdAt: -1 }).lean();
   res.status(200).json({ success: true, count: payments.length, payments });
 });
 const getVendorPaymentById = expressAsyncHandler(async (req, res) => {
@@ -1664,8 +1683,8 @@ const getVendorPaymentStats = expressAsyncHandler(async (req, res) => {
 });
 const getVendorsPendingApproval = expressAsyncHandler(async (req, res) => {
   const VendorPayment = require('../models/vendorPaymentModel');
-  const payments = await VendorPayment.find({ paymentStatus: 'completed', approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber department matricNumber avatar status registrationFeePaid').sort({ createdAt: -1 }).lean();
-  const vendorsData = payments.map(payment => ({ vendorId: payment.vendor._id, vendorName: payment.vendor.name, vendorEmail: payment.vendor.email, vendorPhone: payment.vendor.phoneNumber, vendorDepartment: payment.vendor.department, vendorMatricNumber: payment.vendor.matricNumber, vendorAvatar: payment.vendor.avatar, vendorStatus: payment.vendor.status, paymentId: payment._id, paymentAmount: payment.amount, paymentDate: payment.createdAt, paymentReference: payment.paystackReference }));
+  const payments = await VendorPayment.find({ paymentStatus: 'completed', approvalStatus: 'pending' }).populate('vendor', 'name email phoneNumber businessName state city avatar status registrationFeePaid').sort({ createdAt: -1 }).lean();
+  const vendorsData = payments.map(payment => ({ vendorId: payment.vendor._id, vendorName: payment.vendor.name, vendorEmail: payment.vendor.email, vendorPhone: payment.vendor.phoneNumber, vendorBusinessName: payment.vendor.businessName, vendorState: payment.vendor.state, vendorCity: payment.vendor.city, vendorAvatar: payment.vendor.avatar, vendorStatus: payment.vendor.status, paymentId: payment._id, paymentAmount: payment.amount, paymentDate: payment.createdAt, paymentReference: payment.paystackReference }));
   res.status(200).json({ success: true, count: vendorsData.length, vendors: vendorsData });
 });
 

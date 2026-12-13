@@ -19,8 +19,7 @@ const AdminGeneralSettings = () => {
     contactEmail: "",
     supportPhone: "",
     vendorRegistration: {
-      studentFee: 5000,
-      externalFee: 15000,
+      standardFee: 0,
       allowRegistration: true,
       commissionPercentage: 5,
     },
@@ -42,7 +41,7 @@ const AdminGeneralSettings = () => {
         contactEmail: siteSettings.contactEmail || "",
         supportPhone: siteSettings.supportPhone || "",
         vendorRegistration: siteSettings.vendorRegistration || {
-          studentFee: 5000,
+          standardFee: 0,
           externalFee: 15000,
           allowRegistration: true,
           commissionPercentage: 5,
@@ -184,30 +183,28 @@ const AdminGeneralSettings = () => {
 
         <div>
           <h3 className="text-[9px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1 md:mb-1.5">
-            Vendor Registration Fees
+            Vendor Settings
           </h3>
           <div className="grid grid-cols-2 gap-1.5 sm:gap-2 md:gap-3">
             <div className="space-y-0.5 sm:space-y-1">
-              <Label htmlFor="studentFee" className="text-[8px] sm:text-xs md:text-sm">Student Fee (₦)</Label>
+              <Label htmlFor="standardFee" className="text-[8px] sm:text-xs md:text-sm">Registration Fee (₦)</Label>
               <Input
-                id="studentFee"
-                name="studentFee"
+                id="standardFee"
+                name="standardFee"
                 type="number"
-                value={settings.vendorRegistration?.studentFee || ""}
+                value={settings.vendorRegistration?.standardFee ?? 0}
                 onChange={handleVendorChange}
-                required
                 className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>
             <div className="space-y-0.5 sm:space-y-1">
-              <Label htmlFor="externalFee" className="text-[8px] sm:text-xs md:text-sm">External Fee (₦)</Label>
+              <Label htmlFor="commissionPercentage" className="text-[8px] sm:text-xs md:text-sm">Commission (%)</Label>
               <Input
-                id="externalFee"
-                name="externalFee"
+                id="commissionPercentage"
+                name="commissionPercentage"
                 type="number"
-                value={settings.vendorRegistration?.externalFee || ""}
+                value={settings.vendorRegistration?.commissionPercentage ?? 5}
                 onChange={handleVendorChange}
-                required
                 className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>

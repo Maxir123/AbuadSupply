@@ -12,7 +12,7 @@ const HeaderPromo = () => {
           <FaTruck className="text-[10px] sm:text-sm md:text-base flex-shrink-0" />
           <span className="truncate">
             <span className="font-semibold sm:font-bold">FREE delivery</span>
-            <span className="hidden sm:inline"> on campus</span>
+            <span className="hidden sm:inline"> across Nigeria</span>
           </span>
         </div>
 

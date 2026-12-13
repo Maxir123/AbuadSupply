@@ -158,7 +158,7 @@ const BuyerLandingPage = () => {
               {[
                 'Secure Checkout',
                 'Order Tracking',
-                'Campus Delivery',
+                'Nationwide Delivery',
                 'Buyer Support',
                 'Product Reviews',
               ].map((item) => (
@@ -239,7 +239,7 @@ const BuyerLandingPage = () => {
                 {
                   icon: <Truck className="w-5 h-5 text-orange-600" />,
                   title: 'Convenient delivery',
-                  desc: 'Eligible orders can be delivered through the available campus or delivery workflow.',
+                  desc: 'Eligible orders can be delivered through our nationwide delivery or pickup workflow.',
                   bg: 'bg-orange-50',
                 },
                 {
@@ -350,7 +350,7 @@ const BuyerLandingPage = () => {
                 {
                   icon: <MapPin className="w-5 h-5 text-orange-600" />,
                   title: 'Delivery details',
-                  desc: 'Keep your applicable hostel, room, phone and delivery information accurate.',
+                  desc: 'Keep your delivery address, state, city, phone and delivery instructions accurate.',
                 },
                 {
                   icon: <FileText className="w-5 h-5 text-violet-600" />,
@@ -648,20 +648,20 @@ const BuyerLandingPage = () => {
                 <div className="flex items-center gap-3">
                   <MapPin className="w-7 h-7 text-orange-600" />
                   <h3 className="font-extrabold text-slate-900 text-lg">
-                    Campus delivery
+                    Nationwide delivery
                   </h3>
                 </div>
 
                 <p className="text-xs sm:text-sm text-slate-600 mt-4 leading-relaxed">
-                  Eligible orders may be delivered to the customer&apos;s
-                  applicable hostel, room or other supported campus location.
-                  Enter a clear and accurate delivery location.
+                  Eligible orders may be delivered to your home, office or other
+                  supported address anywhere in Nigeria. Enter a clear and
+                  accurate delivery location.
                 </p>
 
                 <ul className="mt-5 space-y-3">
                   {[
                     'Use your correct phone number.',
-                    'Provide the correct hostel/room information.',
+                    'Provide your complete street address, city and state.',
                     'Be available or follow the delivery instructions provided.',
                     'Do not falsely confirm that you received an order.',
                   ].map((item) => (
@@ -976,7 +976,7 @@ const BuyerLandingPage = () => {
                 {
                   icon: <Smartphone className="w-6 h-6 text-violet-600" />,
                   title: 'Digital products',
-                  desc: 'May be delivered electronically rather than through physical campus delivery.',
+                  desc: 'May be delivered electronically rather than through physical shipping.',
                 },
                 {
                   icon: <Users className="w-6 h-6 text-emerald-600" />,

@@ -23,13 +23,14 @@ const { buildEmailTemplate } = require("../utils/emailTemplate");
 
 // ============= SUBMIT VENDOR APPLICATION =============
 const submitApplication = expressAsyncHandler(async (req, res) => {
-  const { 
-    vendorType = "student", name, fullName, email, password, matricNumber, 
-    department, level, faculty, phoneNumber, businessName, businessType, 
-    cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship, 
-    applicationNote, bankName, bankCode, accountNumber, accountName 
+  const {
+    vendorType = "standard", name, fullName, email,
+    phoneNumber, businessName, businessType,
+    address, state, city,
+    cacNumber, socialMediaUrl, guarantorName, guarantorPhone, guarantorRelationship,
+    applicationNote, bankName, bankCode, accountNumber,
   } = req.body;
-  
+
   const finalName = fullName || name;
 
   if (!finalName || !phoneNumber) {
@@ -39,12 +40,6 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
   // Ensure payout details are provided
   if (!bankName || !bankCode || !accountNumber) {
     return res.status(400).json({ error: "Bank payout details are required" });
-  }
-
-  // Matric number, department, and level no longer required for student vendors
-
-  if (vendorType === "external" && (!businessName || !businessType)) {
-    return res.status(400).json({ error: "Business name and type are required for external vendors" });
   }
 
   let userId;
@@ -106,33 +101,26 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
 
   const files = req.files || {};
   
-  // Student ID card is no longer required for student vendors
-  
-  if (vendorType === "external" && !files.governmentId) {
-    return res.status(400).json({ error: "Government ID is required for external vendors" });
-  }
-
   const application = existingApp || new VendorApplication({ user: userId });
-  
-  application.vendorType = vendorType;
+
+  application.vendorType = vendorType || "standard";
   application.fullName = finalName;
   application.phoneNumber = phoneNumber;
   application.email = finalEmail;
 
-  if (vendorType === "student") {
-    if (businessName) application.businessName = businessName;
-  } else {
-    application.businessName = businessName;
-    application.businessType = businessType;
-    application.cacNumber = cacNumber;
-    application.socialMediaUrl = socialMediaUrl;
-    application.guarantorName = req.body.guarantorName;
-    application.guarantorPhone = req.body.guarantorPhone;
-    application.guarantorRelationship = req.body.guarantorRelationship;
-    if (files.governmentId) application.governmentId = await uploadFile(files.governmentId);
-    if (files.utilityBill) application.utilityBill = await uploadFile(files.utilityBill);
-    if (files.cacCertificate) application.cacCertificate = await uploadFile(files.cacCertificate);
-  }
+  if (businessName) application.businessName = businessName;
+  if (businessType) application.businessType = businessType;
+  if (address) application.address = address;
+  if (state) application.state = state;
+  if (city) application.city = city;
+  if (cacNumber) application.cacNumber = cacNumber;
+  if (socialMediaUrl) application.socialMediaUrl = socialMediaUrl;
+  if (guarantorName) application.guarantorName = guarantorName;
+  if (guarantorPhone) application.guarantorPhone = guarantorPhone;
+  if (guarantorRelationship) application.guarantorRelationship = guarantorRelationship;
+  if (files.governmentId) application.governmentId = await uploadFile(files.governmentId);
+  if (files.utilityBill) application.utilityBill = await uploadFile(files.utilityBill);
+  if (files.cacCertificate) application.cacCertificate = await uploadFile(files.cacCertificate);
   
   if (applicationNote) {
     application.applicationNote = applicationNote;
@@ -171,17 +159,16 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
 
   // ── Email: notify admin of new vendor application (fire-and-forget) ──
   const adminLink = `${process.env.FRONTEND_URL || 'http://localhost:3001'}/vendors/${application._id}`;
-  const isStudent = application.vendorType === 'student';
   const appBodyHtml = `
     <p style="margin:0 0 16px;color:#374151;">A new vendor application has been submitted and is awaiting your review.</p>
     <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
       <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:140px;">Name</td><td style="padding:8px 0;color:#111827;font-weight:600;">${application.fullName}</td></tr>
       <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Email</td><td style="padding:8px 6px;color:#111827;">${application.email || 'Not provided'}</td></tr>
       <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Phone</td><td style="padding:8px 0;color:#111827;">${application.phoneNumber}</td></tr>
-      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Vendor Type</td><td style="padding:8px 6px;color:#111827;">${isStudent ? '🎓 Student' : '🏢 External Business'}</td></tr>
-      ${application.businessName ? `<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">${isStudent ? 'Store Name' : 'Business Name'}</td><td style="padding:8px 0;color:#111827;">${application.businessName}</td></tr>` : ''}
-      ${!isStudent && application.businessType ? `<tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Business Type</td><td style="padding:8px 6px;color:#111827;">${application.businessType}</td></tr>` : ''}
-      <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Reg. Fee</td><td style="padding:8px 6px;color:#111827;">₦${application.registrationFee?.amount?.toLocaleString() || '—'}</td></tr>
+      ${application.businessName ? `<tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Store / Business</td><td style="padding:8px 6px;color:#111827;">${application.businessName}</td></tr>` : ''}
+      ${application.businessType ? `<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Category</td><td style="padding:8px 0;color:#111827;">${application.businessType}</td></tr>` : ''}
+      ${(application.city || application.state) ? `<tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Location</td><td style="padding:8px 6px;color:#111827;">${[application.city, application.state].filter(Boolean).join(', ')}</td></tr>` : ''}
+      <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Reg. Fee</td><td style="padding:8px 0;color:#111827;">₦${application.registrationFee?.amount?.toLocaleString() || '—'}</td></tr>
     </table>
     <a href="${adminLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Review Application →</a>
   `;
@@ -192,7 +179,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     adminEmails.forEach(adminEmail => {
       sendEmail({
         to: adminEmail,
-        subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
+        subject: `New Vendor Application: ${application.fullName}${application.businessName ? ` (${application.businessName})` : ''}`,
         html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
       }).catch(err => console.error('[vendorApplicationController] Admin notify error:', err));
     });
@@ -200,7 +187,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
     // Fallback if no superadmins exist yet
     sendEmail({
       to: process.env.ADMIN_EMAIL,
-      subject: `New Vendor Application: ${application.fullName} (${isStudent ? 'Student' : 'External'})`,
+      subject: `New Vendor Application: ${application.fullName}${application.businessName ? ` (${application.businessName})` : ''}`,
       html: buildEmailTemplate({ title: 'New Vendor Application', body: appBodyHtml, preheader: `${application.fullName} has applied to become a vendor on AbuadSupply.` }),
     }).catch(err => console.error('[vendorApplicationController] Admin notify fallback error:', err));
   }
@@ -236,7 +223,7 @@ const submitApplication = expressAsyncHandler(async (req, res) => {
 const getApplicationStatus = expressAsyncHandler(async (req, res) => {
   const userId = req.user._id;
 
-  let application = await VendorApplication.findOne({ user: userId }).select("-studentIdCard.url -studentIdCard.publicId");
+  let application = await VendorApplication.findOne({ user: userId });
   if (!application) {
     return res.status(200).json({ success: true, application: null, hasApplied: false });
   }
@@ -413,8 +400,7 @@ const adminGetApplications = expressAsyncHandler(async (req, res) => {
     .populate("user", "name email avatar")
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
-    .limit(parseInt(limit))
-    .select("-studentIdCard.publicId");
+    .limit(parseInt(limit));
   res.status(200).json({
     success: true,
     applications,
@@ -499,12 +485,9 @@ const adminApproveApplication = expressAsyncHandler(async (req, res) => {
     isVerified: true,
   };
 
-  if (application.matricNumber) vendorData.matricNumber = application.matricNumber;
-  if (application.department) vendorData.department = application.department;
-  if (application.level) vendorData.level = application.level;
-  if (application.faculty) vendorData.faculty = application.faculty;
-  if (application.studentIdCard && application.studentIdCard.url) vendorData.studentIdCard = application.studentIdCard;
-  if (application.selfieHoldingId && application.selfieHoldingId.url) vendorData.selfieHoldingId = application.selfieHoldingId;
+  if (application.address) vendorData.address = application.address;
+  if (application.state) vendorData.state = application.state;
+  if (application.city) vendorData.city = application.city;
 
   const vendor = await Vendor.create(vendorData);
 
@@ -607,29 +590,6 @@ const adminRejectApplication = expressAsyncHandler(async (req, res) => {
   });
 });
 
-// ============= ADMIN: VIEW STUDENT ID SECURELY =============
-const adminViewStudentId = expressAsyncHandler(async (req, res) => {
-  const application = await VendorApplication.findById(req.params.id);
-  if (!application) {
-    return res.status(404).json({ error: "Application not found" });
-  }
-
-  if (!application.studentIdCard || !application.studentIdCard.url) {
-    return res.status(404).json({ error: "Student ID card not found for this application" });
-  }
-
-  // Audit log
-  await AuditLog.create({
-    action: "student_id_viewed",
-    entity: "VendorApplication",
-    entityId: application._id,
-    performedBy: { type: "admin", id: req.admin._id },
-    description: "Admin viewed student ID card",
-  });
-
-  return res.redirect(application.studentIdCard.url);
-});
-
 const adminNeedsMoreInfo = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
   const { reason } = req.body;
@@ -680,5 +640,4 @@ module.exports = {
   adminApproveApplication,
   adminRejectApplication,
   adminNeedsMoreInfo,
-  adminViewStudentId,
 };

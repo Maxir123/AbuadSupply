@@ -247,28 +247,29 @@ const DashboardHero = () => {
         </Card>
 
         {/* Geographic Analysis (Placeholder) */}
+        {/* Top Delivery Locations */}
         <Card className="border shadow-sm flex flex-col">
           <CardHeader className="p-1 md:p-3 lg:p-4 pb-0 flex flex-row items-center justify-between">
-            <CardTitle className="text-[8px] md:text-sm lg:text-base font-medium text-gray-600">Top Hostels</CardTitle>
+            <CardTitle className="text-[8px] md:text-sm lg:text-base font-medium text-gray-600">Top Delivery Locations</CardTitle>
             <MapPin className="h-3 w-3 md:h-4 md:w-4 text-blue-500" />
           </CardHeader>
           <CardContent className="p-1 md:p-3 lg:p-4 flex-1 flex flex-col justify-center">
             <div className="space-y-1 md:space-y-2 lg:space-y-3">
-              {dashboardStats.topHostels?.length > 0 ? dashboardStats.topHostels.map((hostel, idx) => {
+              {(dashboardStats.topLocations || dashboardStats.topHostels)?.length > 0 ? (dashboardStats.topLocations || dashboardStats.topHostels).map((loc, idx) => {
                 const colors = ["bg-blue-500", "bg-blue-400", "bg-blue-300"];
                 return (
                   <div key={idx}>
                     <div className="flex items-center justify-between pt-1 md:pt-2">
-                      <span className="text-[7px] md:text-xs lg:text-sm truncate mr-2">{hostel.name}</span>
-                      <span className="text-[7px] md:text-xs lg:text-sm font-bold shrink-0">{hostel.percentage}%</span>
+                      <span className="text-[7px] md:text-xs lg:text-sm truncate mr-2">{loc.name}</span>
+                      <span className="text-[7px] md:text-xs lg:text-sm font-bold shrink-0">{loc.percentage}%</span>
                     </div>
                     <div className="w-full bg-secondary h-1 md:h-1.5 rounded-full overflow-hidden">
-                      <div className={`${colors[idx] || "bg-blue-200"} h-full`} style={{ width: `${hostel.percentage}%` }} />
+                      <div className={`${colors[idx] || "bg-blue-200"} h-full`} style={{ width: `${loc.percentage}%` }} />
                     </div>
                   </div>
                 );
               }) : (
-                <p className="text-[7px] md:text-xs text-muted-foreground">No campus orders yet.</p>
+                <p className="text-[7px] md:text-xs text-muted-foreground">No delivery orders yet.</p>
               )}
             </div>
           </CardContent>

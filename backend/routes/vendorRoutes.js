@@ -35,7 +35,6 @@ const {
   adminApproveApplication,
   adminRejectApplication,
   adminNeedsMoreInfo,
-  adminViewStudentId,
   adminGetApplications,
   adminGetApplicationById,
   initiatePayment,
@@ -79,7 +78,7 @@ router.put("/update-avatar/:id", isVendor, upload.single("avatar"), updateVendor
 router.put("/update-banner/:id", isVendor, upload.single("banner"), updateVendorBanner);
 
 // ================= AI VERIFICATION & APPLICATION =================
-router.post("/apply", isAuthenticated, protectVendorApply, upload.fields([{ name: "studentIdCard", maxCount: 1 }, { name: "selfieHoldingId", maxCount: 1 }, { name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
+router.post("/apply", isAuthenticated, protectVendorApply, upload.fields([{ name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
 router.get("/apply/status/:id", getApplicationStatus);
 router.post("/apply/pay/:id", initiatePayment);
 router.get("/verify-payment", verifyPayment, adminDeleteApplication);

@@ -40,7 +40,7 @@ const FeaturedProductsPage = ({ categories }) => {
               </h1>
               
               <p className="hidden sm:block mt-2 text-sm sm:text-lg text-white/90 max-w-lg leading-relaxed">
-                Handpicked campus favorites, trending gear, and top-rated essentials selected just for you.
+                Handpicked customer favorites, trending gear, and top-rated essentials selected just for you.
               </p>
             </div>
           </div>

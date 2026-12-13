@@ -34,7 +34,7 @@ const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const OFFICIAL_PRIORITY_SCALE = 1000; // per priority point
 
 const WEIGHTS = {
-  // Tier 1 — official university store override (replaces former ADMIN_PRODUCT)
+  // Tier 1 — official flagship store override
   OFFICIAL_PRODUCT: 100_000,     // base score — always surfaces first
 
   // Tier 2 — paid boosts
@@ -107,7 +107,6 @@ class RankingEngine {
       brand,
       section,
       flatten = false,
-      campusAvailability, // "on_campus" | "off_campus" | undefined (no filter)
       // Opaque token from the frontend (e.g. Clerk userId or a localStorage UUID).
       // Combined with today's date to seed the PRNG so the feed is stable
       // within a session and across pages, but rotates daily.
@@ -116,11 +115,6 @@ class RankingEngine {
 
     // ── Build the base MongoDB query ────────────────────────────────────────
     const query = addStockFilter({ isActive: true, isApproved: true });
-
-    // Campus availability exact-match filter
-    if (campusAvailability === 'on_campus' || campusAvailability === 'off_campus') {
-      query.campusAvailability = campusAvailability;
-    }
 
     // Category filter — supports ObjectId, slug, or comma-separated list
     if (category) {
@@ -869,7 +863,7 @@ class RankingEngine {
     let organicScore = 0;
     const now = new Date();
 
-    // ── Tier 1: Official university store override ─────────────────────────
+    // ── Tier 1: Official flagship store override ─────────────────────────
     // isOfficialProduct is the single source of truth. officialPriority (0-100)
     // scales an additional bonus, keeping RankingEngine as sole ranking authority.
     if (isOfficial || product.isOfficialProduct || product.isAdminProduct) {

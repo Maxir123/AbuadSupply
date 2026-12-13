@@ -116,7 +116,7 @@ const CreateService = () => {
             </Button>
           </Link>
           <div>
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-gray-900">Create Campus Service</h1>
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-gray-900">Create Service</h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Add a new service offering to the platform.</p>
           </div>
         </div>
@@ -126,7 +126,7 @@ const CreateService = () => {
           <Card className="border-gray-200/80 shadow-sm">
             <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4 border-b border-gray-100/60">
               <CardTitle className="text-base sm:text-lg">Service Details</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Fill in the core information for this campus service.</CardDescription>
+              <CardDescription className="text-xs sm:text-sm">Fill in the core information for this service.</CardDescription>
             </CardHeader>
             <CardContent className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-4 sm:pt-6">
               

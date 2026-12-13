@@ -40,6 +40,16 @@ const vendorSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    state: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    city: {
+      type: String,
+      default: "",
+      trim: true,
+    },
 
     phoneNumber: {
       type: String,
@@ -82,8 +92,8 @@ const vendorSchema = new mongoose.Schema(
 
     vendorType: { 
       type: String, 
-      enum: ["student", "external", "company", "organization", "faculty"], 
-      default: "student" 
+      enum: ["standard", "individual", "business", "student", "external", "company", "organization", "faculty"], 
+      default: "standard" 
     },
     matricNumber: {
       type: String,
@@ -135,9 +145,9 @@ const vendorSchema = new mongoose.Schema(
       index: true,
     },
 
-    // ── Official University Store Fields (Phase 2) ──────────────────────────
-    // When isSystemVendor is true, this vendor represents an official university
-    // store (e.g. ABUAD Supply, Bookshop, ICT Centre). These accounts are seeded
+    // ── Official Platform Store Fields (Phase 2) ──────────────────────────
+    // When isSystemVendor is true, this vendor represents an official platform
+    // store (e.g. AbuadSupply Official). These accounts are seeded
     // at server startup, cannot be deleted, and do not require registration fees.
     isSystemVendor: {
       type: Boolean,
@@ -163,8 +173,8 @@ const vendorSchema = new mongoose.Schema(
 
     // Human-readable display config for the official store badge and label
     officialStoreConfig: {
-      displayName: { type: String }, // e.g. "ABUAD Supply"
-      tagline: { type: String },     // e.g. "Sold directly by the university"
+      displayName: { type: String }, // e.g. "AbuadSupply Official"
+      tagline: { type: String },     // e.g. "Official marketplace flagship store"
       logoUrl: { type: String },
       accentColor: { type: String, default: '#1a56db' },
       isLocked: { type: Boolean, default: true }, // prevents admin deletion

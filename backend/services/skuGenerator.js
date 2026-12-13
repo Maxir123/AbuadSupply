@@ -91,29 +91,19 @@ class SKUGenerator {
     return colorMap[color.toLowerCase()] || color.substring(0, 3).toUpperCase();
   }
 
-  // ─── Official University Store SKU Generator (Phase 2) ───────────────────
+  // ─── Official Store SKU Generator (Phase 2) ───────────────────
   // Produces a locked ABD- (or store-specific) prefix SKU.
   // This does NOT replace generate(). It is a separate code path triggered
   // only when a System Vendor creates a product via adminController.
   //
   // storeType → prefix mapping mirrors officialStoreConfig in vendorModel:
-  //   abuad_supply  → ABD   (primary ABUAD Supply store)
-  //   bookshop      → BKS
-  //   ict_centre    → ICT
-  //   medical_centre→ MED
-  //   admissions    → ADM
-  //   hostels       → HST
+  //   abuad_supply  → ABD   (primary AbuadSupply flagship store)
   //
   // Example output:  ABD-ELE-LAP-BLK-256-C9E1
 
   /** @type {Object<string,string>} */
   static OFFICIAL_STORE_PREFIXES = {
     abuad_supply:   "ABD",
-    bookshop:       "BKS",
-    ict_centre:     "ICT",
-    medical_centre: "MED",
-    admissions:     "ADM",
-    hostels:        "HST",
     default:        "ABD", // fallback
   };
 

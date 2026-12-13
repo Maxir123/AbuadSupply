@@ -1,7 +1,7 @@
 /**
  * assistantController.js
  *
- * Three read-only endpoints consumed by the ABUAD Supply voice assistant.
+ * Three read-only endpoints consumed by the AbuadSupply voice assistant.
  * Protected by requireAssistantToken (not isAdmin — no Clerk session needed).
  *
  * Aggregation logic is intentionally kept close to getAdminDashboardStats in

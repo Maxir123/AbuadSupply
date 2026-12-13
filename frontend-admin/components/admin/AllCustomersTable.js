@@ -206,7 +206,7 @@ const AllCustomersTable = () => {
       const a = user.addresses?.[0];
       if (!a) return "No address";
       if (a.deliveryType === "campus" || a.hostelName) {
-        return `Campus: ${a.hostelName || "N/A"}, Rm ${a.roomNumber || "N/A"}`;
+        return [a.hostelName, a.roomNumber ? `Rm ${a.roomNumber}` : null].filter(Boolean).join(", ") || "No address";
       }
       return a.street || a.city || "No address";
     })(),
@@ -214,7 +214,7 @@ const AllCustomersTable = () => {
       user.addresses
         ?.map((a) => {
           if (a.deliveryType === "campus" || a.hostelName) {
-            return `Campus: ${a.hostelName || "N/A"}, Rm ${a.roomNumber || "N/A"}`;
+            return [a.hostelName, a.roomNumber ? `Rm ${a.roomNumber}` : null].filter(Boolean).join(", ") || "No address";
           }
           const parts = [a.street, a.city, a.state, a.country].filter(Boolean);
           return parts.length > 0 ? parts.join(", ") : "No address";

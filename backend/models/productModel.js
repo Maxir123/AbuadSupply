@@ -71,14 +71,14 @@ const productSchema = new mongoose.Schema(
       email: String,
     },
 
-    // Campus Availability
-    // Derived at creation from vendor.vendorType (student/faculty → on_campus, else → off_campus).
-    // Vendors can override this before submitting. No schema-level default — an absent value
-    // at creation time is a bug in the controller, not a valid state.
+    // Legacy location availability (optional; marketplace serves all of Nigeria)
+    // Optional legacy field — no longer required for product creation.
+    // Deprecated — kept optional for existing database records.
+    // (previously required for campus/off-campus filtering).
     campusAvailability: {
       type: String,
       enum: ["on_campus", "off_campus"],
-      required: true,
+      required: false,
       index: true,
     },
 
@@ -268,7 +268,7 @@ const productSchema = new mongoose.Schema(
     },
 
     // officialStoreId links back to the specific system Vendor that owns this product,
-    // enabling multi-store support (ABUAD Supply, Bookshop, ICT, etc.)
+    // officialStoreId links back to an official system Vendor if assigned.
     officialStoreId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Vendor',

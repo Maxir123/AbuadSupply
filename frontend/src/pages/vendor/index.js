@@ -153,7 +153,7 @@ const VendorLandingPage = () => {
                 'Verified Vendors',
                 'Paystack Payments',
                 'Vendor Dashboard',
-                'Campus Delivery',
+                'Nationwide Delivery',
                 'Vendor Wallet',
               ].map((item) => (
                 <span
@@ -214,8 +214,8 @@ const VendorLandingPage = () => {
                 icon={<Users className="w-5 h-5 text-blue-600" />}
                 title="Your Customers"
               >
-                Reach customers shopping for electronics, fashion, campus
-                essentials, home items, lifestyle products and more.
+                Reach customers across Nigeria shopping for electronics, fashion,
+                home items, groceries, lifestyle products and more.
               </InfoCard>
 
               <InfoCard
@@ -244,12 +244,12 @@ const VendorLandingPage = () => {
           <div className="container mx-auto px-4">
             <SectionHeading
               eyebrow="Who can sell?"
-              title="Choose the vendor type that applies to you."
-              description="Abuad Supply supports both members of the ABUAD community and outside businesses that meet the marketplace's verification and approval requirements."
+              title="Built for Nigerian sellers & businesses."
+              description="Abuad Supply welcomes independent sellers, creators, and businesses across Nigeria that meet our verification and approval requirements."
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 max-w-5xl mx-auto">
-              {/* Student */}
+              {/* Independent Sellers */}
               <div className="rounded-3xl bg-white border-2 border-emerald-100 p-5 sm:p-6 md:p-8 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center">
@@ -258,23 +258,23 @@ const VendorLandingPage = () => {
 
                   <div>
                     <h3 className="font-extrabold text-slate-900 text-lg md:text-2xl">
-                      ABUAD Student Vendor
+                      Independent Sellers
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-500">
-                      For currently enrolled ABUAD students.
+                      For solo entrepreneurs and online merchants in Nigeria.
                     </p>
                   </div>
                 </div>
 
                 <ul className="mt-5 space-y-2.5">
-                  <Rule>Provide your basic contact and profile information.</Rule>
-                  <Rule>Provide your verified bank payout details.</Rule>
+                  <Rule>Provide your basic contact and store profile information.</Rule>
+                  <Rule>Provide your verified Nigerian bank payout details.</Rule>
                   <Rule>Complete vendor verification and admin approval.</Rule>
                   <Rule>Keep your account information accurate and current.</Rule>
                 </ul>
               </div>
 
-              {/* External */}
+              {/* Businesses & Brands */}
               <div className="rounded-3xl bg-slate-950 border-2 border-slate-900 p-5 sm:p-6 md:p-8 shadow-sm text-white">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center">
@@ -283,17 +283,17 @@ const VendorLandingPage = () => {
 
                   <div>
                     <h3 className="font-extrabold text-white text-lg md:text-2xl">
-                      External Vendor
+                      Businesses &amp; Brands
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-400">
-                      For businesses, brands and approved outside sellers.
+                      For retail stores, brands, and registered businesses.
                     </p>
                   </div>
                 </div>
 
                 <ul className="mt-5 space-y-2.5">
-                  <DarkRule>Provide the required business information.</DarkRule>
-                  <DarkRule>Provide business verification documents when required.</DarkRule>
+                  <DarkRule>Provide your business and store category information.</DarkRule>
+                  <DarkRule>Upload optional verification documents when available.</DarkRule>
                   <DarkRule>Complete all required trust and safety checks.</DarkRule>
                   <DarkRule>Receive approval before marketplace selling access is activated.</DarkRule>
                   <DarkRule>Maintain accurate contact and business information.</DarkRule>
@@ -317,7 +317,7 @@ const VendorLandingPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 max-w-6xl mx-auto">
               {[
                 ['01', 'Create Account', 'Create or access your Abuad Supply account.'],
-                ['02', 'Choose Vendor Type', 'Select Student or External Vendor.'],
+                ['02', 'Store Details', 'Enter your store name, category, and Nigerian location.'],
                 ['03', 'Submit Details', 'Complete your vendor information and required documents.'],
                 ['04', 'Admin Review', 'Your information is reviewed by Abuad Supply.'],
                 ['05', 'Start Selling', 'After approval and activation, create and manage listings.'],
@@ -349,7 +349,7 @@ const VendorLandingPage = () => {
                   <p className="text-[10px] sm:text-xs md:text-sm text-blue-800 mt-1 leading-relaxed">
                     Do not assume that completing the registration form means
                     you are approved to sell. Abuad Supply may review your
-                    identity, business information, school information,
+                    identity, business information, store details,
                     documents and marketplace activity before granting or
                     continuing selling access.
                   </p>
@@ -367,16 +367,16 @@ const VendorLandingPage = () => {
           <SectionHeading
             eyebrow="Money matters"
             title="Vendor fees and subscription"
-            description="Applying to become a vendor on Abuad Supply is completely free for both student and external vendors. Subscriptions are optional and are designed to provide additional visibility, lower applicable commissions, ranking benefits, promotional opportunities, and extra features."
+            description="Applying to become a vendor on Abuad Supply is completely free for all sellers. Subscriptions are optional and are designed to provide additional visibility, lower applicable commissions, ranking benefits, promotional opportunities, and extra features."
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-6xl mx-auto">
-            {/* Student Vendor Application */}
+            {/* Standard Vendor Application */}
             <div className="rounded-3xl bg-white/5 border border-white/10 p-5 md:p-7">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs text-emerald-300 font-bold uppercase tracking-wider">
-                    Student Vendor
+                    Standard Vendor
                   </p>
                   <h3 className="text-xl md:text-2xl font-extrabold mt-1">
                     Application — Free
@@ -387,9 +387,9 @@ const VendorLandingPage = () => {
               </div>
 
               <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-4 leading-relaxed">
-                Student vendors can apply to become vendors on Abuad Supply
+                Sellers across Nigeria can apply to become vendors on Abuad Supply
                 completely free of charge. There is no application or
-                onboarding fee for submitting a student vendor application.
+                onboarding fee for submitting a vendor application.
               </p>
 
               <div className="mt-5 space-y-2">
@@ -410,12 +410,12 @@ const VendorLandingPage = () => {
               </div>
             </div>
 
-            {/* External Vendor Application */}
+            {/* Business Vendor Application */}
             <div className="rounded-3xl bg-white/5 border border-white/10 p-5 md:p-7">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs text-orange-300 font-bold uppercase tracking-wider">
-                    External Vendor
+                    Business Accounts
                   </p>
                   <h3 className="text-xl md:text-2xl font-extrabold mt-1">
                     Application — Free
@@ -426,7 +426,7 @@ const VendorLandingPage = () => {
               </div>
 
               <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-4 leading-relaxed">
-                External and business vendors can also apply to sell on Abuad
+                Registered businesses and brands can also apply to sell on Abuad
                 Supply completely free of charge. Vendor applications are
                 reviewed according to Abuad Supply&apos;s vendor approval process.
               </p>
@@ -509,8 +509,8 @@ const VendorLandingPage = () => {
               </h3>
 
               <p className="text-[10px] sm:text-xs md:text-sm text-slate-300 mt-2 leading-relaxed">
-                Applying to become a vendor is completely free for both
-                student and external vendors. There is no vendor application
+                Applying to become a vendor is completely free for all sellers.
+                There is no vendor application
                 or onboarding payment required to submit an application.
                 Approval is subject to Abuad Supply&apos;s vendor requirements
                 and review process.
@@ -558,8 +558,8 @@ const VendorLandingPage = () => {
               <span className="font-bold text-white">
                 Pricing notice:
               </span>{" "}
-              Vendor applications are free for both student and external
-              vendors. Optional subscription prices and benefits may change
+              Vendor applications are free for all sellers. Optional
+              subscription prices and benefits may change
               as Abuad Supply updates its vendor plans. The price and plan
               information displayed on the active checkout page and vendor
               dashboard is the final information to rely on at the time of
@@ -892,7 +892,7 @@ const VendorLandingPage = () => {
                 <div className="flex items-center gap-3">
                   <Truck className="w-7 h-7 text-emerald-600" />
                   <h3 className="font-extrabold text-slate-900 text-lg">
-                    Campus delivery
+                    Nationwide delivery
                   </h3>
                 </div>
 
@@ -1043,11 +1043,11 @@ const VendorLandingPage = () => {
                   'Physical products',
                   'Digital products',
                   'Services',
-                  'Campus essentials',
+                  'Home & living',
                   'Electronics',
                   'Fashion',
-                  'Home',
-                  'School & study supplies',
+                  'Beauty & care',
+                  'Books & stationery',
                   'Entertainment & lifestyle',
                 ].map((item) => (
                   <span
@@ -1537,7 +1537,7 @@ const VendorLandingPage = () => {
               ],
               [
                 'Can anyone become a vendor?',
-                'Anyone who meets the applicable Abuad Supply requirements may apply. Student vendors and external vendors may have different verification and onboarding requirements.',
+                'Anyone in Nigeria who meets the applicable Abuad Supply requirements may apply through our unified vendor registration process.',
               ],
               [
                 'Does registration automatically approve me?',

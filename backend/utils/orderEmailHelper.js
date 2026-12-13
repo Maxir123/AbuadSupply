@@ -185,7 +185,7 @@ async function sendOrderConfirmationEmails(orderId) {
           const vendorBodyHtml = `
             <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${vendor.name}</strong>,</p>
             <p style="margin:0 0 20px;color:#64748b;font-size:14px;line-height:1.6;">
-              You have a new order from <strong>${buyerName}</strong> on AbuadSupply. Please prepare the item(s) below and deliver them to the <strong>AbuadSupply collection point</strong> for onward delivery to the customer.
+              You have a new order from <strong>${buyerName}</strong> on AbuadSupply. Please prepare the item(s) below and make them ready for dispatch/pickup to the customer.
             </p>
 
             <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:20px;margin-bottom:24px;">

@@ -348,7 +348,7 @@ router.put('/loyalty/:id/adjust', isAdmin, adminAdjustLoyalty);
 // Referrals
 router.get('/referrals', isAdmin, adminGetReferrals);
 
-// Campus Services
+// Marketplace Services
 router.get('/services', isAdmin, getAllServicesAdmin);
 router.post('/services', isAdmin, upload.array('images', 5), createService);
 router.put('/services/:id', isAdmin, upload.array('images', 5), updateService);

@@ -36,18 +36,22 @@ const formatNaira = (amount) => {
 const getDisplayAddress = (shippingAddress) => {
   if (!shippingAddress) return "N/A";
 
+  if (shippingAddress.deliveryType === "pickup") {
+    return "Pickup";
+  }
+
   if (shippingAddress.deliveryType === "campus") {
-    const hostel = shippingAddress.hostelName || "Campus Hostel";
+    const hostel = shippingAddress.hostelName || "";
     const room = shippingAddress.roomNumber ? `Room ${shippingAddress.roomNumber}` : "";
     const phone = shippingAddress.phoneNumber ? `Phone: ${shippingAddress.phoneNumber}` : "";
-    return [hostel, room, phone].filter(Boolean).join(" • ");
+    return [hostel, room, phone].filter(Boolean).join(" • ") || "Delivery";
   }
 
   const address = shippingAddress.address || "";
   const city = shippingAddress.city || "";
-  const postalCode = shippingAddress.postalCode || "";
+  const state = shippingAddress.state || "";
   const country = shippingAddress.country || "";
-  return [address, city, postalCode, country].filter(Boolean).join(", ");
+  return [address, city, state, country].filter(Boolean).join(", ");
 };
 
 const AllOrdersTable = () => {
@@ -328,14 +332,14 @@ const AllOrdersTable = () => {
                   <h3 className="text-sm font-bold text-gray-900 mb-2">Shipping</h3>
                   <div className="space-y-2 text-sm md:text-xs text-gray-800">
                     <p><span className="text-gray-500 font-medium">Name:</span> <span className="font-semibold">{selectedOrderData.shippingAddress?.fullName || "N/A"}</span></p>
-                    <p><span className="text-gray-500 font-medium">Type:</span> <Badge variant="outline" className="text-[10px] px-2 py-0.5 ml-1">{selectedOrderData.shippingAddress?.deliveryType === "campus" ? "On Campus" : "Off Campus"}</Badge></p>
+                    <p><span className="text-gray-500 font-medium">Type:</span> <Badge variant="outline" className="text-[10px] px-2 py-0.5 ml-1">{selectedOrderData.shippingAddress?.deliveryType === "pickup" ? "Pickup" : "Delivery"}</Badge></p>
                     {selectedOrderData.shippingAddress?.deliveryType === "campus" ? (
-                      <><p><span className="text-gray-500 font-medium">Hostel:</span> {selectedOrderData.shippingAddress?.hostelName || "N/A"}</p>
-                       <p><span className="text-gray-500 font-medium">Room:</span> {selectedOrderData.shippingAddress?.roomNumber || "N/A"}</p>
+                      <><p><span className="text-gray-500 font-medium">Location:</span> {selectedOrderData.shippingAddress?.hostelName || "N/A"}</p>
+                       <p><span className="text-gray-500 font-medium">Unit/Room:</span> {selectedOrderData.shippingAddress?.roomNumber || "N/A"}</p>
                        <p><span className="text-gray-500 font-medium">Phone:</span> {selectedOrderData.shippingAddress?.phoneNumber || "N/A"}</p></>
                     ) : (
                       <><p><span className="text-gray-500 font-medium">Address:</span> {selectedOrderData.shippingAddress?.address || "N/A"}</p>
-                       <p><span className="text-gray-500 font-medium">City:</span> {selectedOrderData.shippingAddress?.city || "N/A"}</p></>
+                       <p><span className="text-gray-500 font-medium">City / State:</span> {[selectedOrderData.shippingAddress?.city, selectedOrderData.shippingAddress?.state].filter(Boolean).join(", ") || "N/A"}</p></>
                     )}
                   </div>
                 </CardContent>

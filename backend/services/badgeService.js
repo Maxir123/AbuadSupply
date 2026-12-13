@@ -6,7 +6,7 @@
  * independently mutate the badges[] array.
  *
  * Known badge keys (also documented in productModel.js):
- *   'official'      — product belongs to an official university store
+ *   'official'      — product belongs to an official flagship store
  *   'featured'      — manually featured by admin
  *   'sponsored'     — product has an active sponsorship package
  *   'trending'      — high view velocity in the last 7 days
@@ -155,8 +155,8 @@ async function refreshProductBadges(productDoc, vendorDoc = null, avgViews = 0) 
     );
     productDoc.badge = legacyCandidate || "";
     
-    // FIX: Use updateOne instead of save() to avoid validation errors on legacy 
-    // products (e.g. missing campusAvailability) crashing the checkout flow.
+    // FIX: Use updateOne instead of save() to avoid validation errors on legacy
+    // products crashing the checkout flow.
     await Product.updateOne(
       { _id: productDoc._id },
       { $set: { badges: newBadges, badge: productDoc.badge } }

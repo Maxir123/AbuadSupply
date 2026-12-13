@@ -13,7 +13,7 @@ export const navItems = [
       url: "/deals",
     },
     {
-      title: "Campus Services",
+      title: "Services",
       url: "/services",
     },
     {

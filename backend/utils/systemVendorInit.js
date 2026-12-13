@@ -1,7 +1,7 @@
 /**
  * System Vendor Initializer (Phase 2)
  *
- * Seeds permanent, locked official university store accounts at server startup.
+ * Seeds permanent, locked official platform store accounts at server startup.
  * These vendors cannot be deleted via the admin portal (officialStoreConfig.isLocked = true).
  *
  * To add a new official store (e.g. "Sports Centre") in the future:
@@ -15,89 +15,19 @@
 const crypto = require("crypto");
 const Vendor = require("../models/vendorModel");
 
-// ─── Official university stores ───────────────────────────────────────────────
+// ─── Official flagship store ───────────────────────────────────────────────
 const SYSTEM_VENDORS = [
   {
     storeType: "abuad_supply",
-    name: "ABUAD Supply",
-    email: "supply@abuad.edu.ng",
+    name: "AbuadSupply Official",
+    email: "official@abuadsupply.com",
     phoneNumber: "+2348000000001",
-    matricNumber: "SYS-ABUAD-SUPPLY",
-    department: "University Administration",
+    businessName: "AbuadSupply Official",
+    businessType: "Official Store",
     officialStoreConfig: {
-      displayName: "ABUAD Supply",
-      tagline: "Sold directly by Afe Babalola University",
+      displayName: "AbuadSupply Official",
+      tagline: "Sold directly by AbuadSupply",
       accentColor: "#1a56db",
-      isLocked: true,
-    },
-  },
-  {
-    storeType: "bookshop",
-    name: "ABUAD Bookshop",
-    email: "bookshop@abuad.edu.ng",
-    phoneNumber: "+2348000000002",
-    matricNumber: "SYS-ABUAD-BOOKSHOP",
-    department: "University Bookshop",
-    officialStoreConfig: {
-      displayName: "ABUAD Bookshop",
-      tagline: "Official academic books and stationery",
-      accentColor: "#0e9f6e",
-      isLocked: true,
-    },
-  },
-  {
-    storeType: "ict_centre",
-    name: "ABUAD ICT Centre",
-    email: "ict@abuad.edu.ng",
-    phoneNumber: "+2348000000003",
-    matricNumber: "SYS-ABUAD-ICT",
-    department: "ICT Centre",
-    officialStoreConfig: {
-      displayName: "ICT Centre",
-      tagline: "Official tech and computing supplies",
-      accentColor: "#7c3aed",
-      isLocked: true,
-    },
-  },
-  {
-    storeType: "medical_centre",
-    name: "ABUAD Medical Centre",
-    email: "medical@abuad.edu.ng",
-    phoneNumber: "+2348000000004",
-    matricNumber: "SYS-ABUAD-MEDICAL",
-    department: "Medical Centre",
-    officialStoreConfig: {
-      displayName: "Medical Centre",
-      tagline: "Official health and pharmaceutical supplies",
-      accentColor: "#dc2626",
-      isLocked: true,
-    },
-  },
-  {
-    storeType: "admissions",
-    name: "ABUAD Admissions",
-    email: "admissions@abuad.edu.ng",
-    phoneNumber: "+2348000000005",
-    matricNumber: "SYS-ABUAD-ADMISSIONS",
-    department: "Admissions Office",
-    officialStoreConfig: {
-      displayName: "Admissions Office",
-      tagline: "Official admission forms and documents",
-      accentColor: "#d97706",
-      isLocked: true,
-    },
-  },
-  {
-    storeType: "hostels",
-    name: "ABUAD Hostels",
-    email: "hostels@abuad.edu.ng",
-    phoneNumber: "+2348000000006",
-    matricNumber: "SYS-ABUAD-HOSTELS",
-    department: "Student Affairs and Hostels",
-    officialStoreConfig: {
-      displayName: "ABUAD Hostels",
-      tagline: "Official hostel supplies and accessories",
-      accentColor: "#059669",
       isLocked: true,
     },
   },

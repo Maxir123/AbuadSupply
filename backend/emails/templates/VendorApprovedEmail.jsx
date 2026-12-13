@@ -18,7 +18,7 @@ const VendorApprovedEmail = ({ vendorName }) => {
       </Text>
       <Section className="bg-slate-50 border border-solid border-slate-100 rounded-xl p-4 mb-6">
         <Text className="m-0 text-slate-500 text-sm leading-relaxed">
-          Head into your dashboard to add your first products, set up your store profile, and start reaching customers across campus.
+          Head into your dashboard to add your first products, set up your store profile, and start reaching customers across Nigeria.
         </Text>
       </Section>
       <Link

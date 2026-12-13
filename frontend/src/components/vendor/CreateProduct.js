@@ -79,7 +79,6 @@ const CreateProduct = () => {
     isFeatured: false,
     specifications: [],
     variants: [],
-    campusAvailability: "", // pre-filled after vendorInfo loads (see useEffect below)
   });
 
   const subcategories = useMemo(() => {
@@ -98,21 +97,6 @@ const CreateProduct = () => {
     dispatch(fetchCategories());
     dispatch(fetchAllBrands());
   }, [dispatch]);
-
-  // Pre-fill campusAvailability from vendor type as soon as the profile loads.
-  // student/faculty → on_campus; everyone else → off_campus.
-  useEffect(() => {
-    const ON_CAMPUS_VENDOR_TYPES = ["student", "faculty"];
-    if (!vendorInfo?.vendorType) return;
-    const derived = ON_CAMPUS_VENDOR_TYPES.includes(vendorInfo.vendorType)
-      ? "on_campus"
-      : "off_campus";
-    setProductData((prev) => {
-      // Only seed if the vendor hasn't explicitly changed it yet
-      if (prev.campusAvailability !== "") return prev;
-      return { ...prev, campusAvailability: derived };
-    });
-  }, [vendorInfo?.vendorType]);
 
   const handleCategoryChange = (e) => {
     const { value } = e.target;
@@ -213,9 +197,7 @@ const CreateProduct = () => {
     if (productData.discountPrice && Number(productData.discountPrice) >= Number(productData.originalPrice)) {
       newErrors.discountPrice = "Must be less than original";
     }
-    if (!productData.campusAvailability) {
-      newErrors.campusAvailability = "Campus availability required";
-    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -231,7 +213,6 @@ const CreateProduct = () => {
     formData.append("subCategory", productData.subCategory);
     formData.append("subSubCategory", productData.subSubCategory);
     formData.append("brand", productData.brand);
-    formData.append("campusAvailability", productData.campusAvailability);
     formData.append("originalPrice", productData.originalPrice);
     formData.append("discountPrice", productData.discountPrice || "");
     formData.append("stock", productData.stock);
@@ -462,47 +443,7 @@ const CreateProduct = () => {
               </div>
             </div>
 
-            {/* ── Campus Availability ── */}
-            <div className="mt-2 sm:mt-3">
-              <Label className="text-sm font-medium block mb-1">
-                Campus Availability <span className="text-red-500">*</span>
-              </Label>
-              <p className="text-[11px] sm:text-xs text-gray-500 mb-2">
-                Pre-filled from your vendor type — change if needed.
-              </p>
-              <div className="flex gap-3 sm:gap-4">
-                {[
-                  { value: "on_campus",  label: "On Campus",  dot: "bg-emerald-500", ring: "ring-emerald-500 border-emerald-500 bg-emerald-50" },
-                  { value: "off_campus", label: "Off Campus", dot: "bg-sky-500",     ring: "ring-sky-500 border-sky-500 bg-sky-50" },
-                ].map(({ value, label, dot, ring }) => (
-                  <label
-                    key={value}
-                    className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded-lg border transition-all text-sm font-medium ${
-                      productData.campusAvailability === value
-                        ? `${ring} ring-1`
-                        : "border-gray-200 hover:border-gray-300 bg-white text-gray-700"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="campusAvailability"
-                      value={value}
-                      checked={productData.campusAvailability === value}
-                      onChange={(e) => {
-                        setProductData((prev) => ({ ...prev, campusAvailability: e.target.value }));
-                        if (errors.campusAvailability) setErrors((prev) => ({ ...prev, campusAvailability: "" }));
-                      }}
-                      className="sr-only"
-                    />
-                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dot}`} />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              {errors.campusAvailability && (
-                <p className="text-sm md:text-xs text-red-500 mt-1">{errors.campusAvailability}</p>
-              )}
-            </div>
+
           </CardContent>
         </Card>
 

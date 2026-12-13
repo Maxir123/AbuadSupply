@@ -46,7 +46,7 @@ const DeliveryPersonnel = () => {
   // Mock Deliveries
   const mockDeliveries = [
     { id: "DEL-1049", orderId: "#10294", status: "in_transit", driver: "John Doe", location: "Afe Babalola Way", estimatedTime: "15 mins" },
-    { id: "DEL-1050", orderId: "#10295", status: "picked_up", driver: "Sarah Smith", location: "Vendor Store (Campus Bites)", estimatedTime: "25 mins" },
+    { id: "DEL-1050", orderId: "#10295", status: "picked_up", driver: "Sarah Smith", location: "Vendor Store (Ikeja Hub)", estimatedTime: "25 mins" },
     { id: "DEL-1051", orderId: "#10296", status: "delivered", driver: "Mike Johnson", location: "Talent Discovery Centre", estimatedTime: "Delivered at 10:30 AM" },
   ];
 

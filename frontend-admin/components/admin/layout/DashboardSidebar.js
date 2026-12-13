@@ -108,7 +108,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
         { id: 3, href: "/vendors", icon: Store, label: "Vendors" },
         { id: 13, href: "/subscriptions", icon: Crown, label: "Subscriptions" },
         { id: 18, href: "/jobs", icon: Briefcase, label: "Job Board" },
-        { id: 20, href: "/services", icon: Briefcase, label: "Campus Services" },
+        { id: 20, href: "/services", icon: Briefcase, label: "Services" },
       ]
     },
     {

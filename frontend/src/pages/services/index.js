@@ -50,8 +50,8 @@ const ServicesPage = () => {
   return (
     <div className="bg-gray-50 min-h-screen flex flex-col">
       <Head>
-        <title>Services | AbuadSupply</title>
-        <meta name="description" content="Discover trusted services like tutoring, event decoration, repairs, and more across Nigeria." />
+        <title>Campus Services | AbuadSupply</title>
+        <meta name="description" content="Discover campus services like tutoring, event decoration, and more." />
       </Head>
 
       <Header products={products} categories={categories} />
@@ -61,8 +61,8 @@ const ServicesPage = () => {
           
           {/* Page Header */}
           <div className="mb-6 sm:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 sm:mb-2">Services</h1>
-            <p className="text-sm md:text-xs sm:text-base text-gray-600">Find trusted service providers near you across Nigeria.</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 sm:mb-2">Campus Services</h1>
+            <p className="text-sm md:text-xs sm:text-base text-gray-600">Find the best services to make your campus life easier and more fun.</p>
           </div>
 
           {/* Category Filter - Mobile Horizontally Scrollable */}

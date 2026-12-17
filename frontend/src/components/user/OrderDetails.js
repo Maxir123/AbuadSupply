@@ -138,7 +138,7 @@ const OrderDetails = () => {
     [subOrders]
   );
 
-  const deliveryFee = singleOrder?.shippingCost ?? 0;
+  const deliveryFee = 1000;
   const totalAmount = calculatedItemsTotal + deliveryFee;
 
   const shippingAddress = singleOrder?.shippingAddress;
@@ -150,11 +150,11 @@ const OrderDetails = () => {
 
     const { deliveryType, hostelName, roomNumber, address, city, state, zipCode, postalCode } = shippingAddress;
 
-    if (deliveryType === 'pickup') return { line1: 'In-Store Pickup', line2: 'Please pick up from vendor or collection point.' };
+    if (deliveryType === 'pickup') return { line1: 'In-Store Pickup', line2: 'Please pick up from vendor.' };
     if (deliveryType === 'campus') {
       const roomInfo = roomNumber ? `Room ${roomNumber}` : '';
       const line1 = [roomInfo, hostelName].filter(Boolean).join(', ');
-      return { line1: line1 || 'Delivery address', line2: [city, state].filter(Boolean).join(', ') };
+      return { line1: line1 || 'Campus details incomplete', line2: city || 'ABUAD Campus' };
     }
     const street = address || shippingAddress.streetAddress || shippingAddress.street || '';
     const code = zipCode || postalCode || '';

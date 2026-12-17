@@ -53,9 +53,7 @@ const AdminOrderNotificationEmail = ({ order }) => {
               <Text className="m-0 text-sm text-slate-800">
                 {shippingAddress?.deliveryType === 'campus'
                   ? `${shippingAddress.roomNumber || ''}, ${shippingAddress.hostelName || ''} Hostel`
-                  : shippingAddress?.deliveryType === 'pickup'
-                    ? `Pickup${shippingAddress?.landmark ? ` (${shippingAddress.landmark})` : ''}`
-                    : [shippingAddress?.address, shippingAddress?.city, shippingAddress?.state].filter(Boolean).join(', ') || '—'}
+                  : shippingAddress?.address || '—'}
               </Text>
             </Column>
           </Row>
@@ -193,21 +191,20 @@ AdminOrderNotificationEmail.PreviewProps = {
     adminOrderLink: 'https://admin.abuadsupply.com/orders/64b1f3c5e4b0a1d2c3e4f5g6',
     isPaid: true,
     shippingAddress: {
-      deliveryType: 'delivery',
-      address: '12 Victoria Island Road',
-      city: 'Lagos',
-      state: 'Lagos',
+      deliveryType: 'campus',
+      hostelName: 'Block A',
+      roomNumber: '204',
       phone: '08012345678',
     },
     summary: {
       subtotal: 15500,
-      deliveryFee: 3500,
-      total: 19000,
+      deliveryFee: 1000,
+      total: 16500,
       paymentMethod: 'paystack',
     },
     subOrders: [
       {
-        vendorName: 'Lagos Groceries Store',
+        vendorName: 'Campus Groceries',
         vendorEmail: 'vendor@example.com',
         subtotal: 13750,
         items: [

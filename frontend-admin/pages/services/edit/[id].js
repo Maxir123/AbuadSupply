@@ -139,8 +139,8 @@ const EditService = () => {
             </Button>
           </Link>
           <div>
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-gray-900">Edit Service</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Update details and pricing for this service.</p>
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-gray-900">Edit Campus Service</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Update details and pricing for this campus service.</p>
           </div>
         </div>
 

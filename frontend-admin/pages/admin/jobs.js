@@ -26,7 +26,7 @@ const JobsPage = () => {
     title: '',
     description: '',
     requirements: '',
-    location: '',
+    campusLocation: '',
     jobType: 'Full-time',
     category: '',
     status: 'Open'
@@ -52,7 +52,7 @@ const JobsPage = () => {
         title: job.title,
         description: job.description,
         requirements: job.requirements,
-        location: job.location || job.campusLocation || '',
+        campusLocation: job.campusLocation,
         jobType: job.jobType,
         category: job.category,
         status: job.status
@@ -61,7 +61,7 @@ const JobsPage = () => {
       setEditingJob(null);
       setFormData({
         title: '', description: '', requirements: '', 
-        location: '', jobType: 'Full-time', category: '', status: 'Open'
+        campusLocation: '', jobType: 'Full-time', category: '', status: 'Open'
       });
     }
     setIsJobModalOpen(true);
@@ -136,7 +136,7 @@ const JobsPage = () => {
                 <div className="grid grid-cols-2 gap-0.5 text-[7px] text-gray-600">
                   <span>Category: {job.category}</span>
                   <span>Type: {job.jobType}</span>
-                  <span>Location: {job.location || job.campusLocation}</span>
+                  <span>Location: {job.campusLocation}</span>
                 </div>
                 <div className="flex justify-end gap-0.5 pt-0.5">
                   <Button size="sm" variant="outline" className="h-5 text-[7px] px-1.5 rounded" onClick={() => fetchApplications(job._id)}>
@@ -179,7 +179,7 @@ const JobsPage = () => {
                     </TableCell>
                     <TableCell className="text-[8px] text-gray-600 px-1.5 py-1 md:text-sm md:px-3 md:py-2">{job.category}</TableCell>
                     <TableCell className="text-[8px] text-gray-600 px-1.5 py-1 md:text-sm md:px-3 md:py-2">{job.jobType}</TableCell>
-                    <TableCell className="text-[8px] text-gray-600 px-1.5 py-1 md:text-sm md:px-3 md:py-2">{job.location || job.campusLocation}</TableCell>
+                    <TableCell className="text-[8px] text-gray-600 px-1.5 py-1 md:text-sm md:px-3 md:py-2">{job.campusLocation}</TableCell>
                     <TableCell className="px-1.5 py-1 md:px-3 md:py-2">
                       <Badge className={`text-[6px] px-1.5 py-0 md:text-xs md:px-2 md:py-0.5 ${job.status === 'Open' ? 'bg-green-100 text-green-800 border-0' : 'bg-gray-100 text-gray-800 border-0'}`}>
                         {job.status}
@@ -233,10 +233,10 @@ const JobsPage = () => {
                 <div className="space-y-0.5 md:space-y-1">
                   <Label className="text-[8px] font-medium md:text-sm">Location</Label>
                   <Input 
-                    value={formData.location} 
-                    onChange={e => setFormData({...formData, location: e.target.value})} 
+                    value={formData.campusLocation} 
+                    onChange={e => setFormData({...formData, campusLocation: e.target.value})} 
                     required 
-                    placeholder="Lagos / Remote"
+                    placeholder="Main Campus"
                     className="h-6 text-[8px] px-1.5 rounded md:h-8 md:text-sm md:px-3"
                   />
                 </div>

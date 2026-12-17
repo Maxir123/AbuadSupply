@@ -23,13 +23,13 @@ const FEATURES = [
   },
   {
     id: 3,
-    emoji: "🏷️",
+    emoji: "🤑",
     bg: "from-green-50 to-emerald-100",
     border: "border-green-200",
     iconBg: "from-green-100 to-emerald-200",
-    title: "Today's Deals",
-    description: "Save big on top picks",
-    href: "/deals",
+    title: "How to Sell",
+    description: "Become a vendor today",
+    href: "/vendor",
   },
   {
     id: 4,

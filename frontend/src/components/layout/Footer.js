@@ -83,7 +83,7 @@ const Footer = () => {
               />
             </div>
             <p className="text-xs sm:text-sm text-gray-600 leading-snug sm:leading-relaxed">
-              Your trusted Nigerian marketplace – fast, reliable, and always on time.
+              Your campus delivery partner – fast, reliable, and always on time.
               We bring your favorite products right to your doorstep.
             </p>
           </div>
@@ -99,7 +99,7 @@ const Footer = () => {
                 { label: 'Flash Deals', href: '/deals' },
                 { label: 'Latest Products', href: '/products?filter=latest' },
                 { label: 'Best selling', href: '/products' },
-                { label: 'Become a Vendor', href: '/vendor' },
+                { label: 'Sell on Abuad', href: '/vendor/dashboard' },
               ].map((item) => (
                 <li key={item.label}>
                   <Link
@@ -180,7 +180,7 @@ const Footer = () => {
                 Subscribe to our newsletter
               </h4>
               <p className="text-[11px] sm:text-sm text-gray-600 mt-0.5 sm:mt-1">
-                Get the latest deals and marketplace updates straight to your inbox.
+                Get the latest deals and campus updates straight to your inbox.
               </p>
             </div>
 

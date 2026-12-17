@@ -163,7 +163,7 @@ const TrackOrderPage = () => {
 
     const items = order?.items || [];
     const calculatedItemsTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
-    const deliveryFee = order?.shippingCost ?? 0;
+    const deliveryFee = 1000;
     const finalTotal = calculatedItemsTotal + deliveryFee;
 
     const paymentMethod = order?.paymentInfo?.method || order?.shippingMethod || "Not specified";
@@ -179,10 +179,9 @@ const TrackOrderPage = () => {
             const parts = [
                 addr.roomNumber ? `Room ${addr.roomNumber}` : null,
                 addr.hostelName,
-                addr.city,
-                addr.state
+                addr.city || 'ABUAD Campus'
             ].filter(Boolean);
-            return parts.length ? parts.join(", ") : "Standard delivery";
+            return parts.length ? parts.join(", ") : "Campus delivery";
         }
         return [addr.address, addr.city, addr.state, addr.country].filter(Boolean).join(", ");
     }, [order]);

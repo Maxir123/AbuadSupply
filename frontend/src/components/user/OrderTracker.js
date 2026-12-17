@@ -49,7 +49,7 @@ const getAddressDisplay = (addr) => {
   if (deliveryType === 'campus') {
     const room = roomNumber ? `Room ${roomNumber}` : '';
     const parts = [room, hostelName, city].filter(Boolean);
-    return parts.length ? parts.join(', ') : 'Delivery address incomplete';
+    return parts.length ? parts.join(', ') : 'Campus details incomplete';
   }
   const street = address || addr.streetAddress || addr.street || '';
   const parts = [street, city, state].filter(Boolean);

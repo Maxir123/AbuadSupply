@@ -286,9 +286,9 @@ const AllVendorApplicationsTable = () => {
         cell: ({ row }) => <span className="text-xs sm:text-sm font-medium">{row.original.phoneNumber || 'N/A'}</span>,
       },
       {
-        accessorKey: 'businessName',
-        header: 'Store / Business',
-        cell: ({ row }) => <span className="text-xs sm:text-sm">{row.original.businessName || 'N/A'}</span>,
+        accessorKey: 'matricNumber',
+        header: 'Matric',
+        cell: ({ row }) => <span className="text-xs sm:text-sm">{row.original.matricNumber || 'N/A'}</span>,
       },
       {
         accessorKey: 'status',
@@ -438,8 +438,8 @@ const AllVendorApplicationsTable = () => {
                     <span className="font-medium text-foreground truncate block">{vendor.phoneNumber || 'N/A'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Store</span>
-                    <span className="font-medium text-foreground truncate block">{vendor.businessName || 'N/A'}</span>
+                    <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Matric No.</span>
+                    <span className="font-medium text-foreground truncate block">{vendor.matricNumber || 'N/A'}</span>
                   </div>
                   <div className="col-span-2 pt-1 border-t border-border/50 flex justify-between items-center text-xs text-muted-foreground">
                     <span>Applied:</span>
@@ -516,14 +516,14 @@ const AllVendorApplicationsTable = () => {
               </div>
               <div className="grid grid-cols-2 gap-3 p-3 bg-muted/20 rounded-lg border border-border/60">
                 <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Phone</span><p className="font-medium mt-0.5">{selectedVendor.phoneNumber || 'N/A'}</p></div>
-                <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Store / Business</span><p className="font-medium mt-0.5">{selectedVendor.businessName || 'N/A'}</p></div>
+                <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Matric No.</span><p className="font-medium mt-0.5">{selectedVendor.matricNumber || 'N/A'}</p></div>
                 <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Status</span><Badge variant={statusBadgeVariant(selectedVendor.status)} className="text-xs px-2 py-0.5 mt-0.5">{statusLabel(selectedVendor.status)}</Badge></div>
                 <div><span className="text-[10px] uppercase font-bold text-muted-foreground block">Fee Paid</span><p className="font-medium mt-0.5">{selectedVendor.registrationFeePaid ? 'Yes' : 'No'}</p></div>
               </div>
-              {selectedVendor.governmentId?.url && (
+              {selectedVendor.studentIdCard?.url && (
                 <div className="pt-1">
-                  <p className="text-xs font-semibold text-muted-foreground mb-1.5">Government ID</p>
-                  <img src={selectedVendor.governmentId.url} alt="ID" className="max-h-40 w-full object-contain border border-border rounded-lg bg-muted/20 p-1" />
+                  <p className="text-xs font-semibold text-muted-foreground mb-1.5">Student ID Card</p>
+                  <img src={selectedVendor.studentIdCard.url} alt="ID" className="max-h-40 w-full object-contain border border-border rounded-lg bg-muted/20 p-1" />
                 </div>
               )}
             </div>
@@ -592,14 +592,14 @@ const AllVendorApplicationsTable = () => {
         <DialogContent className="w-[92vw] max-w-sm p-4 sm:p-6 rounded-xl">
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg font-bold">Reject Application</DialogTitle>
-            <DialogDescription className="text-xs sm:text-sm">Please provide a reason. This will be sent to the applicant&apos;s email.</DialogDescription>
+            <DialogDescription className="text-xs sm:text-sm">Please provide a reason. This will be sent to the student's email.</DialogDescription>
           </DialogHeader>
           <div className="py-1">
             <Label className="text-xs sm:text-sm font-semibold">Reason for Rejection *</Label>
             <Input
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Incomplete business or bank details"
+              placeholder="e.g. Blurry ID card or unverified student status"
               className="h-9 sm:h-10 text-xs sm:text-sm mt-1.5"
             />
           </div>
@@ -622,7 +622,7 @@ const AllVendorApplicationsTable = () => {
             <Input
               value={moreInfoReason}
               onChange={(e) => setMoreInfoReason(e.target.value)}
-              placeholder="e.g. Please provide clearer business or ID details"
+              placeholder="e.g. Please re-upload a clearer photo of your matric card"
               className="h-9 sm:h-10 text-xs sm:text-sm mt-1.5"
             />
           </div>

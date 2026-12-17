@@ -31,8 +31,8 @@ const subscribe = expressAsyncHandler(async (req, res) => {
     <p style="margin:0 0 20px;color:#6b7280;">You're now subscribed to our newsletter. Here's what you'll get:</p>
     <ul style="margin:0 0 24px;padding-left:20px;color:#374151;line-height:2;">
       <li>🛍️ Exclusive deals and flash sales</li>
-      <li>📦 New product arrivals across Nigeria</li>
-      <li>🔥 Trending deals and marketplace updates</li>
+      <li>📦 New product arrivals on campus</li>
+      <li>🎓 Campus updates and announcements</li>
       <li>🏆 Loyalty program tips and rewards</li>
     </ul>
     <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">We'll never spam you. Unsubscribe any time.</p>
@@ -47,7 +47,7 @@ const subscribe = expressAsyncHandler(async (req, res) => {
     html: buildEmailTemplate({
       title: 'Welcome to AbuadSupply!',
       body: welcomeBody,
-      preheader: 'Thanks for subscribing — deals, new arrivals, and updates are on their way.',
+      preheader: 'Thanks for subscribing — deals, drops, and campus updates are on their way.',
     }),
   }).catch(err => console.error('[newsletterController] Welcome email error:', err));
 

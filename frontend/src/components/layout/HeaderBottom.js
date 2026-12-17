@@ -499,7 +499,7 @@ const HeaderBottom = ({ categories, handleSearchChange }) => {
 
               {/* Footer Links */}
               <div className="px-4 py-6 flex flex-col gap-4">
-                <Link href="/deals" onClick={closeSidebar} className="text-sm font-medium text-gray-700 hover:text-emerald-600">Today&apos;s Deals</Link>
+                <Link href="/vendor/login" onClick={closeSidebar} className="text-sm font-medium text-gray-700 hover:text-emerald-600">Sell on Marketplace</Link>
                 <Link href="/careers" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Careers</Link>
                 <Link href="/support" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Service Center</Link>
                 <Link href="/support#contact" onClick={closeSidebar} className="text-sm text-gray-700 hover:text-emerald-600">Contact us</Link>

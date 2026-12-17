@@ -153,7 +153,7 @@ const PrivacyPolicy = () => {
                   <DataBox
                     title="Delivery Information"
                     items={[
-                      'Street address, city, state, landmark or other delivery location information.',
+                      'Hostel, room or other delivery location information where required.',
                       'Delivery instructions.',
                       'Information necessary for riders or fulfilment personnel to complete delivery.',
                     ]}
@@ -193,8 +193,8 @@ const PrivacyPolicy = () => {
                   <DataBox
                     title="Vendor Verification Information"
                     items={[
-                      'Vendor identity and contact information where required.',
-                      'Store location and dispatch details where applicable.',
+                      'Student/vendor information where required.',
+                      'School or matriculation information where applicable.',
                       'Business information.',
                       'Business registration or supporting documents where required.',
                       'Verification information needed for vendor approval or compliance.',
@@ -377,8 +377,8 @@ const PrivacyPolicy = () => {
                 </p>
 
                 <p className="mt-4">
-                  Depending on your account, information may include identity
-                  information, store profile, business details,
+                  Depending on vendor type, information may include identity
+                  information, student information, business details,
                   supporting documents, payout information and other data
                   reasonably necessary for vendor onboarding.
                 </p>
@@ -400,8 +400,8 @@ const PrivacyPolicy = () => {
                 </p>
 
                 <p className="mt-4">
-                  This may include your phone number, street address, city,
-                  state, delivery instructions or other information needed
+                  This may include your phone number, hostel, room, campus
+                  location, delivery instructions or other information needed
                   by the vendor or delivery personnel.
                 </p>
 

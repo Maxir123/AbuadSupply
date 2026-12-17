@@ -15,13 +15,13 @@ const FAQ_ITEMS = [
     id: 1,
     category: "general",
     question: "What is Aboad Supply?",
-    answer: "AbuadSupply is an online marketplace in Nigeria connecting verified vendors and businesses with shoppers nationwide to buy and sell products securely.",
+    answer: "Aboad Supply is a campus marketplace connecting students, vendors, and local businesses to buy and sell products securely.",
   },
   {
     id: 2,
     category: "vendor",
     question: "How do I become a vendor?",
-    answer: "Scroll to the footer and click 'Become a Vendor', fill out the registration form, and submit your details for verification.",
+    answer: "Click 'Become a Vendor' on the homepage, fill out the registration form, and upload your business documents for verification.",
   },
   {
     id: 3,

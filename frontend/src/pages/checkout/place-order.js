@@ -32,8 +32,8 @@ const formatNaira = (amount) => {
   }).format(amount || 0);
 };
 
-const STANDARD_DELIVERY_FEE = 3500;
-const PICKUP_FEE = 0;
+const CAMPUS_DELIVERY_FEE = 1000;
+const OFF_CAMPUS_DELIVERY_FEE = 8000;
 const TAX_AMOUNT = 200;
 
 const steps = ["User Login", "Shipping Address", "Payment Method", "Place Order"];
@@ -103,9 +103,9 @@ const PlaceOrder = ({ categories }) => {
     );
 
     const newShippingCost =
-      shippingAddress?.deliveryType === "pickup"
-        ? PICKUP_FEE
-        : STANDARD_DELIVERY_FEE;
+      shippingAddress?.deliveryType === "campus"
+        ? CAMPUS_DELIVERY_FEE
+        : OFF_CAMPUS_DELIVERY_FEE;
 
     setTotalItemPrice(newTotalItemPrice);
     setShippingCost(newShippingCost);
@@ -124,22 +124,20 @@ const PlaceOrder = ({ categories }) => {
       })) || [],
     user: userInfo?._id,
     shippingAddress: shippingAddress
-      ? shippingAddress.deliveryType === "pickup"
+      ? shippingAddress.deliveryType === "campus"
         ? {
-            deliveryType: "pickup",
+            deliveryType: "campus",
             fullName: userInfo?.name,
+            hostelName: shippingAddress.hostelName,
+            roomNumber: shippingAddress.roomNumber,
             phoneNumber: shippingAddress.phoneNumber,
-            instructions: shippingAddress.instructions,
-            country: "Nigeria",
           }
         : {
-            deliveryType: shippingAddress.deliveryType || "delivery",
+            deliveryType: "external",
             fullName: userInfo?.name,
-            address: shippingAddress.street || shippingAddress.address,
+            address: shippingAddress.street,
             city: shippingAddress.city,
-            state: shippingAddress.state,
-            postalCode: shippingAddress.zipCode || shippingAddress.postalCode,
-            phoneNumber: shippingAddress.phoneNumber,
+            postalCode: shippingAddress.zipCode,
             country: shippingAddress.country || "Nigeria",
           }
       : null,
@@ -346,26 +344,17 @@ const PlaceOrder = ({ categories }) => {
                   <p className="font-medium">{userInfo?.name}</p>
                   <p className="text-gray-600 text-[8px] sm:text-sm">{userInfo?.email}</p>
 
-                  {shippingAddress.deliveryType === "pickup" ? (
+                  {shippingAddress.deliveryType === "campus" ? (
                     <div className="text-gray-700 mt-1 text-[9px] sm:text-sm">
-                      <p className="font-medium">Pickup Order</p>
-                      {shippingAddress.phoneNumber && <p>Phone: {shippingAddress.phoneNumber}</p>}
-                      {shippingAddress.instructions && <p>Note: {shippingAddress.instructions}</p>}
+                      <p>{shippingAddress.hostelName}</p>
+                      <p>Room: {shippingAddress.roomNumber}</p>
+                      <p>Phone: {shippingAddress.phoneNumber}</p>
                     </div>
                   ) : (
-                    <div className="text-gray-700 mt-1 text-[9px] sm:text-sm">
-                      <p>
-                        {[
-                          shippingAddress?.street || shippingAddress?.address,
-                          shippingAddress?.city,
-                          shippingAddress?.state,
-                          shippingAddress?.country,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </p>
-                      {shippingAddress?.phoneNumber && <p>Phone: {shippingAddress.phoneNumber}</p>}
-                    </div>
+                    <p className="text-gray-700 mt-1 text-[9px] sm:text-sm">
+                      {shippingAddress?.street}, {shippingAddress?.zipCode},{" "}
+                      {shippingAddress?.city}
+                    </p>
                   )}
                 </div>
 
@@ -510,11 +499,11 @@ const PlaceOrder = ({ categories }) => {
 
                 <div className="flex justify-between text-gray-600">
                   <span>
-                    {shippingAddress?.deliveryType === "pickup"
-                      ? "Pickup"
-                      : "Nationwide Delivery"}
+                    {shippingAddress?.deliveryType === "campus"
+                      ? "Campus Delivery"
+                      : "Off-Campus Delivery"}
                   </span>
-                  <span>{shippingCost === 0 ? "Free" : formatNaira(shippingCost)}</span>
+                  <span>{formatNaira(shippingCost)}</span>
                 </div>
 
                 <div className="flex justify-between text-gray-600">

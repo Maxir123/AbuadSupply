@@ -283,9 +283,9 @@ const AllVendorsTable = () => {
       cell: ({ row }) => <span className="text-xs sm:text-sm font-medium">{row.original.phoneNumber || 'N/A'}</span>
     },
     {
-      accessorKey: "businessName",
-      header: "Store / Business",
-      cell: ({ row }) => <span className="text-xs sm:text-sm">{row.original.businessName || 'N/A'}</span>
+      accessorKey: "matricNumber",
+      header: "Matric",
+      cell: ({ row }) => <span className="text-xs sm:text-sm">{row.original.matricNumber || 'N/A'}</span>
     },
     {
       accessorKey: "status",
@@ -392,7 +392,7 @@ const AllVendorsTable = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-card rounded-xl border border-border shadow-xs">
         <div>
           <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground">Vendors</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Manage registered stores and vendors across Nigeria</p>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Manage registered campus stores and vendors</p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Badge variant="secondary" className="text-xs px-2.5 py-1 font-semibold">
@@ -469,8 +469,8 @@ const AllVendorsTable = () => {
                     <span className="font-medium text-foreground truncate block">{vendor.phoneNumber || 'N/A'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Location</span>
-                    <span className="font-medium text-foreground truncate block">{[vendor.city, vendor.state].filter(Boolean).join(", ") || 'N/A'}</span>
+                    <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Matric No.</span>
+                    <span className="font-medium text-foreground truncate block">{vendor.matricNumber || 'N/A'}</span>
                   </div>
                   <div className="col-span-2 pt-1 border-t border-border/50 flex justify-between items-center text-xs text-muted-foreground">
                     <span>Joined:</span>
@@ -628,7 +628,7 @@ const AllVendorsTable = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-muted/10 rounded-xl border border-border/60">
                 <div className="space-y-2 text-xs">
                   <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Contact Number</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{selectedVendor.phoneNumber || 'N/A'}</p></div>
-                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Store / Location</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{[selectedVendor.businessName, selectedVendor.city, selectedVendor.state].filter(Boolean).join(" • ") || 'N/A'}</p></div>
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Matric Number</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{selectedVendor.matricNumber || 'N/A'}</p></div>
                 </div>
                 <div className="space-y-2 text-xs">
                   <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Bank Name</span><p className="font-medium">{selectedVendor.vendorBankInfo?.bankName || 'Not configured'}</p></div>
@@ -636,10 +636,10 @@ const AllVendorsTable = () => {
                 </div>
               </div>
 
-              {selectedVendor.governmentId?.url && (
+              {selectedVendor.studentIdCard?.url && (
                 <div className="pt-2 border-t">
-                  <p className="text-xs font-semibold text-muted-foreground mb-2">Verification Document (Government ID)</p>
-                  <img src={selectedVendor.governmentId.url} alt="ID" className="max-h-48 w-auto object-contain border border-border rounded-lg bg-muted/20 p-1" />
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Verification Document (Student ID)</p>
+                  <img src={selectedVendor.studentIdCard.url} alt="ID" className="max-h-48 w-auto object-contain border border-border rounded-lg bg-muted/20 p-1" />
                 </div>
               )}
             </div>
@@ -708,14 +708,14 @@ const AllVendorsTable = () => {
         <DialogContent className="w-[92vw] max-w-sm p-4 sm:p-6 rounded-xl">
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg font-bold">Reject Vendor</DialogTitle>
-            <DialogDescription className="text-xs sm:text-sm">Please provide a reason. This will be sent to the vendor&apos;s email.</DialogDescription>
+            <DialogDescription className="text-xs sm:text-sm">Please provide a reason. This will be sent to the student's email.</DialogDescription>
           </DialogHeader>
           <div className="py-1">
             <Label className="text-xs sm:text-sm font-semibold">Reason for Rejection *</Label>
             <Input
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Incomplete business or bank details"
+              placeholder="e.g. Blurry ID card or unverified student status"
               className="h-9 sm:h-10 text-xs sm:text-sm mt-1.5"
             />
           </div>
@@ -738,7 +738,7 @@ const AllVendorsTable = () => {
             <Input
               value={moreInfoReason}
               onChange={(e) => setMoreInfoReason(e.target.value)}
-              placeholder="e.g. Please provide clearer business or ID details"
+              placeholder="e.g. Please re-upload a clearer photo of your matric card"
               className="h-9 sm:h-10 text-xs sm:text-sm mt-1.5"
             />
           </div>

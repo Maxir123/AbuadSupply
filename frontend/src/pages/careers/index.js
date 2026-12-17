@@ -48,7 +48,7 @@ const Careers = () => {
     <>
       <Head>
         <title>Careers | AbuadSupply</title>
-        <meta name="description" content="Join the AbuadSupply team. Explore open positions at one of Nigeria's fastest-growing online marketplaces." />
+        <meta name="description" content="Join the AbuadSupply team. Explore open positions at ABUAD's premier campus marketplace." />
       </Head>
       <Header />
 
@@ -63,7 +63,7 @@ const Careers = () => {
             Join Our Team
           </h1>
           <p className="text-blue-100 text-sm md:text-xs sm:text-base md:text-lg max-w-xl mx-auto">
-            Help us build the future of online commerce in Nigeria. Find your role below.
+            Help us build the future of campus commerce at ABUAD. Find your role below.
           </p>
         </div>
       </div>

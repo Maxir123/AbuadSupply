@@ -463,15 +463,11 @@ const AllOrdersTable = () => {
                     )}
                     {singleOrder.shippingAddress?.deliveryType === "campus" ? (
                       <p className="text-xs text-slate-500 mt-0.5">
-                        🏠 {[singleOrder.shippingAddress?.roomNumber, singleOrder.shippingAddress?.hostelName].filter(Boolean).join(", ")}
-                      </p>
-                    ) : singleOrder.shippingAddress?.deliveryType === "pickup" ? (
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        🏪 Pickup Order
+                        🏠 {singleOrder.shippingAddress?.roomNumber}, {singleOrder.shippingAddress?.hostelName} Hostel
                       </p>
                     ) : singleOrder.shippingAddress?.address ? (
                       <p className="text-xs text-slate-500 mt-0.5">
-                        📍 {[singleOrder.shippingAddress.address, singleOrder.shippingAddress.city, singleOrder.shippingAddress.state].filter(Boolean).join(", ")}
+                        📍 {singleOrder.shippingAddress.address}, {singleOrder.shippingAddress.city}
                       </p>
                     ) : null}
                   </CardContent>
@@ -513,8 +509,8 @@ const AllOrdersTable = () => {
                               {vendor?.phoneNumber && (
                                 <p className="text-[10px] text-slate-500">📞 {vendor.phoneNumber}</p>
                               )}
-                              {(vendor?.city || vendor?.state) && (
-                                <p className="text-[10px] text-slate-500">📍 {[vendor.city, vendor.state].filter(Boolean).join(", ")}</p>
+                              {vendor?.vendorType === "student" && vendor?.matricNumber && (
+                                <p className="text-[10px] text-slate-500">🎓 {vendor.matricNumber}</p>
                               )}
                             </div>
                             <div className="flex items-center gap-2 flex-col items-end">

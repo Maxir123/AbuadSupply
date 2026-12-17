@@ -201,8 +201,8 @@ const ApplicationDetail = () => {
                   {application.businessName || application.fullName || application.user?.name || application.name || 'Application'}
                 </h2>
                 <div className="flex gap-1 md:gap-2">
-                  <Badge variant="secondary" className="text-[6px] px-1 py-0 uppercase md:text-xs md:px-2 md:py-0.5">
-                    {application.businessType || "Vendor"}
+                  <Badge variant={application.vendorType === "student" ? "default" : "secondary"} className="text-[6px] px-1 py-0 uppercase md:text-xs md:px-2 md:py-0.5">
+                    {application.vendorType || "Unknown"}
                   </Badge>
                   <Badge className={`text-[6px] px-1 py-0 uppercase ${statusColors[application.status] || "bg-gray-100 text-gray-800 border-gray-200"} md:text-xs md:px-2 md:py-0.5`} variant="outline">
                     {application.status ? application.status.replace("_", " ") : "UNKNOWN"}
@@ -251,19 +251,33 @@ const ApplicationDetail = () => {
                   </Card>
                 )}
 
+                {application.vendorType === "student" && (
                   <Card className="shadow-sm border-gray-200">
                     <CardHeader className="p-1 pb-0 md:p-3 md:pb-1">
-                      <CardTitle className="text-[8px] font-bold md:text-sm">Store &amp; Business Details</CardTitle>
+                      <CardTitle className="text-[8px] font-bold md:text-sm">Student Details</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-1 grid grid-cols-2 gap-0.5 text-[8px] md:p-3 md:gap-1 md:text-sm">
+                      <div><span className="text-gray-400">Matric</span><br /><span className="font-medium">{application.matricNumber || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Level</span><br /><span className="font-medium">{application.level || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Dept</span><br /><span className="font-medium">{application.department || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Faculty</span><br /><span className="font-medium">{application.faculty || "N/A"}</span></div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {application.vendorType === "external" && (
+                  <Card className="shadow-sm border-gray-200">
+                    <CardHeader className="p-1 pb-0 md:p-3 md:pb-1">
+                      <CardTitle className="text-[8px] font-bold md:text-sm">Business Details</CardTitle>
                     </CardHeader>
                     <CardContent className="p-1 grid grid-cols-2 gap-0.5 text-[8px] md:p-3 md:gap-1 md:text-sm">
                       <div><span className="text-gray-400">Business</span><br /><span className="font-medium">{application.businessName || "N/A"}</span></div>
-                      <div><span className="text-gray-400">Category</span><br /><span className="font-medium">{application.businessType || "N/A"}</span></div>
-                      <div><span className="text-gray-400">Location</span><br /><span className="font-medium">{[application.city, application.state].filter(Boolean).join(", ") || "N/A"}</span></div>
-                      <div><span className="text-gray-400">Address</span><br /><span className="font-medium">{application.address || "N/A"}</span></div>
+                      <div><span className="text-gray-400">Type</span><br /><span className="font-medium">{application.businessType || "N/A"}</span></div>
                       <div><span className="text-gray-400">CAC</span><br /><span className="font-medium">{application.cacNumber || "N/A"}</span></div>
                       <div><span className="text-gray-400">Social</span><br /><span className="font-medium">{application.socialMediaUrl ? <a href={application.socialMediaUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-[7px] md:text-xs">Link</a> : "N/A"}</span></div>
                     </CardContent>
                   </Card>
+                )}
 
                 <Card className="shadow-sm border-gray-200">
                   <CardHeader className="p-1 pb-0 md:p-3 md:pb-1">
@@ -313,11 +327,24 @@ const ApplicationDetail = () => {
                     <CardTitle className="text-[8px] font-bold md:text-sm">Documents</CardTitle>
                   </CardHeader>
                   <CardContent className="p-1 space-y-1 md:p-3 md:space-y-2">
-                    <DocumentCard title="Govt. ID" doc={application.governmentId} />
-                    <DocumentCard title="Utility Bill" doc={application.utilityBill} />
-                    <DocumentCard title="CAC Cert" doc={application.cacCertificate} />
-                    {!application.governmentId?.url && !application.utilityBill?.url && !application.cacCertificate?.url && (
-                      <div className="text-[7px] text-gray-400 md:text-sm">No documents.</div>
+                    {application.vendorType === "student" && (
+                      <>
+                        <DocumentCard title="Student ID" doc={application.studentIdCard} />
+                        <DocumentCard title="Selfie ID" doc={application.selfieHoldingId} />
+                        {!application.studentIdCard?.url && !application.selfieHoldingId?.url && (
+                          <div className="text-[7px] text-gray-400 md:text-sm">No documents.</div>
+                        )}
+                      </>
+                    )}
+                    {application.vendorType === "external" && (
+                      <>
+                        <DocumentCard title="Govt. ID" doc={application.governmentId} />
+                        <DocumentCard title="Utility Bill" doc={application.utilityBill} />
+                        <DocumentCard title="CAC Cert" doc={application.cacCertificate} />
+                        {!application.governmentId?.url && !application.utilityBill?.url && !application.cacCertificate?.url && (
+                          <div className="text-[7px] text-gray-400 md:text-sm">No documents.</div>
+                        )}
+                      </>
                     )}
                   </CardContent>
                 </Card>

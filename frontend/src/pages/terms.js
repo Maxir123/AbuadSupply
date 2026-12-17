@@ -200,10 +200,10 @@ const TermsOfService = () => {
                 </p>
 
                 <p className="mt-4">
-                  Abuad Supply welcomes individual sellers, entrepreneurs, and
-                  registered businesses across Nigeria. Verification and
-                  documentation requirements apply uniformly according to
-                  marketplace compliance standards.
+                  Abuad Supply may support different vendor categories,
+                  including student vendors and external/business vendors.
+                  Different categories may have different information,
+                  documentation, fees or verification requirements.
                 </p>
 
                 <p className="mt-4">
@@ -228,7 +228,8 @@ const TermsOfService = () => {
                     Vendor identity and contact information must be accurate.
                   </li>
                   <li>
-                    Identity and contact information must be accurate and verifiable.
+                    School or student information must be genuine where
+                    applicable.
                   </li>
                   <li>
                     Business information and documents must be genuine where
@@ -552,8 +553,8 @@ const TermsOfService = () => {
                 </p>
 
                 <p className="mt-4">
-                  Eligible orders may be delivered to supported addresses across
-                  Nigeria or collected via pickup.
+                  Eligible campus orders may be delivered to supported hostel,
+                  room or campus locations.
                 </p>
 
                 <p className="mt-4">

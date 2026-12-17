@@ -36,7 +36,7 @@ const userSchema = new mongoose.Schema(
     },
     addresses: [
       {
-        deliveryType: { type: String, enum: ["delivery", "pickup", "external", "campus"], default: "delivery" },
+        deliveryType: { type: String, enum: ["campus", "external"], default: "external" },
         country: String,
         state: String,
         city: String,

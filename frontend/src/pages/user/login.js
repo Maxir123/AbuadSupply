@@ -130,11 +130,11 @@ function BrandPanel() {
           Abuad Supply · 2025
         </span>
         <h1 className="mt-6 text-4xl lg:text-[2.6rem] leading-[1.12] font-semibold font-['Space_Grotesk'] tracking-tight">
-          Nigeria commerce,
+          Campus commerce,
           <br /> sorted.
         </h1>
         <p className="mt-4 text-[15px] leading-relaxed text-white/60 max-w-[300px]">
-          Buy from verified Nigerian vendors, book trusted services, and track every order from one account.
+          Buy from real ABUAD vendors, book campus services, and track every order from one account.
         </p>
       </div>
 
@@ -165,7 +165,7 @@ function BrandPanel() {
 
       <div className="relative flex items-center gap-2 text-[13px] text-white/50">
         <span className="h-1.5 w-1.5 rounded-full bg-green-500 shrink-0" />
-        Verified sellers &amp; secure Paystack checkout
+        Vendors are verified with a student ID before they go live
       </div>
     </div>
   );
@@ -178,7 +178,7 @@ function MobileBrandStrip() {
         Abuad Supply · 2025
       </span>
       <h1 className="mt-1.5 text-2xl font-semibold font-['Space_Grotesk'] tracking-tight">
-        Nigerian commerce, sorted.
+        Campus commerce, sorted.
       </h1>
     </div>
   );
@@ -196,7 +196,7 @@ function LoginForm() {
             signIn: {
               start: {
                 title: "Welcome back",
-                subtitle: "Sign in to shop, track orders, and book trusted services",
+                subtitle: "Sign in to shop, sell, or book a campus service",
               },
             },
           }}

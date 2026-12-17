@@ -57,7 +57,7 @@ const ServicesIndex = () => {
   return (
     <AdminLayout>
       <Head>
-        <title>Services | AbuadSupply Admin</title>
+        <title>Campus Services | AbuadSupply Admin</title>
       </Head>
 
       <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-7xl mx-auto">
@@ -66,7 +66,7 @@ const ServicesIndex = () => {
           <div>
             <h1 className="text-xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
               <Briefcase className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 shrink-0" />
-              Services
+              Campus Services
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Manage platform services like tutoring and event planning.</p>
           </div>
@@ -81,7 +81,7 @@ const ServicesIndex = () => {
         <Card className="border-gray-200/80 shadow-sm">
           <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
             <CardTitle className="text-base sm:text-lg">All Services</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">A list of all services registered on the platform.</CardDescription>
+            <CardDescription className="text-xs sm:text-sm">A list of all campus services registered on the platform.</CardDescription>
           </CardHeader>
           <CardContent className="p-3 sm:p-6 pt-2 sm:pt-2">
             {loading ? (

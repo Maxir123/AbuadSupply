@@ -34,13 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
+import { formatNaira } from "@/utils/format";
 
 const AllCustomersTable = () => {
   const dispatch = useDispatch();
@@ -205,17 +199,11 @@ const AllCustomersTable = () => {
     mainAddress: (() => {
       const a = user.addresses?.[0];
       if (!a) return "No address";
-      if (a.deliveryType === "campus" || a.hostelName) {
-        return `Campus: ${a.hostelName || "N/A"}, Rm ${a.roomNumber || "N/A"}`;
-      }
-      return a.street || a.city || "No address";
+      return [a.street, a.city, a.state].filter(Boolean).join(", ") || "No address";
     })(),
     fullAddress:
       user.addresses
         ?.map((a) => {
-          if (a.deliveryType === "campus" || a.hostelName) {
-            return `Campus: ${a.hostelName || "N/A"}, Rm ${a.roomNumber || "N/A"}`;
-          }
           const parts = [a.street, a.city, a.state, a.country].filter(Boolean);
           return parts.length > 0 ? parts.join(", ") : "No address";
         })

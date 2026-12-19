@@ -14,14 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { getFinanceSummary, getWithdrawalRequests, getLedger, approveWithdrawal, rejectWithdrawal } from "@/redux/slices/financeSlice";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
+import { formatNaira } from "@/utils/format";
 
 const BankOverview = () => {
   const dispatch = useDispatch();

@@ -17,6 +17,8 @@ import Footer from "@/components/layout/Footer";
 import ProductCard from "@/components/product/ProductCard";
 import CountdownTimer from "@/components/routes/sales/CountdownTimer";
 import { createProductReview } from "@/redux/slices/productSlice";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
+import { formatNaira, koboToNaira } from "@/utils/format";
 
 import { FaMicrochip, FaMemory, FaHdd, FaDesktop, FaBatteryFull, FaCamera, FaRuler, FaWeight, FaPalette } from "react-icons/fa";
 import { FaCogs } from "react-icons/fa";
@@ -236,7 +238,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
         <meta property="og:site_name" content="Abuad Supply" />
         
         {/* Product Price Tags for rich previews */}
-        <meta property="product:price:amount" content={sale.discountPrice} />
+        <meta property="product:price:amount" content={koboToNaira(sale.discountPrice)} />
         <meta property="product:price:currency" content="NGN" />
 
         {/* Twitter */}
@@ -343,12 +345,12 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
 
                 {/* Pricing – smaller */}
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-4xl font-black text-red-600">₦{matchedVariant?.amount || sale.discountPrice}</span>
-                  {sale.originalPrice > sale.discountPrice && (
+                  <span className="text-2xl sm:text-4xl font-black text-red-600">{formatNaira(matchedVariant?.amount || sale.discountPrice)}</span>
+                  {sale.originalPrice > (matchedVariant?.amount || sale.discountPrice) && (
                     <>
-                      <span className="text-base sm:text-xl text-gray-400 line-through">₦{sale.originalPrice}</span>
+                      <span className="text-base sm:text-xl text-gray-400 line-through">{formatNaira(sale.originalPrice)}</span>
                       <span className="bg-green-100 text-green-700 text-[10px] sm:text-sm font-bold px-2 md:px-1.5 sm:px-2 py-0.5 rounded-full">
-                        Save ₦{(sale.originalPrice - (matchedVariant?.amount || sale.discountPrice)).toFixed(2)}
+                        Save {formatNaira(sale.originalPrice - (matchedVariant?.amount || sale.discountPrice))}
                       </span>
                     </>
                   )}
@@ -377,7 +379,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   <div 
                     className={`text-gray-800 [&_*]:!text-gray-800 text-sm md:text-xs sm:text-sm leading-relaxed prose prose-sm max-w-none transition-all duration-300 overflow-hidden ${isDescriptionExpanded ? 'max-h-none' : 'max-h-32 md:max-h-48'}`}
                     style={!isDescriptionExpanded ? { WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' } : {}}
-                    dangerouslySetInnerHTML={{ __html: sale.description }} 
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(sale.description) }} 
                   />
                   <button 
                     className={`text-emerald-600 font-semibold text-xs hover:underline focus:outline-none flex items-center gap-1 ${!isDescriptionExpanded ? 'absolute bottom-0 left-0 bg-white/80 pr-2 pt-4 w-full text-left' : 'mt-2'}`}
@@ -459,7 +461,7 @@ const SaleProductDetails = ({ sale, relatedSales }) => {
                   >
                     <FaShoppingCart className="text-sm sm:text-base" />
                     <span className="truncate">
-                      Add to Cart — ₦{(sale.discountPrice * count).toFixed(2)}
+                      Add to Cart — {formatNaira((matchedVariant?.amount || sale.discountPrice) * count)}
                     </span>
                   </button>
                 </div>

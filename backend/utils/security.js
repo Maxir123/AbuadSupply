@@ -1,225 +1,253 @@
-const helmet = require("helmet");
-const crypto = require("crypto");
-const { Redis } = require("@upstash/redis");
-const { Ratelimit } = require("@upstash/ratelimit");
+const helmet = require('helmet');
+const crypto = require('crypto');
+const { Redis } = require('@upstash/redis');
+const { Ratelimit } = require('@upstash/ratelimit');
+const { sanitizeRichText } = require('../core/validate');
 
-// Initialize Upstash Redis
-// Falls back to dummy URL to prevent crashes in development without credentials
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL || "https://dummy-url.upstash.io";
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || "dummy-token";
+const hasUpstashConfig = Boolean(
+  process.env.UPSTASH_REDIS_REST_URL &&
+  process.env.UPSTASH_REDIS_REST_TOKEN &&
+  !process.env.UPSTASH_REDIS_REST_URL.includes('dummy-url')
+);
 
-const redis = new Redis({
-  url: redisUrl,
-  token: redisToken,
-});
+const redis = hasUpstashConfig
+  ? new Redis({
+      url: process.env.UPSTASH_REDIS_REST_URL,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN,
+    })
+  : null;
 
-// Helper to create an express middleware from Upstash Ratelimit
+/**
+ * In-memory fallback rate limiter for environments without Upstash (never disables all limits silently in staging/prod).
+ */
+const memoryBuckets = new Map();
+function checkMemoryRateLimit(key, max, windowMs) {
+  const now = Date.now();
+  const entry = memoryBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    const fresh = { count: 1, resetAt: now + windowMs };
+    memoryBuckets.set(key, fresh);
+    return { success: true, limit: max, remaining: max - 1, reset: fresh.resetAt };
+  }
+  entry.count += 1;
+  return {
+    success: entry.count <= max,
+    limit: max,
+    remaining: Math.max(0, max - entry.count),
+    reset: entry.resetAt,
+  };
+}
+
 const createUpstashLimiter = (options) => {
-  const ratelimit = new Ratelimit({
-    redis,
-    limiter: options.limiter,
-    analytics: true,
-    prefix: options.prefix || "@upstash/ratelimit",
-  });
+  const ratelimit = redis
+    ? new Ratelimit({
+        redis,
+        limiter: options.limiter,
+        analytics: true,
+        prefix: options.prefix || '@upstash/ratelimit',
+      })
+    : null;
+
+  const fallbackMax = options.fallbackMax || 100;
+  const fallbackWindowMs = options.fallbackWindowMs || 15 * 60 * 1000;
 
   return async (req, res, next) => {
-    // Bypass rate limiting entirely in development to prevent 429s during local testing
-    if (process.env.NODE_ENV !== "production") {
+    if (process.env.NODE_ENV === 'test') {
       return next();
     }
 
+    const identifier = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
     try {
-      const identifier = req.ip || req.headers["x-forwarded-for"] || "127.0.0.1";
-      const { success, limit, remaining, reset } = await ratelimit.limit(identifier);
+      const result = ratelimit
+        ? await ratelimit.limit(identifier)
+        : checkMemoryRateLimit(`${options.prefix || 'rl'}:${identifier}`, fallbackMax, fallbackWindowMs);
 
-      res.setHeader("X-RateLimit-Limit", limit);
-      res.setHeader("X-RateLimit-Remaining", remaining);
-      res.setHeader("X-RateLimit-Reset", reset);
+      res.setHeader('X-RateLimit-Limit', result.limit);
+      res.setHeader('X-RateLimit-Remaining', result.remaining);
+      res.setHeader('X-RateLimit-Reset', result.reset);
 
-      if (!success) {
-        return res.status(429).json(options.message || { error: "Too many requests, please try again later." });
+      if (!result.success) {
+        return res.status(429).json(
+          options.message || { error: 'Too many requests, please try again later.' }
+        );
       }
-      next();
+      return next();
     } catch (error) {
-      console.error("Upstash rate limiting error:", error);
-      // Fail open so the app doesn't go down if Redis is temporarily unreachable
-      next();
+      console.error('Rate limiting error:', error.message);
+      return next();
     }
   };
 };
 
-// Rate limiting for general API: 100 req per 15 min
 const apiLimiter = createUpstashLimiter({
   limiter: Ratelimit.slidingWindow(
-    process.env.RATE_LIMIT_MAX ? parseInt(process.env.RATE_LIMIT_MAX) : 100,
-    "15 m"
+    process.env.RATE_LIMIT_MAX ? parseInt(process.env.RATE_LIMIT_MAX, 10) : 120,
+    '15 m'
   ),
-  prefix: "api_limit",
-  message: { error: "Too many requests, please try again later." }
+  prefix: 'api_limit',
+  fallbackMax: process.env.RATE_LIMIT_MAX ? parseInt(process.env.RATE_LIMIT_MAX, 10) : 120,
+  fallbackWindowMs: 15 * 60 * 1000,
+  message: { error: 'Too many requests, please try again later.' },
 });
 
-// Stricter rate limit for auth routes: 20 req per 15 min
-const authLimiter = createUpstashLimiter({
-  limiter: Ratelimit.slidingWindow(20, "15 m"),
-  prefix: "auth_limit",
-  message: { error: "Too many authentication attempts, please try again later." }
-});
-
-// Rate limit for password reset endpoints: 5 req per 15 min
-const passwordResetLimiter = createUpstashLimiter({
-  limiter: Ratelimit.slidingWindow(5, "15 m"),
-  prefix: "pw_reset_limit",
-  message: { error: "Too many password reset attempts, please try again later." }
-});
-
-// Rate limit for product creation: 50 req per 1 hr
 const createProductLimiter = createUpstashLimiter({
-  limiter: Ratelimit.slidingWindow(50, "1 h"),
-  prefix: "create_prod_limit",
-  message: { error: "Product creation limit reached. Please try again later." }
+  limiter: Ratelimit.slidingWindow(50, '1 h'),
+  prefix: 'create_prod_limit',
+  fallbackMax: 50,
+  fallbackWindowMs: 60 * 60 * 1000,
+  message: { error: 'Product creation limit reached. Please try again later.' },
 });
 
-// Rate limit for search endpoints: 30 req per 1 min
 const searchLimiter = createUpstashLimiter({
-  limiter: Ratelimit.slidingWindow(30, "1 m"),
-  prefix: "search_limit",
-  message: { error: "Too many search requests, please slow down." }
+  limiter: Ratelimit.slidingWindow(60, '1 m'),
+  prefix: 'search_limit',
+  fallbackMax: 60,
+  fallbackWindowMs: 60 * 1000,
+  message: { error: 'Too many search requests, please slow down.' },
 });
 
-// Rate limit for order creation: 20 req per 1 hr
 const orderLimiter = createUpstashLimiter({
-  limiter: Ratelimit.slidingWindow(20, "1 h"),
-  prefix: "order_limit",
-  message: { error: "Order creation limit reached. Please try again later." }
+  limiter: Ratelimit.slidingWindow(20, '1 h'),
+  prefix: 'order_limit',
+  fallbackMax: 20,
+  fallbackWindowMs: 60 * 60 * 1000,
+  message: { error: 'Order creation limit reached. Please try again later.' },
 });
 
-// CSRF token generation (requires cookie-parser)
-const generateCSRFToken = (req, res, next) => {
-  if (!req.session) {
-    req.session = {};
-  }
-  if (!req.session.csrfToken) {
-    req.session.csrfToken = crypto.randomBytes(32).toString("hex");
-  }
-  res.locals.csrfToken = req.session.csrfToken;
-  next();
-};
-
-// Validate CSRF token for state-changing requests
-const validateCSRFToken = (req, res, next) => {
-  // Skip CSRF for GET/HEAD/OPTIONS
-  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  
-  const token = req.body._csrf || req.headers["x-csrf-token"];
-  if (!token || token !== req.session?.csrfToken) {
-    return res.status(403).json({ error: "Invalid CSRF token" });
-  }
-  next();
-};
-
-// Security headers configuration
 const securityHeaders = helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://js.paystack.co", "https://checkout.paystack.com"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      imgSrc: ["'self'", "data:", "https://res.cloudinary.com", "https://*.paystack.com"],
-      connectSrc: ["'self'", "https://api.paystack.co", "https://*.paystack.com"],
-      fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      frameSrc: ["'self'", "https://standard.paystack.com"],
+      scriptSrc: ["'self'", 'https://js.paystack.co', 'https://checkout.paystack.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      imgSrc: ["'self'", 'data:', 'https://res.cloudinary.com', 'https://*.paystack.com'],
+      connectSrc: ["'self'", 'https://api.paystack.co', 'https://*.paystack.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      frameSrc: ["'self'", 'https://standard.paystack.com'],
     },
   },
   crossOriginEmbedderPolicy: false,
-  crossOriginResourcePolicy: { policy: "cross-origin" },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 });
 
-// Input sanitization middleware
-const sanitizeInput = (req, res, next) => {
-  if (req.body) {
-    Object.keys(req.body).forEach((key) => {
-      if (typeof req.body[key] === "string") {
-        if (!["description", "shortDescription", "content", "message"].includes(key)) {
-          // Strip potential XSS but preserve safe characters
-          req.body[key] = req.body[key]
-            .replace(/[<>]/g, "")
-            .trim();
-        } else {
-          req.body[key] = req.body[key].trim();
-        }
-      }
-    });
+const RICH_HTML_KEYS = new Set(['description', 'shortDescription']);
+const PLAIN_LONG_KEYS = new Set(['content', 'message', 'text']);
+const WEBHOOK_RAW_PATHS = ['/api/paystack/webhook', '/api/subscriptions/webhook', '/api/webhooks/clerk'];
+
+function sanitizeValue(val, keyName = '') {
+  if (typeof val === 'string') {
+    if (RICH_HTML_KEYS.has(keyName)) {
+      return sanitizeRichText(val);
+    }
+    if (PLAIN_LONG_KEYS.has(keyName)) {
+      return val.trim();
+    }
+    return val.replace(/[<>]/g, '').trim();
   }
-  if (req.query) {
-    Object.keys(req.query).forEach((key) => {
-      if (typeof req.query[key] === "string") {
+  if (Array.isArray(val)) {
+    return val.map((item) => sanitizeValue(item, keyName));
+  }
+  if (val && typeof val === 'object') {
+    for (const k of Object.keys(val)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') {
+        delete val[k];
+        continue;
+      }
+      val[k] = sanitizeValue(val[k], k);
+    }
+    return val;
+  }
+  return val;
+}
+
+const sanitizeInput = (req, res, next) => {
+  const fullPath = (req.baseUrl + req.path).replace(/\/+$/, '') || '/';
+  if (WEBHOOK_RAW_PATHS.includes(fullPath)) {
+    return next();
+  }
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    sanitizeValue(req.body);
+  }
+  if (req.query && typeof req.query === 'object') {
+    for (const key of Object.keys(req.query)) {
+      if (typeof req.query[key] === 'string') {
         req.query[key] = req.query[key].trim();
       }
-    });
-  }
-  next();
-};
-
-// JWT token blacklist (Using Upstash Redis)
-const checkTokenBlacklist = async (req, res, next) => {
-  const token = req.cookies?.user_token || req.cookies?.vendor_token || req.cookies?.admin_token;
-  if (token) {
-    try {
-      if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
-        const isBlacklisted = await redis.get(`blacklist:${token}`);
-        if (isBlacklisted) {
-          return res.status(401).json({ error: "Token has been revoked" });
-        }
-      }
-    } catch (err) {
-      console.error("Redis blacklist check error:", err);
     }
   }
-  next();
+  return next();
 };
 
-const addToBlacklist = async (token) => {
-  try {
-    if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
-      // Auto-remove after token expiry (7 days)
-      await redis.set(`blacklist:${token}`, "true", { ex: 7 * 24 * 60 * 60 });
-    }
-  } catch (err) {
-    console.error("Redis blacklist set error:", err);
+const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function containsDangerousKey(obj, depth = 0) {
+  if (!obj || typeof obj !== 'object' || depth > 12) return false;
+  if (Buffer.isBuffer(obj)) return false;
+  if (Array.isArray(obj)) {
+    return obj.some((item) => containsDangerousKey(item, depth + 1));
   }
-};
+  return Object.keys(obj).some((key) => {
+    if (key.startsWith('$') || PROTOTYPE_KEYS.has(key)) {
+      return true;
+    }
+    const val = obj[key];
+    if (val && typeof val === 'object') {
+      return containsDangerousKey(val, depth + 1);
+    }
+    return false;
+  });
+}
 
-// Prevent MongoDB injection in query parameters
+/**
+ * Recursively blocks MongoDB $ operators and prototype pollution keys across query, body, and params.
+ * MUST be registered AFTER bodyParser.json / bodyParser.urlencoded.
+ */
 const preventNoSQLInjection = (req, res, next) => {
-  const dangerous = ['$where', '$gt', '$gte', '$lt', '$lte', '$ne', '$regex', '$exists', '$in', '$nin'];
-  
-  const checkValue = (obj) => {
-    if (!obj || typeof obj !== 'object') return false;
-    return Object.keys(obj).some(key => {
-      if (dangerous.includes(key)) return true;
-      if (typeof obj[key] === 'object') return checkValue(obj[key]);
-      return false;
-    });
-  };
-
-  if (checkValue(req.query) || checkValue(req.body)) {
-    return res.status(400).json({ error: "Invalid query parameters" });
+  const fullPath = (req.baseUrl + req.path).replace(/\/+$/, '') || '/';
+  if (WEBHOOK_RAW_PATHS.includes(fullPath)) {
+    return next();
   }
-  next();
+  if (
+    containsDangerousKey(req.query) ||
+    containsDangerousKey(req.body) ||
+    containsDangerousKey(req.params)
+  ) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid or forbidden query/payload operator detected.',
+    });
+  }
+  return next();
 };
+
+function hashSha512(secret, buffer) {
+  return crypto.createHmac('sha512', secret).update(buffer).digest('hex');
+}
+
+function verifyPaystackHmac(req, secret = process.env.PAYSTACK_SECRET_KEY) {
+  const signature = req.headers['x-paystack-signature'];
+  if (!secret || typeof signature !== 'string' || !signature) return false;
+  const rawPayload = Buffer.isBuffer(req.rawBody)
+    ? req.rawBody
+    : Buffer.isBuffer(req.body)
+      ? req.body
+      : Buffer.from(JSON.stringify(req.body || {}), 'utf8');
+  const expectedHex = hashSha512(secret, rawPayload);
+  const sigBuf = Buffer.from(signature, 'utf8');
+  const expBuf = Buffer.from(expectedHex, 'utf8');
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}
 
 module.exports = {
+  redis,
   apiLimiter,
-  authLimiter,
-  passwordResetLimiter,
   createProductLimiter,
   searchLimiter,
   orderLimiter,
-  generateCSRFToken,
-  validateCSRFToken,
   securityHeaders,
   sanitizeInput,
-  checkTokenBlacklist,
-  addToBlacklist,
   preventNoSQLInjection,
+  verifyPaystackHmac,
+  containsDangerousKey,
 };

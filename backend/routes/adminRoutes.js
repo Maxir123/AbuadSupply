@@ -1,16 +1,10 @@
 const express = require("express");
-const { isAdmin } = require("../middleware/authMiddleware"); 
+const { isAdmin } = require("../middleware/authMiddleware");
 const path = require('path');
 const multer = require('multer');
-const { AUTH_MESSAGES } = require("../utils/errorMessages");
 const {
-     registerAdmin, 
-    loginAdmin, 
-    forgotPasswordAdmin,
-    resetPasswordAdmin,
     getAdminProfile,
     updateAdminProfile,
-    logoutAdmin,
     getAllUsers, 
     getUserById,
     updateUser, 
@@ -35,6 +29,7 @@ const {
     deleteOrder,
     updateOrderStatus,
     updateOrder,
+    assignDeliveryPerson,
     getUserOrders,
     getAllCategories,
     addCategory,
@@ -85,6 +80,7 @@ const {
     getVendorsPendingApproval,
     getCurrentAdmin,
     linkAdminClerkId,
+    getAuditLogs,
  } = require("../controllers/adminController");
 
 const {
@@ -153,6 +149,7 @@ router.get("/orders", isAdmin, getAllOrders);
 router.get("/orders/:id", isAdmin, getOrderById);
 router.get("/orders/user/:userId", isAdmin, getUserOrders);  
 router.put("/orders/:id/status", isAdmin, updateOrderStatus);
+router.put("/orders/:id/assign-delivery", isAdmin, assignDeliveryPerson);
 router.put("/orders/:id", isAdmin, updateOrder);
 
 router.delete("/orders/:id", isAdmin, deleteOrder);
@@ -254,6 +251,7 @@ router.delete('/brands/:id', isAdmin, deleteBrand);
 router.put("/security", isAdmin, updateAdminSecurity);
 
 router.get("/dashboard", isAdmin, getAdminDashboardStats);
+router.get("/audit-logs", isAdmin, getAuditLogs);
 
 router.get("/analytics/weekly-trends", isAdmin, getWeeklyTrends);
 router.get("/analytics/overview", isAdmin, getAnalyticsOverview);
@@ -315,22 +313,11 @@ const { adminGetAllReports, adminGetReportById, adminReviewReport } = require('.
 
 const { adminGetAllDisputes, adminDecideDispute, adminEscalateDispute } = require('../controllers/disputeController');
 const { adminGetAllCustomerWallets, adminAdjustCustomerWallet } = require('../controllers/customerWalletController');
-const { adminGetAllLoyalty, adminAdjustLoyalty } = require('../controllers/loyaltyController');
-const { adminGetReferrals } = require('../controllers/referralController');
-const {
-  createService,
-  updateService,
-  deleteService,
-  toggleServiceStatus,
-  getAllServicesAdmin,
-} = require('../controllers/adminServiceController');
 
 // Reports (Trust & Safety)
 router.get('/reports', isAdmin, adminGetAllReports);
 router.get('/reports/:id', isAdmin, adminGetReportById);
 router.put('/reports/:id', isAdmin, adminReviewReport);
-
-
 
 // Disputes
 router.get('/disputes', isAdmin, adminGetAllDisputes);
@@ -340,20 +327,6 @@ router.put('/disputes/:id/escalate', isAdmin, adminEscalateDispute);
 // Customer Wallets
 router.get('/customer-wallets', isAdmin, adminGetAllCustomerWallets);
 router.put('/customer-wallets/:id/adjust', isAdmin, adminAdjustCustomerWallet);
-
-// Loyalty
-router.get('/loyalty', isAdmin, adminGetAllLoyalty);
-router.put('/loyalty/:id/adjust', isAdmin, adminAdjustLoyalty);
-
-// Referrals
-router.get('/referrals', isAdmin, adminGetReferrals);
-
-// Marketplace Services
-router.get('/services', isAdmin, getAllServicesAdmin);
-router.post('/services', isAdmin, upload.array('images', 5), createService);
-router.put('/services/:id', isAdmin, upload.array('images', 5), updateService);
-router.delete('/services/:id', isAdmin, deleteService);
-router.patch('/services/:id/toggle', isAdmin, toggleServiceStatus);
 
 module.exports = router;
 

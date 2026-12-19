@@ -83,7 +83,7 @@ const Footer = () => {
               />
             </div>
             <p className="text-xs sm:text-sm text-gray-600 leading-snug sm:leading-relaxed">
-              Your campus delivery partner – fast, reliable, and always on time.
+              Your trusted Nigerian marketplace – fast, reliable, and always on time.
               We bring your favorite products right to your doorstep.
             </p>
           </div>
@@ -98,8 +98,8 @@ const Footer = () => {
               {[
                 { label: 'Flash Deals', href: '/deals' },
                 { label: 'Latest Products', href: '/products?filter=latest' },
-                { label: 'Best selling', href: '/products' },
-                { label: 'Sell on Abuad', href: '/vendor/dashboard' },
+                { label: 'Best Selling', href: '/products' },
+                { label: 'All Categories', href: '/categories' },
               ].map((item) => (
                 <li key={item.label}>
                   <Link
@@ -124,9 +124,8 @@ const Footer = () => {
               {[
                 { label: 'Your Account', href: '/user/profile' },
                 { label: 'Track Order', href: '/user/orders/track-order' },
-
-                { label: 'Careers', href: '/careers' },
                 { label: 'Help Center', href: '/support' },
+                { label: 'Become a Vendor', href: '/vendor' },
               ].map((item) => (
                 <li key={item.label}>
                   <Link
@@ -152,7 +151,7 @@ const Footer = () => {
                 <div className="bg-green-100 p-1.5 sm:p-2 rounded-full mr-2 sm:mr-3 shrink-0">
                   <FaMapMarkerAlt className="text-green-600 w-3 h-3 sm:w-4 sm:h-4" />
                 </div>
-                <span>Abuad, Nigeria</span>
+                <span>Nigeria (Nationwide)</span>
               </li>
               <li className="flex items-center sm:items-start">
                 <div className="bg-green-100 p-1.5 sm:p-2 rounded-full mr-2 sm:mr-3 shrink-0">
@@ -180,7 +179,7 @@ const Footer = () => {
                 Subscribe to our newsletter
               </h4>
               <p className="text-[11px] sm:text-sm text-gray-600 mt-0.5 sm:mt-1">
-                Get the latest deals and campus updates straight to your inbox.
+                Get the latest deals and marketplace updates straight to your inbox.
               </p>
             </div>
 

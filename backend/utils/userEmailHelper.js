@@ -11,7 +11,7 @@ async function sendWelcomeEmail(userEmail, userName) {
       <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${userName}</strong>, welcome to AbuadSupply! 🎉</p>
       
       <p style="margin:0 0 24px;color:#64748b;font-size:14px;line-height:1.6;">
-        We're thrilled to have you join the number one marketplace built exclusively for the Afe Babalola University campus. Whether you're looking for a quick bite, trendy fashion, or everyday essentials, we've got you covered.
+        We're thrilled to have you join Nigeria's trusted online marketplace. Whether you're looking for fresh groceries, trendy fashion, electronics, or everyday essentials, we've got you covered nationwide.
       </p>
 
       <h3 style="margin:0 0 16px;color:#334155;font-size:15px;font-weight:600;">Explore popular categories:</h3>
@@ -28,15 +28,15 @@ async function sendWelcomeEmail(userEmail, userName) {
           <td width="48%" style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px;text-align:center;">
             <span style="font-size:24px;display:block;margin-bottom:8px;">👕</span>
             <strong style="color:#334155;font-size:14px;display:block;margin-bottom:4px;">Fashion</strong>
-            <span style="color:#64748b;font-size:12px;">Trendy campus styles</span>
+            <span style="color:#64748b;font-size:12px;">Latest trends & styles</span>
           </td>
         </tr>
         <tr><td height="12" colspan="3"></td></tr> <!-- Row Spacer -->
         <tr>
           <td width="48%" style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px;text-align:center;">
-            <span style="font-size:24px;display:block;margin-bottom:8px;">📚</span>
-            <strong style="color:#334155;font-size:14px;display:block;margin-bottom:4px;">Study Essentials</strong>
-            <span style="color:#64748b;font-size:12px;">Stationery & supplies</span>
+            <span style="font-size:24px;display:block;margin-bottom:8px;">🏠</span>
+            <strong style="color:#334155;font-size:14px;display:block;margin-bottom:4px;">Home & Living</strong>
+            <span style="color:#64748b;font-size:12px;">Everyday essentials</span>
           </td>
           <td width="4%"></td> <!-- Spacer -->
           <td width="48%" style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:16px;text-align:center;">

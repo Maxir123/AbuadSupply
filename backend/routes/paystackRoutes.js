@@ -26,17 +26,17 @@ router.get('/banks', getBanks);
 // Resolve account number
 router.get('/resolve-account', resolveLimiter, resolveAccountNumber);
 
-// Initialize payment
-router.post('/initialize', initializePayment);
+// Initialize payment (authenticated customer, server-verified amount)
+router.post('/initialize', isAuthenticated, initializePayment);
 
 // Verify vendor payment (API call from frontend)
-router.get('/verify-vendor-payment', verifyVendorPayment);
+router.get('/verify-vendor-payment', isAuthenticated, verifyVendorPayment);
 
 // Payment callback (Redirect from Paystack after payment)
 router.get('/callback', handlePaymentCallback);
 
 // Verify order payment (API call from frontend after Paystack inline payment)
-router.post('/verify-order-payment', verifyOrderPayment);
+router.post('/verify-order-payment', isAuthenticated, verifyOrderPayment);
 
 // Verify product boost payment (API call from frontend after redirect)
 router.get('/verify-boost-payment', require('../controllers/paystackController').verifyBoostPayment);

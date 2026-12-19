@@ -26,13 +26,8 @@ const getPaymentDisplay = (order) => {
 const getAddressDisplay = (addr) => {
   if (!addr) return 'Address not provided';
   if (typeof addr === 'string') return addr;
-  const { deliveryType, hostelName, roomNumber, address, city, state } = addr;
+  const { deliveryType, address, city, state } = addr;
   if (deliveryType === 'pickup') return 'In-Store Pickup';
-  if (deliveryType === 'campus') {
-    const room = roomNumber ? `Room ${roomNumber}` : '';
-    const parts = [room, hostelName, city].filter(Boolean);
-    return parts.length ? parts.join(', ') : 'Campus details incomplete';
-  }
   const street = address || addr.streetAddress || addr.street || '';
   const parts = [street, city, state].filter(Boolean);
   return parts.length ? parts.join(', ') : 'Address details incomplete';

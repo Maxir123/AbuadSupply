@@ -59,6 +59,9 @@ const initiatePayment = expressAsyncHandler(async (req, res) => {
   if (!plan || !plan.isActive) {
     return res.status(400).json({ error: "Invalid or inactive plan" });
   }
+  if (plan.slug === "free" || Number(plan.monthlyPrice) <= 0) {
+    return res.status(400).json({ error: "Cannot initiate Paystack checkout for a free plan" });
+  }
 
   // Determine cycle type
   const existingSub = await VendorSubscription.findOne({ vendor: vendor._id });
@@ -114,28 +117,49 @@ const paymentCallback = expressAsyncHandler(async (req, res) => {
 
 // ─── Paystack Webhook ────────────────────────────────────────
 const webhook = expressAsyncHandler(async (req, res) => {
-  const crypto = require("crypto");
-  const hash = crypto
-    .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
-    .update(JSON.stringify(req.body))
-    .digest("hex");
+  const { verifyPaystackHmac } = require("../utils/security");
+  const WebhookEvent = require("../models/webhookEventModel");
 
-  if (hash !== req.headers["x-paystack-signature"]) {
-    return res.status(400).send("Invalid signature");
+  if (!verifyPaystackHmac(req)) {
+    return res.status(401).send("Invalid signature");
   }
 
   const event = req.body;
-  if (event.event === "charge.success") {
-    const { reference, status } = event.data;
-    if (status === "success") {
+  const reference = event?.data?.reference;
+  const eventId = `paystack:${event?.event || "unknown"}:${reference || event?.data?.id || ""}`;
+
+  if (reference || event?.data?.id) {
+    const existing = await WebhookEvent.findOneAndUpdate(
+      { provider: "paystack", eventId },
+      {
+        $setOnInsert: {
+          provider: "paystack",
+          eventId,
+          eventType: event?.event || "unknown",
+          status: "processed",
+        },
+      },
+      { upsert: true, new: false }
+    );
+    if (existing) {
+      return res.status(200).json({ received: true, duplicate: true });
+    }
+  }
+
+  if (event?.event === "charge.success") {
+    const { status, currency } = event.data || {};
+    if (currency && currency !== "NGN") {
+      return res.sendStatus(200);
+    }
+    if (status === "success" && reference) {
       try {
         await subscriptionService.verifyAndActivate(reference);
       } catch (err) {
         console.error("Webhook subscription activation error:", err.message);
-        await subscriptionService.handlePaymentFailure(reference);
+        await subscriptionService.handlePaymentFailure(reference).catch(() => {});
       }
-    } else {
-      await subscriptionService.handlePaymentFailure(reference);
+    } else if (reference) {
+      await subscriptionService.handlePaymentFailure(reference).catch(() => {});
     }
   }
 

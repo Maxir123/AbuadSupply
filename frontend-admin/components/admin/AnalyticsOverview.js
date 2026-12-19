@@ -5,16 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import axiosInstance from "@/utils/axiosInstance";
+import { formatNaira } from "@/utils/format";
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount);
-};
 
 const AnalyticsOverview = () => {
   const [salesData, setSalesData] = useState([]);
@@ -97,7 +90,7 @@ const AnalyticsOverview = () => {
                 <LineChart data={salesData} margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} />
-                  <YAxis yAxisId="left" axisLine={false} tickLine={false} tickFormatter={(value) => `₦${value/1000}k`} tick={{ fontSize: 12, fill: '#888' }} />
+                  <YAxis yAxisId="left" axisLine={false} tickLine={false} tickFormatter={(value) => `₦${(value / 100000).toFixed(0)}k`} tick={{ fontSize: 12, fill: '#888' }} />
                   <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} />
                   <Tooltip 
                     contentStyle={{ borderRadius: '8px', border: '1px solid #f0f0f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}

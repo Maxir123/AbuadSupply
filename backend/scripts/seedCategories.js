@@ -91,12 +91,12 @@ const categoriesData = [
     ],
   },
   {
-    name: "Hostel",
-    image: ICON("dormitory"),
+    name: "Home & Living",
+    image: ICON("home"),
     subCategories: [
       { name: "Bedding",      image: ICON("bedding"),         children: ["Bed Sheets & Pillowcases", "Duvets", "Towels", "Blankets"] },
-      { name: "Decor",        image: ICON("home"),            children: ["LED Strip Lights", "Wall Posters", "Aesthetic Mirrors", "Rugs", "Throw Pillows"] },
-      { name: "Appliances",   image: ICON("kettle"),          children: ["Electric Kettles", "Pressing Irons", "Rechargeable Fans", "Small Blenders"] },
+      { name: "Decor",        image: ICON("home"),            children: ["LED Strip Lights", "Wall Art & Posters", "Aesthetic Mirrors", "Rugs", "Throw Pillows"] },
+      { name: "Appliances",   image: ICON("kettle"),          children: ["Electric Kettles", "Pressing Irons", "Rechargeable Fans", "Blenders & Kitchen Appliances"] },
       { name: "Organization", image: ICON("storage-box"),     children: ["Shoe Racks", "Laundry Baskets", "Cloth Hangers", "Storage Boxes"] },
     ],
   },
@@ -123,16 +123,16 @@ const categoriesData = [
     name: "Books",
     image: ICON("book"),
     subCategories: [
-      { name: "Textbooks",  image: ICON("books"),   children: ["Engineering Textbooks", "Medical & Law Books", "General Studies Manuals", "Literature"] },
+      { name: "Textbooks",  image: ICON("books"),   children: ["Engineering & Tech Books", "Medical & Law Books", "Business & Self-Help", "Literature & Fiction"] },
       { name: "Stationery", image: ICON("pencil"),  children: ["Notebooks & Jotters", "Pens & Pencils", "Scientific Calculators", "Sticky Notes"] },
-      { name: "Lab",        image: ICON("flask"),   children: ["Lab Coats", "Drawing Boards", "T-Squares", "Tool Kits"] },
+      { name: "Work & Lab", image: ICON("flask"),   children: ["Lab Coats & Safety Gear", "Drawing Boards", "Office Supplies", "Tool Kits"] },
     ],
   },
   {
     name: "Entertainment",
     image: ICON("ticket"),
     subCategories: [
-      { name: "Tickets", image: ICON("ticket"),   children: ["Campus Party Tickets", "Departmental Dinners", "Seminars"] },
+      { name: "Tickets", image: ICON("ticket"),   children: ["Concerts & Shows", "Events & Galas", "Seminars & Conferences"] },
       { name: "Fitness", image: ICON("dumbbell"), children: ["Gym Wear", "Dumbbells", "Football Boots", "Yoga Mats"] },
     ],
   },

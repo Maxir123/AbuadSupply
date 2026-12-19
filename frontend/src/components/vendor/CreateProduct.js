@@ -37,6 +37,7 @@ import { createProduct } from "@/redux/slices/productSlice";
 import { fetchCategories } from "@/redux/slices/categorySlice";
 import { fetchAllBrands, createBrand } from "@/redux/slices/brandSlice";
 import RichTextEditor from "../common/RichTextEditor";
+import { nairaToKobo } from "@/utils/format";
 
 // (Category-specific attributes removed in favor of dynamic specifications array)
 
@@ -213,13 +214,17 @@ const CreateProduct = () => {
     formData.append("subCategory", productData.subCategory);
     formData.append("subSubCategory", productData.subSubCategory);
     formData.append("brand", productData.brand);
-    formData.append("originalPrice", productData.originalPrice);
-    formData.append("discountPrice", productData.discountPrice || "");
+    formData.append("originalPrice", String(nairaToKobo(productData.originalPrice)));
+    formData.append("discountPrice", productData.discountPrice ? String(nairaToKobo(productData.discountPrice)) : "");
     formData.append("stock", productData.stock);
     formData.append("isFeatured", productData.isFeatured);
     formData.append("vendorId", vendorInfo?._id || "");
     formData.append("specifications", JSON.stringify(productData.specifications));
-    formData.append("variants", JSON.stringify(productData.variants));
+    const convertedVariants = (productData.variants || []).map((v) => ({
+      ...v,
+      amount: v.amount !== "" && v.amount !== undefined && v.amount !== null ? nairaToKobo(v.amount) : undefined,
+    }));
+    formData.append("variants", JSON.stringify(convertedVariants));
     imageFiles.forEach((file) => formData.append("images", file));
     try {
       const result = await dispatch(createProduct(formData));

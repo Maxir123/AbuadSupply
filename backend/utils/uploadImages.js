@@ -1,5 +1,6 @@
 // utils/uploadImages.js
 const cloudinary = require("./cloudinary"); // Adjust the path if needed
+const { isSafePublicUrl } = require("../core/validate");
 
 const uploadImages = async (images) => {
   console.log("IMAGES (Buffers/Strings expected):", images.length);
@@ -37,8 +38,11 @@ const uploadImages = async (images) => {
           );
           stream.end(imageItem);
         } 
-        // 2) Handle Base64 Data URIs or Remote URLs
-        else if (typeof imageItem === "string" && (imageItem.startsWith("data:image") || imageItem.startsWith("http"))) {
+        // 2) Handle Base64 Data URIs or validated public HTTPS URLs
+        else if (
+          typeof imageItem === "string" &&
+          (imageItem.startsWith("data:image/") || isSafePublicUrl(imageItem))
+        ) {
           cloudinary.uploader.upload(
             imageItem,
             {

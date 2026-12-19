@@ -6,11 +6,9 @@ import { Clock, RefreshCw, AlertCircle, Wallet as WalletIcon, ArrowUpRight, Arro
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { formatNaira } from '@/utils/format';
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2 }).format(Number(amount || 0));
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '-';

@@ -33,9 +33,7 @@ import PaymentIcon from "@mui/icons-material/Payment";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import Link from "next/link";
-
-// Development toggle: force payments to completed (UI only)
-const FORCE_PAID = true;
+import { formatNaira } from "@/utils/format";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const formatDate = (dateString) => {
@@ -51,12 +49,7 @@ const formatDate = (dateString) => {
 
 const formatCurrency = (amount) => {
     if (amount == null) return "—";
-    return new Intl.NumberFormat("en-NG", {
-        style: "currency",
-        currency: "NGN",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(amount);
+    return formatNaira(amount);
 };
 
 // ─── Status Config ─────────────────────────────────────────────────────────
@@ -162,12 +155,13 @@ const TrackOrderPage = () => {
     }, [currentStatus]);
 
     const items = order?.items || [];
-    const calculatedItemsTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
-    const deliveryFee = 1000;
-    const finalTotal = calculatedItemsTotal + deliveryFee;
+    const calculatedItemsTotal = order?.subtotal ?? items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
+    const deliveryFee = order?.shippingCost ?? 0;
+    const serviceFee = order?.taxAmount ?? 0;
+    const finalTotal = order?.totalPrice ?? (calculatedItemsTotal + deliveryFee + serviceFee);
 
     const paymentMethod = order?.paymentInfo?.method || order?.shippingMethod || "Not specified";
-    const isPaid = FORCE_PAID || order?.isPaid;
+    const isPaid = Boolean(order?.isPaid || order?.paymentStatus === "paid");
     const paymentStatus = isPaid ? "Completed" : (order?.paymentInfo?.status || "Pending");
     const transactionId = order?.paymentInfo?.transactionId || order?.paymentInfo?.reference;
 
@@ -175,15 +169,7 @@ const TrackOrderPage = () => {
         const addr = order?.shippingAddress;
         if (!addr) return "Address not provided";
         if (addr.deliveryType === 'pickup') return "In-Store Pickup";
-        if (addr.deliveryType === 'campus') {
-            const parts = [
-                addr.roomNumber ? `Room ${addr.roomNumber}` : null,
-                addr.hostelName,
-                addr.city || 'ABUAD Campus'
-            ].filter(Boolean);
-            return parts.length ? parts.join(", ") : "Campus delivery";
-        }
-        return [addr.address, addr.city, addr.state, addr.country].filter(Boolean).join(", ");
+        return [addr.address, addr.city, addr.state, addr.country].filter(Boolean).join(", ") || "Standard delivery";
     }, [order]);
 
     // ─── Loading State ──────────────────────────────────────────────────────

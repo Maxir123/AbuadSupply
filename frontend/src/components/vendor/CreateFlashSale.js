@@ -33,6 +33,7 @@ import { createSale } from "@/redux/slices/saleSlice";
 import { fetchCategories } from "@/redux/slices/categorySlice";
 import { fetchAllBrands } from "@/redux/slices/brandSlice";
 import RichTextEditor from "../common/RichTextEditor";
+import { nairaToKobo } from "@/utils/format";
 
 // (Category-specific attributes removed in favor of dynamic specifications array)
 
@@ -204,8 +205,8 @@ const CreateFlashSale = () => {
     newForm.append("subCategory", productData.subCategory);
     newForm.append("subSubCategory", productData.subSubCategory || "");
     newForm.append("brand", productData.brand || "");
-    newForm.append("originalPrice", productData.originalPrice);
-    newForm.append("discountPrice", productData.discountPrice || "");
+    newForm.append("originalPrice", String(nairaToKobo(productData.originalPrice)));
+    newForm.append("discountPrice", productData.discountPrice ? String(nairaToKobo(productData.discountPrice)) : "");
     newForm.append("stock", productData.stock);
     newForm.append("startDate", productData.startDate);
     newForm.append("endDate", productData.endDate);

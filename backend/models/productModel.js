@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const slugify = require("slugify");
+const { koboField } = require("../core/money");
 // ==========================================
 // 2. REVIEW SCHEMA
 // ==========================================
@@ -71,14 +72,12 @@ const productSchema = new mongoose.Schema(
       email: String,
     },
 
-    // Campus Availability
-    // Derived at creation from vendor.vendorType (student/faculty → on_campus, else → off_campus).
-    // Vendors can override this before submitting. No schema-level default — an absent value
-    // at creation time is a bug in the controller, not a valid state.
+    // Optional fulfillment scope (Nigeria-wide nationwide delivery by default)
     campusAvailability: {
       type: String,
-      enum: ["on_campus", "off_campus"],
-      required: true,
+      enum: ["on_campus", "off_campus", "nationwide"],
+      default: "nationwide",
+      required: false,
       index: true,
     },
 
@@ -86,12 +85,11 @@ const productSchema = new mongoose.Schema(
     mainCategory: { type: mongoose.Schema.Types.ObjectId, ref: "MainCategory", index: true },
     subCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubCategory", index: true },
     subSubCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubSubCategory", index: true },
-    collections: [{ type: mongoose.Schema.Types.ObjectId, ref: "Collection" }],
 
-    // Financial Pricing Engine
-    price: { type: Number, required: true, index: true },
-    compareAtPrice: { type: Number },
-    costPrice: { type: Number },
+    // Financial Pricing Engine (integer kobo)
+    price: koboField({ required: true, index: true }),
+    compareAtPrice: koboField(),
+    costPrice: koboField(),
     discountPercent: { type: Number, default: 0 },
     taxRate: { type: Number, default: 0 },
     taxClass: { type: String },
@@ -240,10 +238,10 @@ const productSchema = new mongoose.Schema(
     hasVariants: { type: Boolean, default: false },
     variantCount: { type: Number, default: 0 },
     variants: [{
-      size: { type: String }, // e.g. "M", "42"
-      color: { type: String }, // e.g. "Red"
-      colorHex: { type: String }, // e.g. "#FF0000"
-      amount: { type: Number }, // Optional override price
+      size: { type: String },
+      color: { type: String },
+      colorHex: { type: String },
+      amount: koboField(), // Optional override price in kobo
       quantity: { type: Number, default: 0, min: 0 },
       sku: { type: String }
     }],
@@ -337,7 +335,7 @@ const productSchema = new mongoose.Schema(
 
     // Marketplace Operations & Ranking Algorithm Inputs
     totalSales: { type: Number, default: 0 },
-    totalRevenue: { type: Number, default: 0 },
+    totalRevenue: koboField({ defaultValue: 0 }),
     viewCount: { type: Number, default: 0 },
     wishlistCount: { type: Number, default: 0 },
     conversionRate: { type: Number, default: 0 },
@@ -363,7 +361,7 @@ const productSchema = new mongoose.Schema(
     },
     shippingClass: { type: String },
     freeShipping: { type: Boolean, default: false },
-    flatShippingRate: { type: Number },
+    flatShippingRate: koboField(),
 
     // Relations Pipeline
     crossSellProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],

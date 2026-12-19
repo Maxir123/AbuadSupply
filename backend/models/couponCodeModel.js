@@ -42,8 +42,11 @@ const couponCodeSchema = new mongoose.Schema({
     ],
     createdAt: {
         type: Date,
-        default: Date.now(),
+        default: Date.now,
     },
 });
+
+couponCodeSchema.index({ vendorId: 1, status: 1 });
+couponCodeSchema.index({ validityStart: 1, validityEnd: 1 });
 
 module.exports = mongoose.model("CouponCode", couponCodeSchema);

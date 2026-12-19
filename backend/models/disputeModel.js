@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { koboField } = require('../core/money');
 
 const disputeMessageSchema = new mongoose.Schema({
   senderId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -21,7 +22,7 @@ const disputeSchema = new mongoose.Schema({
   },
   description: { type: String, required: true, trim: true },
   evidence: [{ url: String, public_id: String, uploadedAt: { type: Date, default: Date.now } }],
-  claimAmount: { type: Number },
+  claimAmount: koboField(),
   status: {
     type: String,
     enum: ['open', 'vendor_response_pending', 'under_review', 'resolved_customer', 'resolved_vendor', 'escalated', 'closed'],
@@ -34,7 +35,7 @@ const disputeSchema = new mongoose.Schema({
   adminDecision: {
     decision: { type: String, enum: ['favor_customer', 'favor_vendor', 'split', 'no_action', null], default: null },
     reasoning: String,
-    refundAmount: Number,
+    refundAmount: koboField(),
     decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
     decidedAt: Date,
   },

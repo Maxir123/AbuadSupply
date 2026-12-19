@@ -13,11 +13,11 @@ const Sale = require('../models/saleModel');
  * Returns false → not paid (or no reference on file); safe to cancel.
  */
 async function isActuallyPaidOnPaystack(order) {
-  const ref = order.paymentReference;
+  const ref = order.paymentReference || order.paymentInfo?.reference;
   if (!ref) return false;
   try {
     const resp = await axios.get(
-      `https://api.paystack.co/transaction/verify/${ref}`,
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(ref)}`,
       {
         headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
         timeout: 8000,
@@ -25,9 +25,8 @@ async function isActuallyPaidOnPaystack(order) {
     );
     return resp.data?.data?.status === 'success';
   } catch (err) {
-    // If we can't reach Paystack, err on the side of caution — keep the order alive.
     console.warn(`[OrderCron] Paystack verify failed for ref ${ref} — skipping cancel:`, err.message);
-    return true; // treat as paid to avoid destroying a real order
+    return true;
   }
 }
 
@@ -75,14 +74,21 @@ cron.schedule('*/15 * * * *', async () => {
         continue;
       }
 
-      // ── Safe to cancel — restore stock ──────────────────────────────────────
+      // ── Safe to cancel — restore stock (including variant stock) ──────────
       for (const item of order.items) {
+        if (item.variantSku) {
+          await Product.updateOne(
+            { _id: item.productId, 'variants.sku': item.variantSku },
+            { $inc: { 'variants.$.quantity': item.quantity } }
+          );
+        }
+
         let updatedProduct = await Product.findByIdAndUpdate(
           item.productId,
           {
             $inc: {
-              stock:        item.quantity,
-              totalSales:   -item.quantity,
+              stock: item.quantity,
+              totalSales: -item.quantity,
               totalRevenue: -(item.price * item.quantity),
             },
           },

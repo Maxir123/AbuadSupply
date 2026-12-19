@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import withAdminAuth from '@/lib/withAdminAuth';
+import { formatNaira } from '@/utils/format';
 import { TrendingUp } from 'lucide-react';
 import axiosInstance from '@/utils/axiosInstance';
 import InlineAlert from '@/components/common/InlineAlert';
@@ -79,7 +81,7 @@ const BoostsPage = () => {
                 <div className="grid grid-cols-2 gap-0.5 text-[7px] text-gray-600">
                   <span>Tier: <span className="font-medium capitalize">{boost.tier}</span></span>
                   <span>Paid: {boost.paidWith === 'promo_credit' ? 'Promo' : 'Paystack'}</span>
-                  <span>Price: ₦{boost.pricePaid?.toLocaleString()}</span>
+                  <span>Price: {formatNaira(boost.pricePaid || 0)}</span>
                   <span>Expires: {new Date(boost.expiresAt).toLocaleDateString()}</span>
                 </div>
                 <div className="flex justify-end pt-0.5">
@@ -140,7 +142,7 @@ const BoostsPage = () => {
                         <Badge variant="secondary" className="text-[6px] px-1 py-0 bg-green-100 text-green-800 md:text-xs md:px-2 md:py-0.5">Paystack</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-[8px] px-1.5 py-1 md:text-sm md:px-3 md:py-2">₦{boost.pricePaid?.toLocaleString()}</TableCell>
+                    <TableCell className="text-[8px] px-1.5 py-1 md:text-sm md:px-3 md:py-2">{formatNaira(boost.pricePaid || 0)}</TableCell>
                     <TableCell className="px-1.5 py-1 md:px-3 md:py-2">
                       <Badge
                         variant={boost.status === 'active' ? 'default' : boost.status === 'cancelled' ? 'destructive' : 'secondary'}
@@ -177,4 +179,4 @@ const BoostsPage = () => {
   );
 };
 
-export default BoostsPage;
+export default withAdminAuth(BoostsPage);

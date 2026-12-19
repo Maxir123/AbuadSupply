@@ -24,30 +24,20 @@ import {
 } from "../../redux/slices/orderSlice";
 import Loader from "./layout/Loader";
 import { formatOrderStatus, getOrderStatusColor } from "@/utils/statusUtils";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const getDisplayAddress = (shippingAddress) => {
   if (!shippingAddress) return "N/A";
 
-  if (shippingAddress.deliveryType === "campus") {
-    const hostel = shippingAddress.hostelName || "Campus Hostel";
-    const room = shippingAddress.roomNumber ? `Room ${shippingAddress.roomNumber}` : "";
-    const phone = shippingAddress.phoneNumber ? `Phone: ${shippingAddress.phoneNumber}` : "";
-    return [hostel, room, phone].filter(Boolean).join(" • ");
+  if (shippingAddress.deliveryType === "pickup") {
+    return "Pickup";
   }
 
   const address = shippingAddress.address || "";
   const city = shippingAddress.city || "";
-  const postalCode = shippingAddress.postalCode || "";
+  const state = shippingAddress.state || "";
   const country = shippingAddress.country || "";
-  return [address, city, postalCode, country].filter(Boolean).join(", ");
+  return [address, city, state, country].filter(Boolean).join(", ") || "N/A";
 };
 
 const AllOrdersTable = () => {
@@ -102,9 +92,10 @@ const AllOrdersTable = () => {
 
       if (result.type === "orders/updateOrderStatus/fulfilled") {
         toast.success(result.payload?.message || "Order status updated");
+        setSelectedOrderData((prev) => (prev && prev._id === orderId ? { ...prev, status } : prev));
         dispatch(fetchVendorOrders(vendorInfo._id));
       } else {
-        toast.error(result.payload?.message || "Failed to update order status");
+        toast.error(typeof result.payload === "string" ? result.payload : result.payload?.message || "Failed to update order status");
       }
     } catch (error) {
       toast.error("An error occurred while updating the order status.");
@@ -328,14 +319,11 @@ const AllOrdersTable = () => {
                   <h3 className="text-sm font-bold text-gray-900 mb-2">Shipping</h3>
                   <div className="space-y-2 text-sm md:text-xs text-gray-800">
                     <p><span className="text-gray-500 font-medium">Name:</span> <span className="font-semibold">{selectedOrderData.shippingAddress?.fullName || "N/A"}</span></p>
-                    <p><span className="text-gray-500 font-medium">Type:</span> <Badge variant="outline" className="text-[10px] px-2 py-0.5 ml-1">{selectedOrderData.shippingAddress?.deliveryType === "campus" ? "On Campus" : "Off Campus"}</Badge></p>
-                    {selectedOrderData.shippingAddress?.deliveryType === "campus" ? (
-                      <><p><span className="text-gray-500 font-medium">Hostel:</span> {selectedOrderData.shippingAddress?.hostelName || "N/A"}</p>
-                       <p><span className="text-gray-500 font-medium">Room:</span> {selectedOrderData.shippingAddress?.roomNumber || "N/A"}</p>
-                       <p><span className="text-gray-500 font-medium">Phone:</span> {selectedOrderData.shippingAddress?.phoneNumber || "N/A"}</p></>
-                    ) : (
-                      <><p><span className="text-gray-500 font-medium">Address:</span> {selectedOrderData.shippingAddress?.address || "N/A"}</p>
-                       <p><span className="text-gray-500 font-medium">City:</span> {selectedOrderData.shippingAddress?.city || "N/A"}</p></>
+                    <p><span className="text-gray-500 font-medium">Type:</span> <Badge variant="outline" className="text-[10px] px-2 py-0.5 ml-1">{selectedOrderData.shippingAddress?.deliveryType === "pickup" ? "Pickup" : "Delivery"}</Badge></p>
+                    <p><span className="text-gray-500 font-medium">Address:</span> {selectedOrderData.shippingAddress?.address || "N/A"}</p>
+                    <p><span className="text-gray-500 font-medium">City / State:</span> {[selectedOrderData.shippingAddress?.city, selectedOrderData.shippingAddress?.state].filter(Boolean).join(", ") || "N/A"}</p>
+                    {selectedOrderData.shippingAddress?.phoneNumber && (
+                      <p><span className="text-gray-500 font-medium">Phone:</span> {selectedOrderData.shippingAddress.phoneNumber}</p>
                     )}
                   </div>
                 </CardContent>
@@ -386,6 +374,46 @@ const AllOrdersTable = () => {
                     <Badge className={selectedOrderData.paymentInfo?.status?.toLowerCase() === 'completed' || selectedOrderData.paymentInfo?.status?.toLowerCase() === 'success' ? 'bg-green-100 text-green-800 text-xs px-2 py-0.5 border-none' : 'bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 border-none'}>
                       {selectedOrderData.paymentInfo?.status || "N/A"}
                     </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-sm border-gray-200 bg-white md:col-span-2">
+                <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">Fulfillment Progress</p>
+                    <p className="text-[11px] text-gray-500">Advance this sub-order along the fulfillment workflow.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(() => {
+                      const nextMap = {
+                        pending: ["accepted", "processing", "cancelled"],
+                        pending_acceptance: ["accepted", "processing", "rejected_by_vendor"],
+                        accepted: ["processing", "out_for_delivery", "cancelled"],
+                        processing: ["out_for_delivery", "delivered", "cancelled"],
+                        out_for_delivery: ["delivered"],
+                        shipped: ["delivered"],
+                      };
+                      const options = nextMap[String(selectedOrderData.status || "").toLowerCase()] || [];
+                      if (options.length === 0) {
+                        return (
+                          <span className="text-xs text-gray-400 italic">
+                            Status is terminal ({formatOrderStatus(selectedOrderData.status)})
+                          </span>
+                        );
+                      }
+                      return options.map((nextSt) => (
+                        <Button
+                          key={nextSt}
+                          size="sm"
+                          variant={["cancelled", "rejected_by_vendor"].includes(nextSt) ? "destructive" : "outline"}
+                          className="h-7 text-xs"
+                          onClick={() => handleStatusChange(selectedOrderData._id, nextSt)}
+                        >
+                          Mark {formatOrderStatus(nextSt)}
+                        </Button>
+                      ));
+                    })()}
                   </div>
                 </CardContent>
               </Card>

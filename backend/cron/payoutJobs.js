@@ -4,22 +4,27 @@ const Wallet = require('../models/walletModel');
 const WalletTransaction = require('../models/walletTransactionModel');
 const WithdrawalRequest = require('../models/withdrawalRequestModel');
 const Vendor = require('../models/vendorModel');
+const SiteSetting = require('../models/siteSettingModel');
+
+const DEFAULT_PENDING_HOLD_DAYS = 1; // 24h fallback
+const DEFAULT_MIN_WITHDRAWAL_KOBO = 200000; // N2,000
 
 const startPayoutJobs = () => {
   // 1. Release Job: Runs every hour
   cron.schedule('0 * * * *', async () => {
     console.log('Running Hourly Wallet Release Job...');
     try {
-      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      
+      const settings = await SiteSetting.findOne().select('walletSettings').lean();
+      const holdDays = Number(settings?.walletSettings?.pendingHoldDays ?? DEFAULT_PENDING_HOLD_DAYS);
+      const releaseBefore = new Date(Date.now() - Math.max(0, holdDays) * 24 * 60 * 60 * 1000);
+
       const ordersToClear = await Order.find({
         status: 'delivered',
-        deliveredAt: { $lte: twentyFourHoursAgo },
+        deliveredAt: { $lte: releaseBefore },
         'commission.payoutStatus': 'pending',
       });
 
       for (const order of ordersToClear) {
-        // Iterate through pending order_credit transactions associated with this order
         const transactions = await WalletTransaction.find({
           referenceId: order._id.toString(),
           type: 'order_credit',
@@ -28,19 +33,35 @@ const startPayoutJobs = () => {
 
         for (const tx of transactions) {
           const wallet = await Wallet.findById(tx.walletId);
-          if (wallet && wallet.pendingBalance >= tx.netAmount) {
-            wallet.pendingBalance -= tx.netAmount;
-            // availableBalance will naturally increase because pendingBalance decreases?
-            // Actually availableBalance = totalRevenue - totalWithdrawn - refundClawbacks
-            // It was already increased when totalRevenue increased on delivery.
-            // Wait, if it was already increased on delivery, they could withdraw it immediately!
-            // Let's check walletModel pre-save hook.
+          if (!wallet) continue;
+
+          // Guard against double-decrement if orderController already released escrow at delivery
+          const alreadyReleased = await WalletTransaction.exists({
+            walletId: wallet._id,
+            type: 'escrow_release',
+            referenceId: order._id.toString(),
+          });
+
+          if (!alreadyReleased && wallet.pendingBalance >= tx.netAmount) {
+            wallet.pendingBalance = Math.max(0, wallet.pendingBalance - tx.netAmount);
             await wallet.save();
 
-            tx.status = 'completed';
-            tx.balanceAfter = wallet.availableBalance;
-            await tx.save();
+            await WalletTransaction.create({
+              walletId: wallet._id,
+              type: 'escrow_release',
+              amount: tx.netAmount,
+              fee: tx.fee || 0,
+              netAmount: tx.netAmount,
+              referenceId: order._id.toString(),
+              description: `Escrow released after hold window (Order #${order.orderNumber || order._id})`,
+              status: 'cleared',
+              balanceAfter: wallet.availableBalance,
+            });
           }
+
+          tx.status = 'completed';
+          tx.balanceAfter = wallet.availableBalance;
+          await tx.save();
         }
 
         order.commission.payoutStatus = 'cleared';
@@ -48,7 +69,7 @@ const startPayoutJobs = () => {
         order.escrow.releasedToVendor = true;
         order.escrow.releaseDate = new Date();
         await order.save();
-        
+
         console.log(`Cleared payout for Order #${order.orderNumber || order._id}`);
       }
     } catch (error) {
@@ -60,19 +81,27 @@ const startPayoutJobs = () => {
   cron.schedule('0 0 * * 5', async () => {
     console.log('Running Weekly Payout Batch Job...');
     try {
-      const wallets = await Wallet.find();
-      
+      const settings = await SiteSetting.findOne().select('walletSettings').lean();
+      if (settings?.walletSettings?.payoutEnabled === false) return;
+      const minWithdrawalKobo = Number(settings?.walletSettings?.minWithdrawalAmount ?? DEFAULT_MIN_WITHDRAWAL_KOBO);
+
+      const wallets = await Wallet.find({ availableBalance: { $gte: minWithdrawalKobo } });
+
       for (const wallet of wallets) {
-        if (wallet.availableBalance <= 0) continue;
-
         const vendor = await Vendor.findById(wallet.vendor);
-        if (!vendor || !vendor.vendorBankInfo) continue;
+        if (!vendor || !vendor.vendorBankInfo?.bankAccountNumber) continue;
 
-        // Auto-generate withdrawal request (pending)
+        const existingPending = await WithdrawalRequest.exists({
+          vendorId: vendor._id,
+          status: { $in: ['pending', 'approved', 'processing'] },
+        });
+        if (existingPending) continue;
+
+        const amountKobo = Math.round(wallet.availableBalance);
         const withdrawal = await WithdrawalRequest.create({
           vendorId: vendor._id,
-          amount: wallet.availableBalance,
-          netAmount: wallet.availableBalance, 
+          amount: amountKobo,
+          netAmount: amountKobo,
           bankAccountDetails: {
             accountName: vendor.vendorBankInfo.accountHolderName,
             bankName: vendor.vendorBankInfo.bankName,
@@ -80,10 +109,10 @@ const startPayoutJobs = () => {
             recipientCode: vendor.vendorBankInfo.recipientCode,
           },
           status: 'pending',
-          reference: `WD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          reference: `WD-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
         });
 
-        console.log(`Auto-generated pending withdrawal for Vendor ${vendor.name} - Amount: ${withdrawal.amount}`);
+        console.log(`Auto-generated pending withdrawal for Vendor ${vendor.name} - AmountKobo: ${withdrawal.amount}`);
       }
     } catch (error) {
       console.error('Error in Weekly Payout Batch Job:', error);

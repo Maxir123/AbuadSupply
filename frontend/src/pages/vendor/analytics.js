@@ -7,9 +7,7 @@ import DashboardSideBar from "@/components/vendor/layout/DashboardSideBar";
 import withVendorAuth from "@/lib/withVendorAuth";
 import Head from 'next/head';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(Number(amount || 0));
+import { formatNaira } from '@/utils/format';
 
 const TimeFilter = ({ active, onChange }) => {
   const options = [
@@ -144,7 +142,7 @@ const AnalyticsContent = () => {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
                         <XAxis dataKey="date" tick={{fontSize: 9}} tickLine={false} axisLine={false} tickMargin={6} minTickGap={20} />
-                        <YAxis yAxisId="left" tickFormatter={(v) => `₦${v/1000}k`} tick={{fontSize: 9}} tickLine={false} axisLine={false} tickMargin={4} />
+                        <YAxis yAxisId="left" tickFormatter={(v) => `₦${(v / 100000).toFixed(0)}k`} tick={{fontSize: 9}} tickLine={false} axisLine={false} tickMargin={4} />
                         <Tooltip 
                           contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '12px', padding: '8px 12px' }}
                           formatter={(value, name) => [name === 'revenue' ? formatNaira(value) : value, name === 'revenue' ? 'Revenue' : 'Orders']}

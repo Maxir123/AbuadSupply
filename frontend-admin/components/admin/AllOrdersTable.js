@@ -6,12 +6,14 @@ import InlineAlert from "@/components/common/InlineAlert";
 import {Filter, Calendar, Clock, AlertCircle,  ShoppingCart, Eye, Edit, Trash2, CheckCircle, XCircle } from 'lucide-react';
 
 import {
+  assignOrderDeliveryPerson,
   deleteOrder,
   fetchOrders,
   fetchSingleOrder,
   updateOrder,
   updateOrderStatus,
 } from "@/redux/adminSlice";
+import axiosInstance from "@/utils/axiosInstance";
 
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -44,14 +46,7 @@ import { formatOrderStatus } from "@/utils/statusUtils";
 
 import Loader from "./layout/Loader";
 import EditProductModal from "../common/ProductEditModal";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const AllOrdersTable = () => {
   const dispatch = useDispatch();
@@ -66,6 +61,8 @@ const AllOrdersTable = () => {
   const [dateFilter, setDateFilter] = useState("all");
   const [stuckOrdersOnly, setStuckOrdersOnly] = useState(false);
   const [alert, setAlert] = useState(null);
+  const [deliveryList, setDeliveryList] = useState([]);
+  const [assigningDriver, setAssigningDriver] = useState(false);
 
   const [updatedOrder, setUpdatedOrder] = useState({
     status: "",
@@ -76,7 +73,27 @@ const AllOrdersTable = () => {
 
   useEffect(() => {
     dispatch(fetchOrders());
+    axiosInstance
+      .get("/api/delivery-personnel")
+      .then((res) => setDeliveryList(res?.data?.deliveryPersonnel || []))
+      .catch(() => {});
   }, [dispatch]);
+
+  const handleAssignDelivery = async (orderId, deliveryPersonId) => {
+    if (!deliveryPersonId) return;
+    setAssigningDriver(true);
+    try {
+      const res = await dispatch(assignOrderDeliveryPerson({ id: orderId, deliveryPersonId }));
+      if (res.type === "admin/assignOrderDeliveryPerson/fulfilled") {
+        setAlert({ type: "success", message: res.payload?.message || "Delivery personnel assigned" });
+        dispatch(fetchSingleOrder(orderId));
+      } else {
+        setAlert({ type: "error", message: res.payload || "Failed to assign delivery personnel" });
+      }
+    } finally {
+      setAssigningDriver(false);
+    }
+  };
 
   const handleStatusChange = async (orderId, status) => {
     try {
@@ -461,13 +478,9 @@ const AllOrdersTable = () => {
                         📞 {singleOrder.user?.phoneNumber || singleOrder.shippingAddress?.phone}
                       </p>
                     )}
-                    {singleOrder.shippingAddress?.deliveryType === "campus" ? (
+                    {singleOrder.shippingAddress?.address ? (
                       <p className="text-xs text-slate-500 mt-0.5">
-                        🏠 {singleOrder.shippingAddress?.roomNumber}, {singleOrder.shippingAddress?.hostelName} Hostel
-                      </p>
-                    ) : singleOrder.shippingAddress?.address ? (
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        📍 {singleOrder.shippingAddress.address}, {singleOrder.shippingAddress.city}
+                        📍 {[singleOrder.shippingAddress.address, singleOrder.shippingAddress.city, singleOrder.shippingAddress.state].filter(Boolean).join(", ")}
                       </p>
                     ) : null}
                   </CardContent>
@@ -480,9 +493,27 @@ const AllOrdersTable = () => {
                       <span className="text-xs font-semibold uppercase px-2 py-0.5 bg-primary/10 text-primary rounded">
                         {singleOrder.paymentInfo?.method || "N/A"}
                       </span>
-                      <Badge variant={singleOrder.paymentStatus === "Paid" ? "default" : "secondary"} className="text-xs">
+                      <Badge variant={singleOrder.paymentStatus === "paid" || singleOrder.paymentStatus === "Paid" ? "default" : "secondary"} className="text-xs">
                         {singleOrder.paymentStatus || singleOrder.paymentInfo?.status || "Pending"}
                       </Badge>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-slate-200 space-y-1.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assigned Delivery Rider</p>
+                      <select
+                        className="w-full text-xs p-1.5 border rounded bg-white"
+                        disabled={assigningDriver}
+                        value={singleOrder.deliveryPerson?._id || singleOrder.deliveryPerson || ""}
+                        onChange={(e) => handleAssignDelivery(singleOrder._id, e.target.value)}
+                      >
+                        <option value="">Select delivery rider...</option>
+                        {deliveryList
+                          .filter((d) => d.status === "Active" || d._id === (singleOrder.deliveryPerson?._id || singleOrder.deliveryPerson))
+                          .map((driver) => (
+                            <option key={driver._id} value={driver._id}>
+                              {driver.name} ({driver.vehicleType}) — {driver.phoneNumber}
+                            </option>
+                          ))}
+                      </select>
                     </div>
                   </CardContent>
                 </Card>
@@ -509,8 +540,8 @@ const AllOrdersTable = () => {
                               {vendor?.phoneNumber && (
                                 <p className="text-[10px] text-slate-500">📞 {vendor.phoneNumber}</p>
                               )}
-                              {vendor?.vendorType === "student" && vendor?.matricNumber && (
-                                <p className="text-[10px] text-slate-500">🎓 {vendor.matricNumber}</p>
+                              {(vendor?.city || vendor?.state) && (
+                                <p className="text-[10px] text-slate-500">📍 {[vendor.city, vendor.state].filter(Boolean).join(", ")}</p>
                               )}
                             </div>
                             <div className="flex items-center gap-2 flex-col items-end">

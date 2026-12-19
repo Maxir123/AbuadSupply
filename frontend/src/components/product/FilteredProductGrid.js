@@ -3,6 +3,7 @@ import axios from "axios";
 import { FaFilter } from "react-icons/fa";
 import ProductCard from "@/components/product/ProductCard";
 import ProductFilterSidebar from "@/components/product/ProductFilterSidebar";
+import { nairaToKobo } from "@/utils/format";
 
 const SkeletonCard = () => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden animate-pulse">
@@ -80,8 +81,8 @@ const FilteredProductGrid = ({ categories = [], baseFilters = {} }) => {
       params.set("category", finalCategories.join(","));
     }
 
-    if (currentFilters.minPrice) params.set("minPrice", currentFilters.minPrice);
-    if (currentFilters.maxPrice) params.set("maxPrice", currentFilters.maxPrice);
+    if (currentFilters.minPrice) params.set("minPrice", String(nairaToKobo(currentFilters.minPrice)));
+    if (currentFilters.maxPrice) params.set("maxPrice", String(nairaToKobo(currentFilters.maxPrice)));
     if (currentFilters.rating > 0) params.set("rating", String(currentFilters.rating));
     
     params.set("sort", baseFilters.sort || currentFilters.sortBy);

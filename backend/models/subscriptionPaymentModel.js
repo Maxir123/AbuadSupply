@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { koboField } = require("../core/money");
 
 const subscriptionPaymentSchema = new mongoose.Schema(
   {
@@ -26,10 +27,7 @@ const subscriptionPaymentSchema = new mongoose.Schema(
       enum: ["monthly", "yearly"],
       required: true,
     },
-    amount: {
-      type: Number,
-      required: true,
-    },
+    amount: koboField({ required: true }),
     currency: {
       type: String,
       default: "NGN",

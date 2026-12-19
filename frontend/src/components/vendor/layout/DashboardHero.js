@@ -312,8 +312,8 @@ const DashboardHero = () => {
                 { label: "Name", value: vendorInfo?.name, icon: "👤" },
                 { label: "Email", value: vendorInfo?.email, icon: "📧" },
                 { label: "Phone", value: vendorInfo?.phoneNumber, icon: "📞" },
-                ...(vendorInfo?.matricNumber ? [{ label: "Matric", value: vendorInfo?.matricNumber, icon: "🎓" }] : []),
-                ...(vendorInfo?.department ? [{ label: "Dept", value: vendorInfo?.department, icon: "🏛️" }] : []),
+                ...(vendorInfo?.businessName ? [{ label: "Store", value: vendorInfo?.businessName, icon: "🏪" }] : []),
+                ...(vendorInfo?.state ? [{ label: "Location", value: [vendorInfo?.city, vendorInfo?.state].filter(Boolean).join(", "), icon: "📍" }] : []),
                 { label: "Joined", value: formatDate(vendorInfo?.createdAt), icon: "📅" },
               ].map(({ label, value, icon }) => (
                 <div key={label} className="p-1 sm:p-2 md:p-3 bg-gray-50/80 rounded border border-gray-100 flex flex-col">

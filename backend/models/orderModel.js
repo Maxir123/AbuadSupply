@@ -1,12 +1,14 @@
 const mongoose = require("mongoose");
+const { koboField } = require("../core/money");
+const Counter = require("./counterModel");
 
 const orderItemSchema = new mongoose.Schema({
   productId: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
-  variantId: { type: mongoose.Schema.Types.ObjectId, ref: "ProductVariant" },
+  variantId: { type: mongoose.Schema.Types.ObjectId },
   name: { type: String, required: true },
   quantity: { type: Number, required: true, min: 1 },
-  price: { type: Number, required: true },
-  total: { type: Number },
+  price: koboField({ required: true }),
+  total: koboField(),
   image: { type: String },
   sku: { type: String },
   size: { type: String },
@@ -20,15 +22,8 @@ const orderItemSchema = new mongoose.Schema({
     expiresAt: Date,
     licenseKey: String,
   },
-  // For subscriptions
-  subscriptionId: { type: mongoose.Schema.Types.ObjectId, ref: "Subscription" },
-  // For rentals
   rentalStart: Date,
   rentalEnd: Date,
-  // For auctions
-  auctionId: { type: mongoose.Schema.Types.ObjectId, ref: "Bid" },
-  // For crowdfunding
-  rewardId: { type: mongoose.Schema.Types.ObjectId },
 });
 
 const orderSchema = new mongoose.Schema({
@@ -47,27 +42,25 @@ const orderSchema = new mongoose.Schema({
     state: String,
     country: String,
     zipCode: String,
-    deliveryType: { type: String, enum: ["campus", "external", "pickup"] },
-    hostelName: String,
-    roomNumber: String,
+    deliveryType: { type: String, enum: ["delivery", "pickup", "campus", "external"] },
     instructions: String,
   },
   shippingMethod: { type: String },
-  shippingCost: { type: Number, default: 0 },
-  handlingFee: { type: Number, default: 0 },
+  shippingCost: koboField({ defaultValue: 0 }),
+  handlingFee: koboField({ defaultValue: 0 }),
 
-  // Pricing
-  subtotal: { type: Number, required: true },
-  taxAmount: { type: Number, default: 0 },
+  // Pricing (integer kobo)
+  subtotal: koboField({ required: true }),
+  taxAmount: koboField({ defaultValue: 0 }),
   taxBreakdown: [{
     name: String,
     rate: Number,
-    amount: Number,
+    amount: koboField(),
   }],
-  discountAmount: { type: Number, default: 0 },
+  discountAmount: koboField({ defaultValue: 0 }),
   couponCode: { type: String },
-  couponDiscount: { type: Number, default: 0 },
-  totalPrice: { type: Number, required: true },
+  couponDiscount: koboField({ defaultValue: 0 }),
+  totalPrice: koboField({ required: true }),
   totalWeight: { type: Number },
   currency: { type: String, default: "NGN" },
   exchangeRate: { type: Number, default: 1 },
@@ -88,14 +81,14 @@ const orderSchema = new mongoose.Schema({
     default: "unfulfilled",
   },
 
-  // Payment
+  // Payment (integer kobo)
   paymentInfo: {
     transactionId: String,
     status: { type: String, enum: ["Pending", "Completed", "Failed", "Refunded"], default: "Pending" },
-    method: { type: String, enum: ["stripe", "paypal", "paystack", "flutterwave", "bank_transfer", "cod", "wallet"] },
+    method: { type: String, enum: ["paystack", "flutterwave", "bank_transfer", "cod", "wallet"] },
     reference: String,
     currency: { type: String, default: "NGN" },
-    paidAmount: Number,
+    paidAmount: koboField(),
     paidAt: Date,
     gatewayResponse: Object,
   },
@@ -112,17 +105,17 @@ const orderSchema = new mongoose.Schema({
     disputeFiledBy: { type: mongoose.Schema.Types.ObjectId },
   },
 
-  // Commission & Payouts
+  // Commission & Payouts (integer kobo)
   commission: {
-    marketplaceFee: { type: Number, default: 0 }, // Any flat fee
-    commissionRate: { type: Number }, // The percentage
-    commissionAmount: { type: Number, default: 0 }, // Actual deducted
-    vendorEarnedAmount: { type: Number, default: 0 }, // Net to vendor
-    vendorPayout: { type: Number, default: 0 }, // Legacy/alias
-    payoutStatus: { 
-      type: String, 
-      enum: ["pending", "processing", "cleared", "paid", "refunded", "failed"], 
-      default: "pending" 
+    marketplaceFee: koboField({ defaultValue: 0 }),
+    commissionRate: { type: Number },
+    commissionAmount: koboField({ defaultValue: 0 }),
+    vendorEarnedAmount: koboField({ defaultValue: 0 }),
+    vendorPayout: koboField({ defaultValue: 0 }),
+    payoutStatus: {
+      type: String,
+      enum: ["pending", "processing", "cleared", "paid", "refunded", "failed"],
+      default: "pending"
     },
     payoutDate: Date,
     payoutReference: String,
@@ -132,6 +125,8 @@ const orderSchema = new mongoose.Schema({
   trackingNumber: { type: String },
   trackingUrl: { type: String },
   carrier: { type: String },
+  deliveryPerson: { type: mongoose.Schema.Types.ObjectId, ref: "DeliveryPerson" },
+  deliveryAssignedAt: { type: Date },
   estimatedDelivery: Date,
   deliveredAt: Date,
 
@@ -142,7 +137,7 @@ const orderSchema = new mongoose.Schema({
   cancelledAt: Date,
   refundReason: String,
   refundedAt: Date,
-  refundAmount: { type: Number, default: 0 },
+  refundAmount: koboField({ defaultValue: 0 }),
 
   // Timelines
   timeline: [{
@@ -153,14 +148,12 @@ const orderSchema = new mongoose.Schema({
   }],
   createdAt: { type: Date, default: Date.now },
 
-  // ── Campus delivery (spec §13.1) ────────────────────────────────────────────
-  deliveryType: { type: String, enum: ['campus', 'external', 'pickup'], default: 'campus' },
-  hostelName: { type: String, trim: true },
-  roomNumber: { type: String, trim: true },
+  // Delivery / pickup
+  deliveryType: { type: String, enum: ['delivery', 'pickup', 'campus', 'external'], default: 'delivery' },
   deliveryNotes: { type: String },
   estimatedDeliveryAt: { type: Date },
 
-  // ── Parent order status (spec §13.3) ────────────────────────────────────────
+  // Parent order status
   parentStatus: {
     type: String,
     enum: [
@@ -170,32 +163,34 @@ const orderSchema = new mongoose.Schema({
     default: 'awaiting_payment',
   },
 
-  // ── Status history for audit trail ──────────────────────────────────────────
   statusHistory: [{
     status: { type: String },
     changedBy: { type: mongoose.Schema.Types.ObjectId },
-    changedByModel: { type: String, enum: ['User', 'Vendor', 'Admin'], default: 'User' },
+    changedByModel: { type: String, enum: ['User', 'Vendor', 'Admin', 'System'], default: 'User' },
     timestamp: { type: Date, default: Date.now },
     note: { type: String },
   }],
 
-  // ── Sub-orders per vendor (embedded) ────────────────────────────────────────
+  // Sub-orders per vendor
   subOrders: [{
     vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor', required: true },
     vendorName: { type: String },
     items: [{
       productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
-      variantId: { type: mongoose.Schema.Types.ObjectId, ref: 'ProductVariant' },
+      variantId: { type: mongoose.Schema.Types.ObjectId },
       sku: { type: String },
+      variantSku: { type: String },
       name: { type: String },
       quantity: { type: Number },
-      price: { type: Number },
-      total: { type: Number },
+      price: koboField(),
+      total: koboField(),
       image: { type: String },
+      size: { type: String },
+      color: { type: String },
     }],
-    subtotal: { type: Number, default: 0 },
-    commissionAmount: { type: Number, default: 0 },
-    vendorEarnedAmount: { type: Number, default: 0 },
+    subtotal: koboField({ defaultValue: 0 }),
+    commissionAmount: koboField({ defaultValue: 0 }),
+    vendorEarnedAmount: koboField({ defaultValue: 0 }),
     status: {
       type: String,
       enum: [
@@ -217,49 +212,40 @@ const orderSchema = new mongoose.Schema({
     rejectionReason: { type: String }
   }],
 
-  // ── Payment reference (Paystack) ─────────────────────────────────────────────
   paymentReference: { type: String, index: true, sparse: true },
   paymentStatus: {
     type: String,
-    enum: ['pending', 'paid', 'failed'],
+    enum: ['unpaid', 'pending', 'paid', 'failed'],
     default: 'pending',
   },
   awaitingManualRefund: { type: Boolean, default: false },
-  // Idempotency flag: set to true the first time an order confirmation email is sent.
-  // Both the handleWebhook and verifyOrderPayment paths check this before sending,
-  // so only one ever fires regardless of race conditions between the two.
   confirmationEmailSent: { type: Boolean, default: false },
 }, { timestamps: true });
 
 // Indexes
 orderSchema.index({ vendorId: 1, status: 1 });
+orderSchema.index({ 'subOrders.vendorId': 1, 'subOrders.status': 1 });
 orderSchema.index({ user: 1, createdAt: -1 });
-orderSchema.index({ "paymentInfo.status": 1 });
+orderSchema.index(
+  { user: 1, paymentReference: 1 },
+  { unique: true, partialFilterExpression: { paymentReference: { $type: 'string' } } }
+);
+orderSchema.index({ 'paymentInfo.status': 1 });
 orderSchema.index({ status: 1, createdAt: -1 });
-orderSchema.index({ "escrow.status": 1 });
+orderSchema.index({ 'escrow.status': 1 });
 orderSchema.index({ parentStatus: 1, createdAt: -1 });
 
-// Pre-save: auto-generate order number
-orderSchema.pre("save", async function (next) {
+// Atomic race-free orderNumber generation via Counter
+orderSchema.pre('save', async function (next) {
   if (!this.orderNumber) {
     const date = new Date();
-    const prefix = `ORD-${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}`;
-    
-    // Find the absolute highest order number for this prefix
-    const lastOrder = await this.constructor.findOne({ orderNumber: new RegExp(`^${prefix}`) })
-      .sort({ orderNumber: -1 })
-      .select('orderNumber');
-      
-    let count = 0;
-    if (lastOrder && lastOrder.orderNumber) {
-      const parts = lastOrder.orderNumber.split('-');
-      if (parts.length === 3) {
-        count = parseInt(parts[2], 10) || 0;
-      }
+    const prefix = `ORD-${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}`;
+    if (mongoose.connection.readyState === 1) {
+      const seq = await Counter.nextSequence(`orderNumber:${prefix}`);
+      this.orderNumber = `${prefix}-${String(seq).padStart(6, '0')}`;
+    } else {
+      this.orderNumber = `${prefix}-${Date.now().toString().slice(-6)}`;
     }
-    
-    // Increment and format
-    this.orderNumber = `${prefix}-${String(count + 1).padStart(6, "0")}`;
   }
   next();
 });

@@ -15,13 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 2,
-  }).format(Number(amount) || 0);
+import { formatNaira } from '@/utils/format';
 
 const statusConfig = {
   refund_approved: { label: 'Approved', className: 'bg-green-50 text-green-700' },

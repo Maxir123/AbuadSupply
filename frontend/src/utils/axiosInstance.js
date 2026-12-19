@@ -37,18 +37,23 @@ axiosInstance.interceptors.response.use(
     const isSubscriptionError = status === 403 && errorMsg.toLowerCase().includes("subscription");
     const isVendorNotFound = status === 401 && errorMsg === "Vendor not found or session expired.";
 
-    if ((status === 401 || status === 403) && !isSubscriptionError && isVendorApi(url) && typeof window !== "undefined") {
-      try { localStorage.removeItem("vendorInfo"); } catch {}
-      try { sessionStorage.removeItem("vendorInfo"); } catch {}
-      const { pathname, search, hash } = window.location;
-      
-      // Prevent loop: If we're already on login/register, don't redirect again
-      if (!pathname.startsWith("/vendor/login") && !pathname.startsWith("/vendor/register")) {
-        if (isVendorNotFound) {
-          window.location.replace(`/vendor/register?reason=not-vendor`);
-        } else {
-          const next = encodeURIComponent(pathname + search + hash);
-          window.location.replace(`/vendor/login?reason=expired&next=${next}`);
+    if ((status === 401 || status === 403) && !isSubscriptionError && typeof window !== "undefined") {
+      if (isVendorApi(url)) {
+        try { localStorage.removeItem("vendorInfo"); } catch {}
+        try { sessionStorage.removeItem("vendorInfo"); } catch {}
+        const { pathname, search, hash } = window.location;
+        if (!pathname.startsWith("/vendor/login") && !pathname.startsWith("/vendor/register")) {
+          if (isVendorNotFound) {
+            window.location.replace(`/vendor/register?reason=not-vendor`);
+          } else {
+            const next = encodeURIComponent(pathname + search + hash);
+            window.location.replace(`/vendor/login?reason=expired&next=${next}`);
+          }
+        }
+      } else if (status === 401 && url.includes("/api/")) {
+        const { pathname } = window.location;
+        if (pathname.startsWith("/user/") && !pathname.startsWith("/user/login") && !pathname.startsWith("/user/register")) {
+          window.location.replace(`/user/login?reason=expired`);
         }
       }
     }

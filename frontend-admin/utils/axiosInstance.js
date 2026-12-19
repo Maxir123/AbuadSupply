@@ -19,11 +19,26 @@ axiosInstance.interceptors.request.use(async (config) => {
       }
     }
   } catch (err) {
-    // If Clerk isn't ready yet, proceed without the header —
-    // the request will 401 and the caller's error path handles it.
     console.warn("[axiosInstance] Could not get Clerk token:", err?.message);
   }
   return config;
 });
+
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    if ((status === 401 || status === 403) && typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("adminInfo");
+      } catch {}
+      const { pathname } = window.location;
+      if (!pathname.startsWith("/auth/")) {
+        window.location.replace(`/auth/login?reason=${status === 401 ? "expired" : "forbidden"}`);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 export default axiosInstance;

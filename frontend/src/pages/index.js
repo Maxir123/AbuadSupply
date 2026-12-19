@@ -98,7 +98,7 @@ const HomePage = ({
 
         {/* 6. High Rated & Discovery */}
         <RankedCarousel sort="rating" title="Top Rated Choices" icon="🌟" />
-        <RankedCarousel section="subscription" title="Featured Sellers" icon="💎" />
+        <RankedCarousel section="subscription" title="Featured Picks" icon="💎" />
         <RankedCarousel sort="ranked" title="Just For You" icon="🎯" limit={15} />
 
       </div>

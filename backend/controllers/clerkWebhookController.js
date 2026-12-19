@@ -1,104 +1,170 @@
-const { Webhook } = require("svix");
-const User = require("../models/userModel");
-const Vendor = require("../models/vendorModel");
-const Admin = require("../models/adminModel");
+const { Webhook } = require('svix');
+const User = require('../models/userModel');
+const Vendor = require('../models/vendorModel');
+const Admin = require('../models/adminModel');
+const WebhookEvent = require('../models/webhookEventModel');
 
-// Handler for Clerk Webhooks
+function extractVerifiedEmail(evtData) {
+  const emailAddresses = evtData?.email_addresses;
+  if (!Array.isArray(emailAddresses) || emailAddresses.length === 0) {
+    return { email: null, isVerified: false };
+  }
+  const primary =
+    emailAddresses.find((e) => e.id === evtData.primary_email_address_id) ||
+    emailAddresses[0];
+  const email = primary?.email_address
+    ? String(primary.email_address).toLowerCase().trim()
+    : null;
+  const isVerified = primary?.verification?.status === 'verified';
+  return { email, isVerified };
+}
+
 const clerkWebhookHandler = async (req, res) => {
+  if (!process.env.CLERK_WEBHOOK_SECRET) {
+    console.error('CLERK_WEBHOOK_SECRET is not configured');
+    return res.status(500).json({ success: false, message: 'Webhook configuration error' });
+  }
+
+  let evt;
   try {
-    const payloadString = req.body.toString();
-    const svixHeaders = req.headers;
+    const payloadString = Buffer.isBuffer(req.body)
+      ? req.body.toString('utf8')
+      : typeof req.body === 'string'
+        ? req.body
+        : JSON.stringify(req.body);
 
     const wh = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
-    const evt = wh.verify(payloadString, svixHeaders);
+    evt = wh.verify(payloadString, req.headers);
+  } catch (err) {
+    console.error('Clerk Webhook signature error:', err.message);
+    return res.status(400).json({ success: false, message: err.message });
+  }
 
-    const { id, email_addresses, first_name, last_name, image_url } = evt.data;
-    const email = email_addresses && email_addresses.length > 0 ? email_addresses[0].email_address : null;
-    const name = `${first_name || ""} ${last_name || ""}`.trim() || "User";
+  const svixId = req.headers['svix-id'];
+  if (!svixId) {
+    return res.status(400).json({ success: false, message: 'Missing svix-id header' });
+  }
 
-    if (evt.type === "user.created") {
+  // Replay protection: insert atomic idempotency lock before mutating state
+  let lockDoc;
+  try {
+    lockDoc = await WebhookEvent.create({
+      provider: 'clerk',
+      eventId: String(svixId),
+      eventType: evt.type,
+      reference: evt.data?.id || null,
+      status: 'processing',
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(200).json({ success: true, message: 'Duplicate webhook ignored', deduplicated: true });
+    }
+    console.error('Clerk Webhook idempotency lock error:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal error' });
+  }
+
+  try {
+    const { id, first_name, last_name, image_url } = evt.data || {};
+    const { email, isVerified } = extractVerifiedEmail(evt.data);
+    const name = `${first_name || ''} ${last_name || ''}`.trim() || (email ? email.split('@')[0] : 'User');
+
+    if (evt.type === 'user.created') {
       if (!email) {
-        return res.status(400).json({ success: false, message: "No email provided" });
+        await WebhookEvent.findByIdAndUpdate(lockDoc._id, { status: 'failed' });
+        return res.status(400).json({ success: false, message: 'No email provided' });
       }
-
-      // Check if email already exists in User, Vendor, or Admin collections
-      let existingUser = await User.findOne({ email });
-      let existingVendor = await Vendor.findOne({ email });
-      let existingAdmin = await Admin.findOne({ email });
 
       let linked = false;
 
-      // Link to existing User
-      if (existingUser) {
-        existingUser.clerkUserId = id;
-        await existingUser.save();
-        linked = true;
+      // Only link to unbound accounts when Clerk email is verified (blocks hijack)
+      if (isVerified) {
+        const unboundFilter = {
+          email,
+          $or: [{ clerkUserId: { $exists: false } }, { clerkUserId: null }, { clerkUserId: '' }],
+        };
+
+        const [userRes, vendorRes, adminRes] = await Promise.all([
+          User.updateOne(unboundFilter, { $set: { clerkUserId: id } }),
+          Vendor.updateOne(unboundFilter, { $set: { clerkUserId: id } }),
+          Admin.updateOne(unboundFilter, { $set: { clerkUserId: id } }),
+        ]);
+
+        if (userRes.modifiedCount > 0 || vendorRes.modifiedCount > 0 || adminRes.modifiedCount > 0) {
+          linked = true;
+        }
       }
 
-      // Link to existing Vendor
-      if (existingVendor) {
-        existingVendor.clerkUserId = id;
-        await existingVendor.save();
-        linked = true;
-      }
+      // Check if user already exists with this clerkUserId or verified email
+      const alreadyExists = await User.findOne({
+        $or: [{ clerkUserId: id }, { email }],
+      });
 
-      // Link to existing Admin
-      if (existingAdmin) {
-        existingAdmin.clerkUserId = id;
-        await existingAdmin.save();
-        linked = true;
-      }
-
-      // If no existing accounts found, create a new User (Customer)
-      if (!linked) {
+      if (!linked && !alreadyExists) {
         await User.create({
           clerkUserId: id,
-          name: name,
-          email: email,
+          name,
+          email,
           avatar: {
-            public_id: "clerk_default",
-            url: image_url || "https://res.cloudinary.com/dmwdfkksn/image/upload/v1727907572/default-avatar.png"
-          }
+            public_id: `clerk_${id}`,
+            url: image_url || 'https://res.cloudinary.com/demo/image/upload/v1/avatars/default.png',
+          },
         });
       }
 
-      return res.status(200).json({ success: true, message: "Webhook processed - user.created" });
+      await WebhookEvent.findByIdAndUpdate(lockDoc._id, {
+        status: 'processed',
+        processedAt: new Date(),
+      });
+      return res.status(200).json({ success: true, message: 'Webhook processed - user.created' });
     }
 
-    if (evt.type === "user.updated") {
-      if (!email) return res.status(400).json({ success: false, message: "No email provided" });
-
-      // Sync data
-      const updateData = {
-        name: name,
-        email: email,
-      };
-
-      if (image_url) {
-        updateData["avatar.url"] = image_url;
+    if (evt.type === 'user.updated') {
+      if (!email) {
+        await WebhookEvent.findByIdAndUpdate(lockDoc._id, { status: 'failed' });
+        return res.status(400).json({ success: false, message: 'No email provided' });
       }
 
-      await User.updateMany({ clerkUserId: id }, { $set: updateData });
-      await Vendor.updateMany({ clerkUserId: id }, { $set: updateData });
-      await Admin.updateMany({ clerkUserId: id }, { $set: updateData });
+      const updateData = { name };
+      if (isVerified) updateData.email = email;
+      if (image_url) updateData['avatar.url'] = image_url;
 
-      return res.status(200).json({ success: true, message: "Webhook processed - user.updated" });
+      await Promise.all([
+        User.updateMany({ clerkUserId: id }, { $set: updateData }),
+        Vendor.updateMany({ clerkUserId: id }, { $set: updateData }),
+        Admin.updateMany({ clerkUserId: id }, { $set: updateData }),
+      ]);
+
+      await WebhookEvent.findByIdAndUpdate(lockDoc._id, {
+        status: 'processed',
+        processedAt: new Date(),
+      });
+      return res.status(200).json({ success: true, message: 'Webhook processed - user.updated' });
     }
 
-    if (evt.type === "user.deleted") {
-      // Handle deletion.
-      await User.updateMany({ clerkUserId: id }, { $unset: { clerkUserId: 1 } });
-      await Vendor.updateMany({ clerkUserId: id }, { $unset: { clerkUserId: 1 } });
-      await Admin.updateMany({ clerkUserId: id }, { $unset: { clerkUserId: 1 } });
-      
-      return res.status(200).json({ success: true, message: "Webhook processed - user.deleted" });
+    if (evt.type === 'user.deleted') {
+      await Promise.all([
+        User.updateMany({ clerkUserId: id }, { $unset: { clerkUserId: 1 }, $set: { isDeleted: true } }),
+        Vendor.updateMany({ clerkUserId: id }, { $unset: { clerkUserId: 1 } }),
+        Admin.updateMany({ clerkUserId: id }, { $unset: { clerkUserId: 1 } }),
+      ]);
+
+      await WebhookEvent.findByIdAndUpdate(lockDoc._id, {
+        status: 'processed',
+        processedAt: new Date(),
+      });
+      return res.status(200).json({ success: true, message: 'Webhook processed - user.deleted' });
     }
 
-    return res.status(200).json({ success: true, message: "Webhook received but unhandled type" });
+    await WebhookEvent.findByIdAndUpdate(lockDoc._id, {
+      status: 'processed',
+      processedAt: new Date(),
+    });
+    return res.status(200).json({ success: true, message: 'Webhook received but unhandled type' });
   } catch (err) {
-    console.error("Clerk Webhook Error:", err.message);
-    return res.status(400).json({ success: false, message: err.message });
+    await WebhookEvent.deleteOne({ _id: lockDoc._id }).catch(() => {});
+    console.error('Clerk Webhook processing error:', err.message);
+    return res.status(500).json({ success: false, message: 'Webhook processing failed' });
   }
 };
 
-module.exports = { clerkWebhookHandler };
+module.exports = { clerkWebhookHandler, extractVerifiedEmail };

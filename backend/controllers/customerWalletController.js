@@ -1,55 +1,82 @@
 const expressAsyncHandler = require('express-async-handler');
 const axios = require('axios');
 const CustomerWallet = require('../models/customerWalletModel');
+const WebhookEvent = require('../models/webhookEventModel');
+const { assertIntegerKobo } = require('../core/money');
+const { logAuditSafe } = require('../core/audit');
 
-// ─── Internal helper: add credit to a customer wallet ────────────────────────
-// Exported so other controllers (returnController, disputeController, etc.) can call it.
+// ─── Internal helper: atomic credit to a customer wallet (kobo) ──────────────
 const addToCustomerWallet = async (userId, amount, source, relatedOrderId, description) => {
-  if (!userId || !amount || amount <= 0) throw new Error('Invalid wallet credit parameters');
+  const creditKobo = Number(amount);
+  assertIntegerKobo(creditKobo, 'amount');
+  if (!userId || creditKobo <= 0) throw new Error('Invalid wallet credit parameters');
 
-  let wallet = await CustomerWallet.findOne({ userId });
-  if (!wallet) {
-    wallet = await CustomerWallet.create({ userId });
-  }
+  const existing = await CustomerWallet.findOneAndUpdate(
+    { userId },
+    { $setOnInsert: { userId } },
+    { upsert: true, new: true }
+  );
+  const newBalance = Number(existing.balance || 0) + creditKobo;
 
-  wallet.balance += amount;
-  wallet.totalCredited += amount;
-  wallet.lastTransactionAt = new Date();
-  wallet.transactions.push({
-    type: 'credit',
-    source: source || 'refund',
-    amount,
-    description: description || `Wallet credit`,
-    relatedOrderId: relatedOrderId || null,
-    balance: wallet.balance,
-    status: 'completed',
-  });
+  const wallet = await CustomerWallet.findOneAndUpdate(
+    { userId },
+    {
+      $inc: { balance: creditKobo, totalCredited: creditKobo },
+      $set: { lastTransactionAt: new Date() },
+      $push: {
+        transactions: {
+          type: 'credit',
+          source: source || 'refund',
+          amount: creditKobo,
+          description: description || 'Wallet credit',
+          relatedOrderId: relatedOrderId || null,
+          balance: newBalance,
+          status: 'completed',
+        },
+      },
+    },
+    { new: true }
+  );
 
-  await wallet.save();
   return wallet;
 };
 
-// ─── Internal helper: deduct from wallet ─────────────────────────────────────
+// ─── Internal helper: atomic overdraft-safe debit (kobo) ─────────────────────
 const deductFromWalletInternal = async (userId, amount, relatedOrderId, description) => {
-  const wallet = await CustomerWallet.findOne({ userId });
-  if (!wallet || wallet.balance < amount) {
+  const debitKobo = Number(amount);
+  assertIntegerKobo(debitKobo, 'amount');
+  if (!userId || debitKobo <= 0) throw new Error('Invalid wallet debit parameters');
+
+  const preCheck = await CustomerWallet.findOne({ userId }).select('balance').lean();
+  if (!preCheck || preCheck.balance < debitKobo) {
     throw new Error('Insufficient wallet balance');
   }
 
-  wallet.balance -= amount;
-  wallet.totalDebited += amount;
-  wallet.lastTransactionAt = new Date();
-  wallet.transactions.push({
-    type: 'debit',
-    source: 'checkout_payment',
-    amount,
-    description: description || 'Checkout payment',
-    relatedOrderId: relatedOrderId || null,
-    balance: wallet.balance,
-    status: 'completed',
-  });
+  const expectedBalanceAfter = preCheck.balance - debitKobo;
+  const wallet = await CustomerWallet.findOneAndUpdate(
+    { userId, balance: { $gte: debitKobo } },
+    {
+      $inc: { balance: -debitKobo, totalDebited: debitKobo },
+      $set: { lastTransactionAt: new Date() },
+      $push: {
+        transactions: {
+          type: 'debit',
+          source: 'checkout_payment',
+          amount: debitKobo,
+          description: description || 'Checkout payment',
+          relatedOrderId: relatedOrderId || null,
+          balance: expectedBalanceAfter,
+          status: 'completed',
+        },
+      },
+    },
+    { new: true }
+  );
 
-  await wallet.save();
+  if (!wallet) {
+    throw new Error('Insufficient wallet balance');
+  }
+
   return wallet;
 };
 
@@ -99,33 +126,62 @@ const deductFromWallet = expressAsyncHandler(async (req, res) => {
 // ── POST /api/customer-wallet/fund ─────────────────────────────────────────────
 const fundWallet = expressAsyncHandler(async (req, res) => {
   const { reference } = req.body;
-  if (!reference) {
+  if (!reference || typeof reference !== 'string') {
     return res.status(400).json({ success: false, message: 'Payment reference is required' });
   }
 
   try {
     const response = await axios.get(
-      `https://api.paystack.co/transaction/verify/${reference}`,
-      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }, timeout: 15000 }
     );
 
     const paymentData = response.data.data;
-    if (paymentData.status === 'success') {
-      const amount = paymentData.amount / 100;
-      
-      // Check idempotency: Ensure this reference hasn't been used for funding already
-      const wallet = await CustomerWallet.findOne({ userId: req.user._id });
-      if (wallet && wallet.transactions.some(tx => tx.relatedOrderId === reference)) {
-        return res.status(400).json({ success: false, message: 'Transaction already processed' });
-      }
-
-      const updatedWallet = await addToCustomerWallet(req.user._id, amount, 'checkout_payment', reference, 'Wallet Funding via Paystack');
-      return res.status(200).json({ success: true, message: 'Wallet funded successfully', balance: updatedWallet.balance });
-    } else {
+    if (paymentData.status !== 'success') {
       return res.status(400).json({ success: false, message: 'Payment verification failed' });
     }
+    if (paymentData.currency !== 'NGN') {
+      return res.status(400).json({ success: false, message: 'Invalid currency' });
+    }
+
+    // Ownership verification: if Paystack metadata includes userId, it MUST belong to requester
+    const metaUserId = paymentData.metadata?.userId?.toString();
+    if (metaUserId && metaUserId !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Payment reference belongs to a different account' });
+    }
+    const payerEmail = paymentData.customer?.email?.toLowerCase().trim();
+    if (!metaUserId && payerEmail && req.user.email && payerEmail !== req.user.email.toLowerCase().trim()) {
+      return res.status(403).json({ success: false, message: 'Payment email does not match requester account' });
+    }
+
+    // Global atomic idempotency lock prevents concurrent or cross-user double-credit
+    const existingRef = await WebhookEvent.findOneAndUpdate(
+      { provider: 'paystack', eventId: `wallet_fund:${reference}` },
+      {
+        $setOnInsert: {
+          provider: 'paystack',
+          eventId: `wallet_fund:${reference}`,
+          eventType: 'customer_wallet_fund',
+          status: 'processed',
+        },
+      },
+      { upsert: true, new: false }
+    );
+    if (existingRef) {
+      return res.status(400).json({ success: false, message: 'Transaction already processed' });
+    }
+
+    const amountKobo = Number(paymentData.amount);
+    const updatedWallet = await addToCustomerWallet(
+      req.user._id,
+      amountKobo,
+      'checkout_payment',
+      reference,
+      'Wallet Funding via Paystack'
+    );
+    return res.status(200).json({ success: true, message: 'Wallet funded successfully', balance: updatedWallet.balance });
   } catch (error) {
-    console.error('Wallet funding verification error:', error);
+    console.error('Wallet funding verification error:', error.message);
     return res.status(500).json({ success: false, message: 'Internal Server Error' });
   }
 });
@@ -148,15 +204,17 @@ const adminGetAllCustomerWallets = expressAsyncHandler(async (req, res) => {
 
 // ── PUT /api/admin/customer-wallets/:id/adjust ────────────────────────────────
 const adminAdjustCustomerWallet = expressAsyncHandler(async (req, res) => {
-  const { amount, type, description } = req.body;
-  // type: 'credit' | 'debit'
-  if (!amount || amount <= 0 || !['credit', 'debit'].includes(type)) {
-    return res.status(400).json({ message: 'Valid amount and type (credit|debit) are required.' });
+  const amount = Math.round(Number(req.body.amount));
+  const { type, description } = req.body;
+  if (!Number.isSafeInteger(amount) || amount <= 0 || !['credit', 'debit'].includes(type)) {
+    return res.status(400).json({ message: 'Valid integer kobo amount and type (credit|debit) are required.' });
   }
+  assertIntegerKobo(amount, 'adjustment.amount');
 
   const wallet = await CustomerWallet.findById(req.params.id);
   if (!wallet) return res.status(404).json({ message: 'Wallet not found' });
 
+  const beforeBalance = wallet.balance;
   if (type === 'credit') {
     wallet.balance += amount;
     wallet.totalCredited += amount;
@@ -177,6 +235,17 @@ const adminAdjustCustomerWallet = expressAsyncHandler(async (req, res) => {
   });
 
   await wallet.save();
+
+  await logAuditSafe({
+    action: 'admin_customer_wallet_adjusted',
+    entity: 'CustomerWallet',
+    entityId: wallet._id,
+    performedBy: req.admin,
+    req,
+    description: `Admin ${type}ed customer wallet ${wallet._id} by ${amount} kobo. Reason: ${description || 'manual adjustment'}`,
+    changes: { before: { balance: beforeBalance }, after: { balance: wallet.balance } },
+  });
+
   res.status(200).json({ success: true, wallet });
 });
 

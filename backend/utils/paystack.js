@@ -1,29 +1,42 @@
 const axios = require('axios');
+const { assertIntegerKobo, nairaToKobo } = require('../core/money');
 
-const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
-
-const paystackClient = axios.create({
-  baseURL: 'https://api.paystack.co',
-  headers: {
-    Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-    'Content-Type': 'application/json'
-  }
-});
+function getPaystackClient() {
+  return axios.create({
+    baseURL: 'https://api.paystack.co',
+    headers: {
+      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    timeout: 15000,
+  });
+}
 
 /**
  * Create a Transfer Recipient on Paystack
- * @param {Object} data - { type, name, account_number, bank_code, currency }
- * @returns {Promise<Object>} Paystack Recipient Data
+ * Accepts either ({ type, name, account_number, bank_code, currency })
+ * OR positional (name, account_number, bank_code).
  */
-exports.createTransferRecipient = async (data) => {
+exports.createTransferRecipient = async (dataOrName, accountNumberArg, bankCodeArg) => {
+  const payload =
+    typeof dataOrName === 'object' && dataOrName !== null
+      ? {
+          type: dataOrName.type || 'nuban',
+          name: dataOrName.name,
+          account_number: dataOrName.account_number,
+          bank_code: dataOrName.bank_code,
+          currency: dataOrName.currency || 'NGN',
+        }
+      : {
+          type: 'nuban',
+          name: dataOrName,
+          account_number: accountNumberArg,
+          bank_code: bankCodeArg,
+          currency: 'NGN',
+        };
+
   try {
-    const response = await paystackClient.post('/transferrecipient', {
-      type: data.type || 'nuban',
-      name: data.name,
-      account_number: data.account_number,
-      bank_code: data.bank_code,
-      currency: data.currency || 'NGN'
-    });
+    const response = await getPaystackClient().post('/transferrecipient', payload);
     return response.data.data;
   } catch (error) {
     console.error('Error creating transfer recipient:', error.response?.data || error.message);
@@ -32,18 +45,27 @@ exports.createTransferRecipient = async (data) => {
 };
 
 /**
- * Initiate a Transfer on Paystack
- * @param {Object} data - { amount, recipientCode, reason, reference }
- * @returns {Promise<Object>} Paystack Transfer Data
+ * Initiate a Transfer on Paystack.
+ * Requires integer `amountKobo` (preferred) or `amount` in integer kobo
+ * unless `isNaira: true` is explicitly passed for legacy callers.
  */
 exports.initiateTransfer = async (data) => {
+  const rawKobo =
+    data.amountKobo !== undefined
+      ? Number(data.amountKobo)
+      : data.isNaira
+        ? nairaToKobo(data.amount)
+        : Number(data.amount);
+
+  assertIntegerKobo(rawKobo, 'transfer.amountKobo');
+
   try {
-    const response = await paystackClient.post('/transfer', {
+    const response = await getPaystackClient().post('/transfer', {
       source: 'balance',
-      amount: data.amount * 100, // Convert to kobo
+      amount: rawKobo,
       recipient: data.recipientCode,
-      reason: data.reason,
-      reference: data.reference // Ensure unique reference from caller
+      reason: data.reason || 'Vendor Payout',
+      reference: data.reference,
     });
     return response.data.data;
   } catch (error) {

@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { isVendor } = require("../middleware/authMiddleware");
+const { isVendor, isAdmin } = require("../middleware/authMiddleware");
 const {
   getPlans,
   getPlan,
@@ -32,6 +32,6 @@ router.get("/callback", paymentCallback);
 router.post("/webhook", webhook);
 
 // Admin: init plans
-router.post("/init-plans", initPlans);
+router.post("/init-plans", isAdmin, initPlans);
 
 module.exports = router;

@@ -13,18 +13,7 @@ import {
 } from "react-icons/fa";
 import { addItemToCart } from "@/redux/slices/cartSlice";
 import VendorBadge from "../vendor/VendorBadge";
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Format amount in Nigerian Naira (whole numbers, no decimals) */
-const formatNaira = (amount) => {
-  const num = parseFloat(amount) || 0;
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(num);
-};
+import { formatNaira } from "@/utils/format";
 
 /**
  * Determine which badge (if any) to show on the product image.

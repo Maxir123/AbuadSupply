@@ -9,14 +9,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const ViewProductModal = ({ open, onClose, isLoading, singleProduct }) => {
   return (

@@ -101,17 +101,18 @@ exports.approveWithdrawalCore = async (request, admin, req) => {
     }
 
     // 8. Add Audit Log
+const { logAudit } = require("../core/audit");
+
     if (admin) {
-      await AuditLog.create(
-        [{
+      await logAudit(
+        {
           action: "withdrawal_approved_manual",
           entity: "Withdrawal",
           entityId: currentRequest._id,
-          performedBy: admin._id,
-          performedByModel: "Admin",
-          details: `Manual payout approved for vendor ${currentRequest.vendorId}. Ref: ${paystackTransferRef}`
-        }],
-        { session }
+          performedBy: admin,
+          description: `Manual payout approved for vendor ${currentRequest.vendorId}. Ref: ${paystackTransferRef}`,
+        },
+        session
       );
     }
 

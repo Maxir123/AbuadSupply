@@ -8,11 +8,9 @@ import Head from 'next/head';
 import axios from '@/utils/axiosInstance';
 import { MdGavel } from 'react-icons/md';
 import Link from 'next/link';
+import { formatNaira } from '@/utils/format';
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2 }).format(Number(amount || 0));
 
 const statusColors = {
   open: 'bg-orange-100 text-orange-800',

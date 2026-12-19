@@ -485,6 +485,24 @@ export const updateOrderStatus = createAsyncThunk(
   }
 );
 
+export const assignOrderDeliveryPerson = createAsyncThunk(
+  "admin/assignOrderDeliveryPerson",
+  async ({ id, deliveryPersonId, trackingNumber, carrier }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/api/admin/orders/${id}/assign-delivery`,
+        { deliveryPersonId, trackingNumber, carrier },
+        { ...authConfig }
+      );
+      return data;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, "Failed to assign delivery personnel")
+      );
+    }
+  }
+);
+
 export const updateOrder = createAsyncThunk(
   "admin/updateOrder",
   async ({ id, updatedOrder }, { rejectWithValue }) => {
@@ -1575,6 +1593,20 @@ const adminSlice = createSlice({
           );
           if (state.singleOrder?._id === updatedOrder._id) {
             state.singleOrder = updatedOrder;
+          }
+        }
+      })
+      .addCase(assignOrderDeliveryPerson.fulfilled, (state, action) => {
+        const updatedOrder = action.payload.order;
+        if (updatedOrder?._id) {
+          state.orders = state.orders.map((order) =>
+            order._id === updatedOrder._id ? updatedOrder : order
+          );
+          if (state.singleOrder?._id === updatedOrder._id) {
+            state.singleOrder = {
+              ...updatedOrder,
+              deliveryPerson: action.payload.deliveryPerson || updatedOrder.deliveryPerson,
+            };
           }
         }
       })

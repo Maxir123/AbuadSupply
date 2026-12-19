@@ -13,8 +13,13 @@
 
 const { Resend } = require('resend');
 
-// No hardcoded API key fallback — RESEND_API_KEY must be set in environment.
-const resend = new Resend(process.env.RESEND_API_KEY);
+let _resendClient = null;
+function getResendClient() {
+  if (!_resendClient && process.env.RESEND_API_KEY) {
+    _resendClient = new Resend(process.env.RESEND_API_KEY);
+  }
+  return _resendClient;
+}
 
 /**
  * Send a platform notification email using Resend API.
@@ -44,6 +49,7 @@ async function sendEmail({ to, subject, html, text }) {
       return;
     }
 
+    const resend = getResendClient();
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
       to,

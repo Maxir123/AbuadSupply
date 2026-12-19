@@ -1,19 +1,24 @@
 const asyncHandler = require("express-async-handler");
+const mongoose = require("mongoose");
 const axios = require("axios");
 const Vendor = require("../models/vendorModel");
 const Product = require("../models/productModel");
 const ProductBoost = require("../models/productBoostModel");
 const SiteSetting = require("../models/siteSettingModel");
 const Sale = require("../models/saleModel");
+const { assertIntegerKobo } = require("../core/money");
+const { logAuditSafe } = require("../core/audit");
 
-// Helper to get boost tiers
+// Helper to get boost tiers (integer kobo)
 const getBoostTiers = async () => {
-  const settings = await SiteSetting.findOne();
-  return settings?.boostTiers || {
-    basic: { price: 1000, durationDays: 7, rankingBonus: 25000, label: "Boosted" },
-    standard: { price: 1800, durationDays: 14, rankingBonus: 50000, label: "Popular" },
-    premium: { price: 3500, durationDays: 30, rankingBonus: 100000, label: "Featured" }
-  };
+  const settings = await SiteSetting.findOne().lean();
+  return (
+    settings?.boostTiers || {
+      basic: { price: 100000, durationDays: 7, rankingBonus: 25000, label: "Boosted" },
+      standard: { price: 180000, durationDays: 14, rankingBonus: 50000, label: "Popular" },
+      premium: { price: 350000, durationDays: 30, rankingBonus: 100000, label: "Featured" },
+    }
+  );
 };
 
 /**
@@ -25,27 +30,32 @@ const initiateBoostPayment = asyncHandler(async (req, res) => {
   const { productId, tier } = req.body;
   const vendorId = req.vendor._id;
 
-  if (!productId) {
+  if (!productId || !mongoose.isValidObjectId(productId)) {
     res.status(400);
-    throw new Error("Product ID is required");
+    throw new Error("Valid Product ID is required");
+  }
+  if (!tier || typeof tier !== "string") {
+    res.status(400);
+    throw new Error("Valid boost tier is required");
   }
 
   let product = await Product.findOne({ _id: productId, vendorId });
   let isSale = false;
   if (!product) {
     product = await Sale.findOne({ _id: productId, vendorId });
-    if (product) {
-      isSale = true;
-    }
+    if (product) isSale = true;
   }
 
   if (!product) {
     res.status(404);
-    throw new Error(`Product or Sale not found or doesn't belong to you. productId: ${productId}, vendorId: ${vendorId}`);
+    throw new Error("Product or Sale not found or doesn't belong to you");
   }
 
-  // Prevent double initiation if already actively boosted
-  if (product.activeBoost && product.activeBoost.status === 'active' && new Date(product.activeBoost.expiresAt) > new Date()) {
+  if (
+    product.activeBoost &&
+    product.activeBoost.status === "active" &&
+    new Date(product.activeBoost.expiresAt) > new Date()
+  ) {
     res.status(400);
     throw new Error("Item is already boosted. Please wait for current boost to expire.");
   }
@@ -58,41 +68,51 @@ const initiateBoostPayment = asyncHandler(async (req, res) => {
   }
 
   const vendor = await Vendor.findById(vendorId);
+  if (!vendor?.email) {
+    res.status(400);
+    throw new Error("Vendor email is required for payment");
+  }
 
-  // Initialize Paystack
-  const amountInKobo = selectedTier.price * 100;
-  
+  const amountInKobo = Number(selectedTier.price);
+  assertIntegerKobo(amountInKobo, "boostTier.price");
+  if (amountInKobo <= 0) {
+    res.status(400);
+    throw new Error("Boost tier price must be greater than zero");
+  }
+
   try {
     const response = await axios.post(
       "https://api.paystack.co/transaction/initialize",
       {
         email: vendor.email,
         amount: amountInKobo,
-        callback_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/vendor/promotions`,
+        currency: "NGN",
+        callback_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/vendor/promotions`,
         metadata: {
           paymentType: "product_boost",
           vendorId: vendor._id.toString(),
           productId: product._id.toString(),
           itemType: isSale ? "sale" : "product",
           tier,
-          pricePaid: selectedTier.price,
+          pricePaid: amountInKobo,
           rankingBonus: selectedTier.rankingBonus,
           durationDays: selectedTier.durationDays,
-          label: selectedTier.label
-        }
+          label: selectedTier.label,
+        },
       },
       {
         headers: {
           Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-          "Content-Type": "application/json"
-        }
+          "Content-Type": "application/json",
+        },
+        timeout: 15000,
       }
     );
 
     res.status(200).json({
       success: true,
       authorizationUrl: response.data.data.authorization_url,
-      reference: response.data.data.reference
+      reference: response.data.data.reference,
     });
   } catch (error) {
     console.error("Paystack Init Error:", error.response?.data || error.message);
@@ -109,15 +129,16 @@ const initiateBoostPayment = asyncHandler(async (req, res) => {
 const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
   const { productId } = req.body;
   const vendorId = req.vendor._id;
-  const tier = "basic"; // Credits are strictly for the basic tier
+  const tier = "basic";
+
+  if (!productId || !mongoose.isValidObjectId(productId)) {
+    res.status(400);
+    throw new Error("Valid Product ID is required");
+  }
 
   let product = await Product.findOne({ _id: productId, vendorId });
-  let isSale = false;
   if (!product) {
     product = await Sale.findOne({ _id: productId, vendorId });
-    if (product) {
-      isSale = true;
-    }
   }
 
   if (!product) {
@@ -125,8 +146,11 @@ const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
     throw new Error("Product or Sale not found or doesn't belong to you");
   }
 
-  // Prevent double initiation if already actively boosted
-  if (product.activeBoost && product.activeBoost.status === 'active' && new Date(product.activeBoost.expiresAt) > new Date()) {
+  if (
+    product.activeBoost &&
+    product.activeBoost.status === "active" &&
+    new Date(product.activeBoost.expiresAt) > new Date()
+  ) {
     res.status(400);
     throw new Error("Item is already boosted.");
   }
@@ -134,7 +158,6 @@ const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
   const boostTiers = await getBoostTiers();
   const selectedTier = boostTiers[tier];
 
-  // ATOMIC DEDUCTION to prevent double-spending
   const vendor = await Vendor.findOneAndUpdate(
     { _id: vendorId, promoCredits: { $gte: 1 } },
     { $inc: { promoCredits: -1 } },
@@ -146,29 +169,26 @@ const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
     throw new Error("Insufficient promo credits or concurrent transaction error");
   }
 
-  // Calculate expiration
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + selectedTier.durationDays);
 
-  // Log the boost
   await ProductBoost.create({
     vendorId,
     productId,
     tier,
     pricePaid: 0,
     rankingBonus: selectedTier.rankingBonus,
-    paidWith: 'promo_credit',
+    paidWith: "promo_credit",
     expiresAt,
-    status: 'active'
+    status: "active",
   });
 
-  // Update product activeBoost
   product.activeBoost = {
     tier,
     label: selectedTier.label,
     rankingBonus: selectedTier.rankingBonus,
     expiresAt,
-    status: 'active'
+    status: "active",
   };
   await product.save();
 
@@ -176,7 +196,7 @@ const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
     success: true,
     message: "Boost activated using promo credit!",
     promoCreditsRemaining: vendor.promoCredits,
-    product
+    product,
   });
 });
 
@@ -186,20 +206,33 @@ const purchaseBoostWithCredit = asyncHandler(async (req, res) => {
  * Access: Private (Admin)
  */
 const cancelBoost = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(400);
+    throw new Error("Invalid boost ID");
+  }
   const boost = await ProductBoost.findById(req.params.id);
   if (!boost) {
     res.status(404);
     throw new Error("Boost not found");
   }
 
-  boost.status = 'cancelled';
+  boost.status = "cancelled";
   await boost.save();
 
-  const product = await Product.findById(boost.productId);
-  if (product && product.activeBoost && product.activeBoost.status === 'active') {
-    product.activeBoost.status = 'cancelled';
+  const product = (await Product.findById(boost.productId)) || (await Sale.findById(boost.productId));
+  if (product && product.activeBoost && product.activeBoost.status === "active") {
+    product.activeBoost.status = "cancelled";
     await product.save();
   }
+
+  await logAuditSafe({
+    action: "admin_boost_cancelled",
+    entity: "ProductBoost",
+    entityId: boost._id,
+    performedBy: req.admin,
+    req,
+    description: `Cancelled boost ${boost._id} for product ${boost.productId}`,
+  });
 
   res.status(200).json({ success: true, message: "Boost cancelled successfully" });
 });
@@ -210,10 +243,14 @@ const cancelBoost = asyncHandler(async (req, res) => {
  * Access: Private (Admin)
  */
 const getAdminBoosts = asyncHandler(async (req, res) => {
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const boosts = await ProductBoost.find()
     .populate("vendorId", "name storeName")
     .populate("productId", "name image")
-    .sort("-createdAt");
+    .sort("-createdAt")
+    .skip((page - 1) * limit)
+    .limit(limit);
 
   res.status(200).json({ success: true, boosts });
 });
@@ -224,17 +261,16 @@ const getAdminBoosts = asyncHandler(async (req, res) => {
  * Access: Public
  */
 const getActiveBoosts = asyncHandler(async (req, res) => {
-  const limit = parseInt(req.query.limit) || 10;
-  
-  // Find products that have an active boost in the future
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+
   const products = await Product.find({
     "activeBoost.status": "active",
-    "activeBoost.expiresAt": { $gt: new Date() }
+    "activeBoost.expiresAt": { $gt: new Date() },
   })
-  .populate("vendorId", "name storeName")
-  .populate("category")
-  .limit(limit)
-  .sort("-activeBoost.rankingBonus"); // Highest bonus first
+    .populate("vendorId", "name storeName")
+    .populate("category")
+    .limit(limit)
+    .sort("-activeBoost.rankingBonus");
 
   res.status(200).json({ success: true, products });
 });
@@ -244,5 +280,5 @@ module.exports = {
   purchaseBoostWithCredit,
   cancelBoost,
   getAdminBoosts,
-  getActiveBoosts
+  getActiveBoosts,
 };

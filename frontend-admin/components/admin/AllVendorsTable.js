@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { format } from 'date-fns';
 import InlineAlert from '@/components/common/InlineAlert';
+import { formatNaira } from '@/utils/format';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -283,9 +284,9 @@ const AllVendorsTable = () => {
       cell: ({ row }) => <span className="text-xs sm:text-sm font-medium">{row.original.phoneNumber || 'N/A'}</span>
     },
     {
-      accessorKey: "matricNumber",
-      header: "Matric",
-      cell: ({ row }) => <span className="text-xs sm:text-sm">{row.original.matricNumber || 'N/A'}</span>
+      accessorKey: "state",
+      header: "Location",
+      cell: ({ row }) => <span className="text-xs sm:text-sm">{[row.original.city, row.original.state].filter(Boolean).join(', ') || 'N/A'}</span>
     },
     {
       accessorKey: "status",
@@ -392,7 +393,7 @@ const AllVendorsTable = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-card rounded-xl border border-border shadow-xs">
         <div>
           <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground">Vendors</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Manage registered campus stores and vendors</p>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Manage registered marketplace stores and vendors</p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Badge variant="secondary" className="text-xs px-2.5 py-1 font-semibold">
@@ -469,8 +470,8 @@ const AllVendorsTable = () => {
                     <span className="font-medium text-foreground truncate block">{vendor.phoneNumber || 'N/A'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Matric No.</span>
-                    <span className="font-medium text-foreground truncate block">{vendor.matricNumber || 'N/A'}</span>
+                    <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Location</span>
+                    <span className="font-medium text-foreground truncate block">{[vendor.city, vendor.state].filter(Boolean).join(', ') || 'N/A'}</span>
                   </div>
                   <div className="col-span-2 pt-1 border-t border-border/50 flex justify-between items-center text-xs text-muted-foreground">
                     <span>Joined:</span>
@@ -592,7 +593,7 @@ const AllVendorsTable = () => {
                     <span className="text-[10px] uppercase font-bold">Total Sales</span>
                   </div>
                   <p className="font-bold text-sm sm:text-base text-emerald-600">
-                    ₦{(selectedVendor.totalSales || 0).toLocaleString()}
+                    {formatNaira(selectedVendor.totalSales || 0)}
                   </p>
                 </div>
                 <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">
@@ -601,7 +602,7 @@ const AllVendorsTable = () => {
                     <span className="text-[10px] uppercase font-bold">Platform Rev.</span>
                   </div>
                   <p className="font-bold text-sm sm:text-base text-blue-600">
-                    ₦{(selectedVendor.platformRevenue || 0).toLocaleString()}
+                    {formatNaira(selectedVendor.platformRevenue || 0)}
                   </p>
                 </div>
                 <div className="bg-card p-3 rounded-lg border border-border shadow-xs flex flex-col justify-center">
@@ -628,7 +629,7 @@ const AllVendorsTable = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-muted/10 rounded-xl border border-border/60">
                 <div className="space-y-2 text-xs">
                   <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Contact Number</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{selectedVendor.phoneNumber || 'N/A'}</p></div>
-                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Matric Number</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{selectedVendor.matricNumber || 'N/A'}</p></div>
+                  <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Location</span><p className="font-medium bg-card border px-2 py-1 rounded-md inline-block">{[selectedVendor.city, selectedVendor.state].filter(Boolean).join(', ') || 'N/A'}</p></div>
                 </div>
                 <div className="space-y-2 text-xs">
                   <div><span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Bank Name</span><p className="font-medium">{selectedVendor.vendorBankInfo?.bankName || 'Not configured'}</p></div>
@@ -636,10 +637,10 @@ const AllVendorsTable = () => {
                 </div>
               </div>
 
-              {selectedVendor.studentIdCard?.url && (
+              {selectedVendor.governmentId?.url && (
                 <div className="pt-2 border-t">
-                  <p className="text-xs font-semibold text-muted-foreground mb-2">Verification Document (Student ID)</p>
-                  <img src={selectedVendor.studentIdCard.url} alt="ID" className="max-h-48 w-auto object-contain border border-border rounded-lg bg-muted/20 p-1" />
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Verification Document (Government ID)</p>
+                  <img src={selectedVendor.governmentId.url} alt="ID" className="max-h-48 w-auto object-contain border border-border rounded-lg bg-muted/20 p-1" />
                 </div>
               )}
             </div>
@@ -708,14 +709,14 @@ const AllVendorsTable = () => {
         <DialogContent className="w-[92vw] max-w-sm p-4 sm:p-6 rounded-xl">
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg font-bold">Reject Vendor</DialogTitle>
-            <DialogDescription className="text-xs sm:text-sm">Please provide a reason. This will be sent to the student's email.</DialogDescription>
+            <DialogDescription className="text-xs sm:text-sm">Please provide a reason. This will be sent to the vendor's email.</DialogDescription>
           </DialogHeader>
           <div className="py-1">
             <Label className="text-xs sm:text-sm font-semibold">Reason for Rejection *</Label>
             <Input
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Blurry ID card or unverified student status"
+              placeholder="e.g. Blurry ID document or incomplete store information"
               className="h-9 sm:h-10 text-xs sm:text-sm mt-1.5"
             />
           </div>
@@ -738,7 +739,7 @@ const AllVendorsTable = () => {
             <Input
               value={moreInfoReason}
               onChange={(e) => setMoreInfoReason(e.target.value)}
-              placeholder="e.g. Please re-upload a clearer photo of your matric card"
+              placeholder="e.g. Please re-upload a clearer photo of your government ID"
               className="h-9 sm:h-10 text-xs sm:text-sm mt-1.5"
             />
           </div>

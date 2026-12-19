@@ -15,14 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
+import { formatNaira } from "@/utils/format";
 
 const AllRefundsPage = () => {
   const dispatch = useDispatch();

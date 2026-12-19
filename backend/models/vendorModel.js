@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const validator = require('validator');
+const { koboField } = require('../core/money');
 
 const vendorSchema = new mongoose.Schema(
   {
@@ -82,8 +83,8 @@ const vendorSchema = new mongoose.Schema(
 
     vendorType: { 
       type: String, 
-      enum: ["student", "external", "company", "organization", "faculty"], 
-      default: "student" 
+      enum: ["standard", "individual", "business", "company", "organization", "external", "student", "faculty"], 
+      default: "standard" 
     },
     matricNumber: {
       type: String,
@@ -191,13 +192,10 @@ const vendorSchema = new mongoose.Schema(
         type: String,
         default: 'starter',
       },
-      price: {
-        type: Number,
-        default: 25000,
-      },
+      price: koboField({ defaultValue: 2500000 }),
       status: {
         type: String,
-        enum: ['active', 'inactive', 'expired'],
+        enum: ['active', 'inactive', 'expired', 'grace_period'],
         default: 'inactive',
       },
       startDate: {
@@ -228,7 +226,16 @@ const vendorSchema = new mongoose.Schema(
       bankAccountNumber: { type: String, default: '' },
       recipientCode: { type: String, default: '' },
     },
+    bankDetails: {
+      bankName: { type: String, default: '' },
+      bankCode: { type: String, default: '' },
+      accountName: { type: String, default: '' },
+      accountNumber: { type: String, default: '' },
+      recipientCode: { type: String, default: '' },
+      verified: { type: Boolean, default: false },
+    },
     bankDetailsLastUpdatedAt: { type: Date },
+    bankDetailsLastChangedAt: { type: Date },
 
     isBlocked: {
       type: Boolean,

@@ -24,14 +24,7 @@ import ViewProductModal from "../common/ViewproductModal";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
+import { formatNaira, koboToNaira, nairaToKobo } from "@/utils/format";
 
 const AllProductsTable = () => {
   const dispatch = useDispatch();
@@ -152,8 +145,8 @@ const AllProductsTable = () => {
     setUpdatedProduct({
       id: product.id,
       name: product.name,
-      originalPrice: product.originalPrice,
-      discountPrice: product.discountPrice || "",
+      originalPrice: koboToNaira(product.originalPrice),
+      discountPrice: product.discountPrice ? koboToNaira(product.discountPrice) : "",
       stock: product.stock,
       brand: product.brand || "No brand",
       mainCategory: product.mainCategory,
@@ -185,8 +178,8 @@ const AllProductsTable = () => {
     const payload = {
       id: updatedProduct.id,
       name: updatedProduct.name,
-      originalPrice: updatedProduct.originalPrice,
-      discountPrice: updatedProduct.discountPrice,
+      originalPrice: nairaToKobo(updatedProduct.originalPrice),
+      discountPrice: updatedProduct.discountPrice ? nairaToKobo(updatedProduct.discountPrice) : "",
       stock: updatedProduct.stock,
       brand: selectedBrand,
       mainCategory,
@@ -252,6 +245,8 @@ const AllProductsTable = () => {
       if (key !== "images") {
         if (key === "attributes") {
           formData.append(key, JSON.stringify(newProduct[key]));
+        } else if ((key === "originalPrice" || key === "discountPrice") && newProduct[key] !== "" && newProduct[key] != null) {
+          formData.append(key, String(nairaToKobo(newProduct[key])));
         } else {
           formData.append(key, newProduct[key]);
         }

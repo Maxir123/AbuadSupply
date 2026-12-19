@@ -119,8 +119,10 @@ class SubscriptionService {
 
     let vendorSub = await VendorSubscription.findOne({ vendor: vendor._id });
 
-    const amount = this.calculatePrice(plan, billingCycle);
-    const amountKobo = Math.round(amount * 100); // Paystack uses kobo
+    const amountKobo = Number(this.calculatePrice(plan, billingCycle));
+    if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
+      throw new Error("Invalid payable subscription amount (kobo)");
+    }
 
     const metadata = {
       vendorId: vendor._id.toString(),
@@ -151,7 +153,7 @@ class SubscriptionService {
     return {
       paymentUrl: response.data.data.authorization_url,
       reference: response.data.data.reference,
-      amount,
+      amount: amountKobo,
     };
   }
 
@@ -172,15 +174,29 @@ class SubscriptionService {
     if (paymentData.status !== "success") {
       throw new Error("Payment verification failed");
     }
+    if (paymentData.currency !== "NGN") {
+      throw new Error("Invalid currency");
+    }
 
-    const { vendorId, planSlug, billingCycle, cycle, subscriptionId } = paymentData.metadata;
+    const { vendorId, planSlug, billingCycle, cycle, subscriptionId } = paymentData.metadata || {};
     const vendor = await Vendor.findById(vendorId);
     if (!vendor) throw new Error("Vendor not found");
 
     const plan = await SubscriptionPlan.findOne({ slug: planSlug });
     if (!plan) throw new Error("Plan not found");
 
-    const amount = paymentData.amount / 100; // convert from kobo
+    const expectedKobo = Number(this.calculatePrice(plan, billingCycle));
+    const amount = Number(paymentData.amount); // integer kobo
+    if (expectedKobo > 0 && amount < expectedKobo) {
+      throw new Error(`Underpayment: expected ${expectedKobo} kobo, got ${amount} kobo`);
+    }
+
+    // Check / insert SubscriptionPayment BEFORE extending expiresAt to prevent replay extension
+    const existingPayment = await SubscriptionPayment.findOne({ paystackReference: reference }).lean();
+    if (existingPayment) {
+      const existingSub = await VendorSubscription.findById(existingPayment.subscription).lean();
+      return { vendorSub: existingSub, payment: existingPayment };
+    }
 
     // Find or create VendorSubscription
     let vendorSub = subscriptionId
@@ -199,7 +215,6 @@ class SubscriptionService {
       expiresAt = new Date(now);
       expiresAt.setDate(expiresAt.getDate() + daysToAdd);
     } else {
-      // renewal — extend from current expiry
       expiresAt = vendorSub?.expiresAt && vendorSub.expiresAt > now
         ? new Date(vendorSub.expiresAt)
         : new Date(now);
@@ -235,22 +250,12 @@ class SubscriptionService {
       cancelledAt: null,
     };
 
-    if (vendorSub) {
-      // Save previous plan for history
-      vendorSub.previousPlan = {
-        slug: previousPlanSlug,
-        name: previousPlanName,
-      };
-      Object.assign(vendorSub, subData);
-      await vendorSub.save();
-    } else {
-      vendorSub = await VendorSubscription.create(subData);
-    }
-
-    // Save payment record
+    const tempSubId = vendorSub?._id || new mongoose.Types.ObjectId();
+    // Persist payment FIRST with unique paystackReference lock
     const payment = await SubscriptionPayment.create({
+      _id: new mongoose.Types.ObjectId(),
       vendor: vendorId,
-      subscription: vendorSub._id,
+      subscription: tempSubId,
       plan: plan._id,
       planSlug: plan.slug,
       billingCycle,
@@ -269,7 +274,20 @@ class SubscriptionService {
       paidAt: now,
       periodStart: now,
       periodEnd: expiresAt,
+      cycle,
+      paystackData: paymentData,
     });
+
+    if (vendorSub) {
+      vendorSub.previousPlan = {
+        slug: previousPlanSlug,
+        name: previousPlanName,
+      };
+      Object.assign(vendorSub, subData);
+      await vendorSub.save();
+    } else {
+      vendorSub = await VendorSubscription.create({ _id: tempSubId, ...subData });
+    }
 
     // Generate invoice number
     payment.invoiceNumber = `SUB-INV-${payment._id.toString().slice(-8).toUpperCase()}`;

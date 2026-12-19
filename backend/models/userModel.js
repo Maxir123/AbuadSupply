@@ -36,15 +36,13 @@ const userSchema = new mongoose.Schema(
     },
     addresses: [
       {
-        deliveryType: { type: String, enum: ["campus", "external"], default: "external" },
+        deliveryType: { type: String, enum: ["delivery", "pickup", "campus", "external"], default: "delivery" },
         country: String,
         state: String,
         city: String,
         street: String,
         zipCode: Number,
         addressType: String,
-        hostelName: String,
-        roomNumber: String,
         phoneNumber: String,
         landmark: String,
         isDefault: { type: Boolean, default: false },
@@ -53,6 +51,14 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       default: "user",
+    },
+    isBlocked: {
+      type: Boolean,
+      default: false,
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
     },
     followingVendors: [
       {
@@ -72,30 +78,15 @@ const userSchema = new mongoose.Schema(
         default: "",
       },
     },
-    // Payment method - only stores a reference/token, never raw card details
+    // Payment method - only stores a tokenized reference, never raw card details
     paymentMethod: {
-      type: { type: String, enum: ["card", "bank", "paystack", "stripe", ""], default: "" },
+      type: { type: String, enum: ["card", "bank", "paystack", ""], default: "" },
       lastFour: { type: String, default: "" },
       cardBrand: { type: String, default: "" },
       expiryMonth: { type: String, default: "" },
       expiryYear: { type: String, default: "" },
       paystackAuthorization: { type: Object, default: null },
-      stripePaymentMethodId: { type: String, default: "" },
     },
-    // Referral system
-    referralCode: {
-      type: String,
-      unique: true,
-      sparse: true,
-    },
-    referredBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      default: null,
-    },
-
-    resetPasswordToken: String,
-    resetPasswordExpire: Date,
     
     createdAt: {
       type: Date,

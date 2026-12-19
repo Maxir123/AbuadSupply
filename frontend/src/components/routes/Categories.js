@@ -1,11 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-
-const formatNaira = (value) => {
-  const num = Number(value || 0);
-  return `₦${num.toLocaleString("en-NG")}`;
-};
+import { formatNaira } from "@/utils/format";
 
 const safeImageSrc = (img, fallback = "/images/placeholder.jpg") => {
   if (!img) return fallback;

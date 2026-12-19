@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { formatNaira } from "@/utils/format";
+import { formatNaira, nairaToKobo } from "@/utils/format";
 import { requestWithdrawal, getWithdrawals } from "@/redux/slices/vendorSlice";
 import Link from "next/link";
 
@@ -50,14 +50,15 @@ const VendorWithdraw = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const amount = Number(withdrawAmount);
+    const amountNaira = Number(withdrawAmount);
+    const amountKobo = nairaToKobo(amountNaira);
 
-    if (amount <= 0) {
+    if (amountKobo <= 0) {
       toast.error("Enter a valid amount.");
       return;
     }
 
-    if (amount > withdrawableBalance) {
+    if (amountKobo > withdrawableBalance) {
       toast.error(`Insufficient balance: ${formatNaira(withdrawableBalance)}`);
       return;
     }
@@ -70,7 +71,7 @@ const VendorWithdraw = () => {
     setIsSubmitting(true);
 
     try {
-      await dispatch(requestWithdrawal(amount)).unwrap();
+      await dispatch(requestWithdrawal(amountKobo)).unwrap();
       toast.success("Withdrawal request submitted!");
       setWithdrawAmount("");
     } catch (error) {

@@ -51,9 +51,7 @@ const AdminOrderNotificationEmail = ({ order }) => {
             <Column className="w-1/3"><Text className="m-0 text-sm font-semibold text-slate-500">Delivery Address</Text></Column>
             <Column className="text-right">
               <Text className="m-0 text-sm text-slate-800">
-                {shippingAddress?.deliveryType === 'campus'
-                  ? `${shippingAddress.roomNumber || ''}, ${shippingAddress.hostelName || ''} Hostel`
-                  : shippingAddress?.address || '—'}
+                {[shippingAddress?.address, shippingAddress?.city, shippingAddress?.state].filter(Boolean).join(', ') || '—'}
               </Text>
             </Column>
           </Row>
@@ -191,9 +189,10 @@ AdminOrderNotificationEmail.PreviewProps = {
     adminOrderLink: 'https://admin.abuadsupply.com/orders/64b1f3c5e4b0a1d2c3e4f5g6',
     isPaid: true,
     shippingAddress: {
-      deliveryType: 'campus',
-      hostelName: 'Block A',
-      roomNumber: '204',
+      deliveryType: 'standard',
+      address: '14 Admiralty Way, Lekki Phase 1',
+      city: 'Lagos',
+      state: 'Lagos',
       phone: '08012345678',
     },
     summary: {
@@ -204,7 +203,7 @@ AdminOrderNotificationEmail.PreviewProps = {
     },
     subOrders: [
       {
-        vendorName: 'Campus Groceries',
+        vendorName: 'Naija Groceries',
         vendorEmail: 'vendor@example.com',
         subtotal: 13750,
         items: [

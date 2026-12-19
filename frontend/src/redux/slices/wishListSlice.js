@@ -41,12 +41,13 @@ export const removeItemFromWishList = createAsyncThunk(
   "wishList/removeItemFromWishList",
   async (data, { rejectWithValue, getState }) => {
     try {
+      const targetId = typeof data === "string" ? data : data?._id;
       const state = getState();
-      const updatedWishListItems = state.wishList.wishListItems.filter((i) => i._id !== data._id);
+      const updatedWishListItems = state.wishList.wishListItems.filter((i) => i._id !== targetId);
       if (typeof window !== "undefined") {
         localStorage.setItem("wishListItems", JSON.stringify(updatedWishListItems));
       }
-      return data._id;
+      return targetId;
     } catch (error) {
       return rejectWithValue(error.message);
     }

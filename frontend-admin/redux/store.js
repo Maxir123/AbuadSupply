@@ -4,7 +4,6 @@ import categoryReducer from './categorySlice';
 import brandReducer from './brandSlice';
 import siteSettingsReducer from './siteSettingsSlice';
 import deliveryReducer from './slices/deliverySlice';
-import adminServiceReducer from './slices/adminServiceSlice';
 import superAdminReducer from './slices/superAdminSlice';
 import financeReducer from './slices/financeSlice';
 
@@ -18,7 +17,6 @@ export function makeStore(preloadedState) {
       brands: brandReducer, 
       settings: siteSettingsReducer,
       delivery: deliveryReducer,
-      adminService: adminServiceReducer,
       superAdmin: superAdminReducer,
       finance: financeReducer,
     },

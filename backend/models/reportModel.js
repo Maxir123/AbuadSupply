@@ -2,7 +2,11 @@ const mongoose = require('mongoose');
 
 const reportSchema = new mongoose.Schema({
   reporterId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-  targetType: { type: String, enum: ['product', 'vendor'], required: true },
+  targetType: {
+    type: String,
+    enum: ['product', 'vendor', 'user', 'post', 'comment', 'ad'],
+    required: true,
+  },
   targetId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
   reason: {
     type: String,

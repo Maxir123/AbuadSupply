@@ -3,38 +3,51 @@ const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
 const Review = require("../models/reviewModel");
 const Sale = require("../models/saleModel");
-const { Wallet } = require("../models/walletModel");
+const CouponCode = require("../models/couponCodeModel");
+const Wallet = require("../models/walletModel");
+const SiteSetting = require("../models/siteSettingModel");
 const Notification = require("../models/notificationModel");
 const VendorNotification = require("../models/vendorNotificationModel");
 const badgeService = require("../services/badgeService");
 const { createUserNotification } = require("./userNotificationController");
-const { earnPoints } = require("./loyaltyController");
-const sendEmail = require("../utils/sendEmail");
-const { buildEmailTemplate } = require("../utils/emailTemplate");
+const { addToCustomerWallet, deductFromWalletInternal } = require("./customerWalletController");
+const { assertIntegerKobo, calcPercentKobo, formatNairaFromKobo } = require("../core/money");
+const { logAuditSafe } = require("../core/audit");
 const User = require("../models/userModel");
 const VendorSubscription = require("../models/vendorSubscriptionModel");
 const SubscriptionPlan = require("../models/subscriptionPlanModel");
 
-// 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ Status transition whitelist 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
-// Vendors can only move orders forward along this chain.
-// No jumping to "refunded" or "cancelled" directly.
-const ALLOWED_TRANSITIONS = {
-  pending:    ["processing", "cancelled"],
-  processing: ["shipped"],
-  shipped:    ["delivered"],
-  delivered:  [], // only the refund flow can touch a delivered order
+// Sub-order state transition whitelist — blocks jumping directly from
+// awaiting acceptance to delivered, and locks terminal states.
+const ALLOWED_SUBORDER_TRANSITIONS = {
+  pending:            ["pending_acceptance", "accepted", "processing", "out_for_delivery", "shipped", "cancelled", "rejected_by_vendor"],
+  pending_acceptance: ["accepted", "processing", "cancelled", "rejected_by_vendor"],
+  accepted:           ["processing", "out_for_delivery", "shipped", "cancelled"],
+  processing:         ["out_for_delivery", "shipped", "delivered", "cancelled"],
+  out_for_delivery:   ["delivered", "cancelled"],
+  shipped:            ["delivered", "cancelled"],
+  delivered:          [],
+  completed:          [],
+  cancelled:          [],
+  rejected_by_vendor: [],
 };
+
+function isAllowedSubOrderTransition(fromStatus, toStatus) {
+  const fromKey = String(fromStatus || "pending_acceptance").toLowerCase();
+  const toKey = String(toStatus || "").toLowerCase();
+  const allowed = ALLOWED_SUBORDER_TRANSITIONS[fromKey];
+  if (!Array.isArray(allowed)) return false;
+  return allowed.includes(toKey);
+}
 
 
 // 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ createOrder 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const createOrder = expressAsyncHandler(async (req, res) => {
-  // FIX 1: Derive user from session 뿯½뿯₽” never trust req.body.user
+  // Derive user from authenticated session — never trust client user/price/isPaid/shipping
   const userId = req.user._id;
-
-  const { items, shippingAddress, paymentInfo, paymentMethod, isPaid, paidAt, shippingCost } = req.body;
+  const { items, shippingAddress, paymentInfo, paymentMethod } = req.body;
 
   try {
-    // FIX 2: Validate items array before touching anything
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: "Order must contain at least one item." });
     }
@@ -43,48 +56,132 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       if (!item.productId || !item.vendorId) {
         return res.status(400).json({ message: "Each item must have a productId and vendorId." });
       }
-      if (!item.quantity || item.quantity <= 0) {
-        return res.status(400).json({ message: "Item quantity must be greater than zero." });
+      if (!Number.isInteger(Number(item.quantity)) || Number(item.quantity) <= 0) {
+        return res.status(400).json({ message: "Item quantity must be a positive integer." });
       }
+      item.quantity = Number(item.quantity);
     }
 
-    // FIX 3: Fetch real prices from the database 뿯½뿯₽” never trust client-sent prices
-    const productIds = items.map((i) => i.productId);
-    const products = await Product.find({ _id: { $in: productIds } });
-    const sales = await Sale.find({ _id: { $in: productIds } });
-    
-    const productMap = new Map();
-    products.forEach((p) => productMap.set(p._id.toString(), p));
-    sales.forEach((p) => productMap.set(p._id.toString(), p));
+    const rawMethod = String(paymentMethod || paymentInfo?.method || "paystack")
+      .toLowerCase()
+      .trim();
+    const isCOD = rawMethod === "cash on delivery" || rawMethod === "cash-on-delivery" || rawMethod === "cod";
+    const isWallet = rawMethod === "wallet";
+    const isPaystack = rawMethod === "paystack";
+    if (!isCOD && !isWallet && !isPaystack) {
+      return res.status(400).json({ message: `Unsupported payment method: "${rawMethod}".` });
+    }
+    const normalizedMethod = isCOD ? "cod" : isWallet ? "wallet" : "paystack";
 
+    const rawCouponCode = typeof req.body.couponCode === "string" ? req.body.couponCode.trim().toUpperCase() : "";
+
+    const productIds = items.map((i) => i.productId);
+    const [products, sales, settings] = await Promise.all([
+      Product.find({ _id: { $in: productIds } }),
+      Sale.find({ _id: { $in: productIds } }),
+      SiteSetting.findOne().select("deliveryFees").lean(),
+    ]);
+
+    const productMap = new Map();
+    products.forEach((p) => productMap.set(p._id.toString(), { doc: p, kind: "product" }));
+    sales.forEach((s) => productMap.set(s._id.toString(), { doc: s, kind: "sale" }));
+
+    const now = new Date();
     for (const item of items) {
-      const product = productMap.get(item.productId.toString());
-      if (!product) {
+      const entry = productMap.get(item.productId.toString());
+      if (!entry) {
         return res.status(404).json({ message: `Product not found: ${item.productId}` });
       }
+      const product = entry.doc;
 
-      // FIX 4: Check stock availability before committing anything
-      if (item.variantSku) {
-        const variant = product.variants?.find((v) => v.sku === item.variantSku);
-        if (!variant) {
-           return res.status(400).json({ message: `Variant not found: ${item.variantSku}` });
-        }
-        if (variant.quantity < item.quantity) {
-           return res.status(400).json({ message: `Insufficient stock for "${product.name}" variant. Available: ${variant.quantity}, requested: ${item.quantity}.` });
-        }
-      } else {
-        if (product.stock < item.quantity) {
-          return res.status(400).json({
-            message: `Insufficient stock for "${product.name}". Available: ${product.stock}, requested: ${item.quantity}.`,
-          });
+      if (entry.kind === "product" && (product.isActive === false || product.isApproved === false)) {
+        return res.status(400).json({ message: `"${product.name}" is currently unavailable for purchase.` });
+      }
+      if (entry.kind === "sale") {
+        if (product.status === "paused" || product.status === "ended" || (product.saleEnd && new Date(product.saleEnd) < now)) {
+          return res.status(400).json({ message: `Flash sale "${product.name}" has ended or is paused.` });
         }
       }
 
-      // Overwrite client price with the real server-side price
-      item.price = product.price || product.discountPrice;
-      item.name  = product.name;
-      const primaryImage = product.images?.find(img => img.isPrimary)?.url;
+      let matchedVariant = null;
+      if (item.variantSku) {
+        matchedVariant = product.variants?.find((v) => v.sku === item.variantSku);
+        if (!matchedVariant) {
+          return res.status(400).json({ message: `Variant not found: ${item.variantSku}` });
+        }
+        if (matchedVariant.quantity < item.quantity) {
+          return res.status(400).json({
+            message: `Insufficient stock for "${product.name}" variant. Available: ${matchedVariant.quantity}, requested: ${item.quantity}.`,
+          });
+        }
+      } else if (product.stock < item.quantity) {
+        return res.status(400).json({
+          message: `Insufficient stock for "${product.name}". Available: ${product.stock}, requested: ${item.quantity}.`,
+        });
+      }
+
+      // Server-authoritative integer kobo price (variant override takes priority if positive)
+      let rawPrice =
+        entry.kind === "sale"
+          ? product.salePrice || product.discountPrice || product.price || 0
+          : product.price || product.discountPrice || 0;
+      if (matchedVariant && Number(matchedVariant.amount) > 0) {
+        rawPrice = matchedVariant.amount;
+      }
+
+      item.price = Math.round(Number(rawPrice));
+      assertIntegerKobo(item.price, `item.price(${product.name})`);
+      item.vendorId = product.vendorId ? product.vendorId.toString() : item.vendorId;
+      item.name = product.name;
+      item._kind = entry.kind;
+      if (matchedVariant) {
+        item.size = matchedVariant.size || item.size;
+        item.color = matchedVariant.color || item.color;
+        item.sku = matchedVariant.sku || item.sku;
+      }
+      const primaryImage = product.images?.find((img) => img.isPrimary)?.url;
       item.image = primaryImage || product.images?.[0]?.url || "";
+    }
+
+    // Server-side coupon verification (when couponCode supplied)
+    let appliedCoupon = null;
+    let totalCouponDiscount = 0;
+    const vendorDiscountMap = new Map();
+    if (rawCouponCode) {
+      appliedCoupon = await CouponCode.findOne({
+        name: rawCouponCode,
+        status: "active",
+        validityStart: { $lte: now },
+        validityEnd: { $gte: now },
+      }).lean();
+
+      if (!appliedCoupon) {
+        return res.status(400).json({ message: `Coupon code "${rawCouponCode}" is invalid or expired.` });
+      }
+
+      const couponVendorId = appliedCoupon.vendorId ? appliedCoupon.vendorId.toString() : null;
+      const selectedProductSet = new Set((appliedCoupon.selectedProducts || []).map((id) => id.toString()));
+
+      let eligibleSubtotal = 0;
+      for (const item of items) {
+        if (couponVendorId && item.vendorId !== couponVendorId) continue;
+        if (selectedProductSet.size > 0 && !selectedProductSet.has(item.productId.toString())) continue;
+        eligibleSubtotal += item.price * item.quantity;
+      }
+
+      if (eligibleSubtotal <= 0) {
+        return res.status(400).json({ message: `Coupon "${rawCouponCode}" does not apply to any items in your cart.` });
+      }
+
+      if (appliedCoupon.type === "percentage") {
+        totalCouponDiscount = Math.min(eligibleSubtotal, calcPercentKobo(eligibleSubtotal, appliedCoupon.value));
+      } else {
+        totalCouponDiscount = Math.min(eligibleSubtotal, Math.max(0, Math.round(Number(appliedCoupon.value))));
+      }
+
+      if (couponVendorId && totalCouponDiscount > 0) {
+        vendorDiscountMap.set(couponVendorId, totalCouponDiscount);
+      }
     }
 
     const vendorOrdersMap = new Map();
@@ -103,19 +200,20 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       vendorNameMap.set(v._id.toString(), v.businessName || v.name || 'Unknown Vendor');
     }
 
-    const isCOD = (paymentMethod || paymentInfo?.method || '').toLowerCase() === 'cash on delivery' || (paymentMethod || paymentInfo?.method || '').toLowerCase() === 'cod';
-    const mainOrderStatus = isCOD ? 'pending' : 'payment_pending';
-    const subOrderStatus = isCOD ? 'pending_acceptance' : 'payment_pending';
+    const mainOrderStatus = isCOD || isWallet ? 'pending' : 'payment_pending';
+    const subOrderStatus = isCOD || isWallet ? 'pending_acceptance' : 'payment_pending';
 
     const subOrders = [];
-    let grandTotalPrice = 0;
+    let rawItemsSubtotal = 0;
 
     for (const [vendorId, vendorItems] of vendorOrdersMap) {
-      const vendorTotalPrice = vendorItems.reduce(
+      const rawVendorSubtotal = vendorItems.reduce(
         (acc, item) => acc + item.price * item.quantity,
         0
       );
-      grandTotalPrice += vendorTotalPrice;
+      const vendorDiscount = vendorDiscountMap.get(vendorId.toString()) || 0;
+      const vendorTotalPrice = Math.max(0, rawVendorSubtotal - vendorDiscount);
+      rawItemsSubtotal += rawVendorSubtotal;
 
       subOrders.push({
         vendorId,
@@ -138,125 +236,199 @@ const createOrder = expressAsyncHandler(async (req, res) => {
       });
     }
 
-    const newOrder = new Order({
-      items: items.map((item) => ({
-        productId: item.productId,
-        name:      item.name,
-        quantity:  item.quantity,
-        price:     item.price,
-        vendorId:  item.vendorId,
-        image:     item.image,
-        variantSku: item.variantSku || undefined,
-        size:      item.size || undefined,
-        color:     item.color || undefined,
-      })),
-      user: userId, // FIX 1: always from session
-      vendorId: items[0].vendorId, // Fallback for legacy fields if any single-vendor views remain
-      shippingAddress,
-      shippingCost: shippingCost || 0,
-      subtotal: grandTotalPrice,
-      taxAmount: 200,
-      totalPrice: grandTotalPrice + (shippingCost || 0) + 200,
-      status: mainOrderStatus,
-      parentStatus: isPaid ? "paid" : "awaiting_payment",
-      paymentInfo,
-      isPaid:  isPaid  || false,
-      paidAt:  paidAt  || null,
-      // Delivery / pickup fields
-      deliveryType:  req.body.deliveryType  || shippingAddress?.deliveryType || 'delivery',
-      hostelName:    req.body.hostelName    || shippingAddress?.hostelName   || undefined,
-      roomNumber:    req.body.roomNumber    || shippingAddress?.roomNumber   || undefined,
-      deliveryNotes: req.body.deliveryNotes || shippingAddress?.instructions || undefined,
-      // Sub-orders grouped by vendor
-      subOrders: subOrders,
-    });
+    const grandTotalPrice = Math.max(0, rawItemsSubtotal - totalCouponDiscount);
 
-    const savedOrder = await newOrder.save();
+    // Atomic conditional stock decrement BEFORE saving order; rollback on shortage
+    const decrementedItems = [];
+    const rollbackStock = async () => {
+      for (const d of decrementedItems) {
+        const Model = d._kind === "sale" ? Sale : Product;
+        if (d.variantSku) {
+          await Model.updateOne(
+            { _id: d.productId, "variants.sku": d.variantSku },
+            {
+              $inc: {
+                "variants.$.quantity": d.quantity,
+                ...(d._kind === "product"
+                  ? { totalSales: -d.quantity, totalRevenue: -(d.price * d.quantity) }
+                  : {}),
+              },
+            }
+          ).catch(() => {});
+        } else {
+          await Model.updateOne(
+            { _id: d.productId },
+            {
+              $inc: {
+                stock: d.quantity,
+                ...(d._kind === "product"
+                  ? { totalSales: -d.quantity, totalRevenue: -(d.price * d.quantity) }
+                  : {}),
+              },
+            }
+          ).catch(() => {});
+        }
+      }
+    };
 
-    // ── COD: Credit vendor wallets immediately (escrow/pending) ──────────
-    // For Paystack orders this is handled in the charge.success webhook instead.
-    if (isCOD) {
-      const { processOrderPaymentCommission } = require('../services/commissionService');
-      processOrderPaymentCommission(savedOrder).catch(err =>
-        console.error('[createOrder] Commission processing error (non-fatal):', err.message)
-      );
-    }
-
-    // ── Emails: admin notification + buyer confirmation (fire-and-forget) ──
-    // For COD orders, send confirmation immediately.
-    // For Paystack orders, this is deferred to the payment verification webhook
-    // so we don't send emails for abandoned checkouts.
-    if (isCOD) {
-      const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
-      sendOrderConfirmationEmails(savedOrder._id).catch(err =>
-        console.error('[createOrder] Email notification error (non-fatal):', err.message)
-      );
-    }
-
-    // Decrement stock for all items
     for (const item of items) {
+      const Model = item._kind === "sale" ? Sale : Product;
       let updatedProduct = null;
       if (item.variantSku) {
-        updatedProduct = await Product.findOneAndUpdate(
+        updatedProduct = await Model.findOneAndUpdate(
           { _id: item.productId, "variants.sku": item.variantSku, "variants.quantity": { $gte: item.quantity } },
           {
             $inc: {
               "variants.$[v].quantity": -item.quantity,
-              totalSales: item.quantity,
-              totalRevenue: item.price * item.quantity,
-            }
+              ...(item._kind === "product"
+                ? { totalSales: item.quantity, totalRevenue: item.price * item.quantity }
+                : {}),
+            },
           },
           { arrayFilters: [{ "v.sku": item.variantSku }], new: true }
         );
-
-        if (!updatedProduct) {
-          updatedProduct = await Sale.findOneAndUpdate(
-            { _id: item.productId, "variants.sku": item.variantSku, "variants.quantity": { $gte: item.quantity } },
-            { $inc: { "variants.$[v].quantity": -item.quantity } },
-            { arrayFilters: [{ "v.sku": item.variantSku }], new: true }
-          );
-        }
       } else {
-        updatedProduct = await Product.findByIdAndUpdate(
-          item.productId,
+        updatedProduct = await Model.findOneAndUpdate(
+          { _id: item.productId, stock: { $gte: item.quantity } },
           {
             $inc: {
-              stock:        -item.quantity,
-              totalSales:    item.quantity,
-              totalRevenue:  item.price * item.quantity,
+              stock: -item.quantity,
+              ...(item._kind === "product"
+                ? { totalSales: item.quantity, totalRevenue: item.price * item.quantity }
+                : {}),
             },
           },
           { new: true }
         );
-
-        if (!updatedProduct) {
-          updatedProduct = await Sale.findByIdAndUpdate(
-            item.productId,
-            { $inc: { stock: -item.quantity } },
-            { new: true }
-          );
-        }
       }
 
-      // Phase 4.2 - Automatic Badge Trigger
-      if (updatedProduct && updatedProduct.totalSales !== undefined) {
-        await badgeService.refreshProductBadges(updatedProduct);
+      if (!updatedProduct) {
+        await rollbackStock();
+        return res.status(409).json({
+          message: `Insufficient stock for "${item.name}". Another order may have purchased the remaining units.`,
+        });
+      }
+      decrementedItems.push(item);
+
+      if (item._kind === "product" && updatedProduct.totalSales !== undefined) {
+        await badgeService.refreshProductBadges(updatedProduct).catch(() => {});
       }
     }
 
-    // Send notifications to all vendors
-    if (isCOD) {
+    const rawDeliveryType = req.body.deliveryType || shippingAddress?.deliveryType || "delivery";
+    const normalizedDeliveryType = rawDeliveryType === "pickup" ? "pickup" : "delivery";
+
+    const freeThreshold = Number(settings?.deliveryFees?.freeShippingThreshold ?? 5000000);
+    const configuredDeliveryFee = Number(
+      settings?.deliveryFees?.standardDeliveryFee > 0
+        ? settings.deliveryFees.standardDeliveryFee
+        : (settings?.deliveryFees?.externalDeliveryFee ?? 350000)
+    );
+    const serverShippingCost =
+      normalizedDeliveryType === "pickup"
+        ? 0
+        : freeThreshold > 0 && grandTotalPrice >= freeThreshold
+          ? 0
+          : Math.max(0, Math.round(configuredDeliveryFee));
+
+    const serverTaxAmount = Math.max(0, Math.round(Number(settings?.deliveryFees?.platformFeeKobo ?? 20000)));
+    const serverTotalPrice = grandTotalPrice + serverShippingCost + serverTaxAmount;
+
+    let walletDebited = false;
+    const walletRef = isWallet ? `WALLET_${Date.now()}_${Math.floor(Math.random() * 10000)}` : undefined;
+    if (isWallet) {
+      if (serverTotalPrice <= 0) {
+        await rollbackStock();
+        return res.status(400).json({ message: "Order payable amount must be positive for wallet checkout." });
+      }
+      try {
+        await deductFromWalletInternal(userId, serverTotalPrice, null, `Wallet order checkout (${items.length} item(s))`);
+        walletDebited = true;
+      } catch (walletErr) {
+        await rollbackStock();
+        return res.status(400).json({ message: walletErr.message || "Insufficient wallet balance." });
+      }
+    }
+
+    const sanitizePaymentInfo = isWallet
+      ? {
+          method: "wallet",
+          status: "Completed",
+          reference: walletRef,
+          paidAmount: serverTotalPrice,
+          paidAt: new Date(),
+        }
+      : {
+          method: normalizedMethod,
+          status: "Pending",
+        };
+
+    const newOrder = new Order({
+      items: items.map((item) => ({
+        productId: item.productId,
+        name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+        vendorId: item.vendorId,
+        image: item.image,
+        variantSku: item.variantSku || undefined,
+        size: item.size || undefined,
+        color: item.color || undefined,
+      })),
+      user: userId,
+      vendorId: items[0].vendorId,
+      shippingAddress,
+      shippingCost: serverShippingCost,
+      subtotal: rawItemsSubtotal,
+      discountAmount: totalCouponDiscount,
+      couponCode: appliedCoupon ? appliedCoupon.name : undefined,
+      couponDiscount: totalCouponDiscount,
+      taxAmount: serverTaxAmount,
+      totalPrice: serverTotalPrice,
+      status: mainOrderStatus,
+      parentStatus: isCOD || isWallet ? "in_fulfillment" : "awaiting_payment",
+      paymentStatus: isWallet ? "paid" : isCOD ? "pending" : "unpaid",
+      paymentReference: walletRef,
+      paymentInfo: sanitizePaymentInfo,
+      isPaid: isWallet,
+      paidAt: isWallet ? new Date() : null,
+      deliveryType: normalizedDeliveryType,
+      deliveryNotes: req.body.deliveryNotes || shippingAddress?.instructions || undefined,
+      subOrders,
+    });
+
+    let savedOrder;
+    try {
+      savedOrder = await newOrder.save();
+    } catch (saveErr) {
+      await rollbackStock();
+      if (walletDebited) {
+        await addToCustomerWallet(userId, serverTotalPrice, "refund", null, "Automatic reversal after failed order save").catch(() => {});
+      }
+      throw saveErr;
+    }
+
+    if (isCOD || isWallet) {
+      const { processOrderPaymentCommission } = require("../services/commissionService");
+      processOrderPaymentCommission(savedOrder).catch((err) =>
+        console.error("[createOrder] Commission processing error (non-fatal):", err.message)
+      );
+      const { sendOrderConfirmationEmails } = require("../utils/orderEmailHelper");
+      sendOrderConfirmationEmails(savedOrder._id).catch((err) =>
+        console.error("[createOrder] Email notification error (non-fatal):", err.message)
+      );
+
       for (const [vendorId, vendorItems] of vendorOrdersMap) {
         await VendorNotification.create({
-          vendor:  vendorId,
-          type:    "new_order",
-          message: `뿯½Ÿ“뿯½ You received a new sub-order with ${vendorItems.length} item(s)!`,
+          vendor: vendorId,
+          type: "new_order",
+          message: `You received a new sub-order with ${vendorItems.length} item(s)!`,
         });
       }
 
       await Notification.create({
-        type:    "new_order",
-        message: `뿯½Ÿ“뿯½ New parent order placed with ${items.length} item(s) across ${subOrders.length} vendor(s)!`,
+        type: "new_order",
+        message: `New parent order placed with ${items.length} item(s) across ${subOrders.length} vendor(s)!`,
         relatedEntityId: savedOrder._id,
         relatedEntityType: 'order',
       });
@@ -306,17 +478,25 @@ const getVendorOrders = expressAsyncHandler(async (req, res) => {
 // 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽ getSingleOrder (admin only) 뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽뿯½”뿯₽
 const getSingleOrder = expressAsyncHandler(async (req, res) => {
   try {
-    // FIX 6: Only admins should be able to fetch any order by ID
-    if (req.user.role !== "admin") {
-      return res.status(403).json({ message: "Unauthorised: admin access required." });
-    }
-
     const { orderId } = req.params;
     const order = await Order.findById(orderId).populate("vendorId", "name email avatar");
-
     if (!order) return res.status(404).json({ message: "Order not found" });
 
-    res.status(200).json({ success: true, order });
+    if (req.admin) {
+      return res.status(200).json({ success: true, order });
+    }
+    if (req.vendor) {
+      const vid = req.vendor._id.toString();
+      const ownsSub = Array.isArray(order.subOrders) && order.subOrders.some((s) => s.vendorId?.toString() === vid);
+      if (order.vendorId?.toString() === vid || ownsSub) {
+        return res.status(200).json({ success: true, order });
+      }
+      return res.status(403).json({ message: "Unauthorised: this order does not belong to your store." });
+    }
+    if (req.user?.role === "admin" || (req.user && order.user?.toString() === req.user._id.toString())) {
+      return res.status(200).json({ success: true, order });
+    }
+    return res.status(403).json({ message: "Unauthorised." });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -377,6 +557,14 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     }
 
     const previousStatus = subOrder.status;
+    if (previousStatus === 'payment_pending') {
+      return res.status(400).json({ message: 'Cannot progress sub-order while payment is still pending.' });
+    }
+    if (!status || !isAllowedSubOrderTransition(previousStatus, status)) {
+      return res.status(400).json({
+        message: `Invalid status transition from "${previousStatus}" to "${status}".`,
+      });
+    }
     subOrder.status = status;
 
     subOrder.statusHistory.push({
@@ -387,8 +575,48 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
       note: `Vendor updated suborder status to ${status}`
     });
 
-    if (status === 'cancelled' && order.paymentStatus === 'paid') {
-      order.awaitingManualRefund = true;
+    if (status === 'cancelled' || status === 'rejected_by_vendor') {
+      if (order.paymentStatus === 'paid') {
+        order.awaitingManualRefund = true;
+      }
+      // Restore stock for this cancelled/rejected sub-order's items
+      for (const subItem of subOrder.items || []) {
+        if (subItem.variantSku) {
+          const resProd = await Product.updateOne(
+            { _id: subItem.productId, 'variants.sku': subItem.variantSku },
+            {
+              $inc: {
+                'variants.$.quantity': subItem.quantity,
+                totalSales: -subItem.quantity,
+                totalRevenue: -((subItem.price || 0) * subItem.quantity),
+              },
+            }
+          );
+          if (!resProd.matchedCount) {
+            await Sale.updateOne(
+              { _id: subItem.productId, 'variants.sku': subItem.variantSku },
+              { $inc: { 'variants.$.quantity': subItem.quantity } }
+            ).catch(() => {});
+          }
+        } else {
+          const resProd = await Product.updateOne(
+            { _id: subItem.productId },
+            {
+              $inc: {
+                stock: subItem.quantity,
+                totalSales: -subItem.quantity,
+                totalRevenue: -((subItem.price || 0) * subItem.quantity),
+              },
+            }
+          );
+          if (!resProd.matchedCount) {
+            await Sale.updateOne(
+              { _id: subItem.productId },
+              { $inc: { stock: subItem.quantity } }
+            ).catch(() => {});
+          }
+        }
+      }
     }
 
     // ── DELIVERY: Release funds from escrow → availableBalance ──────────
@@ -450,15 +678,38 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
       }
     }
 
-    // Check if ALL suborders are delivered, to update the parent order status
+    // Update parent order rollup accurately across all sub-orders
     const allDelivered = order.subOrders.every(sub => sub.status === 'delivered');
+    const someDelivered = order.subOrders.some(sub => sub.status === 'delivered');
+    const allCancelled = order.subOrders.every(sub => ['cancelled', 'rejected_by_vendor'].includes(sub.status));
+
     if (allDelivered && order.parentStatus !== 'completed') {
       order.parentStatus = 'completed';
-      order.escrow = { isEnabled: true, status: "held", releasedToVendor: false };
+      order.status = 'delivered';
+      order.fulfillmentStatus = 'fulfilled';
+      order.escrow = { isEnabled: true, status: "released", releasedToVendor: true, releaseDate: new Date() };
       order.deliveredAt = new Date();
+    } else if (someDelivered && !allDelivered) {
+      order.parentStatus = 'partially_delivered';
+      order.fulfillmentStatus = 'partially_fulfilled';
+    } else if (allCancelled) {
+      order.parentStatus = 'cancelled';
+      order.status = 'cancelled';
+      order.cancelledAt = new Date();
     }
 
     await order.save();
+
+    if (['delivered', 'cancelled', 'rejected_by_vendor'].includes(status)) {
+      await logAuditSafe({
+        action: `vendor_suborder_${status}`,
+        entity: 'Order',
+        entityId: order._id,
+        performedBy: req.vendor,
+        req,
+        description: `Vendor updated suborder to ${status} on Order #${order.orderNumber || order._id}`,
+      });
+    }
 
     const statusFormatted = status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -503,7 +754,7 @@ const deleteOrder = expressAsyncHandler(async (req, res) => {
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ message: "Order not found." });
 
-    if (order.vendorId.toString() !== vendorId) {
+    if (order.vendorId?.toString() !== vendorId) {
       return res.status(403).json({ message: "Unauthorised: this is not your order." });
     }
 
@@ -639,37 +890,60 @@ const cancelPendingOrder = expressAsyncHandler(async (req, res) => {
       return res.status(403).json({ message: "Unauthorised: this is not your order." });
     }
 
-    if (order.status !== 'pending' && order.status !== 'payment_pending' && order.parentStatus !== 'awaiting_payment') {
+    if (order.isPaid || order.paymentStatus === "paid") {
+      return res.status(400).json({ message: "Paid orders cannot be deleted directly. Open a dispute or request support." });
+    }
+
+    if (order.status !== 'payment_pending' && order.parentStatus !== 'awaiting_payment') {
       return res.status(400).json({ message: "Order cannot be cancelled at this stage." });
     }
 
-    // Restore stock
+    // Restore stock (variant items adjust variant quantity only; non-variant items adjust stock)
     const Product = require("../models/productModel");
     const Sale = require("../models/saleModel");
     for (const item of order.items) {
-      let updatedProduct = await Product.findByIdAndUpdate(
-        item.productId,
-        {
-          $inc: {
-            stock:        item.quantity,
-            totalSales:   -item.quantity,
-            totalRevenue: -(item.price * item.quantity),
-          },
-        },
-        { new: true }
-      );
-
-      if (!updatedProduct) {
-        updatedProduct = await Sale.findByIdAndUpdate(
+      if (item.variantSku) {
+        const resProd = await Product.updateOne(
+          { _id: item.productId, 'variants.sku': item.variantSku },
+          {
+            $inc: {
+              'variants.$.quantity': item.quantity,
+              totalSales: -item.quantity,
+              totalRevenue: -(item.price * item.quantity),
+            },
+          }
+        );
+        if (!resProd.matchedCount) {
+          await Sale.updateOne(
+            { _id: item.productId, 'variants.sku': item.variantSku },
+            { $inc: { 'variants.$.quantity': item.quantity } }
+          ).catch(() => {});
+        }
+      } else {
+        const updatedProduct = await Product.findByIdAndUpdate(
           item.productId,
-          { $inc: { stock: item.quantity } },
+          {
+            $inc: {
+              stock: item.quantity,
+              totalSales: -item.quantity,
+              totalRevenue: -(item.price * item.quantity),
+            },
+          },
           { new: true }
         );
+
+        if (!updatedProduct) {
+          await Sale.findByIdAndUpdate(
+            item.productId,
+            { $inc: { stock: item.quantity } },
+            { new: true }
+          );
+        }
       }
     }
 
     await order.deleteOne();
-    res.json({ message: "Order completely deleted." });
+    res.json({ message: "Pending unpaid order cancelled and deleted." });
   } catch (error) {
     res.status(500).json({ message: "Server error." });
   }
@@ -680,10 +954,14 @@ const getReviewStatus = expressAsyncHandler(async (req, res) => {
   try {
     const targetUserId = req.user._id;
 
-    // Fetch all delivered orders for the user
+    // Fetch all delivered/completed orders for the user (single-vendor or multi-vendor)
     const orders = await Order.find({
       user: targetUserId,
-      status: "delivered",
+      $or: [
+        { status: "delivered" },
+        { parentStatus: "completed" },
+        { "subOrders.status": { $in: ["delivered", "completed"] } },
+      ],
     }).sort({ deliveredAt: -1, createdAt: -1 }).lean();
 
     const productMap = new Map();

@@ -7,15 +7,17 @@ const {
   deleteBrand,
 } = require('../controllers/brandController');
 
+const { isAdmin } = require('../core/permissions');
+
 const router = express.Router();
 
 router.route('/')
   .get(getAllBrands)
-  .post(createBrand);
+  .post(isAdmin, createBrand);
 
 router.route('/:id')
   .get(getBrandById)
-  .put(updateBrand)
-  .delete(deleteBrand);
+  .put(isAdmin, updateBrand)
+  .delete(isAdmin, deleteBrand);
 
 module.exports = router;

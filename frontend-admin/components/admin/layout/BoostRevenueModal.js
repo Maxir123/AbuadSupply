@@ -20,6 +20,7 @@ import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TrendingUp, Package, Store, Calendar, CreditCard } from "lucide-react";
+import { formatNaira } from "@/utils/format";
 
 const BoostRevenueModal = ({ isOpen, onClose }) => {
   const [boosts, setBoosts] = useState([]);
@@ -42,14 +43,6 @@ const BoostRevenueModal = ({ isOpen, onClose }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const formatNaira = (amount) => {
-    return new Intl.NumberFormat("en-NG", {
-      style: "currency",
-      currency: "NGN",
-      minimumFractionDigits: 0,
-    }).format(amount || 0);
   };
 
   // Filter only paid boosts for revenue calculation (Paystack)

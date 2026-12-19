@@ -1,48 +1,42 @@
 const ErrorHandler = require('../utils/errorHandler');
 
 const notFound = (req, res, next) => {
-  const error = new Error(`Route ${req.originalUrl} not found`);
-  res.status(404);
+  const error = new ErrorHandler(`Route ${req.originalUrl} not found`, 404);
   next(error);
 };
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   let error = { ...err };
   error.message = err.message;
-  
-  // Log error to console for dev
-  console.error('Error Details:', err);
+  error.statusCode = err.statusCode;
 
-  // Mongoose bad ObjectId
+  if (process.env.NODE_ENV !== 'test') {
+    console.error('Error Details:', err);
+  }
+
   if (err.name === 'CastError') {
-    const message = `Resource not found. Invalid: ${err.path}`;
-    error = new ErrorHandler(message, 400);
+    error = new ErrorHandler(`Resource not found. Invalid: ${err.path}`, 400);
   }
 
-  // Mongoose duplicate key
   if (err.code === 11000) {
-    const message = `Duplicate field value entered`;
-    error = new ErrorHandler(message, 400);
+    error = new ErrorHandler('Duplicate field value entered', 400);
   }
 
-  // Mongoose validation error
   if (err.name === 'ValidationError') {
-    const message = Object.values(err.errors).map((val) => val.message);
-    error = new ErrorHandler(message, 400);
+    const message = Object.values(err.errors || {}).map((val) => val.message).join(', ');
+    error = new ErrorHandler(message || 'Validation failed', 400);
   }
 
-  // JWT errors
   if (err.name === 'JsonWebTokenError') {
-    const message = 'JSON Web Token is invalid. Try Again!!!';
-    error = new ErrorHandler(message, 400);
+    error = new ErrorHandler('Authentication token is invalid.', 401);
   }
 
   if (err.name === 'TokenExpiredError') {
-    const message = 'JSON Web Token is expired. Try Again!!!';
-    error = new ErrorHandler(message, 400);
+    error = new ErrorHandler('Authentication token has expired.', 401);
   }
 
-  const statusCode = error.statusCode || res.statusCode === 200 ? 500 : res.statusCode;
+  // Fixed precedence: error.statusCode takes priority over res.statusCode fallback
+  const statusCode = error.statusCode || (res.statusCode && res.statusCode !== 200 ? res.statusCode : 500);
 
   res.status(statusCode).json({
     success: false,

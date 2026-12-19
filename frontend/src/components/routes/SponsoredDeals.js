@@ -2,14 +2,7 @@ import React from 'react';
 import { Box, Typography, Chip } from '@mui/material';
 import Link from 'next/link';
 import Image from 'next/image';
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-  }).format(amount);
-};
+import { formatNaira } from '@/utils/format';
 
 const SponsoredDeals = ({ products }) => {
   // Only show active boosts that haven't expired

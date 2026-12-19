@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { koboField } = require('../core/money');
 
 const vendorPaymentSchema = new mongoose.Schema(
   {
@@ -14,10 +15,7 @@ const vendorPaymentSchema = new mongoose.Schema(
       default: 'registration_fee',
     },
 
-    amount: {
-      type: Number,
-      required: true,
-    },
+    amount: koboField({ required: true }),
 
     currency: {
       type: String,

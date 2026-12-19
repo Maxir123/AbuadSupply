@@ -9,6 +9,7 @@ import Image from "next/image";
 import Head from "next/head";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 import {
   AiFillHeart,
@@ -40,15 +41,7 @@ import {
   addItemToWishList,
   removeItemFromWishList,
 } from "@/redux/slices/wishListSlice";
-
-// Format NGN
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 // Helper to format date
 const formatDate = (dateString) => {
@@ -666,7 +659,7 @@ const ProductDetailPage = ({
                         isDescriptionExpanded ? 'max-h-none' : 'max-h-16 sm:max-h-24'
                       }`}
                       style={!isDescriptionExpanded ? { WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' } : {}}
-                      dangerouslySetInnerHTML={{ __html: product.description }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.description) }}
                     />
                     <button
                       className={`text-indigo-600 font-medium text-[8px] sm:text-xs hover:text-indigo-800 focus:outline-none flex items-center gap-1 ${

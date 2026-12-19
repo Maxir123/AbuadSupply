@@ -15,7 +15,7 @@ const Vendors = () => {
             Vendors Management
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Monitor registered campus stores and review incoming vendor applications.
+            Monitor registered marketplace stores and review incoming vendor applications.
           </p>
         </div>
         

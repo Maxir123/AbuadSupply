@@ -9,20 +9,20 @@ export const navItems = [
       url: "/products",
     },
     {
+      title: "Categories",
+      url: "/categories",
+    },
+    {
+      title: "Social",
+      url: "/social",
+    },
+    {
       title: "Deals",
       url: "/deals",
     },
     {
-      title: "Campus Services",
-      url: "/services",
-    },
-    {
-      title: "Careers",
-      url: "/careers",
-    },
-    {
-      title: "Become a Vendor",
-      url: "/vendor/register",
+      title: "Track Order",
+      url: "/user/orders/track-order",
     },
     {
       title: "Help Center",

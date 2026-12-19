@@ -42,7 +42,7 @@ const ChangePasswordPage = () => {
                 Change Password
               </h1>
               <p className="text-sm md:text-xs sm:text-sm text-slate-500 mt-0.5">
-                Update your account credentials to keep your campus store account secure.
+                Update your account credentials to keep your AbuadSupply account secure.
               </p>
             </div>
             <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 md:py-1 rounded-full text-sm md:text-xs font-bold border border-emerald-100">

@@ -114,11 +114,8 @@ const enrichConversation = async (conv, currentUserId) => {
   // Attach live online status from the socket server's onlineUsers Map
   let onlineUsers = new Map();
   try {
-    // server.js exports the live Map once the server is running
-    onlineUsers = require("../server").onlineUsers || new Map();
-  } catch (_) {
-    // Safe fallback during tests or if server module isn't loaded yet
-  }
+    onlineUsers = require("../core/socket").onlineUsers || new Map();
+  } catch (_) {}
   if (otherParticipant && otherId) {
     otherParticipant.online = onlineUsers.has(otherId);
   }
@@ -213,11 +210,21 @@ const createNewConversation = expressAsyncHandler(async (req, res) => {
 });
 
 // =============================================================================
-// 2. GET ALL CONVERSATIONS FOR A STORE (vendor, by ID) — legacy endpoint
+// 2. GET ALL CONVERSATIONS FOR A STORE (vendor, by ID) — legacy endpoint (ownership verified)
 // =============================================================================
 const getAllStoreAllConversations = expressAsyncHandler(async (req, res) => {
   const vendorId = req.params.id;
-  const conversations = await Conversation.find({ members: { $in: [vendorId] } })
+  if (!mongoose.isValidObjectId(vendorId)) {
+    return res.status(400).json({ success: false, message: "Invalid vendor ID" });
+  }
+  const actorVendorId = req.vendor?._id?.toString();
+  if (!req.admin && (!actorVendorId || actorVendorId !== vendorId.toString())) {
+    return res.status(403).json({ success: false, message: "Forbidden: cannot read another store's conversations" });
+  }
+
+  const conversations = await Conversation.find({
+    $or: [{ members: { $in: [vendorId.toString()] } }, { "participants.participantId": vendorId }],
+  })
     .sort({ updatedAt: -1 })
     .lean();
   const enriched = await Promise.all(
@@ -227,11 +234,21 @@ const getAllStoreAllConversations = expressAsyncHandler(async (req, res) => {
 });
 
 // =============================================================================
-// 3. GET ALL CONVERSATIONS FOR A USER (by ID) — legacy endpoint
+// 3. GET ALL CONVERSATIONS FOR A USER (by ID) — legacy endpoint (ownership verified)
 // =============================================================================
 const getAllUserConversations = expressAsyncHandler(async (req, res) => {
   const userId = req.params.id;
-  const conversations = await Conversation.find({ members: { $in: [userId] } })
+  if (!mongoose.isValidObjectId(userId)) {
+    return res.status(400).json({ success: false, message: "Invalid user ID" });
+  }
+  const actorId = req.actor?.id || req.user?._id?.toString();
+  if (!req.admin && (!actorId || actorId !== userId.toString())) {
+    return res.status(403).json({ success: false, message: "Forbidden: cannot read another user's conversations" });
+  }
+
+  const conversations = await Conversation.find({
+    $or: [{ members: { $in: [userId.toString()] } }, { "participants.participantId": userId }],
+  })
     .sort({ updatedAt: -1 })
     .lean();
   const enriched = await Promise.all(
@@ -241,20 +258,38 @@ const getAllUserConversations = expressAsyncHandler(async (req, res) => {
 });
 
 // =============================================================================
-// 4. UPDATE LAST MESSAGE IN A CONVERSATION (called by vendor portal)
+// 4. UPDATE LAST MESSAGE IN A CONVERSATION (participant membership verified)
 // =============================================================================
 const updateLastMessage = expressAsyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { lastMessage, lastMessageId } = req.body;
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: "Invalid conversation ID" });
+  }
+  const actorIdStr = req.actor?.id || req.user?._id?.toString() || req.vendor?._id?.toString() || req.admin?._id?.toString();
+  if (!actorIdStr) {
+    return res.status(401).json({ success: false, message: "Authentication required" });
+  }
 
-  const conversation = await Conversation.findByIdAndUpdate(
-    id,
-    { lastMessage, lastMessageId },
-    { new: true }
-  );
+  const { lastMessage, lastMessageId } = req.body;
+  const cleanText = typeof lastMessage === "string" ? lastMessage.trim().slice(0, 2000) : undefined;
+  const update = {};
+  if (cleanText !== undefined) update.lastMessage = cleanText;
+  if (lastMessageId && mongoose.isValidObjectId(lastMessageId)) update.lastMessageId = lastMessageId;
+
+  const filter = req.admin
+    ? { _id: id }
+    : {
+        _id: id,
+        $or: [
+          { members: { $in: [actorIdStr] } },
+          { "participants.participantId": new mongoose.Types.ObjectId(actorIdStr) },
+        ],
+      };
+
+  const conversation = await Conversation.findOneAndUpdate(filter, update, { new: true });
 
   if (!conversation) {
-    return res.status(404).json({ success: false, message: "Conversation not found" });
+    return res.status(404).json({ success: false, message: "Conversation not found or access denied" });
   }
   res.status(200).json({ success: true, conversation });
 });
@@ -280,7 +315,7 @@ const getVendorConversations = expressAsyncHandler(async (req, res) => {
 
   // Compute online status of admin from the socket server's onlineUsers Map
   let onlineUsers = new Map();
-  try { onlineUsers = require("../server").onlineUsers || new Map(); } catch (_) {}
+  try { onlineUsers = require("../core/socket").onlineUsers || new Map(); } catch (_) {}
 
   const enriched = await Promise.all(
     conversations.map(async (conv) => {
@@ -343,7 +378,7 @@ const getConversationById = expressAsyncHandler(async (req, res) => {
 
   // Compute admin online status
   let onlineUsers = new Map();
-  try { onlineUsers = require("../server").onlineUsers || new Map(); } catch (_) {}
+  try { onlineUsers = require("../core/socket").onlineUsers || new Map(); } catch (_) {}
   const adminEntry = (conversation.participants || []).find(p => p.participantType === "Admin");
   const adminIdStr2 = adminEntry?.participantId?.toString();
 
@@ -636,7 +671,7 @@ const ensureVendorAdminConversation = expressAsyncHandler(async (req, res) => {
 
   // Compute admin online status. We display ANY admin as online if AT LEAST ONE admin is online.
   let onlineUsers = new Map();
-  try { onlineUsers = require("../server").onlineUsers || new Map(); } catch (_) {}
+  try { onlineUsers = require("../core/socket").onlineUsers || new Map(); } catch (_) {}
   const isAnyAdminOnline = allAdminIdStrs.some(id => onlineUsers.has(id));
 
   const adminIdentity = {

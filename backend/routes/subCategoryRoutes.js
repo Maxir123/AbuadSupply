@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { isAdmin } = require('../core/permissions');
 const {
     createSubCategory, 
     getSubCategories, 
@@ -11,8 +12,8 @@ const {
 // Define routes
 router.get('/', getSubCategories); 
 router.get('/:slug', getSubCategoryBySlug);
-router.put('/:slug', updateSubCategory); 
-router.delete('/:slug', deleteSubCategory); 
-router.post('/create-subcategory', createSubCategory);
+router.put('/:slug', isAdmin, updateSubCategory); 
+router.delete('/:slug', isAdmin, deleteSubCategory); 
+router.post('/create-subcategory', isAdmin, createSubCategory);
 
 module.exports = router;

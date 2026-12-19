@@ -25,9 +25,15 @@ export const updateSiteSettings = createAsyncThunk(
       
       // Create FormData to include all fields; logo (if file) will be appended as such.
       Object.keys(settingsData).forEach((key) => {
-        if (key === "notifications" || key === "advanced") {
-          formData.append(key, JSON.stringify(settingsData[key]));
-        } else {
+        if (key === "notifications" || key === "advanced" || key === "vendorRegistration" || key === "boostTiers" || key === "deliveryFees") {
+          if (settingsData[key] !== undefined && settingsData[key] !== null) {
+            formData.append(key, JSON.stringify(settingsData[key]));
+          }
+        } else if (key === "logo") {
+          if (settingsData[key]) {
+            formData.append(key, settingsData[key]);
+          }
+        } else if (settingsData[key] !== undefined && settingsData[key] !== null) {
           formData.append(key, settingsData[key]);
         }
       });

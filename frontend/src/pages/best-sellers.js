@@ -40,7 +40,7 @@ const BestSellersPage = ({ categories }) => {
               </h1>
               
               <p className="hidden sm:block mt-2 text-sm sm:text-lg text-white/90 max-w-lg leading-relaxed">
-                Shop the most popular products on campus right now. Verified student favorites with high sales velocity.
+                Shop the most popular products across Nigeria right now. Verified customer favorites with high sales velocity.
               </p>
             </div>
 

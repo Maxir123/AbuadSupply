@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { koboToNaira, nairaToKobo } from "@/utils/format";
 
 const AdminGeneralSettings = () => {
   const dispatch = useDispatch();
@@ -23,6 +24,11 @@ const AdminGeneralSettings = () => {
       externalFee: 15000,
       allowRegistration: true,
       commissionPercentage: 5,
+    },
+    deliveryFees: {
+      standardDeliveryFee: 3500,
+      freeShippingThreshold: 50000,
+      platformFeeKobo: 200,
     },
     logo: null,
   });
@@ -41,11 +47,22 @@ const AdminGeneralSettings = () => {
         siteDescription: siteSettings.siteDescription || "",
         contactEmail: siteSettings.contactEmail || "",
         supportPhone: siteSettings.supportPhone || "",
-        vendorRegistration: siteSettings.vendorRegistration || {
-          studentFee: 5000,
-          externalFee: 15000,
-          allowRegistration: true,
-          commissionPercentage: 5,
+        vendorRegistration: siteSettings.vendorRegistration
+          ? {
+              ...siteSettings.vendorRegistration,
+              studentFee: koboToNaira(siteSettings.vendorRegistration.studentFee ?? 500000),
+              externalFee: koboToNaira(siteSettings.vendorRegistration.externalFee ?? 1500000),
+            }
+          : {
+              studentFee: 5000,
+              externalFee: 15000,
+              allowRegistration: true,
+              commissionPercentage: 5,
+            },
+        deliveryFees: {
+          standardDeliveryFee: koboToNaira(siteSettings.deliveryFees?.standardDeliveryFee ?? 350000),
+          freeShippingThreshold: koboToNaira(siteSettings.deliveryFees?.freeShippingThreshold ?? 5000000),
+          platformFeeKobo: koboToNaira(siteSettings.deliveryFees?.platformFeeKobo ?? 20000),
         },
         logo: null,
       });
@@ -75,6 +92,17 @@ const AdminGeneralSettings = () => {
     }));
   };
 
+  const handleDeliveryChange = (e) => {
+    const { name, value } = e.target;
+    setSettings((prev) => ({
+      ...prev,
+      deliveryFees: {
+        ...prev.deliveryFees,
+        [name]: Number(value),
+      },
+    }));
+  };
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -95,7 +123,20 @@ const AdminGeneralSettings = () => {
   const handleUpdate = async () => {
     setSaving(true);
     try {
-      await dispatch(updateSiteSettings(settings)).unwrap();
+      const payload = {
+        ...settings,
+        vendorRegistration: {
+          ...settings.vendorRegistration,
+          studentFee: nairaToKobo(settings.vendorRegistration?.studentFee || 0),
+          externalFee: nairaToKobo(settings.vendorRegistration?.externalFee || 0),
+        },
+        deliveryFees: {
+          standardDeliveryFee: nairaToKobo(settings.deliveryFees?.standardDeliveryFee || 0),
+          freeShippingThreshold: nairaToKobo(settings.deliveryFees?.freeShippingThreshold || 0),
+          platformFeeKobo: nairaToKobo(settings.deliveryFees?.platformFeeKobo || 0),
+        },
+      };
+      await dispatch(updateSiteSettings(payload)).unwrap();
       dispatch(fetchSiteSettings());
     } catch {} finally { setSaving(false); }
   };
@@ -188,7 +229,7 @@ const AdminGeneralSettings = () => {
           </h3>
           <div className="grid grid-cols-2 gap-1.5 sm:gap-2 md:gap-3">
             <div className="space-y-0.5 sm:space-y-1">
-              <Label htmlFor="studentFee" className="text-[8px] sm:text-xs md:text-sm">Student Fee (₦)</Label>
+              <Label htmlFor="studentFee" className="text-[8px] sm:text-xs md:text-sm">Standard Seller Fee (₦)</Label>
               <Input
                 id="studentFee"
                 name="studentFee"
@@ -200,7 +241,7 @@ const AdminGeneralSettings = () => {
               />
             </div>
             <div className="space-y-0.5 sm:space-y-1">
-              <Label htmlFor="externalFee" className="text-[8px] sm:text-xs md:text-sm">External Fee (₦)</Label>
+              <Label htmlFor="externalFee" className="text-[8px] sm:text-xs md:text-sm">Business Seller Fee (₦)</Label>
               <Input
                 id="externalFee"
                 name="externalFee"
@@ -208,6 +249,47 @@ const AdminGeneralSettings = () => {
                 value={settings.vendorRegistration?.externalFee || ""}
                 onChange={handleVendorChange}
                 required
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-[9px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1 md:mb-1.5">
+            Delivery &amp; Checkout Fees
+          </h3>
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 md:gap-3">
+            <div className="space-y-0.5 sm:space-y-1">
+              <Label htmlFor="standardDeliveryFee" className="text-[8px] sm:text-xs md:text-sm">Delivery Fee (₦)</Label>
+              <Input
+                id="standardDeliveryFee"
+                name="standardDeliveryFee"
+                type="number"
+                value={settings.deliveryFees?.standardDeliveryFee ?? ""}
+                onChange={handleDeliveryChange}
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
+              />
+            </div>
+            <div className="space-y-0.5 sm:space-y-1">
+              <Label htmlFor="freeShippingThreshold" className="text-[8px] sm:text-xs md:text-sm">Free Delivery Over (₦)</Label>
+              <Input
+                id="freeShippingThreshold"
+                name="freeShippingThreshold"
+                type="number"
+                value={settings.deliveryFees?.freeShippingThreshold ?? ""}
+                onChange={handleDeliveryChange}
+                className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
+              />
+            </div>
+            <div className="space-y-0.5 sm:space-y-1">
+              <Label htmlFor="platformFeeKobo" className="text-[8px] sm:text-xs md:text-sm">Service Fee (₦)</Label>
+              <Input
+                id="platformFeeKobo"
+                name="platformFeeKobo"
+                type="number"
+                value={settings.deliveryFees?.platformFeeKobo ?? ""}
+                onChange={handleDeliveryChange}
                 className="h-6 sm:h-7 md:h-8 text-[8px] sm:text-xs md:text-sm px-1.5 sm:px-2 rounded"
               />
             </div>

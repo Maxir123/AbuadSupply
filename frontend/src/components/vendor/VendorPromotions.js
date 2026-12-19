@@ -9,14 +9,7 @@ import { vendorGetAllSales } from '@/redux/slices/saleSlice';
 import ProductBoostModal from './ProductBoostModal';
 import Image from 'next/image';
 import Loader from './layout/Loader';
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
-};
+import { formatNaira } from '@/utils/format';
 
 const VendorPromotions = () => {
   const dispatch = useDispatch();

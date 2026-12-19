@@ -3,8 +3,10 @@ const Wallet = require("../models/walletModel");
 const WalletTransaction = require("../models/walletTransactionModel");
 const Withdrawal = require("../models/withdrawalRequestModel");
 const Vendor = require("../models/vendorModel");
-const AuditLog = require("../models/auditLogModel");
+const SiteSetting = require("../models/siteSettingModel");
 const payoutService = require("../services/payoutService");
+const { assertIntegerKobo, calcPercentKobo, formatNairaFromKobo } = require("../core/money");
+const { logAuditSafe } = require("../core/audit");
 
 // ============= GET VENDOR WALLET =============
 const getVendorWallet = expressAsyncHandler(async (req, res) => {
@@ -74,23 +76,29 @@ const getWalletTransactions = expressAsyncHandler(async (req, res) => {
 // ============= REQUEST WITHDRAWAL =============
 const requestWithdrawal = expressAsyncHandler(async (req, res) => {
   const vendorId = req.vendor._id;
-  const { amount } = req.body;
+  const amount = Math.round(Number(req.body.amount));
 
-  if (!amount || amount <= 0) {
-    return res.status(400).json({ error: "Invalid withdrawal amount" });
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    return res.status(400).json({ error: "Invalid withdrawal amount (integer kobo required)" });
   }
+  assertIntegerKobo(amount, "withdrawal.amount");
 
   const wallet = await Wallet.findOne({ vendor: vendorId });
   if (!wallet) {
     return res.status(404).json({ error: "Wallet not found" });
   }
 
-  const minWithdrawal = 1000;
-  if (amount < minWithdrawal) {
-    return res.status(400).json({ error: `Minimum withdrawal amount is ₦${minWithdrawal.toLocaleString()}` });
+  const settings = await SiteSetting.findOne().select("walletSettings").lean();
+  if (settings?.walletSettings?.payoutEnabled === false) {
+    return res.status(403).json({ error: "Payouts are temporarily disabled by platform administration" });
+  }
+  const minWithdrawalKobo = Number(settings?.walletSettings?.minWithdrawalAmount ?? 100000); // default N1,000 (or SiteSetting)
+  if (amount < minWithdrawalKobo) {
+    return res.status(400).json({
+      error: `Minimum withdrawal amount is ${formatNairaFromKobo(minWithdrawalKobo)}`,
+    });
   }
 
-  // Calculate total pending withdrawals to ensure they don't overdraw availableBalance
   const pendingWithdrawals = await Withdrawal.find({ vendorId, status: { $in: ["pending", "processing"] } });
   const totalPendingAmount = pendingWithdrawals.reduce((sum, w) => sum + w.amount, 0);
 
@@ -99,18 +107,18 @@ const requestWithdrawal = expressAsyncHandler(async (req, res) => {
   }
 
   const vendor = await Vendor.findById(vendorId);
-  if (!vendor.vendorBankInfo?.bankAccountNumber) {
+  if (!vendor?.vendorBankInfo?.bankAccountNumber) {
     return res.status(400).json({ error: "Please set up your bank information before withdrawing" });
   }
 
-  const fee = Math.max(50, amount * 0.01);
-  const netAmount = amount - fee;
+  const feeKobo = Math.max(5000, calcPercentKobo(amount, 1)); // min N50 (5,000 kobo) or 1%
+  const netAmountKobo = Math.max(0, amount - feeKobo);
 
   const withdrawal = await Withdrawal.create({
-    vendorId: vendorId, // Use correct field vendorId
+    vendorId,
     amount,
-    fee: Math.round(fee),
-    netAmount: Math.round(netAmount),
+    fee: feeKobo,
+    netAmount: netAmountKobo,
     bankAccountDetails: {
       accountName: vendor.vendorBankInfo.accountHolderName,
       bankName: vendor.vendorBankInfo.bankName,
@@ -120,26 +128,25 @@ const requestWithdrawal = expressAsyncHandler(async (req, res) => {
     status: "pending",
   });
 
-  // We do NOT deduct balances yet! They will be deducted via webhook/payout flow.
-  
   await WalletTransaction.create({
     walletId: wallet._id,
     type: "withdrawal_requested",
     amount: -amount,
-    fee: Math.round(fee),
-    netAmount: -Math.round(netAmount),
+    fee: feeKobo,
+    netAmount: -netAmountKobo,
     referenceId: withdrawal._id.toString(),
     description: "Withdrawal request created (Pending)",
     status: "pending",
-    balanceAfter: wallet.availableBalance, // Snapshot
+    balanceAfter: wallet.availableBalance,
   });
 
-  await AuditLog.create({
+  await logAuditSafe({
     action: "withdrawal_requested",
     entity: "Withdrawal",
     entityId: withdrawal._id,
-    performedBy: { type: "vendor", id: vendorId, name: vendor.name },
-    description: `Withdrawal of ₦${amount} requested`,
+    performedBy: { type: "vendor", id: vendorId, name: vendor.name, email: vendor.email },
+    req,
+    description: `Withdrawal of ${formatNairaFromKobo(amount)} requested`,
   });
 
   res.status(201).json({
@@ -259,12 +266,13 @@ const adminRejectWithdrawal = expressAsyncHandler(async (req, res) => {
     }
   }
 
-  await AuditLog.create({
+  await logAuditSafe({
     action: "withdrawal_rejected",
     entity: "Withdrawal",
     entityId: withdrawal._id,
-    performedBy: { type: "admin", id: adminId },
-    description: `Withdrawal of ₦${withdrawal.amount} rejected. Reason: ${reason}`,
+    performedBy: req.admin,
+    req,
+    description: `Withdrawal of ${formatNairaFromKobo(withdrawal.amount)} rejected. Reason: ${reason}`,
   });
 
   res.status(200).json({

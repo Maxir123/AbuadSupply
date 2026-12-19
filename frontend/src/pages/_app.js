@@ -3,7 +3,6 @@ import React, { useEffect, useRef } from "react";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { wrapper } from "../redux/store";
 import { ToastContainer } from "react-toastify";
-import { SessionProvider } from "next-auth/react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import "react-toastify/dist/ReactToastify.css";
@@ -15,6 +14,7 @@ import { fetchCurrentUser, clearUser } from "@/redux/slices/userSlice";
 import MaintenancePage from "@/maintenance";
 import Loader from "@/components/vendor/layout/Loader";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
+import MobileBottomNav from "@/components/layout/MobileBottomNav";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
@@ -112,21 +112,14 @@ function MyApp({ Component, ...rest }) {
             }
           }}
         >
-          {isVendorRoute ? (
-            <ErrorBoundary>
-              <AuthSync />
+          <ErrorBoundary>
+            <AuthSync />
+            <div className="pb-16 md:pb-0">
               <InnerApp Component={Component} pageProps={pageProps} />
-              <ToastContainer toastClassName="bg-white text-gray-900 shadow-xl rounded-lg border border-gray-100" />
-            </ErrorBoundary>
-          ) : (
-            <SessionProvider session={pageProps.session}>
-              <ErrorBoundary>
-                <AuthSync />
-                <InnerApp Component={Component} pageProps={pageProps} />
-                <ToastContainer toastClassName="bg-white text-gray-900 shadow-xl rounded-lg border border-gray-100" />
-              </ErrorBoundary>
-            </SessionProvider>
-          )}
+            </div>
+            <MobileBottomNav />
+            <ToastContainer toastClassName="bg-white text-gray-900 shadow-xl rounded-lg border border-gray-100" />
+          </ErrorBoundary>
         </ClerkProvider>
       </div>
     </Provider>

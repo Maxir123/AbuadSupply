@@ -6,8 +6,17 @@ const { isVendor } = require('../middleware/authMiddleware');
 
 // Multer configuration
 const storage = multer.memoryStorage();
+const imageFileFilter = (req, file, cb) => {
+  const allowed = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+  if (allowed.includes(file.mimetype)) return cb(null, true);
+  return cb(new Error('Only JPG, PNG, or WEBP images are allowed'));
+};
 
-const upload = multer({ storage: storage, limits: { fieldSize: 25 * 1024 * 1024 } });
+const upload = multer({
+  storage,
+  fileFilter: imageFileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 
 router.post('/create-sale', isVendor, upload.array("images", 5), createSale);

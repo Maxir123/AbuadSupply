@@ -16,13 +16,7 @@ import DashboardSideBar from "@/components/vendor/layout/DashboardSideBar";
 import axiosInstance from "@/utils/axiosInstance";
 import { fetchVendorProfile } from "@/redux/slices/vendorSlice";
 import { toast } from "react-toastify";
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
+import { formatNaira } from "@/utils/format";
 
 const formatDate = (date) =>
   date

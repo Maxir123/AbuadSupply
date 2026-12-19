@@ -23,14 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
+import { formatNaira, koboToNaira, nairaToKobo } from "@/utils/format";
 
 const AllSaleProductsTable = () => {
   const dispatch = useDispatch();
@@ -168,8 +161,8 @@ const AllSaleProductsTable = () => {
       mainCategory: sale.mainCategory?._id || sale.mainCategory,
       subCategory: sale.subCategory?._id || sale.subCategory,
       subSubCategory: sale.subSubCategory?._id || sale.subSubCategory,
-      originalPrice: sale.originalPrice,
-      discountPrice: sale.discountPrice,
+      originalPrice: koboToNaira(sale.originalPrice),
+      discountPrice: koboToNaira(sale.discountPrice),
       stock: sale.stock,
     });
     setOpenEditModal(true);
@@ -197,8 +190,8 @@ const AllSaleProductsTable = () => {
       mainCategory: updatedSale.mainCategory,
       subCategory: updatedSale.subCategory,
       subSubCategory: updatedSale.subSubCategory,
-      originalPrice: updatedSale.originalPrice,
-      discountPrice: updatedSale.discountPrice,
+      originalPrice: sale.originalPrice ? nairaToKobo(updatedSale.originalPrice) : 0,
+      discountPrice: nairaToKobo(updatedSale.discountPrice),
       stock: updatedSale.stock,
     };
     try {
@@ -260,6 +253,8 @@ const AllSaleProductsTable = () => {
       if (key !== "images") {
         if (key === "attributes") {
           formData.append(key, JSON.stringify(newSale[key]));
+        } else if ((key === "originalPrice" || key === "discountPrice") && newSale[key] !== "" && newSale[key] != null) {
+          formData.append(key, String(nairaToKobo(newSale[key])));
         } else {
           formData.append(key, newSale[key]);
         }

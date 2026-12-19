@@ -1,7 +1,10 @@
 const expressAsyncHandler = require('express-async-handler');
 const Dispute = require('../models/disputeModel');
 const Order = require('../models/orderModel');
-const { Wallet } = require('../models/walletModel');
+const Wallet = require('../models/walletModel');
+const WalletTransaction = require('../models/walletTransactionModel');
+const { assertIntegerKobo, formatNairaFromKobo } = require('../core/money');
+const { logAuditSafe } = require('../core/audit');
 const { addToCustomerWallet } = require('./customerWalletController');
 const { createUserNotification } = require('./userNotificationController');
 
@@ -82,25 +85,26 @@ const addDisputeMessage = expressAsyncHandler(async (req, res) => {
   if (!dispute) return res.status(404).json({ message: 'Dispute not found.' });
 
   let senderId, senderModel, senderName;
-  if (req.user) {
-    senderId = req.user._id;
-    senderModel = 'User';
-    senderName = req.user.name;
-  } else if (req.vendor) {
-    senderId = req.vendor._id;
-    senderModel = 'Vendor';
-    senderName = req.vendor.name;
-  } else if (req.admin) {
+  if (req.admin) {
     senderId = req.admin._id;
     senderModel = 'Admin';
     senderName = req.admin.name;
+  } else if (req.vendor && dispute.vendorId?.toString() === req.vendor._id.toString()) {
+    senderId = req.vendor._id;
+    senderModel = 'Vendor';
+    senderName = req.vendor.name;
+  } else if (req.user && dispute.customerId?.toString() === req.user._id.toString()) {
+    senderId = req.user._id;
+    senderModel = 'User';
+    senderName = req.user.name;
+  } else if (req.user || req.vendor) {
+    return res.status(403).json({ message: 'Unauthorized: you are not a participant in this dispute.' });
   } else {
     return res.status(401).json({ message: 'Unauthorized.' });
   }
 
   dispute.messages.push({ senderId, senderModel, senderName, message, attachments: attachments || [] });
 
-  // Move to under_review if admin posts
   if (senderModel === 'Admin' && dispute.status === 'vendor_response_pending') {
     dispute.status = 'under_review';
   }
@@ -147,15 +151,22 @@ const adminDecideDispute = expressAsyncHandler(async (req, res) => {
   const dispute = await Dispute.findById(req.params.id);
   if (!dispute) return res.status(404).json({ message: 'Dispute not found.' });
 
+  if (['resolved_customer', 'resolved_vendor', 'closed'].includes(dispute.status)) {
+    return res.status(400).json({ message: `Dispute is already resolved (${dispute.status}).` });
+  }
+
   const order = await Order.findById(dispute.orderId);
   if (!order) return res.status(404).json({ message: 'Order not found.' });
 
-  const subOrder = order.subOrders.find(s => s.vendorId.toString() === dispute.vendorId.toString());
+  const subOrder = order.subOrders.find((s) => s.vendorId.toString() === dispute.vendorId.toString());
   if (!subOrder) return res.status(404).json({ message: 'Suborder not found for this dispute.' });
 
-  const amount = refundAmount || dispute.claimAmount || 0;
+  const amount = Math.round(Number(refundAmount !== undefined ? refundAmount : dispute.claimAmount || 0));
+  assertIntegerKobo(amount, 'refundAmount');
   if (amount > subOrder.subtotal) {
-    return res.status(400).json({ message: `Refund amount (${amount}) cannot exceed suborder subtotal (${subOrder.subtotal}).` });
+    return res.status(400).json({
+      message: `Refund amount (${formatNairaFromKobo(amount)}) cannot exceed suborder subtotal (${formatNairaFromKobo(subOrder.subtotal)}).`,
+    });
   }
 
   dispute.adminDecision = {
@@ -167,58 +178,77 @@ const adminDecideDispute = expressAsyncHandler(async (req, res) => {
   };
 
   if (decision === 'favor_customer' || decision === 'split') {
+    dispute.status = 'resolved_customer';
+    dispute.resolvedAt = new Date();
+    // Save dispute status FIRST / lock before financial transfer so concurrent retries cannot double-refund
+    await dispute.save();
+
     if (amount > 0) {
-      // 1. Credit Customer
-      await addToCustomerWallet(dispute.customerId, amount, 'refund', dispute.orderId, `Dispute resolved in your favor`);
-      
-      // 2. Clawback from Vendor Wallet
+      await addToCustomerWallet(
+        dispute.customerId,
+        amount,
+        'refund',
+        dispute.orderId,
+        `Dispute resolved in your favor`
+      );
+
       const wallet = await Wallet.findOne({ vendor: dispute.vendorId });
       if (wallet) {
-        const adminFeePercentage = order.commission?.adminFeePercentage || 10; // Default commission is 10% in orderController
-        const suborderFee = (subOrder.subtotal * adminFeePercentage) / 100;
-        const vendorNetPayout = subOrder.subtotal - suborderFee;
-        const refundRatio = amount / subOrder.subtotal;
-        const deduction = vendorNetPayout * refundRatio;
+        // Compute vendor clawback proportionally using exact stored subOrder vendorEarnedAmount
+        const vendorNetTotal =
+          typeof subOrder.vendorEarnedAmount === 'number' && subOrder.vendorEarnedAmount > 0
+            ? subOrder.vendorEarnedAmount
+            : Math.round(subOrder.subtotal * 0.95);
+        const deduction =
+          subOrder.subtotal > 0 ? Math.round((vendorNetTotal * amount) / subOrder.subtotal) : 0;
 
         wallet.refundClawbacks += deduction;
         await wallet.save();
 
-        const WalletTransaction = require("../models/walletTransactionModel");
         await WalletTransaction.create({
           walletId: wallet._id,
-          type: "refund_clawback",
+          type: 'refund_clawback',
           amount: -deduction,
           fee: 0,
           netAmount: -deduction,
           referenceId: order._id.toString(),
           description: `Refund clawback for dispute ${dispute._id}`,
-          status: "completed",
+          status: 'completed',
           balanceAfter: wallet.availableBalance,
         });
       }
 
-      // 3. Update Order Suborder Status
       subOrder.status = amount >= subOrder.subtotal ? 'refunded' : 'partially_refunded';
       subOrder.statusHistory.push({
         status: subOrder.status,
         changedBy: req.admin._id,
         changedByModel: 'Admin',
-        note: `Dispute resolved: ${decision}`
+        note: `Dispute resolved: ${decision}`,
       });
       await order.save();
     }
-    dispute.status = 'resolved_customer';
   } else {
     dispute.status = 'resolved_vendor';
+    dispute.resolvedAt = new Date();
+    await dispute.save();
   }
-  dispute.resolvedAt = new Date();
 
-  await dispute.save();
+  await logAuditSafe({
+    action: 'admin_dispute_decided',
+    entity: 'Dispute',
+    entityId: dispute._id,
+    performedBy: req.admin,
+    req,
+    description: `Resolved dispute ${dispute._id} with decision "${decision}" (${formatNairaFromKobo(amount)})`,
+    changes: { after: { decision, refundAmount: amount, status: dispute.status } },
+  });
 
   await createUserNotification(
     dispute.customerId,
     'dispute_update',
-    decision === 'favor_customer' ? `Your dispute has been resolved in your favor. Refund issued.` : `Your dispute has been reviewed. Decision: ${decision.replace(/_/g, ' ')}.`,
+    decision === 'favor_customer'
+      ? 'Your dispute has been resolved in your favor. Refund issued.'
+      : `Your dispute has been reviewed. Decision: ${decision.replace(/_/g, ' ')}.`,
     dispute.orderId,
     'order'
   );

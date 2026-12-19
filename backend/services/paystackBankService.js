@@ -68,17 +68,20 @@ exports.createTransferRecipient = async (name, accountNumber, bankCode) => {
 
 /**
  * Initiates a transfer on Paystack.
+ * Expects integer kobo when using initiateTransferKobo, OR Naira on legacy initiateTransfer.
  */
-exports.initiateTransfer = async (amountInNaira, recipientCode, reference, reason) => {
+exports.initiateTransferKobo = async (amountKobo, recipientCode, reference, reason) => {
+  const { assertIntegerKobo } = require("../core/money");
+  assertIntegerKobo(Number(amountKobo), "amountKobo");
   try {
     const response = await axios.post(
       `${PAYSTACK_BASE}/transfer`,
       {
         source: "balance",
-        amount: amountInNaira * 100, // Convert to kobo
+        amount: Number(amountKobo),
         recipient: recipientCode,
         reason: reason || "Vendor Payout",
-        reference: reference, // Must be unique
+        reference: reference,
       },
       { headers: getHeaders() }
     );
@@ -89,6 +92,10 @@ exports.initiateTransfer = async (amountInNaira, recipientCode, reference, reaso
     }
     throw new Error("Failed to initiate transfer on Paystack.");
   }
+};
+
+exports.initiateTransfer = async (amountInNaira, recipientCode, reference, reason) => {
+  return exports.initiateTransferKobo(Math.round(Number(amountInNaira) * 100), recipientCode, reference, reason);
 };
 
 /**

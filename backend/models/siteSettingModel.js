@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { koboField } = require('../core/money');
 
 const siteSettingSchema = new mongoose.Schema(
   {
@@ -10,7 +11,7 @@ const siteSettingSchema = new mongoose.Schema(
     siteDescription: {
       type: String,
       default:
-        "AbuadSupply is your trusted marketplace for quality products, connecting buyers with reliable vendors across multiple categories.",
+        "AbuadSupply is a Nigerian e-commerce and social-commerce marketplace connecting buyers, creators, and trusted sellers.",
     },
 
     logo: {
@@ -95,24 +96,27 @@ const siteSettingSchema = new mongoose.Schema(
     },
     vendorRegistration: {
       fees: {
-        student: { type: Number, default: 5000 },
-        external: { type: Number, default: 15000 },
-        renewal: { type: Number, default: 5000 },
-        featured: { type: Number, default: 10000 }
+        standard: koboField({ defaultValue: 0 }),
+        student: koboField({ defaultValue: 500000 }),
+        external: koboField({ defaultValue: 1500000 }),
+        renewal: koboField({ defaultValue: 500000 }),
+        featured: koboField({ defaultValue: 1000000 }),
       },
       commissionPercentage: { type: Number, default: 5 },
       maxUploadSizeMb: { type: Number, default: 5 }
     },
 
-    // Delivery fee configuration (spec §12)
+    // Delivery fee configuration (integer kobo)
     deliveryFees: {
-      campusDeliveryFee: { type: Number, default: 1000 },     // ₦1,000 flat campus fee
-      externalDeliveryFee: { type: Number, default: 5000 },   // ₦5,000 standard external
-      freeShippingThreshold: { type: Number, default: 50000 }, // ₦50,000+ free shipping
-      pickupDiscount: { type: Number, default: 0 },
+      standardDeliveryFee: koboField({ defaultValue: 350000 }),
+      campusDeliveryFee: koboField({ defaultValue: 100000 }),
+      externalDeliveryFee: koboField({ defaultValue: 500000 }),
+      freeShippingThreshold: koboField({ defaultValue: 5000000 }),
+      platformFeeKobo: koboField({ defaultValue: 20000 }),
+      pickupDiscount: koboField({ defaultValue: 0 }),
     },
 
-    // Ranking algorithm weights (spec §10 — tunable by super admin)
+    // Ranking algorithm weights
     rankingWeights: {
       salesPerUnit: { type: Number, default: 15 },
       conversion: { type: Number, default: 500 },
@@ -127,59 +131,55 @@ const siteSettingSchema = new mongoose.Schema(
       sponsorshipPackage: { type: Number, default: 10000 },
     },
 
-    // Feature flags (spec §12 — toggle features without code deploys)
+    // Feature flags
     featureFlags: {
       wishlistEnabled: { type: Boolean, default: true },
       couponsEnabled: { type: Boolean, default: true },
       flashSalesEnabled: { type: Boolean, default: true },
       customerWalletEnabled: { type: Boolean, default: true },
-      loyaltyProgramEnabled: { type: Boolean, default: true },
-      referralsEnabled: { type: Boolean, default: true },
-      // Points credited to a referrer when their referee becomes a vendor
-      vendorConversionPoints: { type: Number, default: 100 },
-      returnsEnabled: { type: Boolean, default: true },
       disputesEnabled: { type: Boolean, default: true },
       reviewsEnabled: { type: Boolean, default: true },
       vendorSubscriptionsEnabled: { type: Boolean, default: true },
       productPromotionsEnabled: { type: Boolean, default: true },
     },
 
-    // Configurable Boost Tiers for Vendors
+    // Configurable Boost Tiers for Vendors (integer kobo)
     boostTiers: {
       basic: {
-        price: { type: Number, default: 1000 },
+        price: koboField({ defaultValue: 100000 }),
         durationDays: { type: Number, default: 7 },
         rankingBonus: { type: Number, default: 25000 },
         label: { type: String, default: "Boosted" }
       },
       standard: {
-        price: { type: Number, default: 1800 },
+        price: koboField({ defaultValue: 180000 }),
         durationDays: { type: Number, default: 14 },
         rankingBonus: { type: Number, default: 50000 },
         label: { type: String, default: "Popular" }
       },
       premium: {
-        price: { type: Number, default: 3500 },
+        price: koboField({ defaultValue: 350000 }),
         durationDays: { type: Number, default: 30 },
         rankingBonus: { type: Number, default: 100000 },
         label: { type: String, default: "Featured" }
       }
     },
 
-    // Review thresholds (spec §14)
+    // Review thresholds
     reviewSettings: {
       minRatingForBestSeller: { type: Number, default: 4 },
       minReviewsForTopRated: { type: Number, default: 5 },
       autoFlagSuspiciousReviews: { type: Boolean, default: true },
-      reviewWindowDays: { type: Number, default: 30 },  // days after delivery to leave review
+      reviewWindowDays: { type: Number, default: 30 },
     },
 
-    // Wallet settings (spec §16)
+    // Wallet settings (integer kobo)
     walletSettings: {
-      pendingHoldDays: { type: Number, default: 5 },  // days before moving to available
-      minWithdrawalAmount: { type: Number, default: 1000 }, // ₦1,000
-      maxWithdrawalAmount: { type: Number, default: 500000 }, // ₦500,000
+      pendingHoldDays: { type: Number, default: 5 },
+      minWithdrawalAmount: koboField({ defaultValue: 200000 }), // N2,000
+      maxWithdrawalAmount: koboField({ defaultValue: 50000000 }), // N500,000
       withdrawalFeePercent: { type: Number, default: 0 },
+      payoutEnabled: { type: Boolean, default: true },
     },
   },
   {

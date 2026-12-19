@@ -4,6 +4,8 @@ const Order = require('../models/orderModel');
 const sendEmail = require('./sendEmail');
 const { compileEmail } = require('./renderEmail');
 const { buildEmailTemplate } = require('./emailTemplate');
+const { koboToNaira, formatNairaFromKobo } = require('../core/money');
+const { escapeHtml } = require('../core/validate');
 
 async function sendOrderConfirmationEmails(orderId) {
   console.log('[sendOrderConfirmationEmails] Entered helper with orderId:', orderId);
@@ -52,28 +54,37 @@ async function sendOrderConfirmationEmails(orderId) {
       customerName: buyerName,
       customerEmail: buyerEmail,
       customerPhone: savedOrder.shippingAddress?.phone || buyer?.phone || null,
-      items: processedItems,
+      items: processedItems.map((it) => ({
+        ...it,
+        price: koboToNaira(it.price || 0),
+        total: koboToNaira(it.total || (it.price || 0) * (it.quantity || 1)),
+      })),
       shippingAddress: savedOrder.shippingAddress || {},
-      // Pass the full subOrders array for per-vendor product breakdown in admin email
+      // Pass the full subOrders array for per-vendor product breakdown in admin email (Naira values for template)
       subOrders: savedOrder.subOrders
         ? savedOrder.subOrders.map(sub => ({
             vendorId: sub.vendorId?.toString(),
             vendorName: sub.vendorName || 'Unknown Vendor',
-            subtotal: sub.subtotal || 0,
+            subtotal: koboToNaira(sub.subtotal || 0),
             items: (sub.items || []).map(item => {
               let imageUrl = item.image;
               if (imageUrl && !imageUrl.startsWith('http')) {
                 imageUrl = `${baseUrl}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
               }
-              return { ...item, image: imageUrl };
+              return {
+                ...item,
+                image: imageUrl,
+                price: koboToNaira(item.price || 0),
+                total: koboToNaira(item.total || (item.price || 0) * (item.quantity || 1)),
+              };
             }),
           }))
         : [],
       summary: {
-        subtotal: savedOrder.subtotal || 0,
-        deliveryFee: savedOrder.shippingCost || 0,
-        discount: savedOrder.discountAmount || (savedOrder.couponDiscount || 0),
-        total: savedOrder.totalPrice || 0,
+        subtotal: koboToNaira(savedOrder.subtotal || 0),
+        deliveryFee: koboToNaira(savedOrder.shippingCost || 0),
+        discount: koboToNaira(savedOrder.discountAmount || savedOrder.couponDiscount || 0),
+        total: koboToNaira(savedOrder.totalPrice || 0),
         paymentMethod: savedOrder.paymentInfo?.method || 'cod',
         estimatedDate: savedOrder.estimatedDeliveryAt || savedOrder.estimatedDelivery || null
       },
@@ -81,6 +92,8 @@ async function sendOrderConfirmationEmails(orderId) {
       orderAdminLink,
       isPaid: savedOrder.isPaid
     };
+
+    const formattedOrderTotal = formatNairaFromKobo(savedOrder.totalPrice || 0);
 
     // --- Admin email ---
     if (process.env.ADMIN_EMAIL) {
@@ -93,9 +106,9 @@ async function sendOrderConfirmationEmails(orderId) {
         if (!adminHtml) {
           const bodyHtml = `
             <h3>New Order Placed!</h3>
-            <p><strong>Order ID:</strong> ${mappedOrder._id}</p>
-            <p><strong>Customer:</strong> ${mappedOrder.customerName} (${mappedOrder.customerEmail})</p>
-            <p><strong>Total:</strong> ₦${Number(mappedOrder.summary.total).toLocaleString()}</p>
+            <p><strong>Order ID:</strong> ${escapeHtml(mappedOrder._id)}</p>
+            <p><strong>Customer:</strong> ${escapeHtml(mappedOrder.customerName)} (${escapeHtml(mappedOrder.customerEmail || '')})</p>
+            <p><strong>Total:</strong> ${formattedOrderTotal}</p>
             <a href="${mappedOrder.orderAdminLink}">View Order in Admin Panel</a>
           `;
           adminHtml = buildEmailTemplate({ title: 'New Order Received', body: bodyHtml, preheader: 'A new order has been placed on AbuadSupply.' });
@@ -104,7 +117,7 @@ async function sendOrderConfirmationEmails(orderId) {
         // Fixed: Use allItems.length instead of savedOrder.items.length
         await sendEmail({
           to: process.env.ADMIN_EMAIL,
-          subject: `New Order Placed (₦${Number(savedOrder.totalPrice).toLocaleString()}) — ${allItems.length} item(s)`,
+          subject: `New Order Placed (${formattedOrderTotal}) — ${allItems.length} item(s)`,
           html: adminHtml,
         });
         console.log('[sendOrderConfirmationEmails] Admin email sent successfully!');
@@ -123,13 +136,13 @@ async function sendOrderConfirmationEmails(orderId) {
         // Vercel Serverless Fallback
         if (!buyerHtml) {
           const bodyHtml = `
-            <h3>Thank you for your order, ${mappedOrder.customerName}!</h3>
-            <p>Your order <strong>#${mappedOrder._id.substring(0, 8)}</strong> has been confirmed.</p>
-            <p><strong>Total:</strong> ₦${Number(mappedOrder.summary.total).toLocaleString()}</p>
+            <h3>Thank you for your order, ${escapeHtml(mappedOrder.customerName)}!</h3>
+            <p>Your order <strong>#${escapeHtml(mappedOrder.orderNumber || mappedOrder._id.substring(0, 8))}</strong> has been confirmed.</p>
+            <p><strong>Total:</strong> ${formattedOrderTotal}</p>
             <p>We'll notify you once it ships.</p>
-            <a href="${frontendUrl}/user/orders/${mappedOrder._id}">Track Your Order</a>
+            <a href="${baseUrl}/user/orders/${mappedOrder._id}">Track Your Order</a>
           `;
-          buyerHtml = buildEmailTemplate({ title: 'Order Confirmed', body: bodyHtml, preheader: `Your order #${mappedOrder._id.substring(0, 8)} is confirmed.` });
+          buyerHtml = buildEmailTemplate({ title: 'Order Confirmed', body: bodyHtml, preheader: `Your order #${escapeHtml(mappedOrder.orderNumber || mappedOrder._id.substring(0, 8))} is confirmed.` });
         }
 
         await sendEmail({
@@ -173,27 +186,27 @@ async function sendOrderConfirmationEmails(orderId) {
               <tr>
                 <td style="padding:10px 0;border-bottom:1px solid #f1f5f9;vertical-align:top;width:68px;">${imgTag}</td>
                 <td style="padding:10px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top;">
-                  <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#334155;">${i.name}</p>
+                  <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#334155;">${escapeHtml(i.name)}</p>
                   <p style="margin:0;font-size:12px;color:#94a3b8;">Qty: ${i.quantity}</p>
                 </td>
                 <td style="padding:10px 0;border-bottom:1px solid #f1f5f9;vertical-align:top;text-align:right;white-space:nowrap;">
-                  <p style="margin:0;font-size:14px;font-weight:600;color:#334155;">₦${Number(i.price).toLocaleString()}</p>
+                  <p style="margin:0;font-size:14px;font-weight:600;color:#334155;">${formatNairaFromKobo(i.price || 0)}</p>
                 </td>
               </tr>`;
           }).join('');
 
           const vendorBodyHtml = `
-            <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${vendor.name}</strong>,</p>
+            <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${escapeHtml(vendor.name)}</strong>,</p>
             <p style="margin:0 0 20px;color:#64748b;font-size:14px;line-height:1.6;">
-              You have a new order from <strong>${buyerName}</strong> on AbuadSupply. Please prepare the item(s) below and deliver them to the <strong>AbuadSupply collection point</strong> for onward delivery to the customer.
+              You have a new order from <strong>${escapeHtml(buyerName)}</strong> on AbuadSupply. Please prepare the item(s) below for dispatch/pickup fulfillment.
             </p>
 
             <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:20px;margin-bottom:24px;">
               <p style="margin:0 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:0.5px;">Order Reference</p>
-              <p style="margin:0 0 16px;font-size:14px;font-weight:600;color:#334155;">#${savedOrder.orderNumber || savedOrder._id.toString().substring(0, 12)}</p>
+              <p style="margin:0 0 16px;font-size:14px;font-weight:600;color:#334155;">#${escapeHtml(savedOrder.orderNumber || savedOrder._id.toString().substring(0, 12))}</p>
 
               <p style="margin:0 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:0.5px;">Customer</p>
-              <p style="margin:0 0 16px;font-size:14px;color:#334155;">${buyerName}</p>
+              <p style="margin:0 0 16px;font-size:14px;color:#334155;">${escapeHtml(buyerName)}</p>
 
               <p style="margin:0 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:0.5px;">Your Items</p>
               <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
@@ -203,7 +216,7 @@ async function sendOrderConfirmationEmails(orderId) {
               <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">
                 <tr>
                   <td style="font-size:13px;font-weight:700;text-transform:uppercase;color:#94a3b8;">Your Subtotal</td>
-                  <td style="text-align:right;font-size:18px;font-weight:700;color:#00B074;">₦${Number(sub.subtotal || 0).toLocaleString()}</td>
+                  <td style="text-align:right;font-size:18px;font-weight:700;color:#00B074;">${formatNairaFromKobo(sub.subtotal || 0)}</td>
                 </tr>
               </table>
             </div>
@@ -250,8 +263,8 @@ async function sendOrderStatusEmail(order, statusFormatted, subOrder = null, all
     const orderNumStr = order.orderNumber || order._id.toString().substring(0, 8);
 
     const contextText = isMultiVendorScoped 
-      ? `The status of your items from <strong style="color:#334155;">${vendorName}</strong> (Order <strong style="color:#334155;">#${orderNumStr}</strong>) has been updated.`
-      : `The status of your order <strong style="color:#334155;">#${orderNumStr}</strong> has been updated.`;
+      ? `The status of your items from <strong style="color:#334155;">${escapeHtml(vendorName)}</strong> (Order <strong style="color:#334155;">#${escapeHtml(orderNumStr)}</strong>) has been updated.`
+      : `The status of your order <strong style="color:#334155;">#${escapeHtml(orderNumStr)}</strong> has been updated.`;
     
     const preheaderText = isMultiVendorScoped
       ? `Your items from ${vendorName} are now ${statusFormatted}.`
@@ -263,7 +276,7 @@ async function sendOrderStatusEmail(order, statusFormatted, subOrder = null, all
 
     // Updated to light modern theme with #00B074 brand color
     const buyerOrderBodyHtml = `
-      <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${buyer.name || 'Customer'}</strong>,</p>
+      <p style="margin:0 0 16px;color:#334155;font-size:16px;">Hi <strong>${escapeHtml(buyer.name || 'Customer')}</strong>,</p>
       <p style="margin:0 0 24px;color:#64748b;font-size:14px;line-height:1.6;">${contextText}</p>
       
       <div style="background:#f8fafc;border:1px solid #f1f5f9;border-radius:12px;padding:20px;margin-bottom:28px;text-align:center;">

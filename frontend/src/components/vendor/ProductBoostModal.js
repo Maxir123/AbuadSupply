@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
+import { formatNaira } from '@/utils/format';
 
 const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
   const { vendorInfo: vendor } = useSelector((state) => state.vendors);
@@ -112,7 +113,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
                       {tier.label}
                     </Badge>
                     <p className="text-xl sm:text-2xl font-black text-blue-600 mt-3 sm:mt-4">
-                      ₦{tier.price.toLocaleString()}
+                      {formatNaira(tier.price)}
                     </p>
                     <p className="text-sm text-gray-500 mt-1">
                       {tier.durationDays} days
@@ -137,7 +138,7 @@ const ProductBoostModal = ({ open, onClose, product, onBoostSuccess }) => {
                 {loading ? (
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 ) : (
-                  `Pay ₦${boostTiers[selectedTier].price.toLocaleString()}`
+                  `Pay ${formatNaira(boostTiers[selectedTier].price)}`
                 )}
               </Button>
 

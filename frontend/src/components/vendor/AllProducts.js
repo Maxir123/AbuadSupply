@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { useDispatch, useSelector } from "react-redux";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 import {
   Trash2,
   Eye,
@@ -48,15 +49,7 @@ import FilterProducts from "../common/FilterProducts";
 import SearchProducts from "../common/SearchProducts";
 import ConfirmationModal from "../common/ConfirmationModal";
 import ProductBoostModal from "./ProductBoostModal";
-
-// Nigerian Naira formatter
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const AllProducts = () => {
   const router = useRouter();
@@ -455,7 +448,7 @@ const AllProducts = () => {
                       </div>
                       <div className="space-y-1.5 text-sm md:text-xs sm:text-sm text-gray-800">
                         
-                        {product.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: product.description }} />}
+                        {product.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.description) }} />}
                       </div>
                     </CardContent>
                   </Card>

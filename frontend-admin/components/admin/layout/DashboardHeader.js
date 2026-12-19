@@ -187,11 +187,7 @@ const DashboardHeader = () => {
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => router.push("/settings")} className="text-xs sm:text-sm py-2 cursor-pointer">
                 <Settings className="mr-2 h-4 w-4" />
-                <span>Settings</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/profile")} className="text-xs sm:text-sm py-2 cursor-pointer">
-                <User className="mr-2 h-4 w-4" />
-                <span>Profile</span>
+                <span>Settings & Profile</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleAdminLogout} className="text-xs sm:text-sm py-2 text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer">

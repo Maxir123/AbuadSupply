@@ -27,6 +27,7 @@ const NAV_GROUPS = [
     title: 'My Profile',
     items: [
       { id: 'account', label: 'Account Information', link: '/user/profile', icon: User },
+      { id: 'social-profile', label: 'My Social Profile', link: '/social/profile', icon: Users },
       { id: 'address', label: 'Delivery Address', link: '/user/address', icon: MapPin },
       { id: 'password', label: 'Change Password', link: '/user/change-password', icon: Lock },
     ],

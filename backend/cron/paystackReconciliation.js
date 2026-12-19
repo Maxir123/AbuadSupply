@@ -58,33 +58,53 @@ async function recoverOrphanedOrder(order, paystackTx, reference) {
   const VendorNotification = require('../models/vendorNotificationModel');
   const { processOrderPaymentCommission } = require('../services/commissionService');
 
-  const wasCancelled = ['cancelled', 'payment_pending'].includes(order.status);
+  if (paystackTx.currency !== 'NGN') {
+    console.error(`[Reconciliation] Currency mismatch for ref ${reference}: ${paystackTx.currency}`);
+    return;
+  }
+  const paidKobo = Number(paystackTx.amount || 0);
+  if (paidKobo < Math.round(Number(order.totalPrice || 0))) {
+    console.error(
+      `[Reconciliation] Underpayment for order ${order._id}: expected ${order.totalPrice} kobo, got ${paidKobo} kobo`
+    );
+    return;
+  }
 
-  order.paymentStatus = 'paid';
-  order.parentStatus = 'in_fulfillment';
-  order.isPaid = true;
-  order.paidAt = new Date();
-  order.paymentInfo = {
-    ...order.paymentInfo,
-    transactionId: paystackTx.id,
-    status: 'Completed',
-    method: 'paystack',
-    reference,
-    paidAmount: paystackTx.amount / 100,
-    paidAt: new Date(),
-  };
-  order.paymentReference = reference;
-  order.status = 'pending';
-  order.statusHistory = order.statusHistory || [];
-  order.statusHistory.push({
+  // Atomic lock: only one worker/webhook can flip paymentStatus to 'paid'
+  const lockedOrder = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: { $ne: 'paid' } },
+    {
+      $set: {
+        paymentStatus: 'paid',
+        parentStatus: 'in_fulfillment',
+        isPaid: true,
+        paidAt: new Date(),
+        paymentReference: reference,
+        status: 'pending',
+        'paymentInfo.transactionId': paystackTx.id,
+        'paymentInfo.status': 'Completed',
+        'paymentInfo.method': 'paystack',
+        'paymentInfo.reference': reference,
+        'paymentInfo.paidAmount': paidKobo,
+        'paymentInfo.paidAt': new Date(),
+      },
+    },
+    { new: true }
+  );
+
+  if (!lockedOrder) return;
+
+  const wasCancelled = ['cancelled', 'payment_pending'].includes(order.status);
+  lockedOrder.statusHistory = lockedOrder.statusHistory || [];
+  lockedOrder.statusHistory.push({
     status: 'paid',
     timestamp: new Date(),
     note: `[Reconciliation] Payment confirmed via Paystack. Ref: ${reference}` +
-          (wasCancelled ? ` — order was "${order.status}" before recovery.` : ''),
+      (wasCancelled ? ` — order was "${order.status}" before recovery.` : ''),
   });
 
-  if (order.subOrders && order.subOrders.length > 0) {
-    for (const sub of order.subOrders) {
+  if (lockedOrder.subOrders && lockedOrder.subOrders.length > 0) {
+    for (const sub of lockedOrder.subOrders) {
       if (sub.status !== 'pending_acceptance') {
         sub.status = 'pending_acceptance';
         sub.statusHistory.push({
@@ -95,39 +115,39 @@ async function recoverOrphanedOrder(order, paystackTx, reference) {
         await VendorNotification.create({
           vendor: sub.vendorId,
           type: 'new_order',
-          message: `📦 Recovered order: you have a new sub-order with ${sub.items.length} item(s)!`,
-        }).catch(err => console.error('[Reconciliation] VendorNotification error:', err.message));
+          message: `Recovered order: you have a new sub-order with ${sub.items.length} item(s)!`,
+        }).catch((err) => console.error('[Reconciliation] VendorNotification error:', err.message));
       }
     }
   }
 
   await Notification.create({
     type: 'new_order',
-    message: `📦 [Reconciliation] Recovered paid order #${order.orderNumber} with ${order.items.length} item(s)!`,
-    relatedEntityId: order._id,
+    message: `[Reconciliation] Recovered paid order #${lockedOrder.orderNumber} with ${lockedOrder.items.length} item(s)!`,
+    relatedEntityId: lockedOrder._id,
     relatedEntityType: 'order',
-  }).catch(err => console.error('[Reconciliation] Admin notification error:', err.message));
+  }).catch((err) => console.error('[Reconciliation] Admin notification error:', err.message));
 
-  await order.save();
+  await lockedOrder.save();
 
-  await processOrderPaymentCommission(order).catch(err =>
+  await processOrderPaymentCommission(lockedOrder).catch((err) =>
     console.error('[Reconciliation] Commission processing error:', err.message)
   );
 
   // Confirmation email — atomic idempotency guard
   const emailFlagResult = await Order.findOneAndUpdate(
-    { _id: order._id, confirmationEmailSent: { $ne: true } },
+    { _id: lockedOrder._id, confirmationEmailSent: { $ne: true } },
     { $set: { confirmationEmailSent: true } },
     { new: false }
   );
   if (emailFlagResult) {
     const { sendOrderConfirmationEmails } = require('../utils/orderEmailHelper');
-    sendOrderConfirmationEmails(order._id).catch(err =>
+    sendOrderConfirmationEmails(lockedOrder._id).catch(err =>
       console.error('[Reconciliation] Email error:', err.message)
     );
   }
 
-  console.log(`[Reconciliation] ✅ Recovered order ${order._id} (was: ${order.status}, ref: ${reference})`);
+  console.log(`[Reconciliation] Recovered order ${lockedOrder._id} (was: ${order.status}, ref: ${reference})`);
 }
 
 // ── Main reconciliation job ───────────────────────────────────────────────────
@@ -149,62 +169,58 @@ async function runReconciliation() {
       if (!result.status || !Array.isArray(result.data) || result.data.length === 0) break;
 
       for (const tx of result.data) {
-        const reference = tx.reference;
-        const metadata = tx.metadata || {};
-        const { orderId, type: payType, paymentType } = metadata;
+        try {
+          const reference = tx.reference;
+          const metadata = tx.metadata || {};
+          const { orderId, type: payType, paymentType } = metadata;
 
-        // Skip non-order charges (vendor payments, boosts, etc.)
-        if (paymentType === 'product_boost') continue;
-        if (!orderId && payType !== 'customer_order') continue;
+          if (paymentType === 'product_boost') continue;
+          if (!orderId && payType !== 'customer_order') continue;
 
-        totalChecked++;
+          totalChecked++;
 
-        // Look up the order
-        let order = null;
-        if (orderId) {
-          order = await Order.findById(orderId);
-        }
-        if (!order) {
-          // Try by reference in case the orderId was lost
-          order = await Order.findOne({ paymentReference: reference });
-        }
-
-        if (!order) {
-          // Truly orphaned — no order document at all
-          orphanCount++;
-          console.error(
-            `[Reconciliation] ❌ ORPHAN — Paystack ref ${reference} (₦${tx.amount / 100}) ` +
-            `has no matching Order. orderId in metadata: "${orderId}". ` +
-            `Customer email: ${tx.customer?.email}. Flagging for manual review.`
-          );
-          // Record in FailedWebhook so ops dashboard can surface it
-          const existingFlag = await FailedWebhook.findOne({
-            'payload.data.reference': reference,
-            event: 'charge.success'
-          });
-          if (!existingFlag) {
-            await FailedWebhook.create({
-              event: 'charge.success',
-              payload: { data: tx },
-              error: `[Reconciliation] Orphaned payment — no Order found for ref "${reference}", orderId "${orderId}". Needs manual review.`,
-            });
+          let order = null;
+          if (orderId) {
+            order = await Order.findById(orderId);
           }
-          continue;
-        }
+          if (!order) {
+            order = await Order.findOne({ paymentReference: reference });
+          }
 
-        if (order.paymentStatus === 'paid') {
-          // Everything is fine
-          continue;
-        }
+          if (!order) {
+            orphanCount++;
+            console.error(
+              `[Reconciliation] ORPHAN — Paystack ref ${reference} (₦${tx.amount / 100}) ` +
+              `has no matching Order. orderId in metadata: "${orderId}".`
+            );
+            const existingFlag = await FailedWebhook.findOne({
+              'payload.data.reference': reference,
+              event: 'charge.success'
+            });
+            if (!existingFlag) {
+              await FailedWebhook.create({
+                event: 'charge.success',
+                payload: { data: tx },
+                error: `[Reconciliation] Orphaned payment — no Order found for ref "${reference}", orderId "${orderId}". Needs manual review.`,
+              });
+            }
+            continue;
+          }
 
-        // Order exists but is not yet marked paid — recover it
-        orphanCount++;
-        recoveredCount++;
-        console.warn(
-          `[Reconciliation] ⚠️  Order ${order._id} (status: ${order.status}, paymentStatus: ${order.paymentStatus}) ` +
-          `matched Paystack ref ${reference} (₦${tx.amount / 100}) — initiating recovery.`
-        );
-        await recoverOrphanedOrder(order, tx, reference);
+          if (order.paymentStatus === 'paid') {
+            continue;
+          }
+
+          orphanCount++;
+          recoveredCount++;
+          console.warn(
+            `[Reconciliation] Order ${order._id} (status: ${order.status}, paymentStatus: ${order.paymentStatus}) ` +
+            `matched Paystack ref ${reference} (₦${tx.amount / 100}) — initiating recovery.`
+          );
+          await recoverOrphanedOrder(order, tx, reference);
+        } catch (txErr) {
+          console.error(`[Reconciliation] Error processing charge ${tx?.reference}:`, txErr.message);
+        }
       }
 
       // Check if there are more pages

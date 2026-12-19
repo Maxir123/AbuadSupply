@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Image from "next/image";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -36,17 +37,7 @@ import Loader from "./layout/Loader";
 import FilterProducts from "../common/FilterProducts";
 import ConfirmationModal from "../common/ConfirmationModal";
 import { DataTable } from "@/components/ui/data-table";
-
-// Safe Nigerian Naira formatter
-const formatNaira = (amount) => {
-  const num = Number(amount);
-  if (isNaN(num)) return "₦0.00";
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(num);
-};
+import { formatNaira } from "@/utils/format";
 
 // Safe String Capitalizer
 const capitalize = (s) => {
@@ -481,7 +472,7 @@ const AllSaleProducts = () => {
                       <p><span className="text-gray-500">Brand:</span> <span className="font-medium">{singleSale.brand || "N/A"}</span></p>
                       <p><span className="text-gray-500">Main Cat:</span> {singleSale.mainCategory?.name || (typeof singleSale.mainCategory === 'string' ? singleSale.mainCategory : "N/A")}</p>
                       <p><span className="text-gray-500">Sub:</span> {singleSale.subCategory?.name || (typeof singleSale.subCategory === 'string' ? singleSale.subCategory : "N/A")}</p>
-                      {singleSale.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: singleSale.description }} />}
+                      {singleSale.description && <div className="text-gray-600 mt-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(singleSale.description) }} />}
                     </div>
                   </CardContent>
                 </Card>

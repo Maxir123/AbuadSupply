@@ -4,6 +4,9 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 // Function to check if we are in the browser environment
 const isBrowser = () => typeof window !== "undefined";
 
+export const getCartItemKey = (item) =>
+  item?.variantSku ? `${item._id}:${item.variantSku}` : String(item?._id || "");
+
 // Function to get cartItems from localStorage
 const getCartItemsFromStorage = () => {
   if (isBrowser()) {
@@ -62,11 +65,11 @@ const cartSlice = createSlice({
   reducers: {
     addItemToCart: (state, action) => {
       const item = action.payload;
-      const itemId = item.variantSku || item._id;
-      const isItemExist = state.cartItems.find((i) => (i.variantSku || i._id) === itemId);
+      const itemKey = getCartItemKey(item);
+      const isItemExist = state.cartItems.find((i) => getCartItemKey(i) === itemKey);
       if (isItemExist) {
         state.cartItems = state.cartItems.map((i) =>
-          (i.variantSku || i._id) === isItemExist.variantSku || (i.variantSku || i._id) === isItemExist._id ? item : i
+          getCartItemKey(i) === itemKey ? item : i
         );
       } else {
         state.cartItems.push(item);
@@ -76,7 +79,9 @@ const cartSlice = createSlice({
       }
     },
     removeItemFromCart: (state, action) => {
-      state.cartItems = state.cartItems.filter((i) => (i.variantSku || i._id) !== action.payload);
+      const payload = action.payload;
+      const targetKey = typeof payload === "object" && payload !== null ? getCartItemKey(payload) : String(payload);
+      state.cartItems = state.cartItems.filter((i) => getCartItemKey(i) !== targetKey && i.variantSku !== targetKey && i._id !== targetKey);
       if (isBrowser()) {
         if (state.cartItems.length === 0) {
           localStorage.removeItem("cartItems"); // Clear localStorage when empty

@@ -1,5 +1,6 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const expressAsyncHandler = require('express-async-handler');
+const { sanitizeRichText } = require('../core/validate');
 
 // ── In-memory rate limiter: 10 calls per vendor per hour ──────────────────────
 const rateLimitMap = new Map(); // vendorId → [timestamps]
@@ -51,8 +52,8 @@ const generateProductDetails = expressAsyncHandler(async (req, res) => {
       ? JSON.stringify(existingAttributes)
       : 'None provided';
 
-  const systemPrompt = `You are an expert e-commerce copywriter for Abuad Supply, a Nigerian university campus marketplace. 
-Your job is to generate compelling, benefits-led product listings that resonate with Nigerian students and young professionals.
+  const systemPrompt = `You are an expert e-commerce copywriter for Abuad Supply, a trusted nationwide Nigerian online marketplace. 
+Your job is to generate compelling, benefits-led product listings that resonate with shoppers across Nigeria.
 
 Rules:
 - Write the description in HTML using only these tags: <h3>, <p>, <ul>, <li>, <strong>, <em>. No <div>, no inline styles.
@@ -123,7 +124,8 @@ Return JSON only.`;
     });
   }
 
-  const description = typeof parsed.description === 'string' ? parsed.description : '';
+  const description =
+    typeof parsed.description === 'string' ? sanitizeRichText(parsed.description) : '';
   const suggestedAttributes =
     parsed.suggestedAttributes && typeof parsed.suggestedAttributes === 'object'
       ? parsed.suggestedAttributes

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { koboField } = require("../core/money");
 
 const subscriptionPlanSchema = new mongoose.Schema(
   {
@@ -14,16 +15,8 @@ const subscriptionPlanSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
     },
-    monthlyPrice: {
-      type: Number,
-      required: true,
-      default: 0,
-    },
-    yearlyPrice: {
-      type: Number,
-      required: true,
-      default: 0,
-    },
+    monthlyPrice: koboField({ required: true, defaultValue: 0 }),
+    yearlyPrice: koboField({ required: true, defaultValue: 0 }),
     rankingMultiplier: {
       type: Number,
       required: true,
@@ -142,8 +135,8 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
     {
       name: "STARTER",
       slug: "starter",
-      monthlyPrice: 5000,
-      yearlyPrice: 50000,
+      monthlyPrice: 500000,
+      yearlyPrice: 5000000,
       rankingMultiplier: 1.2,
       productLimit: 50,
       sponsoredEligibility: true,
@@ -171,8 +164,8 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
     {
       name: "GROWTH",
       slug: "growth",
-      monthlyPrice: 15000,
-      yearlyPrice: 150000,
+      monthlyPrice: 1500000,
+      yearlyPrice: 15000000,
       rankingMultiplier: 1.5,
       productLimit: 200,
       sponsoredEligibility: true,
@@ -201,8 +194,8 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
     {
       name: "BUSINESS",
       slug: "business",
-      monthlyPrice: 30000,
-      yearlyPrice: 300000,
+      monthlyPrice: 3000000,
+      yearlyPrice: 30000000,
       rankingMultiplier: 2.0,
       productLimit: -1, // unlimited
       sponsoredEligibility: true,
@@ -231,8 +224,8 @@ subscriptionPlanSchema.statics.getDefaultPlans = function () {
     {
       name: "PREMIUM",
       slug: "premium",
-      monthlyPrice: 50000,
-      yearlyPrice: 500000,
+      monthlyPrice: 5000000,
+      yearlyPrice: 50000000,
       rankingMultiplier: 3.0,
       productLimit: -1, // unlimited
       sponsoredEligibility: true,

@@ -7,13 +7,7 @@ import axiosInstance from "@/utils/axiosInstance";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
+import { formatNaira } from "@/utils/format";
 
 const PayRegistration = () => {
   const router = useRouter();

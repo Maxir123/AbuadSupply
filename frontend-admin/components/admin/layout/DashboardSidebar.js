@@ -107,8 +107,6 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
         { id: 2, href: "/customers", icon: Users, label: "Customers" },
         { id: 3, href: "/vendors", icon: Store, label: "Vendors" },
         { id: 13, href: "/subscriptions", icon: Crown, label: "Subscriptions" },
-        { id: 18, href: "/jobs", icon: Briefcase, label: "Job Board" },
-        { id: 20, href: "/services", icon: Briefcase, label: "Campus Services" },
       ]
     },
     {
@@ -142,6 +140,7 @@ const DashboardSideBar = ({ active, isMobile = false }) => {
       items: [
         { id: 10, href: "/inbox", icon: MessageSquare, label: "Inbox" },
         { id: 14, href: "/reports", icon: Flag, label: "User Reports" },
+        { id: 22, href: "/audit-logs", icon: Scale, label: "Audit Logs" },
         { id: 12, href: "/settings", icon: Settings, label: "Settings" },
       ]
     }

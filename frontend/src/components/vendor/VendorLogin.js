@@ -69,7 +69,7 @@ const VendorLogin = () => {
               Sign In to Your Store
             </CardTitle>
             <CardDescription className="text-center text-[8px] sm:text-xs md:text-sm text-gray-400">
-              ABUAD Marketplace Vendor Portal
+              AbuadSupply Vendor Portal
             </CardDescription>
           </CardHeader>
 

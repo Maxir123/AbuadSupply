@@ -30,15 +30,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { formatNaira } from '@/utils/format';
 
 const REFUND_WINDOW_DAYS = 7;
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 2,
-  }).format(Number(amount || 0));
 
 const statusConfig = {
   processing: { label: 'Processing', className: 'bg-amber-50 text-amber-700' },
@@ -138,7 +132,7 @@ const OrderDetails = () => {
     [subOrders]
   );
 
-  const deliveryFee = 1000;
+  const deliveryFee = singleOrder?.shippingCost ?? 0;
   const totalAmount = calculatedItemsTotal + deliveryFee;
 
   const shippingAddress = singleOrder?.shippingAddress;
@@ -148,14 +142,9 @@ const OrderDetails = () => {
     if (!shippingAddress) return { line1: 'Address not provided', line2: '' };
     if (typeof shippingAddress === 'string') return { line1: shippingAddress, line2: '' };
 
-    const { deliveryType, hostelName, roomNumber, address, city, state, zipCode, postalCode } = shippingAddress;
+    const { deliveryType, address, city, state, zipCode, postalCode } = shippingAddress;
 
-    if (deliveryType === 'pickup') return { line1: 'In-Store Pickup', line2: 'Please pick up from vendor.' };
-    if (deliveryType === 'campus') {
-      const roomInfo = roomNumber ? `Room ${roomNumber}` : '';
-      const line1 = [roomInfo, hostelName].filter(Boolean).join(', ');
-      return { line1: line1 || 'Campus details incomplete', line2: city || 'ABUAD Campus' };
-    }
+    if (deliveryType === 'pickup') return { line1: 'In-Store Pickup', line2: 'Please pick up from vendor or collection point.' };
     const street = address || shippingAddress.streetAddress || shippingAddress.street || '';
     const code = zipCode || postalCode || '';
     const line2Parts = [city, state, code].filter(Boolean);

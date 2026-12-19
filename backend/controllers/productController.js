@@ -6,10 +6,13 @@ const expressAsyncHandler = require('express-async-handler');
 
 const Product = require('../models/productModel');
 const Review = require('../models/reviewModel');
+const Order = require('../models/orderModel');
 const Vendor = require('../models/vendorModel');
 const MainCategory = require('../models/mainCategory');
 const SubCategory = require('../models/subCategory');
 const SubSubCategory = require('../models/subSubCategory');
+const { sanitizeRichText, escapeHtml } = require('../core/validate');
+const { isValidKobo, koboToNaira } = require('../core/money');
 
 // ── Adjust this path to wherever rankingEngine.js lives in your project ──
 const rankingEngine = require('../services/rankingEngine'); // Adjust the path as needed
@@ -103,12 +106,12 @@ const getRankedProducts = expressAsyncHandler(async (req, res) => {
 // POST /api/products  — create product
 // ─────────────────────────────────────────────────────────────────────────────
 const createProduct = expressAsyncHandler(async (req, res) => {
+    const vendorId = req.vendor._id;
     const {
       mainCategory,
       subCategory,
       subSubCategory,
       brand,
-      vendorId,
       isFeatured,
       attributes: attributesRaw,
       specifications: specificationsRaw,
@@ -140,8 +143,11 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       }
     }
 
-    const price = finalPrice;
-    const compareAtPrice = finalCompareAtPrice;
+    const price = Math.round(finalPrice);
+    const compareAtPrice = finalCompareAtPrice !== undefined ? Math.round(finalCompareAtPrice) : undefined;
+    if (!isValidKobo(price) || (compareAtPrice !== undefined && !isValidKobo(compareAtPrice))) {
+      return res.status(400).json({ message: 'Prices must be valid non-negative integers in kobo.' });
+    }
     let discountPercent = 0;
     if (compareAtPrice && compareAtPrice > price) {
       discountPercent = Math.round(((compareAtPrice - price) / compareAtPrice) * 100);
@@ -151,9 +157,9 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       return res.status(400).json({ message: 'Vendor Id is invalid!' });
     }
 
-    if (vendor.status !== 'approved') {
+    if (vendor.status !== 'approved' || vendor.isBlocked) {
       return res.status(403).json({
-        message: 'Your vendor account is not yet approved.',
+        message: 'Your vendor account is not approved or is blocked.',
       });
     }
 
@@ -244,17 +250,18 @@ const createProduct = expressAsyncHandler(async (req, res) => {
 
     const productData = {
       name,
-      description,
+      description: sanitizeRichText(description || ''),
+      shortDescription: req.body.shortDescription ? sanitizeRichText(req.body.shortDescription) : undefined,
       sku,
       barcode,
       mainCategory: existingMainCategory._id,
       subCategory: existingSubCategory._id,
       subSubCategory: existingSubSubCategory?._id,
       brand,
-      price: Number(price),
-      compareAtPrice: compareAtPrice ? Number(compareAtPrice) : undefined,
+      price,
+      compareAtPrice: compareAtPrice !== undefined ? compareAtPrice : undefined,
       discountPercent,
-      stock: parsedVariants.length > 0 ? parsedVariants.reduce((acc, v) => acc + (Number(v.quantity) || 0), 0) : Number(stock),
+      stock: parsedVariants.length > 0 ? parsedVariants.reduce((acc, v) => acc + (Number(v.quantity) || 0), 0) : Math.max(0, Number(stock) || 0),
       vendorId,
       vendor: {
         name: vendor.name,
@@ -270,9 +277,12 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       attributes: new Map(Object.entries(attributes)),
       specifications: parsedSpecifications,
       hasVariants: parsedVariants.length > 0,
-      variants: parsedVariants,
+      variants: parsedVariants.map((v) => ({
+        ...v,
+        amount: v.amount !== undefined && v.amount !== '' ? Math.round(Number(v.amount)) : undefined,
+        quantity: Math.max(0, parseInt(v.quantity || 0, 10) || 0),
+      })),
       images,
-      reviews: [],
       numReviews: 0,
       rating: 0,
       ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
@@ -281,14 +291,15 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     const product = await Product.create(productData);
 
     // ── Email: notify admin of new product listing (fire-and-forget) ──
-    const adminProductLink = `${process.env.FRONTEND_URL || 'http://localhost:3001'}/admin/products/${product._id}`;
+    const adminProductLink = `${process.env.ADMIN_FRONTEND_URL || process.env.FRONTEND_URL || 'http://localhost:3001'}/products`;
+    const priceNairaDisplay = koboToNaira(product.price).toLocaleString('en-NG');
     const productBodyHtml = `
       <p style="margin:0 0 16px;color:#374151;">A vendor has listed a new product on the platform.</p>
       <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
-        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:140px;">Product</td><td style="padding:8px 0;color:#111827;font-weight:600;">${product.name}</td></tr>
-        <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Vendor</td><td style="padding:8px 6px;color:#111827;">${vendor.name}</td></tr>
-        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Category</td><td style="padding:8px 0;color:#111827;">${existingMainCategory.name} › ${existingSubCategory.name}${existingSubSubCategory ? ' › ' + existingSubSubCategory.name : ''}</td></tr>
-        <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Price</td><td style="padding:8px 6px;color:#111827;">₦${Number(product.price).toLocaleString()}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:140px;">Product</td><td style="padding:8px 0;color:#111827;font-weight:600;">${escapeHtml(product.name)}</td></tr>
+        <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Vendor</td><td style="padding:8px 6px;color:#111827;">${escapeHtml(vendor.name)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Category</td><td style="padding:8px 0;color:#111827;">${escapeHtml(existingMainCategory.name)} › ${escapeHtml(existingSubCategory.name)}${existingSubSubCategory ? ' › ' + escapeHtml(existingSubSubCategory.name) : ''}</td></tr>
+        <tr style="background:#f9fafb;"><td style="padding:8px 6px;color:#6b7280;font-size:14px;">Price</td><td style="padding:8px 6px;color:#111827;">₦${priceNairaDisplay}</td></tr>
         <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Stock</td><td style="padding:8px 0;color:#111827;">${product.stock} units</td></tr>
       </table>
       <a href="${adminProductLink}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">View Product in Admin →</a>
@@ -296,7 +307,7 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     sendEmail({
       to: process.env.ADMIN_EMAIL,
       subject: `New Product Listed: "${product.name}" by ${vendor.name}`,
-      html: buildEmailTemplate({ title: 'New Product Listed', body: productBodyHtml, preheader: `${vendor.name} just added "${product.name}" for ₦${Number(product.price).toLocaleString()}.` }),
+      html: buildEmailTemplate({ title: 'New Product Listed', body: productBodyHtml, preheader: `${escapeHtml(vendor.name)} just added "${escapeHtml(product.name)}" for ₦${priceNairaDisplay}.` }),
     }).catch(err => console.error('[productController] Admin notify error:', err));
     // ────────────────────────────────────────────────────────────────────────────
 
@@ -347,11 +358,14 @@ const getVendorAllProducts = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const deleteProduct = expressAsyncHandler(async (req, res) => {
   try {
-    const product = await Product.findByIdAndDelete(req.params.id);
-
-    if (!product) {
+    const existing = await Product.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
+    if (existing.vendorId.toString() !== req.vendor._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to delete this product' });
+    }
+    await existing.deleteOne();
 
     res.status(200).json({ success: true, message: 'Product deleted successfully' });
   } catch (error) {
@@ -450,11 +464,13 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       ? parsedVariants.reduce((acc, v) => acc + (Number(v.quantity) || 0), 0)
       : (stock !== undefined ? Number(stock) : undefined);
 
-    const updateData = { name, brand };
+    const updateData = {};
+    if (name !== undefined) updateData.name = name;
+    if (brand !== undefined) updateData.brand = brand;
 
-    // ── Scalar text fields ───────────────────────────────────────────────────
-    if (description !== undefined) updateData.description = description;
-    if (shortDescription !== undefined) updateData.shortDescription = shortDescription;
+    // ── Scalar text fields (XSS-sanitized) ────────────────────────────────────
+    if (description !== undefined) updateData.description = sanitizeRichText(description);
+    if (shortDescription !== undefined) updateData.shortDescription = sanitizeRichText(shortDescription);
     if (manufacturer !== undefined) updateData.manufacturer = manufacturer;
     if (warranty !== undefined) updateData.warranty = warranty;
     if (condition) updateData.condition = condition;
@@ -471,30 +487,42 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
     if (saleEnd !== undefined) updateData.saleEnd = saleEnd ? new Date(saleEnd) : null;
 
     // ── Stock / pricing ──────────────────────────────────────────────────────
-    if (finalStock !== undefined) updateData.stock = finalStock;
+    if (finalStock !== undefined) updateData.stock = Math.max(0, Number(finalStock) || 0);
 
-    if (finalPrice !== undefined) updateData.price = finalPrice;
-    if (finalCompareAtPrice !== undefined) {
-      updateData.compareAtPrice = finalCompareAtPrice;
+    if (finalPrice !== undefined) {
+      const koboPrice = Math.round(finalPrice);
+      if (!isValidKobo(koboPrice)) return res.status(400).json({ message: 'Invalid kobo price' });
+      updateData.price = koboPrice;
+    }
+    if (finalCompareAtPrice !== undefined && finalCompareAtPrice !== null) {
+      const koboComp = Math.round(finalCompareAtPrice);
+      if (!isValidKobo(koboComp)) return res.status(400).json({ message: 'Invalid compareAtPrice' });
+      updateData.compareAtPrice = koboComp;
     } else if (finalCompareAtPrice === null) {
-      updateData.$unset = { compareAtPrice: 1 };
+      updateData.compareAtPrice = undefined;
     }
 
     if (variantsRaw) {
-      updateData.variants = parsedVariants;
+      updateData.variants = parsedVariants.map((v) => ({
+        ...v,
+        amount: v.amount !== undefined && v.amount !== '' ? Math.round(Number(v.amount)) : undefined,
+        quantity: Math.max(0, parseInt(v.quantity || 0, 10) || 0),
+      }));
       updateData.hasVariants = parsedVariants.length > 0;
     }
 
-    // Calculate discount percent for update
-    // We need to fetch the existing product to know current prices if only one is updated
+    // Calculate discount percent for update & enforce vendor ownership
     const existingProduct = await Product.findById(id);
     if (!existingProduct) {
       return res.status(404).json({ message: 'Product not found' });
     }
+    if (existingProduct.vendorId.toString() !== req.vendor._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to update this product' });
+    }
 
-    const newPrice = finalPrice !== undefined ? finalPrice : existingProduct.price;
+    const newPrice = updateData.price !== undefined ? updateData.price : existingProduct.price;
     const newCompareAtPrice = finalCompareAtPrice !== undefined 
-      ? (finalCompareAtPrice === null ? 0 : finalCompareAtPrice) 
+      ? (finalCompareAtPrice === null ? 0 : Math.round(finalCompareAtPrice)) 
       : (existingProduct.compareAtPrice || 0);
 
     if (newCompareAtPrice > newPrice) {
@@ -551,15 +579,8 @@ const updateProduct = expressAsyncHandler(async (req, res) => {
       updateData.images = finalImages;
     }
 
-    const updatedProduct = await Product.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true }
-    );
-
-    if (!updatedProduct) {
-      return res.status(404).json({ message: 'Product not found' });
-    }
+    Object.assign(existingProduct, updateData);
+    const updatedProduct = await existingProduct.save();
 
     // Phase 4.2 - Automatic Badge Trigger
     await badgeService.refreshProductBadges(updatedProduct);
@@ -598,7 +619,7 @@ const getProductById = expressAsyncHandler(async (req, res) => {
       .populate({ path: 'mainCategory', select: 'name' })
       .populate({ path: 'reviews', populate: { path: 'user', select: 'name username avatar' } });
 
-    if (!product) {
+    if (!product || product.isActive === false || product.isApproved === false) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
@@ -642,7 +663,7 @@ const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
         populate: { path: 'user', select: 'name username avatar' }
       });
 
-    if (!product) {
+    if (!product || product.isActive === false || product.isApproved === false) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
@@ -651,7 +672,7 @@ const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
     }
 
     const productVendorIdStr = product.vendorId._id ? product.vendorId._id.toString() : product.vendorId.toString();
-    if (productVendorIdStr !== req.vendor.id.toString()) {
+    if (productVendorIdStr !== req.vendor._id.toString()) {
       return res.status(403).json({ message: 'Not authorized to access this product' });
     }
 
@@ -666,18 +687,14 @@ const getVendorSingleProduct = expressAsyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const createProductReview = expressAsyncHandler(async (req, res) => {
   try {
-    const { rating, comment, title, productId, userId: bodyUserId, name, username } = req.body;
+    const { rating, comment, title, productId } = req.body;
 
-    const userId = req.user?._id || bodyUserId || req.body?.user?._id || null;
-    const userName =
-      req.user?.name || req.user?.username || name || username || 'Anonymous Buyer';
+    // Always bind reviewer strictly to authenticated req.user — never trust req.body.userId
+    const userId = req.user?._id;
+    const userName = req.user?.name || req.user?.username || 'Anonymous Buyer';
 
     if (!userId) {
       return res.status(401).json({ message: 'Please log in to submit a review.' });
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({ message: 'Invalid user ID.' });
     }
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
@@ -694,6 +711,17 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       return res.status(404).json({ message: 'Product not found.' });
     }
 
+    // Spec §6.4: Verified Purchase ONLY when a genuine delivered order exists in DB
+    const verifiedOrder = await Order.exists({
+      user: userId,
+      'items.productId': new mongoose.Types.ObjectId(productId),
+      $or: [
+        { parentStatus: 'completed' },
+        { status: 'delivered' },
+        { 'subOrders.status': { $in: ['delivered', 'completed'] } },
+      ],
+    });
+
     let reviewImages = [];
     if (req.files && req.files.length > 0) {
       const uploadedAssets = await uploadImages(req.files);
@@ -709,7 +737,7 @@ const createProductReview = expressAsyncHandler(async (req, res) => {
       comment: comment?.trim() || '',
       images: reviewImages,
       status: 'approved',
-      isVerifiedPurchase: true,
+      isVerifiedPurchase: Boolean(verifiedOrder),
       createdAt: new Date(),
     });
 
@@ -1022,11 +1050,12 @@ const adminModerateReview = expressAsyncHandler(async (req, res) => {
     const statusMap = {
       approve: 'approved',
       reject: 'rejected',
-      feature: 'featured',
+      feature: 'approved',
       unflag: 'approved',
     };
 
     review.status = statusMap[action] || 'approved';
+    if (action === 'feature') review.isFeatured = true;
     review.moderationNote = moderationNote || '';
     review.moderatedAt = new Date();
     review.moderatedBy = req.admin?._id;

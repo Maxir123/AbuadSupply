@@ -12,14 +12,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductCard from "@/components/product/ProductCard";
 import { FiShare2 } from "react-icons/fi";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const StorePage = ({ vendor, products = [], categories = [], sales = [] }) => {
   const router = useRouter();

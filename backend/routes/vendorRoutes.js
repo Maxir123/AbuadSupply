@@ -22,6 +22,7 @@ const {
   updateVendorBanner,
   getAllVendors,
   getVendorStatistics,
+  getSupportedBanks,
   createOrUpdateBankInfo,
   getVendorNotifications,
   getVendorNotificationCount,
@@ -79,9 +80,9 @@ router.put("/update-banner/:id", isVendor, upload.single("banner"), updateVendor
 
 // ================= AI VERIFICATION & APPLICATION =================
 router.post("/apply", isAuthenticated, protectVendorApply, upload.fields([{ name: "governmentId", maxCount: 1 }, { name: "utilityBill", maxCount: 1 }, { name: "cacCertificate", maxCount: 1 }]), submitApplication);
-router.get("/apply/status/:id", getApplicationStatus);
-router.post("/apply/pay/:id", initiatePayment);
-router.get("/verify-payment", verifyPayment, adminDeleteApplication);
+router.get("/apply/status/:id", isAuthenticated, getApplicationStatus);
+router.post("/apply/pay/:id", isAuthenticated, initiatePayment);
+router.get("/verify-payment", isAuthenticated, verifyPayment);
 
 // ================= ADMIN: VENDOR APPLICATIONS =================
 router.get("/admin/applications", isAdmin, adminGetApplications);
@@ -94,6 +95,9 @@ router.put("/admin/applications/:id/more-info", isAdmin, adminNeedsMoreInfo);
 // ================= ADMIN ACTIONS =================
 router.put("/:id/approve", isAdmin, approveVendor);
 router.put("/:id/reject", isAdmin, rejectVendor);
+
+// ================= PUBLIC / VENDOR BANKS =================
+router.get("/banks", isVendor, getSupportedBanks);
 
 // ================= PUBLIC VENDOR INFO =================
 router.get("/", getAllVendors);

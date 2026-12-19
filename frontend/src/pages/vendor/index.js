@@ -198,7 +198,7 @@ const VendorLandingPage = () => {
             <SectionHeading
               eyebrow="Start here"
               title="What is a vendor on Abuad Supply?"
-              description="Abuad Supply is a marketplace where approved vendors can list products and services for customers within the ABUAD community and beyond, while Abuad Supply handles the marketplace infrastructure around discovery, checkout, orders and vendor management."
+              description="Abuad Supply is a marketplace where approved vendors can list products and services for customers across Nigeria, while Abuad Supply handles the marketplace infrastructure around discovery, checkout, orders and vendor management."
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-6xl mx-auto">

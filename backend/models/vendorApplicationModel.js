@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { koboField } = require("../core/money");
 
 const vendorApplicationSchema = new mongoose.Schema({
   vendorType: { 
@@ -67,9 +68,9 @@ const vendorApplicationSchema = new mongoose.Schema({
   // Application notes (why they should be trusted)
   applicationNote: { type: String },
 
-  // Payment
+  // Payment (integer kobo)
   registrationFee: {
-    amount: { type: Number, default: 0 },
+    amount: koboField({ defaultValue: 0 }),
     currency: { type: String, default: "NGN" },
     paystackReference: { type: String },
     paidAt: { type: Date },

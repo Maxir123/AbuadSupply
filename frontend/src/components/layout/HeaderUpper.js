@@ -3,11 +3,16 @@ import React, { useEffect, useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@clerk/nextjs";
 import { AiOutlineShoppingCart, AiOutlineHeart } from "react-icons/ai";
 import { CgProfile } from "react-icons/cg";
+import { Bell, BadgeCheck } from "lucide-react";
 import { MagnifyingGlassIcon as SearchIcon, XMarkIcon as XIcon } from "@heroicons/react/24/solid";
 import { debounce } from "lodash";
+import axiosInstance from "@/utils/axiosInstance";
+import { formatNaira } from "@/utils/format";
+import { fetchUnreadNotificationsCount } from "@/redux/slices/socialSlice";
 
 const Cart = dynamic(() => import("../cart/Cart"), { ssr: false });
 const Wishlist = dynamic(() => import("../wishlist/WishList"), { ssr: false });
@@ -21,47 +26,72 @@ const ClientOnly = ({ children }) => {
 };
 
 // Badge component that only renders after mount
-const Badge = ({ count }) => (
+const Badge = ({ count, tone = "bg-emerald-600" }) => (
   <ClientOnly>
-    <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center transition-all duration-200">
-      {count > 0 ? count : null}
-    </span>
+    {count > 0 && (
+      <span className={`absolute -top-1 -right-1 ${tone} text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center transition-all duration-200`}>
+        {count > 99 ? "99+" : count}
+      </span>
+    )}
   </ClientOnly>
 );
 
 const HeaderUpper = () => {
+  const dispatch = useDispatch();
+  const { isSignedIn } = useAuth();
   const { userInfo } = useSelector((state) => state.user);
   const { cartItems } = useSelector((state) => state.cart);
   const { wishListItems } = useSelector((state) => state.wishList);
+  const unreadNotifications = useSelector((state) => state.social?.unreadNotifications || 0);
 
   const [openCart, setOpenCart] = useState(false);
   const [openWishlist, setOpenWishlist] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
+  const [socialProfiles, setSocialProfiles] = useState([]);
+  const [socialPosts, setSocialPosts] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState(null);
 
   const searchContainerRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Search API
+  useEffect(() => {
+    if (isSignedIn) {
+      dispatch(fetchUnreadNotificationsCount());
+    }
+  }, [isSignedIn, dispatch]);
+
+  // Unified marketplace + social search API
   const fetchSearchResults = async (query) => {
-    if (!query.trim()) {
+    const q = query.trim();
+    if (!q) {
       setSearchResults([]);
+      setSocialProfiles([]);
+      setSocialPosts([]);
       return;
     }
     setIsSearching(true);
     setError(null);
     try {
-      const res = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
-      if (!res.ok) throw new Error("Search failed");
-      const data = await res.json();
-      setSearchResults(data.products || []);
+      const encoded = encodeURIComponent(q);
+      const [prodRes, socialRes] = await Promise.allSettled([
+        axiosInstance.get(`/api/products/search?q=${encoded}`),
+        axiosInstance.get(`/api/social/search?q=${encoded}&limit=4`),
+      ]);
+      const products = prodRes.status === "fulfilled" ? prodRes.value.data?.products || [] : [];
+      const profiles = socialRes.status === "fulfilled" ? socialRes.value.data?.profiles || [] : [];
+      const posts = socialRes.status === "fulfilled" ? socialRes.value.data?.posts || [] : [];
+      setSearchResults(products);
+      setSocialProfiles(profiles);
+      setSocialPosts(posts);
     } catch (err) {
       console.error("Search error:", err);
       setError("Unable to search. Please try again.");
       setSearchResults([]);
+      setSocialProfiles([]);
+      setSocialPosts([]);
     } finally {
       setIsSearching(false);
     }
@@ -73,9 +103,11 @@ const HeaderUpper = () => {
     return () => debouncedSearch.cancel();
   }, [searchTerm, debouncedSearch]);
 
+  const hasAnyResults = searchResults.length > 0 || socialProfiles.length > 0 || socialPosts.length > 0;
+
   useEffect(() => {
-    setIsDropdownOpen(searchTerm.trim() !== "" && (searchResults.length > 0 || isSearching));
-  }, [searchTerm, searchResults, isSearching]);
+    setIsDropdownOpen(searchTerm.trim() !== "" && (hasAnyResults || isSearching));
+  }, [searchTerm, hasAnyResults, isSearching]);
 
   // Outside click & escape handlers
   useEffect(() => {
@@ -102,6 +134,8 @@ const HeaderUpper = () => {
   const clearSearch = () => {
     setSearchTerm("");
     setSearchResults([]);
+    setSocialProfiles([]);
+    setSocialPosts([]);
     setIsDropdownOpen(false);
     inputRef.current?.focus();
   };
@@ -116,64 +150,125 @@ const HeaderUpper = () => {
       >
         {isSearching ? (
           <div className="flex justify-center py-4">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600" />
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600" />
           </div>
         ) : error ? (
           <div className="text-center py-4 text-red-500 text-sm">{error}</div>
-        ) : searchResults.length === 0 ? (
-          <div className="text-center py-4 text-gray-500 text-sm">No products found</div>
+        ) : !hasAnyResults ? (
+          <div className="text-center py-4 text-gray-500 text-sm">No matching products, creators or posts found</div>
         ) : (
           <>
-            <h3 className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              Products
-            </h3>
-            {searchResults.map((product) => (
-              <Link
-                href={`/deals/${product._id}`}
-                key={product._id}
-                className="flex items-center px-4 py-3 hover:bg-gray-50 transition-colors"
-                onClick={() => setIsDropdownOpen(false)}
-                role="option"
-              >
-                <div className="relative w-10 h-10 mr-4 rounded-md overflow-hidden bg-gray-100">
-                  <Image
-                    src={product.images?.[0]?.url || "/images/placeholder-product.jpg"}
-                    alt={product.name}
-                    fill
-                    className="object-contain"
-                    sizes="40px"
-                  />
-                </div>
-                <div className="flex-1">
-                  <span className="text-sm text-gray-800 font-medium block">{product.name}</span>
-                  <span className="text-xs text-gray-500">
-                    {product.mainCategory} / {product.subCategory}
-                  </span>
-                </div>
-                <span className="text-sm font-semibold text-green-600">
-                  ₦{product.discountPrice?.toLocaleString()}
-                </span>
-              </Link>
-            ))}
+            {searchResults.length > 0 && (
+              <div>
+                <h3 className="px-4 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                  Products
+                </h3>
+                {searchResults.slice(0, 6).map((product) => (
+                  <Link
+                    href={`/product/${product._id}`}
+                    key={product._id}
+                    className="flex items-center px-4 py-2.5 hover:bg-gray-50 transition-colors"
+                    onClick={() => setIsDropdownOpen(false)}
+                    role="option"
+                  >
+                    <div className="relative w-10 h-10 mr-3 rounded-md overflow-hidden bg-gray-100 shrink-0">
+                      <Image
+                        src={product.images?.[0]?.url || product.imageUrls?.[0] || "/images/placeholder-product.jpg"}
+                        alt={product.name}
+                        fill
+                        className="object-contain"
+                        sizes="40px"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm text-gray-900 font-medium block truncate">{product.name}</span>
+                      <span className="text-xs text-gray-500 truncate block">
+                        {product.mainCategory}{product.subCategory ? ` / ${product.subCategory}` : ""}
+                      </span>
+                    </div>
+                    <span className="text-sm font-semibold text-emerald-600 ml-2 shrink-0">
+                      {formatNaira(product.discountPrice ?? product.price ?? 0)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {socialProfiles.length > 0 && (
+              <div>
+                <h3 className="px-4 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wider bg-gray-50 border-t border-gray-100">
+                  Creators &amp; People
+                </h3>
+                {socialProfiles.map((prof) => (
+                  <Link
+                    href={`/social/u/${prof.handle}`}
+                    key={prof._id}
+                    className="flex items-center px-4 py-2.5 hover:bg-gray-50 transition-colors"
+                    onClick={() => setIsDropdownOpen(false)}
+                    role="option"
+                  >
+                    <div className="w-9 h-9 rounded-full overflow-hidden bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center mr-3 shrink-0 text-xs">
+                      {prof.avatarUrl ? (
+                        <img src={prof.avatarUrl} alt={prof.displayName} className="w-full h-full object-cover" />
+                      ) : (
+                        (prof.displayName || prof.handle || "U").slice(0, 2).toUpperCase()
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm text-gray-900 font-medium flex items-center gap-1 truncate">
+                        {prof.displayName}
+                        {prof.isVerified && <BadgeCheck size={14} className="text-emerald-600 shrink-0" />}
+                      </span>
+                      <span className="text-xs text-gray-500 block truncate">@{prof.handle} · {prof.followersCount || 0} followers</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {socialPosts.length > 0 && (
+              <div>
+                <h3 className="px-4 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wider bg-gray-50 border-t border-gray-100">
+                  Social Posts
+                </h3>
+                {socialPosts.map((post) => (
+                  <Link
+                    href={`/social/post/${post._id}`}
+                    key={post._id}
+                    className="flex items-center px-4 py-2.5 hover:bg-gray-50 transition-colors"
+                    onClick={() => setIsDropdownOpen(false)}
+                    role="option"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-gray-800 truncate">{post.caption || "View social post"}</p>
+                      <p className="text-xs text-gray-500 truncate">by @{post.authorProfile?.handle || "member"}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
     );
-  }, [isDropdownOpen, isSearching, error, searchResults]);
+  }, [isDropdownOpen, isSearching, error, hasAnyResults, searchResults, socialProfiles, socialPosts]);
 
   return (
-    <header className="hidden md:flex w-full bg-white text-black px-4 py-3 justify-between items-center gap-4 shadow-sm">
+    <header className="hidden md:flex w-full bg-white text-black px-4 py-2.5 justify-between items-center gap-4 shadow-sm">
       {/* Logo */}
-      <Link href="/" className="flex-shrink-0">
+      <Link href="/" className="flex-shrink-0 flex flex-col">
         <Image
           src="/logo.png"
           alt="Abuad Supply"
           width={140}
-          height={48}
+          height={44}
           priority
           className="cursor-pointer object-contain"
           style={{ width: "auto", height: "auto" }}
         />
+        <span className="hidden lg:block text-[10px] text-gray-500 font-medium tracking-tight -mt-0.5">
+          Spend less, enjoy more.
+        </span>
       </Link>
 
       {/* Search Bar */}
@@ -194,7 +289,7 @@ const HeaderUpper = () => {
             type="text"
             inputMode="search"
             enterKeyHint="search"
-            placeholder="Search for products, categories, brands..."
+            placeholder="Search for products, users or posts..."
             className="w-full px-4 py-2 text-base rounded-l-lg border-0 focus:ring-0 outline-none"
             role="combobox"
             aria-expanded={isDropdownOpen}
@@ -237,6 +332,16 @@ const HeaderUpper = () => {
           <AiOutlineHeart size={24} />
           <Badge count={wishListItems.length} />
         </button>
+
+        {/* Notifications */}
+        <Link
+          href={isSignedIn ? "/user/notifications" : "/user/login"}
+          className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
+          aria-label="Notifications"
+        >
+          <Bell size={22} className="text-gray-800" />
+          <Badge count={unreadNotifications} tone="bg-red-600" />
+        </Link>
 
         {/* Cart */}
         <button

@@ -39,6 +39,7 @@ import { vendorUpdateSale, fetchSingleSaleByVendor } from "@/redux/slices/saleSl
 import { fetchCategories } from "@/redux/slices/categorySlice";
 import { fetchAllBrands } from "@/redux/slices/brandSlice";
 import RichTextEditor from "../common/RichTextEditor";
+import { koboToNaira, nairaToKobo } from "@/utils/format";
 
 const CONDITION_OPTIONS = [
   { value: "new", label: "New" },
@@ -215,8 +216,8 @@ const EditSale = ({ saleId }) => {
       mainCategory: resolveId(product.mainCategory),
       subCategory: resolveId(product.subCategory),
       subSubCategory: resolveId(product.subSubCategory),
-      originalPrice: product.originalPrice ? String(product.originalPrice) : "",
-      discountPrice: product.discountPrice ? String(product.discountPrice) : "",
+      originalPrice: product.originalPrice != null ? String(koboToNaira(product.originalPrice)) : "",
+      discountPrice: product.discountPrice != null ? String(koboToNaira(product.discountPrice)) : "",
       stock: product.stock != null ? String(product.stock) : "",
       saleStart: toDateInput(product.saleStart),
       saleEnd: toDateInput(product.saleEnd),
@@ -224,7 +225,12 @@ const EditSale = ({ saleId }) => {
       metaDescription: product.metaDescription || "",
       metaKeywords: Array.isArray(product.metaKeywords) ? product.metaKeywords : [],
       specifications: Array.isArray(product.specifications) ? product.specifications : [],
-      variants: Array.isArray(product.variants) ? product.variants : [],
+      variants: Array.isArray(product.variants)
+        ? product.variants.map((v) => ({
+            ...v,
+            amount: v.amount != null && v.amount !== "" ? String(koboToNaira(v.amount)) : "",
+          }))
+        : [],
       isFeatured: product.isFeatured || false,
     });
   }, [product]);
@@ -321,7 +327,16 @@ const EditSale = ({ saleId }) => {
     if (!validateForm()) return;
 
     setLoading(true);
-    const newForm = { ...productData, hasVariants };
+    const newForm = {
+      ...productData,
+      hasVariants,
+      originalPrice: productData.originalPrice ? nairaToKobo(productData.originalPrice) : undefined,
+      discountPrice: productData.discountPrice ? nairaToKobo(productData.discountPrice) : undefined,
+      variants: (productData.variants || []).map((v) => ({
+        ...v,
+        amount: v.amount !== "" && v.amount !== undefined && v.amount !== null ? nairaToKobo(v.amount) : undefined,
+      })),
+    };
 
     try {
       const resultAction = await dispatch(vendorUpdateSale({ id: saleId, updatedData: newForm }));

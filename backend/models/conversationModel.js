@@ -48,4 +48,8 @@ const ConversationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+ConversationSchema.index({ members: 1 });
+ConversationSchema.index({ 'participants.participantId': 1 });
+ConversationSchema.index({ updatedAt: -1 });
+
 module.exports = mongoose.model("Conversation", ConversationSchema);

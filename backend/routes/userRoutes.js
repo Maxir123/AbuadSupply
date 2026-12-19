@@ -29,7 +29,17 @@ const multer = require('multer');
 
 const storage = multer.memoryStorage();
 
-const upload = multer({ storage: storage, limits: { fieldSize: 25 * 1024 * 1024 } });
+const imageFileFilter = (req, file, cb) => {
+  const allowed = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+  if (allowed.includes(file.mimetype)) return cb(null, true);
+  return cb(new Error('Only JPG, PNG, or WEBP images are allowed'));
+};
+
+const upload = multer({
+  storage,
+  fileFilter: imageFileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 const { getReviewStatus } = require('../controllers/orderController');
 
@@ -37,8 +47,8 @@ const { getReviewStatus } = require('../controllers/orderController');
 router.get('/me', isAuthenticated, getCurrentUser);
 router.post('/sync', isAuthenticated, protectSync, syncUser);
 
-// ─── Existing routes ──────────────────────────────────────────────────────────
-router.get('/get-user-info/:id', getUser);
+// ─── User routes ──────────────────────────────────────────────────────────────
+router.get('/get-user-info/:id', isAuthenticated, getUser);
 router.get('/reviews-status', isAuthenticated, getReviewStatus);
 router.post('/add-address', isAuthenticated, addUserAddress);
 router.delete('/delete-user-address/:id', isAuthenticated, deleteUserAddress);

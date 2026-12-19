@@ -7,4 +7,6 @@ const failedWebhookSchema = new mongoose.Schema({
   status: { type: String, enum: ['pending', 'resolved'], default: 'pending' },
 }, { timestamps: true });
 
+failedWebhookSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('FailedWebhook', failedWebhookSchema);

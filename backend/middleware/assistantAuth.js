@@ -1,15 +1,21 @@
-/**
- * requireAssistantToken — lightweight header-token guard for read-only
- * assistant routes.  No Clerk session needed; the token is shared between
- * the Express backend and the Python voice assistant via their respective
- * .env files (ASSISTANT_API_TOKEN).
- */
-const requireAssistantToken = (req, res, next) => {
-  const token = req.headers["x-assistant-token"];
-  if (!token || token !== process.env.ASSISTANT_API_TOKEN) {
-    return res.status(401).json({ error: "Unauthorized — invalid assistant token" });
+const crypto = require('crypto');
+
+function safeCompareTokens(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string' || !expected) {
+    return false;
   }
-  next();
+  const hashA = crypto.createHash('sha256').update(provided).digest();
+  const hashB = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+const requireAssistantToken = (req, res, next) => {
+  const token = req.headers['x-assistant-token'];
+  const expected = process.env.ASSISTANT_API_TOKEN;
+  if (!safeCompareTokens(token, expected)) {
+    return res.status(401).json({ error: 'Unauthorized — invalid assistant token' });
+  }
+  return next();
 };
 
-module.exports = { requireAssistantToken };
+module.exports = { requireAssistantToken, safeCompareTokens };

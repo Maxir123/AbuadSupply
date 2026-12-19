@@ -39,6 +39,7 @@ import { vendorUpdateProduct, fetchVendorSingleProduct } from "@/redux/slices/pr
 import { fetchCategories } from "@/redux/slices/categorySlice";
 import { fetchAllBrands } from "@/redux/slices/brandSlice";
 import RichTextEditor from "../common/RichTextEditor";
+import { koboToNaira, nairaToKobo } from "@/utils/format";
 
 const CONDITION_OPTIONS = [
   { value: "new", label: "New" },
@@ -205,14 +206,19 @@ const EditProduct = ({ productId }) => {
       mainCategory: resolveId(product.mainCategory),
       subCategory: resolveId(product.subCategory),
       subSubCategory: resolveId(product.subSubCategory),
-      originalPrice: hasDiscount ? String(product.compareAtPrice) : String(product.price || ""),
-      discountPrice: hasDiscount ? String(product.price) : "",
+      originalPrice: hasDiscount ? String(koboToNaira(product.compareAtPrice)) : (product.price != null ? String(koboToNaira(product.price)) : ""),
+      discountPrice: hasDiscount ? String(koboToNaira(product.price)) : "",
       stock: product.stock != null ? String(product.stock) : "",
       metaTitle: product.metaTitle || "",
       metaDescription: product.metaDescription || "",
       metaKeywords: Array.isArray(product.metaKeywords) ? product.metaKeywords : [],
       specifications: Array.isArray(product.specifications) ? product.specifications : [],
-      variants: Array.isArray(product.variants) ? product.variants : [],
+      variants: Array.isArray(product.variants)
+        ? product.variants.map((v) => ({
+            ...v,
+            amount: v.amount != null && v.amount !== "" ? String(koboToNaira(v.amount)) : "",
+          }))
+        : [],
       isFeatured: product.isFeatured || false,
     });
   }, [product]);
@@ -320,15 +326,19 @@ const EditProduct = ({ productId }) => {
     formData.append("mainCategory", productData.mainCategory);
     formData.append("subCategory", productData.subCategory);
     formData.append("subSubCategory", productData.subSubCategory);
-    formData.append("originalPrice", productData.originalPrice);
-    formData.append("discountPrice", productData.discountPrice || "");
+    formData.append("originalPrice", String(nairaToKobo(productData.originalPrice)));
+    formData.append("discountPrice", productData.discountPrice ? String(nairaToKobo(productData.discountPrice)) : "");
     if (!hasVariants) {
       formData.append("stock", productData.stock);
       formData.append("hasVariants", "false");
       formData.append("variants", JSON.stringify([]));
     } else {
       formData.append("hasVariants", "true");
-      formData.append("variants", JSON.stringify(productData.variants));
+      const convertedVariants = (productData.variants || []).map((v) => ({
+        ...v,
+        amount: v.amount !== "" && v.amount !== undefined && v.amount !== null ? nairaToKobo(v.amount) : undefined,
+      }));
+      formData.append("variants", JSON.stringify(convertedVariants));
     }
     formData.append("specifications", JSON.stringify(productData.specifications));
     formData.append("isFeatured", productData.isFeatured);

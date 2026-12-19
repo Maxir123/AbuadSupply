@@ -1,12 +1,8 @@
 const expressAsyncHandler = require("express-async-handler");
-const bcrypt = require("bcryptjs");
 const cloudinary = require("cloudinary").v2;
-const crypto = require("crypto");
-const sendEmail = require("../utils/sendEmail");
-const { buildEmailTemplate } = require("../utils/emailTemplate");
 const mongoose = require("mongoose");
-const createAdminToken = require("../utils/adminToken");
-const { AUTH_MESSAGES } = require("../utils/errorMessages");
+const { isSafePublicUrl } = require("../core/validate");
+const { logAuditSafe } = require("../core/audit");
 const skuGenerator = require("../services/skuGenerator");
 const { getSystemVendorByStoreType } = require("../utils/systemVendorInit");
 const uploadImages = require("../utils/uploadImages");
@@ -30,113 +26,9 @@ const { createUserNotification } = require("./userNotificationController");
 const VendorNotification = require("../models/vendorNotificationModel");
 const ProductBoost = require("../models/productBoostModel");
 
-// Admin Registration
-const registerAdmin = expressAsyncHandler(async (req, res) => {
-  const { name, email, password, phoneNumber, avatar } = req.body;
-  if (!name || !email || !password) {
-    return res.status(400).json({ message: "Please provide name, email, and password" });
-  }
-  const adminExists = await Admin.findOne({ email });
-  if (adminExists) {
-    return res.status(400).json({ message: "Admin already exists" });
-  }
-  let avatarData = {};
-  if (avatar) {
-    try {
-      const result = await cloudinary.uploader.upload(avatar, {
-        folder: 'admin_avatars',
-        format: 'png',
-      });
-      avatarData = { url: result.secure_url, public_id: result.public_id };
-    } catch (err) {
-      console.error('Cloudinary upload error:', err);
-      throw new Error('Avatar upload failed');
-    }
-  }
-  const admin = await Admin.create({
-    name, email, password, phoneNumber, avatar: avatarData,
-  });
-  const token = createAdminToken(res, admin._id);
-  if (admin) {
-    res.status(201).json({
-      admin: {
-        _id: admin._id, name: admin.name, email: admin.email,
-        phoneNumber: admin.phoneNumber, role: admin.role,
-        avatar: admin.avatar, token
-      },
-      message: 'Admin registered successfully',
-    });
-  } else {
-    res.status(400);
-    throw new Error('Invalid admin data');
-  }
-});
-
-// Admin Login
-const loginAdmin = expressAsyncHandler(async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const admin = await Admin.findOne({ email });
-    if (!admin || !await bcrypt.compare(password, admin.password)) {
-      return res.status(401).json({ message: AUTH_MESSAGES.INVALID_CREDENTIALS });
-    }
-    createAdminToken(res, admin._id);
-    res.json({
-      message: "Admin logged in successfully",
-      admin: {
-        _id: admin._id, name: admin.name, email: admin.email,
-        role: admin.role, avatar: admin.avatar,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Login failed. Please try again." });
-  }
-});
-
-// Admin Forgot Password
-const forgotPasswordAdmin = expressAsyncHandler(async (req, res) => {
-  const { email } = req.body;
-  const admin = await Admin.findOne({ email });
-  if (!admin) return res.status(404).json({ error: "Admin not found" });
-  const resetToken = crypto.randomBytes(20).toString("hex");
-  admin.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
-  admin.resetPasswordExpire = Date.now() + 15 * 60 * 1000;
-  await admin.save();
-  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/admin/reset-password/${resetToken}`;
-  const bodyHtml = `
-    <p style="margin:0 0 16px;color:#374151;font-size:16px;">Hi <strong>${admin.name || 'Admin'}</strong>,</p>
-    <p style="margin:0 0 24px;color:#6b7280;font-size:14px;">You requested a password reset for your AbuadSupply admin account. Click below to set a new password.</p>
-    <a href="${resetUrl}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:600;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px;">Reset Password →</a>
-    <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;">If you didn't request this, you can safely ignore this email.</p>
-  `;
-  await sendEmail({
-    to: admin.email,
-    subject: "Admin Password Reset",
-    html: buildEmailTemplate({ title: 'Reset Your Password', body: bodyHtml, preheader: 'Reset your AbuadSupply admin password.' }),
-  });
-  res.status(200).json({ message: "Password reset email sent to admin" });
-});
-
-// Admin Reset Password
-const resetPasswordAdmin = expressAsyncHandler(async (req, res) => {
-  const { token, newPassword, confirmPassword } = req.body;
-  const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
-  const admin = await Admin.findOne({
-    resetPasswordToken: hashedToken,
-    resetPasswordExpire: { $gt: Date.now() },
-  });
-  if (!admin) return res.status(400).json({ message: "Invalid or expired token" });
-  if (newPassword !== confirmPassword) return res.status(400).json({ message: "Passwords do not match" });
-  admin.password = newPassword;
-  admin.resetPasswordToken = undefined;
-  admin.resetPasswordExpire = undefined;
-  await admin.save();
-  res.status(200).json({ message: "Admin password reset successful" });
-});
-
 // Get Admin Profile
 const getAdminProfile = expressAsyncHandler(async (req, res) => {
-  const admin = await Admin.findById(req.admin._id).select("-password");
+  const admin = await Admin.findById(req.admin._id).select("-password -resetPasswordToken -resetPasswordExpire");
   if (admin) {
     res.status(200).json({ success: true, admin });
   } else {
@@ -144,34 +36,41 @@ const getAdminProfile = expressAsyncHandler(async (req, res) => {
   }
 });
 
-// Update Admin Profile
+// Update Admin Profile (allowlist fields only; Clerk handles auth & email)
 const updateAdminProfile = expressAsyncHandler(async (req, res) => {
-  const admin = await Admin.findById(req.admin._id);
+  const admin = await Admin.findById(req.admin._id).select("-password -resetPasswordToken -resetPasswordExpire");
   if (!admin) return res.status(404).json({ message: "Admin not found" });
-  admin.name = req.body.name || admin.name;
-  admin.email = req.body.email || admin.email;
-  admin.phoneNumber = req.body.phoneNumber || admin.phoneNumber;
-  if (req.body.avatar) {
+
+  if (typeof req.body.name === "string" && req.body.name.trim()) {
+    admin.name = req.body.name.trim().slice(0, 100);
+  }
+  if (typeof req.body.phoneNumber === "string") {
+    admin.phoneNumber = req.body.phoneNumber.trim().slice(0, 25);
+  }
+  if (req.body.avatar && typeof req.body.avatar === "string" && isSafePublicUrl(req.body.avatar)) {
     try {
       const result = await cloudinary.uploader.upload(req.body.avatar, {
-        folder: "admin_avatars", format: "png",
+        folder: "admin_avatars",
+        format: "png",
       });
       admin.avatar = { url: result.secure_url, public_id: result.public_id };
     } catch (err) {
       return res.status(500).json({ message: "Avatar upload failed", error: err.message });
     }
   }
-  if (req.body.password) {
-    admin.password = await bcrypt.hash(req.body.password, 10);
-  }
+
   const updatedAdmin = await admin.save();
+  await logAuditSafe({
+    action: "admin_profile_updated",
+    entity: "Admin",
+    entityId: admin._id,
+    performedBy: admin,
+    req,
+    description: `Admin ${admin.email} updated own profile`,
+  });
+
   res.status(200).json({ success: true, message: "Profile updated successfully", admin: updatedAdmin });
 });
-
-const logoutAdmin = (req, res) => {
-  res.clearCookie("admin_token");
-  res.status(200).json({ message: "Logged out successfully" });
-};
 
 // ---------- USER MANAGEMENT ----------
 const getAllUsers = expressAsyncHandler(async (req, res) => {
@@ -195,11 +94,33 @@ const getUserById = expressAsyncHandler(async (req, res) => {
 });
 
 const updateUser = expressAsyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
-  if (!user) return res.status(404).json({ message: "User not found" });
-  Object.assign(user, req.body);
+  const { logAuditSafe } = require('../core/audit');
+  const user = await User.findById(req.params.id).select('-password -resetPasswordToken -resetPasswordExpire');
+  if (!user) return res.status(404).json({ message: 'User not found' });
+
+  const allowedFields = ['name', 'phoneNumber', 'isBlocked', 'blockReason'];
+  const before = {};
+  const after = {};
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      before[field] = user[field];
+      user[field] = req.body[field];
+      after[field] = user[field];
+    }
+  }
+
   const updatedUser = await user.save();
-  res.json({ success: true, message: "User updated successfully", user: updatedUser });
+  await logAuditSafe({
+    action: 'admin_update_user',
+    entity: 'User',
+    entityId: user._id,
+    performedBy: req.admin,
+    req,
+    description: `Admin updated user ${user.email}`,
+    changes: { before, after },
+  });
+
+  res.json({ success: true, message: 'User updated successfully', user: updatedUser });
 });
 
 const deleteUser = expressAsyncHandler(async (req, res) => {
@@ -379,7 +300,8 @@ const getOrderById = expressAsyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id)
     .populate("user", "name email phoneNumber")
     .populate("items.productId")
-    .populate("subOrders.vendorId", "name businessName email phoneNumber vendorType address state city");
+    .populate("subOrders.vendorId", "name businessName email phoneNumber vendorType address state city")
+    .populate("deliveryPerson", "name email phoneNumber vehicleType licensePlate status");
   if (!order) return res.status(404).json({ message: "Order not found" });
   return res.status(200).json({ success: true, order });
 });
@@ -410,23 +332,31 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     const mappedStatus = statusMap[status] || status;
 
     if (mappedStatus === 'refund_approved') {
+      if (order.paymentStatus !== 'paid' && !order.isPaid) {
+        return res.status(400).json({ message: 'Cannot issue wallet refund for an unpaid order.' });
+      }
+      const { isValidKobo } = require('../core/money');
       const Wallet = require('../models/walletModel');
       const { addToCustomerWallet } = require('./customerWalletController');
 
-      const amount = refundAmount || subOrder.subtotal;
+      const amount = Math.round(Number(refundAmount !== undefined ? refundAmount : subOrder.subtotal));
+      if (!isValidKobo(amount) || amount <= 0) {
+        return res.status(400).json({ message: 'Refund amount must be a positive integer in kobo.' });
+      }
       if (amount > subOrder.subtotal) {
         return res.status(400).json({ message: `Refund amount (${amount}) cannot exceed suborder subtotal (${subOrder.subtotal}).` });
       }
 
       await addToCustomerWallet(order.user, amount, 'refund', order._id, `Refund for suborder`);
-      
+
       const wallet = await Wallet.findOne({ vendor: subOrder.vendorId });
       if (wallet) {
-        const adminFeePercentage = order.commission?.adminFeePercentage || 10;
-        const suborderFee = (subOrder.subtotal * adminFeePercentage) / 100;
-        const vendorNetPayout = subOrder.subtotal - suborderFee;
-        const refundRatio = amount / subOrder.subtotal;
-        const deduction = vendorNetPayout * refundRatio;
+        const vendorNetTotal =
+          typeof subOrder.vendorEarnedAmount === 'number' && subOrder.vendorEarnedAmount > 0
+            ? subOrder.vendorEarnedAmount
+            : Math.round(subOrder.subtotal * 0.95);
+        const deduction =
+          subOrder.subtotal > 0 ? Math.round((vendorNetTotal * amount) / subOrder.subtotal) : 0;
 
         wallet.refundClawbacks += deduction;
         await wallet.save();
@@ -443,7 +373,7 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
           balanceAfter: wallet.availableBalance,
         });
       }
-      
+
       subOrder.status = amount >= subOrder.subtotal ? 'refunded' : 'partially_refunded';
     } else {
       if (mappedStatus === 'delivered' && subOrder.status !== 'delivered') {
@@ -487,8 +417,18 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
       note: `Admin changed suborder status to ${mappedStatus}`
     });
 
-    // Determine parent status automatically based on suborders (if all delivered etc.)
-    // For now, let's just let parentStatus compute natively or remain unchanged.
+    const allDelivered = order.subOrders.every((s) => s.status === 'delivered');
+    const someDelivered = order.subOrders.some((s) => s.status === 'delivered');
+    if (allDelivered) {
+      order.parentStatus = 'completed';
+      order.status = 'delivered';
+      order.fulfillmentStatus = 'fulfilled';
+      order.escrow = { isEnabled: true, status: 'released', releasedToVendor: true, releaseDate: new Date() };
+      if (!order.deliveredAt) order.deliveredAt = new Date();
+    } else if (someDelivered) {
+      order.parentStatus = 'partially_delivered';
+      order.fulfillmentStatus = 'partially_fulfilled';
+    }
   } else {
     // If no subOrderId is provided, fallback to updating main status
     order.status = status || order.status;
@@ -551,8 +491,18 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
     }
   }
 
+  const { logAuditSafe } = require('../core/audit');
   await order.save();
   const statusFormatted = status?.replace(/_/g, " ")?.replace(/\b\w/g, (char) => char.toUpperCase());
+
+  await logAuditSafe({
+    action: 'admin_order_status_updated',
+    entity: 'Order',
+    entityId: order._id,
+    performedBy: req.admin,
+    req,
+    description: `Admin updated order #${order.orderNumber || order._id} ${subOrderId ? `suborder ${subOrderId}` : 'status'} -> ${status}`,
+  });
 
   await createUserNotification(
     order.user,
@@ -566,16 +516,88 @@ const updateOrderStatus = expressAsyncHandler(async (req, res) => {
 });
 
 const updateOrder = expressAsyncHandler(async (req, res) => {
+  const { isValidKobo } = require('../core/money');
+  const { logAuditSafe } = require('../core/audit');
   const { id } = req.params;
-  const { status, shippingAddress, paymentInfo, totalAmount } = req.body;
+  const { status, shippingAddress, paymentInfo, totalAmount, trackingNumber, carrier } = req.body;
   const order = await Order.findById(id);
   if (!order) return res.status(404).json({ message: "Order not found" });
+
+  if (totalAmount !== undefined) {
+    const val = Math.round(Number(totalAmount));
+    if (!isValidKobo(val)) {
+      return res.status(400).json({ message: "totalAmount must be a non-negative integer in kobo." });
+    }
+    order.totalPrice = val;
+  }
   order.status = status || order.status;
   order.shippingAddress = shippingAddress || order.shippingAddress;
   order.paymentInfo = paymentInfo || order.paymentInfo;
-  order.totalPrice = totalAmount || order.totalPrice;
+  if (trackingNumber !== undefined) order.trackingNumber = trackingNumber;
+  if (carrier !== undefined) order.carrier = carrier;
+
   await order.save();
+  await logAuditSafe({
+    action: 'admin_order_updated',
+    entity: 'Order',
+    entityId: order._id,
+    performedBy: req.admin,
+    req,
+    description: `Admin updated order #${order.orderNumber || order._id}`,
+  });
   return res.status(200).json({ success: true, message: "Order updated successfully", order });
+});
+
+const assignDeliveryPerson = expressAsyncHandler(async (req, res) => {
+  const DeliveryPerson = require('../models/deliveryPersonModel');
+  const { logAuditSafe } = require('../core/audit');
+  const { deliveryPersonId, trackingNumber, carrier } = req.body;
+
+  if (!deliveryPersonId || !mongoose.isValidObjectId(deliveryPersonId)) {
+    return res.status(400).json({ message: "Valid deliveryPersonId is required." });
+  }
+
+  const [order, driver] = await Promise.all([
+    Order.findById(req.params.id),
+    DeliveryPerson.findById(deliveryPersonId),
+  ]);
+
+  if (!order) return res.status(404).json({ message: "Order not found." });
+  if (!driver) return res.status(404).json({ message: "Delivery personnel not found." });
+  if (driver.status !== "Active") {
+    return res.status(400).json({ message: "Selected delivery person is inactive." });
+  }
+
+  order.deliveryPerson = driver._id;
+  order.deliveryAssignedAt = new Date();
+  if (trackingNumber) order.trackingNumber = String(trackingNumber).trim();
+  if (carrier) order.carrier = String(carrier).trim();
+  await order.save();
+
+  await logAuditSafe({
+    action: 'admin_assign_delivery',
+    entity: 'Order',
+    entityId: order._id,
+    performedBy: req.admin,
+    req,
+    description: `Assigned delivery driver ${driver.name} (${driver.vehicleType}) to order #${order.orderNumber || order._id}`,
+    metadata: { deliveryPersonId: driver._id },
+  });
+
+  await createUserNotification(
+    order.user,
+    "order_update",
+    `A delivery rider (${driver.name}, ${driver.vehicleType}) has been assigned to your order #${order.orderNumber || order._id.toString().substring(0, 8)}.`,
+    order._id,
+    "order"
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: `Assigned ${driver.name} to order`,
+    order,
+    deliveryPerson: driver,
+  });
 });
 
 
@@ -623,9 +645,13 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       return res.status(400).json({ message: "Missing required fields." });
     }
 
+    const { escapeRegex, sanitizeRichText } = require("../core/validate");
+    const { isValidKobo } = require("../core/money");
+    const { logAuditSafe } = require("../core/audit");
+
     const findCategory = async (model, value) => mongoose.Types.ObjectId.isValid(value)
       ? model.findById(value)
-      : model.findOne({ slug: new RegExp(`^${value}$`, "i") });
+      : model.findOne({ slug: new RegExp(`^${escapeRegex(String(value))}$`, "i") });
 
     const existingMainCategory = await findCategory(MainCategory, mainCategory);
     const existingSubCategory  = await findCategory(SubCategory, subCategory);
@@ -633,6 +659,15 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     
     if (!existingMainCategory || !existingSubCategory || !existingSubSubCategory) {
       return res.status(400).json({ message: "Invalid category provided" });
+    }
+
+    const numericPrice = Math.round(Number(finalPrice));
+    const numericCompareAtPrice =
+      finalCompareAtPrice !== undefined && finalCompareAtPrice !== "" && finalCompareAtPrice !== null
+        ? Math.round(Number(finalCompareAtPrice))
+        : undefined;
+    if (!isValidKobo(numericPrice) || (numericCompareAtPrice !== undefined && !isValidKobo(numericCompareAtPrice))) {
+      return res.status(400).json({ message: "Product prices must be valid non-negative integers in kobo." });
     }
 
     let uploadedImages = [];
@@ -663,18 +698,32 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       }
     }
 
+    const safeVariants = Array.isArray(parsedVariants)
+      ? parsedVariants.map((v) => ({
+          ...v,
+          amount: v.amount !== undefined && v.amount !== "" ? Math.round(Number(v.amount)) : undefined,
+          quantity: Math.max(0, parseInt(v.quantity || 0, 10) || 0),
+        }))
+      : [];
+
     const productData = {
-      name,
-      description,
+      name: String(name).trim(),
+      description: sanitizeRichText(description),
       sku,
       barcode,
       mainCategory: existingMainCategory._id,
       subCategory: existingSubCategory._id,
       subSubCategory: existingSubSubCategory._id,
       brand: brand || "",
-      price: Number(finalPrice),
-      compareAtPrice: finalCompareAtPrice ? Number(finalCompareAtPrice) : undefined,
-      stock,
+      price: numericPrice,
+      compareAtPrice: numericCompareAtPrice,
+      discountPercent:
+        numericCompareAtPrice && numericCompareAtPrice > numericPrice
+          ? Math.round(((numericCompareAtPrice - numericPrice) / numericCompareAtPrice) * 100)
+          : 0,
+      stock: safeVariants.length > 0
+        ? safeVariants.reduce((sum, v) => sum + (v.quantity || 0), 0)
+        : Math.max(0, parseInt(stock, 10) || 0),
       vendorId: owningVendor._id,
       vendor: {
         name: owningVendor.name,
@@ -688,8 +737,8 @@ const createProduct = expressAsyncHandler(async (req, res) => {
       isFeatured: isFeatured === "true" || isFeatured === true,
       images: uploadedImages,
       attributes: new Map(Object.entries(parsedAttributes || {})),
-      hasVariants: parsedVariants.length > 0,
-      variants: parsedVariants,
+      hasVariants: safeVariants.length > 0,
+      variants: safeVariants,
       isApproved: true, // admin products are always approved
       // ── Official product stamps ─────────────────────────────────────────
       ...(isOfficial && {
@@ -707,6 +756,14 @@ const createProduct = expressAsyncHandler(async (req, res) => {
     };
 
     const createdProduct = await Product.create(productData);
+    await logAuditSafe({
+      action: "admin_create_product",
+      entity: "Product",
+      entityId: createdProduct._id,
+      performedBy: req.admin,
+      req,
+      description: `Admin created product "${createdProduct.name}" (${numericPrice} kobo)`,
+    });
     res.status(201).json({ message: "Product created successfully", product: createdProduct });
   } catch (error) {
     console.error("createProduct error:", error);
@@ -741,14 +798,37 @@ const ALLOWED_PRODUCT_FIELDS = [
 ];
 
 const editProduct = expressAsyncHandler(async (req, res) => {
+  const { sanitizeRichText } = require("../core/validate");
+  const { isValidKobo } = require("../core/money");
+  const { logAuditSafe } = require("../core/audit");
+
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Product not found" });
+
   for (const field of ALLOWED_PRODUCT_FIELDS) {
     if (req.body[field] !== undefined) {
-      product[field] = req.body[field];
+      if (field === "description" || field === "shortDescription") {
+        product[field] = sanitizeRichText(req.body[field]);
+      } else if (["price", "compareAtPrice", "costPrice", "flatShippingRate"].includes(field)) {
+        const val = req.body[field] === null || req.body[field] === "" ? undefined : Math.round(Number(req.body[field]));
+        if (val !== undefined && !isValidKobo(val)) {
+          return res.status(400).json({ message: `${field} must be a valid integer amount in kobo.` });
+        }
+        product[field] = val;
+      } else {
+        product[field] = req.body[field];
+      }
     }
   }
   await product.save();
+  await logAuditSafe({
+    action: "admin_edit_product",
+    entity: "Product",
+    entityId: product._id,
+    performedBy: req.admin,
+    req,
+    description: `Admin updated product "${product.name}"`,
+  });
   res.json({ message: "Product updated successfully", product });
 });
 
@@ -1169,13 +1249,25 @@ const deleteCoupon = expressAsyncHandler(async (req, res) => {
 
 // ---------- SALES MANAGEMENT ----------
 const createSale = expressAsyncHandler(async (req, res) => {
+  const { escapeRegex, sanitizeRichText } = require("../core/validate");
+  const { isValidKobo } = require("../core/money");
+  const { logAuditSafe } = require("../core/audit");
+
   const { name, description, mainCategory, subCategory, subSubCategory, brand, originalPrice, discountPrice, stock, vendorId, saleStart, saleEnd, isFeatured, attributes } = req.body;
   if (!name || !description || !mainCategory || !subCategory || !subSubCategory || stock == null || discountPrice == null || !vendorId) {
     return res.status(400).json({ message: "Missing required fields." });
   }
+  if (saleStart && saleEnd && new Date(saleEnd) <= new Date(saleStart)) {
+    return res.status(400).json({ message: "saleEnd must be after saleStart." });
+  }
+  const discKobo = Math.round(Number(discountPrice));
+  const origKobo = originalPrice !== undefined && originalPrice !== "" ? Math.round(Number(originalPrice)) : discKobo;
+  if (!isValidKobo(discKobo) || !isValidKobo(origKobo)) {
+    return res.status(400).json({ message: "Sale prices must be valid integer amounts in kobo." });
+  }
   const vendor = await Vendor.findById(vendorId);
   if (!vendor) return res.status(400).json({ message: "Invalid vendor ID" });
-  const findCategory = async (model, value) => mongoose.Types.ObjectId.isValid(value) ? model.findById(value) : model.findOne({ slug: new RegExp(`^${value}$`, "i") });
+  const findCategory = async (model, value) => mongoose.Types.ObjectId.isValid(value) ? model.findById(value) : model.findOne({ slug: new RegExp(`^${escapeRegex(String(value))}$`, "i") });
   const existingMainCategory = await findCategory(MainCategory, mainCategory);
   const existingSubCategory = await findCategory(SubCategory, subCategory);
   const existingSubSubCategory = await findCategory(SubSubCategory, subSubCategory);
@@ -1184,11 +1276,32 @@ const createSale = expressAsyncHandler(async (req, res) => {
   if (req.files?.length > 0) {
     uploadedImages = await uploadImages(req.files);
   }
-  const parsedAttributes = attributes ? JSON.parse(attributes) : {};
+  const parsedAttributes = attributes ? (typeof attributes === "string" ? JSON.parse(attributes) : attributes) : {};
   const sale = await Sale.create({
-    name, description, brand: brand || "", mainCategory: existingMainCategory._id, subCategory: existingSubCategory._id, subSubCategory: existingSubSubCategory._id,
-    originalPrice: originalPrice || 0, discountPrice, stock, saleStart, saleEnd, isFeatured: isFeatured || false, vendorId, images: uploadedImages,
-    attributes: new Map(Object.entries(parsedAttributes)), vendor: { name: vendor.name, avatar: vendor.avatar, createdAt: vendor.createdAt, address: vendor.address, phoneNumber: vendor.phoneNumber, email: vendor.email, zipCode: vendor.zipCode, reviews: vendor.reviews }
+    name: String(name).trim(),
+    description: sanitizeRichText(description),
+    brand: brand || "",
+    mainCategory: existingMainCategory._id,
+    subCategory: existingSubCategory._id,
+    subSubCategory: existingSubSubCategory._id,
+    originalPrice: origKobo,
+    discountPrice: discKobo,
+    stock: Math.max(0, parseInt(stock, 10) || 0),
+    saleStart,
+    saleEnd,
+    isFeatured: isFeatured === true || isFeatured === "true",
+    vendorId,
+    images: uploadedImages,
+    attributes: new Map(Object.entries(parsedAttributes || {})),
+    vendor: { name: vendor.name, avatar: vendor.avatar, createdAt: vendor.createdAt, address: vendor.address, phoneNumber: vendor.phoneNumber, email: vendor.email, zipCode: vendor.zipCode, reviews: vendor.reviews }
+  });
+  await logAuditSafe({
+    action: "admin_create_sale",
+    entity: "Sale",
+    entityId: sale._id,
+    performedBy: req.admin,
+    req,
+    description: `Admin created flash sale "${sale.name}" (${discKobo} kobo)`,
   });
   res.status(201).json({ message: "Sale created successfully", sale });
 });
@@ -1223,13 +1336,43 @@ const getSaleById = expressAsyncHandler(async (req, res) => {
   }
 });
 const updateSale = expressAsyncHandler(async (req, res) => {
+  const { logAuditSafe } = require('../core/audit');
+  const { sanitizeRichText } = require('../core/validate');
   const sale = await Sale.findById(req.params.id);
-  if (!sale) return res.status(404).json({ message: "Sale not found" });
-  Object.assign(sale, req.body);
+  if (!sale) return res.status(404).json({ message: 'Sale not found' });
+
+  const allowedFields = ['name', 'status', 'stock', 'salePrice', 'discountPrice', 'originalPrice', 'startDate', 'endDate', 'isFeatured'];
+  const { isValidKobo } = require('../core/money');
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      if (['salePrice', 'discountPrice', 'originalPrice'].includes(field)) {
+        const val = Math.round(Number(req.body[field]));
+        if (!isValidKobo(val)) {
+          return res.status(400).json({ message: `${field} must be a valid integer amount in kobo.` });
+        }
+        sale[field] = val;
+      } else {
+        sale[field] = req.body[field];
+      }
+    }
+  }
+  if (req.body.description !== undefined) {
+    sale.description = sanitizeRichText(req.body.description);
+  }
+
   await sale.save();
-  let message = "Sale updated successfully";
+  await logAuditSafe({
+    action: 'admin_update_sale',
+    entity: 'Sale',
+    entityId: sale._id,
+    performedBy: req.admin,
+    req,
+    description: `Admin updated flash sale ${sale.name} (status: ${sale.status})`,
+  });
+
+  let message = 'Sale updated successfully';
   if (req.body.status) {
-    const statusFormatted = req.body.status.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+    const statusFormatted = String(req.body.status).replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
     message = `Sale status updated to "${statusFormatted}"`;
   }
   res.status(200).json({ message, sale });
@@ -1551,8 +1694,8 @@ const approveVendorPayment = expressAsyncHandler(async (req, res) => {
   const vendor = await Vendor.findById(payment.vendor);
   if (!vendor) return res.status(404).json({ error: 'Associated vendor not found' });
 
-  // 1. Assign FREE subscription plan first (flaky external/service call)
-  const { subscriptionService } = require('../services/subscriptionService');
+  // 1. Assign FREE subscription plan first
+  const subscriptionService = require('../services/subscriptionService');
   await subscriptionService.ensureFreeSubscription(vendor._id);
 
   // 2. Prepare mutations
@@ -1728,29 +1871,60 @@ const getCurrentAdmin = expressAsyncHandler(async (req, res) => {
  * This is NOT auto-called — requires the admin to exist in MongoDB first.
  */
 const linkAdminClerkId = expressAsyncHandler(async (req, res) => {
-  const clerkUserId = req.auth?.userId;
+  const { verifyClerkRequest, getClerkClient, getPrimaryEmailInfo } = require('../core/permissions');
+  const { logAuditSafe } = require('../core/audit');
+
+  let auth = req.auth;
+  if (!auth?.userId) {
+    try {
+      auth = await verifyClerkRequest(req);
+    } catch (err) {
+      return res.status(401).json({ error: 'Invalid or missing Clerk session token' });
+    }
+  }
+  const clerkUserId = auth?.userId;
   if (!clerkUserId) {
-    return res.status(401).json({ error: "Clerk user ID missing" });
+    return res.status(401).json({ error: 'Clerk authentication required' });
   }
 
-  const { email } = req.body;
-  if (!email) {
-    return res.status(400).json({ error: "Email is required" });
+  let clerkUser;
+  try {
+    clerkUser = await getClerkClient().users.getUser(clerkUserId);
+  } catch (err) {
+    return res.status(401).json({ error: 'Unable to verify Clerk user' });
   }
 
-  const admin = await Admin.findOne({ email });
+  const { email: verifiedEmail, isVerified } = getPrimaryEmailInfo(clerkUser);
+  if (!verifiedEmail || !isVerified) {
+    return res.status(403).json({ error: 'Verified Clerk primary email is required to link an admin account' });
+  }
+
+  if (req.body?.email && req.body.email.toLowerCase().trim() !== verifiedEmail) {
+    return res.status(403).json({ error: 'Email mismatch with verified Clerk session' });
+  }
+
+  const admin = await Admin.findOne({ email: verifiedEmail });
   if (!admin) {
     return res.status(404).json({
-      error: "No admin account found with this email. Contact your super-admin.",
+      error: 'No admin account found with this email. Contact your super-admin.',
     });
   }
 
   if (admin.clerkUserId && admin.clerkUserId !== clerkUserId) {
-    return res.status(409).json({ error: "This admin account is already linked to a different Clerk user." });
+    return res.status(409).json({ error: 'This admin account is already linked to a different Clerk user.' });
   }
 
   admin.clerkUserId = clerkUserId;
   await admin.save();
+
+  await logAuditSafe({
+    action: 'admin_clerk_linked',
+    entity: 'Admin',
+    entityId: admin._id,
+    performedBy: admin,
+    req,
+    description: `Linked Clerk identity to admin ${admin.email}`,
+  });
 
   res.status(200).json({
     success: true,
@@ -1950,13 +2124,43 @@ const migrateSaleCategories = expressAsyncHandler(async (req, res) => {
   });
 });
 
+// ---------- AUDIT LOGS ----------
+const getAuditLogs = expressAsyncHandler(async (req, res) => {
+  const AuditLog = require("../models/auditLogModel");
+  const { page = 1, limit = 50, entity, action } = req.query;
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
+
+  const query = {};
+  if (entity) query.entity = String(entity).trim();
+  if (action) query.action = new RegExp(String(action).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+
+  const [logs, total] = await Promise.all([
+    AuditLog.find(query)
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean(),
+    AuditLog.countDocuments(query),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    logs,
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      pages: Math.ceil(total / limitNum),
+    },
+  });
+});
+
 module.exports = {
-    registerAdmin, loginAdmin, logoutAdmin,
-    forgotPasswordAdmin, resetPasswordAdmin,
     getAdminProfile, updateAdminProfile,
     getAllUsers, getUserById, updateUser, deleteUser,
     getAllVendors, getVendorById, updateVendor, deleteVendor, blockVendor, unblockVendor,
-    getAllOrders, getOrderById, deleteOrder, updateOrderStatus, updateOrder, getUserOrders,
+    getAllOrders, getOrderById, deleteOrder, updateOrderStatus, updateOrder, assignDeliveryPerson, getUserOrders,
     createProduct, getAllProducts, getProductById, editProduct, deleteProduct,
     archiveOfficialProduct, publishOfficialProduct, duplicateOfficialProduct, getOfficialProductAnalytics,
     getAllCategories, addCategory, getCategoryById, editCategory, deleteCategory, bulkCreateCategory,
@@ -1972,5 +2176,6 @@ module.exports = {
     getVendorPaymentStats, getVendorsPendingApproval,
     getCurrentAdmin, linkAdminClerkId,
     migrateSaleCategories,
+    getAuditLogs,
 };
 

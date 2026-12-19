@@ -22,14 +22,7 @@ import {
   Store,
   Clock
 } from "lucide-react";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const DashboardHero = () => {
   const dispatch = useDispatch();
@@ -249,7 +242,7 @@ const DashboardHero = () => {
         {/* Geographic Analysis (Placeholder) */}
         <Card className="border shadow-sm flex flex-col">
           <CardHeader className="p-1 md:p-3 lg:p-4 pb-0 flex flex-row items-center justify-between">
-            <CardTitle className="text-[8px] md:text-sm lg:text-base font-medium text-gray-600">Top Hostels</CardTitle>
+            <CardTitle className="text-[8px] md:text-sm lg:text-base font-medium text-gray-600">Top Locations</CardTitle>
             <MapPin className="h-3 w-3 md:h-4 md:w-4 text-blue-500" />
           </CardHeader>
           <CardContent className="p-1 md:p-3 lg:p-4 flex-1 flex flex-col justify-center">
@@ -268,7 +261,7 @@ const DashboardHero = () => {
                   </div>
                 );
               }) : (
-                <p className="text-[7px] md:text-xs text-muted-foreground">No campus orders yet.</p>
+                <p className="text-[7px] md:text-xs text-muted-foreground">No regional orders yet.</p>
               )}
             </div>
           </CardContent>

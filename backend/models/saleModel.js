@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const slugify = require("slugify");
+const { koboField } = require("../core/money");
 
 const reviewSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.Mixed },
@@ -18,8 +19,8 @@ const saleSchema = new mongoose.Schema(
     subCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubCategory", required: true },
     subSubCategory: { type: mongoose.Schema.Types.ObjectId, ref: "SubSubCategory" },
     brand: { type: String },
-    originalPrice: { type: Number },
-    discountPrice: { type: Number, required: true },
+    originalPrice: koboField(),
+    discountPrice: koboField({ required: true }),
     saleStart: { type: Date },
     saleEnd: { type: Date },
     stock: { type: Number, required: true },
@@ -27,10 +28,10 @@ const saleSchema = new mongoose.Schema(
     isFeatured: { type: Boolean, default: false },
     hasVariants: { type: Boolean, default: false },
     variants: [{
-      size: { type: String }, // e.g. "M", "42"
-      color: { type: String }, // e.g. "Red"
-      colorHex: { type: String }, // e.g. "#FF0000"
-      amount: { type: Number }, // Optional override price
+      size: { type: String },
+      color: { type: String },
+      colorHex: { type: String },
+      amount: koboField(),
       quantity: { type: Number, default: 0, min: 0 },
       sku: { type: String }
     }],

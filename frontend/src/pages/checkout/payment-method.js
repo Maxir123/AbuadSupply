@@ -34,7 +34,7 @@ const CustomStepLabel = styled(StepLabel)(({ theme }) => ({
 const PaymentMethod = ({ categories }) => {
   const router = useRouter();
   const dispatch = useDispatch();
-  const [selectedPayment, setSelectedPayment] = useState("cash-on-delivery");
+  const [selectedPayment, setSelectedPayment] = useState("paystack");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (e) => {
@@ -69,6 +69,46 @@ const PaymentMethod = ({ categories }) => {
           onSubmit={handleSubmit}
           className="bg-white p-3 sm:p-6 md:p-8 rounded-xl shadow-md w-full max-w-lg space-y-3 sm:space-y-6"
         >
+          {/* Paystack */}
+          <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+            <input
+              type="radio"
+              name="payment"
+              value="paystack"
+              checked={selectedPayment === "paystack"}
+              onChange={(e) => setSelectedPayment(e.target.value)}
+              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0 text-base"
+            />
+            <div className="ml-2 sm:ml-4">
+              <span className="block text-sm md:text-xs sm:text-base font-semibold text-gray-700">
+                Paystack (Card / Bank Transfer / USSD)
+              </span>
+              <span className="text-[10px] sm:text-sm text-gray-500">
+                Secure online payment verified before dispatch
+              </span>
+            </div>
+          </label>
+
+          {/* Customer Wallet */}
+          <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+            <input
+              type="radio"
+              name="payment"
+              value="wallet"
+              checked={selectedPayment === "wallet"}
+              onChange={(e) => setSelectedPayment(e.target.value)}
+              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0 text-base"
+            />
+            <div className="ml-2 sm:ml-4">
+              <span className="block text-sm md:text-xs sm:text-base font-semibold text-gray-700">
+                Wallet Balance
+              </span>
+              <span className="text-[10px] sm:text-sm text-gray-500">
+                Pay instantly from your AbuadSupply customer wallet
+              </span>
+            </div>
+          </label>
+
           {/* Cash On Delivery */}
           <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
             <input
@@ -84,27 +124,7 @@ const PaymentMethod = ({ categories }) => {
                 Cash On Delivery
               </span>
               <span className="text-[10px] sm:text-sm text-gray-500">
-                Pay when your order is delivered
-              </span>
-            </div>
-          </label>
-
-          {/* Paystack */}
-          <label className="flex items-center p-2 sm:p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-            <input
-              type="radio"
-              name="payment"
-              value="paystack"
-              checked={selectedPayment === "paystack"}
-              onChange={(e) => setSelectedPayment(e.target.value)}
-              className="w-5 md:w-4 h-5 md:h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0 text-base"
-            />
-            <div className="ml-2 sm:ml-4">
-              <span className="block text-sm md:text-xs sm:text-base font-semibold text-gray-700">
-                Paystack (Card/Transfer)
-              </span>
-              <span className="text-[10px] sm:text-sm text-gray-500">
-                Secure online payment via Paystack
+                Pay when your order arrives
               </span>
             </div>
           </label>

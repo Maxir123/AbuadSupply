@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { koboToNaira, nairaToKobo } from "@/utils/format";
 
 const BoostSettings = () => {
   const dispatch = useDispatch();
@@ -26,7 +27,11 @@ const BoostSettings = () => {
 
   useEffect(() => {
     if (siteSettings && siteSettings.boostTiers) {
-      setBoostTiers(siteSettings.boostTiers);
+      const converted = {};
+      Object.entries(siteSettings.boostTiers).forEach(([key, tier]) => {
+        converted[key] = { ...tier, price: koboToNaira(tier?.price || 0) };
+      });
+      setBoostTiers(converted);
     }
   }, [siteSettings]);
 
@@ -45,7 +50,11 @@ const BoostSettings = () => {
   const handleUpdate = async () => {
     setSaving(true);
     try {
-      await dispatch(updateSiteSettings({ boostTiers })).unwrap();
+      const koboTiers = {};
+      Object.entries(boostTiers).forEach(([key, tier]) => {
+        koboTiers[key] = { ...tier, price: nairaToKobo(tier?.price || 0) };
+      });
+      await dispatch(updateSiteSettings({ boostTiers: koboTiers })).unwrap();
       dispatch(fetchSiteSettings());
     } catch (err) {
       // toast handled in slice

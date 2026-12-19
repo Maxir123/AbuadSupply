@@ -19,9 +19,7 @@ import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 
 import axiosInstance from "@/utils/axiosInstance";
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0 }).format(amount || 0);
+import { formatNaira, koboToNaira, nairaToKobo } from "@/utils/format";
 
 const formatDate = (date) =>
   date ? new Date(date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -62,11 +60,24 @@ const SubscriptionsPage = () => {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
+  const openPlanEditor = (plan) => {
+    setEditPlan({
+      ...plan,
+      monthlyPrice: koboToNaira(plan.monthlyPrice || 0),
+      yearlyPrice: koboToNaira(plan.yearlyPrice || 0),
+    });
+    setOpenPlanDialog(true);
+  };
+
   const handleEditPlan = async () => {
     if (!editPlan?._id) return;
     setSaving(true);
     try {
-      await axiosInstance.put(`/api/admin/subscription-plans/${editPlan._id}`, editPlan);
+      await axiosInstance.put(`/api/admin/subscription-plans/${editPlan._id}`, {
+        ...editPlan,
+        monthlyPrice: nairaToKobo(editPlan.monthlyPrice || 0),
+        yearlyPrice: nairaToKobo(editPlan.yearlyPrice || 0),
+      });
       toast.success("Plan updated");
       setOpenPlanDialog(false);
       fetchAll();
@@ -218,7 +229,7 @@ const SubscriptionsPage = () => {
                               variant="outline"
                               size="sm"
                               className="h-6 text-[10px] px-2"
-                              onClick={() => { setEditPlan(plan); setOpenPlanDialog(true); }}
+                              onClick={() => openPlanEditor(plan)}
                             >
                               <Pencil className="w-3 h-3 mr-1" /> Edit
                             </Button>
@@ -268,7 +279,7 @@ const SubscriptionsPage = () => {
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => { setEditPlan(plan); setOpenPlanDialog(true); }}
+                                  onClick={() => openPlanEditor(plan)}
                                 >
                                   <Pencil className="w-4 h-4 mr-2" /> Edit
                                 </Button>
@@ -480,7 +491,7 @@ const SubscriptionsPage = () => {
                           <LineChart data={analytics.monthlyRevenue || []}>
                             <CartesianGrid strokeDasharray="3 3" />
                             <XAxis dataKey="month" tick={{ fontSize: 10 }} />
-                            <YAxis tickFormatter={(v) => `₦${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 10 }} />
+                            <YAxis tickFormatter={(v) => `₦${(v / 100000).toFixed(0)}k`} tick={{ fontSize: 10 }} />
                             <Tooltip formatter={(val) => formatNaira(val)} />
                             <Line type="monotone" dataKey="total" stroke="#3b82f6" strokeWidth={2} />
                           </LineChart>

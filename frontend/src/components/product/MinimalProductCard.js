@@ -12,16 +12,7 @@ import {
 import { addItemToCart } from "@/redux/slices/cartSlice";
 import { addItemToWishList, removeItemFromWishList } from "@/redux/slices/wishListSlice";
 import VendorBadge from "../vendor/VendorBadge";
-
-/** Format amount in Nigerian Naira (whole numbers, no decimals) */
-const formatNaira = (amount) => {
-  const num = parseFloat(amount) || 0;
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(num);
-};
+import { formatNaira } from "@/utils/format";
 
 const resolveBadge = (product) => {
   const badgeMap = {
@@ -130,7 +121,7 @@ const MinimalProductCard = ({ product }) => {
         {/* ── Image Stage ── */}
         <div className="relative w-full aspect-square bg-gray-50/60 rounded-md sm:rounded-lg overflow-hidden mb-1.5 sm:mb-2.5 flex items-center justify-center transition-colors group-hover:bg-gray-50">
           <Link
-            href={product.saleStart || product.saleEnd ? `/deals/${product._id}` : `/deals/${product._id}`}
+            href={product.saleStart || product.saleEnd || product.isSale ? `/deals/${product._id}` : `/product/${product._id}`}
             className="absolute inset-0 z-10"
             title={productName}
           >

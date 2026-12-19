@@ -5,14 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { addItemToCart, removeItemFromCart } from "@/redux/slices/cartSlice";
 import Link from "next/link";
 import SingleCartCard from "./SingleCartCard";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const Cart = ({ setOpenCart }) => {
   const { cartItems } = useSelector((state) => state.cart);
@@ -61,10 +54,10 @@ const Cart = ({ setOpenCart }) => {
             <div className="flex-1 overflow-y-auto p-2 space-y-2">
               {cartItems.map((item) => (
                 <SingleCartCard
-                  key={item._id}
+                  key={item.variantSku ? `${item._id}:${item.variantSku}` : item._id}
                   data={item}
                   quantityChangeHandler={(data) => dispatch(addItemToCart(data))}
-                  removeFromCartHandler={(id) => dispatch(removeItemFromCart(id))}
+                  removeFromCartHandler={(key) => dispatch(removeItemFromCart(key))}
                 />
               ))}
             </div>

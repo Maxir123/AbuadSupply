@@ -3,6 +3,7 @@ import { BsCartPlus } from "react-icons/bs";
 import { RiCloseLine } from "react-icons/ri";
 import Link from "next/link";
 import Image from "next/image";
+import { formatNaira } from "@/utils/format";
 
 const SingleWishListCard = ({
   data,
@@ -38,7 +39,7 @@ const SingleWishListCard = ({
           {data.name}
         </h1>
         <h4 className="text-[10px] font-semibold text-red-500 mt-0.5">
-          ₦{totalPrice.toLocaleString("en-NG", { minimumFractionDigits: 0 })}
+          {formatNaira(totalPrice)}
         </h4>
       </div>
 

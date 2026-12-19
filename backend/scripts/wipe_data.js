@@ -39,20 +39,14 @@ const VendorPayment         = require("../models/vendorPaymentModel");
 const Review                = require("../models/reviewModel");
 const Sale                  = require("../models/saleModel");
 const Product               = require("../models/productModel");
-const ProductVariant        = require("../models/productVariantModel");
-const { Inventory, InventoryMovement } = require("../models/inventoryModel");
-const Service               = require("../models/serviceModel");
 const Vendor                = require("../models/vendorModel");
 const Notification          = require("../models/notificationModel");
 const Wishlist              = require("../models/wishlistModel");
-const Referral              = require("../models/referralModel");
-const Loyalty               = require("../models/loyaltyModel");
 const CustomerWallet        = require("../models/customerWalletModel");
 const Conversation          = require("../models/conversationModel");
 const Message               = require("../models/messageModel");
 const Report                = require("../models/reportModel");
 const DeliveryPerson        = require("../models/deliveryPersonModel");
-const JobApplication       = require("../models/jobApplicationModel");
 const User                  = require("../models/userModel");
 
 // ── Main ────────────────────────────────────────────────────────────────────
@@ -78,13 +72,10 @@ async function wipe() {
     { model: VendorApplication,     name: "VendorApplications" },
     { model: VendorNotification,    name: "VendorNotifications" },
 
-    // 2. Products, Sales, Variants, Services
+    // 2. Products, Sales
     { model: Review,                name: "Reviews" },
-    { model: Inventory,             name: "Inventory" },
-    { model: ProductVariant,        name: "ProductVariants" },
     { model: Sale,                  name: "Sales" },
     { model: Product,               name: "Products" },
-    { model: Service,               name: "Services" },
 
     // 3. Vendors
     { model: Vendor,                name: "Vendors" },
@@ -92,14 +83,11 @@ async function wipe() {
     // 4. User activity & records
     { model: Notification,          name: "UserNotifications" },
     { model: Wishlist,              name: "Wishlists" },
-    { model: Referral,              name: "Referrals" },
-    { model: Loyalty,               name: "LoyaltyRecords" },
     { model: CustomerWallet,        name: "CustomerWallets" },
     { model: Conversation,          name: "Conversations" },
     { model: Message,               name: "Messages" },
     { model: Report,                name: "Reports" },
     { model: DeliveryPerson,        name: "DeliveryPersons" },
-    { model: JobApplication,         name: "JobApplications" },
 
     // 5. Users (Admins are stored separately in Admin model and are NOT touched)
     { model: User,                  name: "Users (Regular)" },

@@ -10,6 +10,7 @@ import Footer from "@/components/layout/Footer";
 import Loader from "@/components/vendor/layout/Loader";
 import { getAllSales } from "@/redux/slices/saleSlice";
 import ProductFilterSidebar from "@/components/product/ProductFilterSidebar";
+import { nairaToKobo } from "@/utils/format";
 
 /**
  * Filter out expired sales
@@ -73,8 +74,8 @@ const SaleProductsPage = ({ categories }) => {
       });
     }
 
-    const min = parseFloat(filters.minPrice) || 0;
-    const max = parseFloat(filters.maxPrice) || Infinity;
+    const min = filters.minPrice ? nairaToKobo(filters.minPrice) : 0;
+    const max = filters.maxPrice ? nairaToKobo(filters.maxPrice) : Infinity;
     products = products.filter((p) => {
       const price = p.discountPrice || p.originalPrice;
       return price >= min && price <= max;

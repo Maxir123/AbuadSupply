@@ -10,6 +10,7 @@ import {
   resetDeliveryStatus
 } from '../../redux/slices/deliverySlice';
 import AdminLayout from '@/components/admin/AdminLayout';
+import withAdminAuth from '@/lib/withAdminAuth';
 import { toast } from 'react-toastify';
 import { Plus, Edit, Trash2, Truck, RefreshCw, Loader2, User, Phone, Mail, MapPin, Package, Navigation } from 'lucide-react';
 
@@ -45,16 +46,16 @@ const DeliveryPersonnel = () => {
 
   // Mock Deliveries
   const mockDeliveries = [
-    { id: "DEL-1049", orderId: "#10294", status: "in_transit", driver: "John Doe", location: "Afe Babalola Way", estimatedTime: "15 mins" },
-    { id: "DEL-1050", orderId: "#10295", status: "picked_up", driver: "Sarah Smith", location: "Vendor Store (Campus Bites)", estimatedTime: "25 mins" },
-    { id: "DEL-1051", orderId: "#10296", status: "delivered", driver: "Mike Johnson", location: "Talent Discovery Centre", estimatedTime: "Delivered at 10:30 AM" },
+    { id: "DEL-1049", orderId: "#10294", status: "in_transit", driver: "John Doe", location: "Lekki Phase 1, Lagos", estimatedTime: "15 mins" },
+    { id: "DEL-1050", orderId: "#10295", status: "picked_up", driver: "Sarah Smith", location: "Vendor Store (Naija Bites)", estimatedTime: "25 mins" },
+    { id: "DEL-1051", orderId: "#10296", status: "delivered", driver: "Mike Johnson", location: "Wuse II, Abuja", estimatedTime: "Delivered at 10:30 AM" },
   ];
 
 
 
   useEffect(() => {
     if (!adminInfo) {
-      router.push('/login');
+      router.push('/auth/login');
     } else {
       dispatch(fetchDeliveryPersonnel());
     }
@@ -432,4 +433,4 @@ const DeliveryPersonnel = () => {
   );
 };
 
-export default DeliveryPersonnel;
+export default withAdminAuth(DeliveryPersonnel);

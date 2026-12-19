@@ -1,199 +1,452 @@
-import React, { useState } from "react";
+
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import Slider from "react-slick";
 
-// Smooth CSS import for slick carousel
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-
-// --- Configuration Data (Condensed & Punchy for Mobile Retail Vibe) ---
-const bannerData = [
+const slides = [
   {
-    src: "/images/bannerImgOn.png",
-    eyebrow: "DEALS OF THE DAY",
-    title: "Shop the Best Deals Today",
-    subtitle: "Top brands at unbeatable prices with fast nationwide delivery.",
-    buttonText: "Shop Now",
+    id: 1,
+    eyebrow: "THE BIG DEAL",
+    tag: "DEALS YOU DON'T WANT TO MISS",
+    title: "Everything you need. Less than you expect.",
+    description:
+      "Discover great products, everyday essentials and amazing deals, all in one marketplace.",
+    button: "Explore deals",
     link: "/deals",
-    bg: "from-amber-100 via-yellow-50 to-orange-100",
-    text: "text-slate-900",
-    badgeBg: "bg-amber-500/10 text-amber-800 border-amber-200",
+    image: "/images/bannerImgOn.png",
+    color: "#F5A000",
+    number: "01",
   },
   {
-    src: "/images/bannerImgThre.jpg",
-    eyebrow: "SUPERSTORE",
-    title: "Explore Every Category & Style",
-    subtitle: "Fashion, tech, and home essentials curated all in one place.",
-    buttonText: "Browse All",
+    id: 2,
+    eyebrow: "DISCOVER MORE",
+    tag: "SOMETHING FOR EVERYONE",
+    title: "Find your next favourite thing.",
+    description:
+      "Explore fashion, lifestyle, home essentials and everything in between.",
+    button: "Shop categories",
     link: "/categories",
-    bg: "from-sky-100 via-blue-50 to-cyan-100",
-    text: "text-slate-900",
-    badgeBg: "bg-sky-500/10 text-sky-800 border-sky-200",
+    image: "/images/bannerImgThre.jpg",
+    color: "#F5A000",
+    number: "02",
   },
   {
-    src: "/images/bannerImgFou.jpg",
-    eyebrow: "TECH & GADGETS",
-    title: "Power Up With Smart Tech",
-    subtitle: "Latest innovative gadgets and smart devices for everyday use.",
-    buttonText: "Shop Tech",
+    id: 3,
+    eyebrow: "TECH & ELECTRONICS",
+    tag: "UPGRADE YOUR EVERYDAY",
+    title: "Good technology. Better everyday living.",
+    description:
+      "Discover gadgets and electronics that make everyday life easier.",
+    button: "Explore technology",
     link: "/category/gadgets-electronics",
-    bg: "from-blue-100 via-sky-50 to-indigo-100",
-    text: "text-blue-950",
-    badgeBg: "bg-blue-500/10 text-blue-800 border-blue-200",
+    image: "/images/bannerImgFou.jpg",
+    color: "#F5A000",
+    number: "03",
   },
 ];
 
-// --- Sub-Components ---
-const PrevArrow = ({ onClick }) => (
-  <button
-    type="button"
-    onClick={(e) => {
-      e.stopPropagation();
-      onClick?.();
-    }}
-    aria-label="Previous slide"
-    className="absolute left-4 md:left-6 top-1/2 z-20 -translate-y-1/2 h-9 w-9 md:h-11 md:w-11 rounded-full bg-white/80 backdrop-blur-md shadow-md flex items-center justify-center border border-slate-200/50 hover:bg-white transition-all duration-300 hover:scale-110 active:scale-95 group cursor-pointer"
-  >
-    <span className="text-lg md:text-xl font-light text-slate-700 group-hover:text-slate-900 transition-colors">
-      ‹
-    </span>
-  </button>
-);
+export default function HeroPage() {
+  const router = useRouter();
 
-const NextArrow = ({ onClick }) => (
-  <button
-    type="button"
-    onClick={(e) => {
-      e.stopPropagation();
-      onClick?.();
-    }}
-    aria-label="Next slide"
-    className="absolute right-4 md:right-6 top-1/2 z-20 -translate-y-1/2 h-9 w-9 md:h-11 md:w-11 rounded-full bg-white/80 backdrop-blur-md shadow-md flex items-center justify-center border border-slate-200/50 hover:bg-white transition-all duration-300 hover:scale-110 active:scale-95 group cursor-pointer"
-  >
-    <span className="text-lg md:text-xl font-light text-slate-700 group-hover:text-slate-900 transition-colors">
-      ›
-    </span>
-  </button>
-);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
 
-// --- E-Commerce Optimized Slide (Amazon / Jumia Vibe) ---
-const BannerSlide = ({ item, isPriority, onBtnClick }) => (
-  <div className="outline-none">
-    <section
-      className={`relative w-full overflow-hidden bg-gradient-to-br ${item.bg} h-[220px] xs:h-[240px] sm:h-[380px] md:h-[480px] flex items-center`}
-    >
-      {/* Soft aesthetic background accent */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.5),transparent_60%)] pointer-events-none" />
+  const slide = slides[active];
 
-      <div className="relative z-10 w-full px-4 xs:px-5 sm:px-8 md:px-12 max-w-7xl mx-auto h-full flex items-center">
-        {/* Responsive Grid: Horizontal side-by-side on ALL screens for native app feel */}
-        <div className="grid grid-cols-12 gap-3 sm:gap-6 md:gap-12 items-center w-full">
-          
-          {/* Text Content Side (Spans 7 cols on mobile, 6 on desktop) */}
-          <div className="col-span-7 md:col-span-6 flex flex-col justify-center text-left z-10 py-2 sm:py-2">
-            <div
-              className={`mb-2 sm:mb-3.5 inline-flex items-center gap-1 w-fit rounded-full border px-2 sm:px-3 py-1 text-[10px] sm:text-xs font-extrabold tracking-wider uppercase shadow-2xs ${item.badgeBg}`}
-            >
-              <span>⚡</span>
-              <span className="truncate max-w-[130px] sm:max-w-none">{item.eyebrow}</span>
-            </div>
+  const next = () => {
+    setActive((prev) => (prev + 1) % slides.length);
+  };
 
-            <h2
-              className={`text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15] sm:leading-[1.12] ${item.text} line-clamp-2`}
-            >
-              {item.title}
-            </h2>
+  const previous = () => {
+    setActive((prev) =>
+      prev === 0 ? slides.length - 1 : prev - 1
+    );
+  };
 
-            <p
-              className={`mt-2 sm:mt-3 text-xs xs:text-sm sm:text-sm md:text-base lg:text-lg leading-snug sm:leading-relaxed opacity-80 ${item.text} line-clamp-2 max-w-md`}
-            >
-              {item.subtitle}
-            </p>
+  useEffect(() => {
+    if (paused) return;
 
-            <button
-              onClick={() => onBtnClick(item.link)}
-              className="mt-3 sm:mt-6 w-fit rounded-full bg-slate-900 px-4 sm:px-8 py-2 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-slate-900/15 transition-all duration-300 hover:bg-slate-800 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 active:scale-98 cursor-pointer flex items-center gap-1 group"
-            >
-              <span>{item.buttonText}</span>
-              <span className="transition-transform duration-200 group-hover:translate-x-0.5 font-normal">→</span>
-            </button>
+    const timer = setInterval(next, 6500);
+
+    return () => clearInterval(timer);
+  }, [paused]);
+
+  return (
+    <section className="w-full px-3 sm:px-5 lg:px-8 mt-3 mb-8">
+
+      <div
+        className="relative max-w-[1500px] mx-auto"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
+
+        <div
+          className="
+            relative overflow-hidden
+            bg-[#102E24]
+            rounded-2xl md:rounded-[26px]
+            shadow-[0_15px_45px_rgba(16,46,36,0.12)]
+            min-h-[490px]
+            sm:min-h-[430px]
+            lg:min-h-[470px]
+            xl:min-h-[500px]
+          "
+        >
+
+          {/* BACKGROUND DECORATION */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+
+            <div className="
+              absolute -right-24 -top-32
+              w-[500px] h-[500px]
+              rounded-full border border-white/[0.07]
+            " />
+
+            <div className="
+              absolute right-[12%] bottom-[-280px]
+              w-[550px] h-[550px]
+              rounded-full border border-white/[0.07]
+            " />
+
+            <div className="
+              absolute left-0 top-0 w-full h-full
+              bg-gradient-to-r from-[#102E24]
+              via-[#102E24]/95 to-transparent
+            " />
+
           </div>
 
-          {/* Image Side (Spans 5 cols on mobile, 6 on desktop) */}
-          <div className="col-span-5 md:col-span-6 relative flex items-center justify-center h-full pointer-events-none">
-            <div className="relative h-[140px] xs:h-[160px] sm:h-[260px] md:h-[340px] lg:h-[380px] w-full max-w-[150px] sm:max-w-xs md:max-w-md">
-              <Image
-                src={item.src}
-                alt={item.title}
-                fill
-                priority={isPriority}
-                className="object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.15)] transition-transform duration-500 hover:scale-105"
-                sizes="(max-width: 640px) 40vw, (max-width: 1024px) 50vw, 500px"
-              />
+          {/* SLIDE */}
+          <div
+            key={slide.id}
+            className="
+              relative z-10
+              grid grid-cols-12
+              min-h-[490px]
+              sm:min-h-[430px]
+              lg:min-h-[470px]
+              xl:min-h-[500px]
+              animate-[heroEnter_0.55s_ease-out]
+            "
+          >
+
+            {/* LEFT: TEXT */}
+            <div className="
+              col-span-12
+              md:col-span-6
+              relative z-20
+              flex flex-col justify-center
+              px-6 pt-8 pb-32
+              sm:px-9 sm:py-12
+              lg:px-14
+              xl:px-20
+              md:pb-16
+            ">
+
+              {/* EYEBROW */}
+              <div className="
+                flex items-center gap-2
+                w-fit mb-5
+                rounded-full
+                border border-white/15
+                bg-white/[0.07]
+                px-3 py-2
+              ">
+                <span className="
+                  w-2 h-2 rounded-full
+                  bg-[#FFA500]
+                " />
+
+                <span className="
+                  text-[9px] sm:text-[10px]
+                  font-extrabold tracking-[0.18em]
+                  text-white/85 uppercase
+                ">
+                  {slide.eyebrow}
+                </span>
+              </div>
+
+              {/* HEADLINE */}
+              <h1 className="
+                max-w-[600px]
+                text-[34px]
+                sm:text-4xl
+                lg:text-[48px]
+                xl:text-[58px]
+                font-black
+                leading-[1.05]
+                tracking-[-0.045em]
+                text-white
+              ">
+                {slide.title}
+              </h1>
+
+              {/* DESCRIPTION */}
+              <p className="
+                max-w-[420px]
+                mt-4
+                text-[12px]
+                sm:text-sm
+                lg:text-base
+                leading-relaxed
+                text-white/65
+              ">
+                {slide.description}
+              </p>
+
+              {/* BUTTONS */}
+              <div className="
+                flex items-center gap-4
+                mt-6 sm:mt-8
+              ">
+
+                <button
+                  onClick={() => router.push(slide.link)}
+                  className="
+                    group
+                    inline-flex items-center gap-4
+                    rounded-full
+                    bg-[#FFA500]
+                    hover:bg-[#FFB52E]
+                    text-[#17251F]
+                    px-6 py-3.5
+                    sm:px-7 sm:py-4
+                    text-xs sm:text-sm
+                    font-extrabold
+                    shadow-lg shadow-orange-500/20
+                    transition-all duration-300
+                    hover:-translate-y-1
+                    active:scale-95
+                  "
+                >
+                  {slide.button}
+
+                  <span className="
+                    text-lg
+                    transition-transform
+                    group-hover:translate-x-1
+                  ">
+                    →
+                  </span>
+                </button>
+
+              </div>
+
+              {/* DESKTOP TAG */}
+              <div className="
+                hidden md:flex
+                items-center gap-3
+                mt-12
+              ">
+                <span className="w-8 h-px bg-white/40" />
+
+                <span className="
+                  text-[9px] font-bold
+                  tracking-[0.2em]
+                  text-white/45
+                ">
+                  {slide.tag}
+                </span>
+              </div>
+
             </div>
+
+            {/* RIGHT: PRODUCT IMAGE */}
+            <div className="
+              col-span-5
+              md:col-span-6
+              absolute
+              right-0 bottom-0
+              w-[56%] h-[230px]
+              sm:h-[290px]
+              md:relative md:w-auto
+              md:h-auto
+              md:col-start-7
+              md:row-start-1
+              md:min-h-full
+              flex items-center justify-center
+            ">
+
+              {/* PRODUCT SPOTLIGHT */}
+              <div className="
+                absolute
+                w-[210px] h-[210px]
+                sm:w-[290px] sm:h-[290px]
+                lg:w-[390px] lg:h-[390px]
+                xl:w-[430px] xl:h-[430px]
+                rounded-full
+                bg-[#F5A000]
+                opacity-90
+                blur-[1px]
+              " />
+
+              {/* LIGHT EFFECT */}
+              <div className="
+                absolute
+                w-[260px] h-[260px]
+                sm:w-[360px] sm:h-[360px]
+                lg:w-[480px] lg:h-[480px]
+                rounded-full
+                bg-[#F5A000]/20
+                blur-[55px]
+              " />
+
+              {/* IMAGE */}
+              <div className="
+                relative z-10
+                w-full
+                h-[210px]
+                sm:h-[280px]
+                md:h-[340px]
+                lg:h-[420px]
+                xl:h-[450px]
+                animate-[heroFloat_5s_ease-in-out_infinite]
+              ">
+
+                <Image
+                  src={slide.image}
+                  alt={slide.title}
+                  fill
+                  priority={active === 0}
+                  sizes="
+                    (max-width: 767px) 55vw,
+                    (max-width: 1200px) 50vw,
+                    650px
+                  "
+                  className="
+                    object-contain
+                    drop-shadow-[0_25px_35px_rgba(0,0,0,0.3)]
+                  "
+                />
+
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* MOBILE TAG */}
+          <div className="
+            absolute bottom-[100px]
+            left-6 z-20
+            md:hidden
+          ">
+            <span className="
+              text-[9px]
+              font-bold tracking-[0.16em]
+              text-white/45
+            ">
+              {slide.tag}
+            </span>
+          </div>
+
+          {/* SLIDE CONTROLS */}
+          <div className="
+            absolute bottom-5
+            left-6 right-6
+            sm:left-9 sm:right-9
+            lg:left-14 lg:right-14
+            z-30
+            flex items-center justify-between
+          ">
+
+            {/* INDICATORS */}
+            <div className="flex items-center gap-2">
+
+              {slides.map((item, index) => (
+                <button
+                  key={item.id}
+                  onClick={() => setActive(index)}
+                  aria-label={`Go to slide ${index + 1}`}
+                  aria-current={active === index ? "true" : undefined}
+                  className="
+                    h-2.5 flex items-center
+                    cursor-pointer
+                  "
+                >
+                  <span className={`
+                    block h-[4px] rounded-full
+                    transition-all duration-300
+                    ${
+                      active === index
+                        ? "w-10 sm:w-12 bg-[#FFA500]"
+                        : "w-3 bg-white/30 hover:bg-white/70"
+                    }
+                  `} />
+                </button>
+              ))}
+
+              <span className="
+                ml-2 text-[9px]
+                font-bold tracking-widest
+                text-white/45
+              ">
+                {slide.number} / 03
+              </span>
+
+            </div>
+
+            {/* DESKTOP ARROWS */}
+            <div className="hidden sm:flex items-center gap-2">
+
+              <button
+                onClick={previous}
+                aria-label="Previous slide"
+                className="
+                  w-9 h-9 rounded-full
+                  border border-white/20
+                  text-white
+                  hover:bg-white hover:text-[#102E24]
+                  transition-all
+                "
+              >
+                ←
+              </button>
+
+              <button
+                onClick={next}
+                aria-label="Next slide"
+                className="
+                  w-9 h-9 rounded-full
+                  border border-white/20
+                  text-white
+                  hover:bg-white hover:text-[#102E24]
+                  transition-all
+                "
+              >
+                →
+              </button>
+
+            </div>
+
           </div>
 
         </div>
+
       </div>
+
+      <style jsx global>{`
+        @keyframes heroEnter {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes heroFloat {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-9px);
+          }
+        }
+      `}</style>
+
     </section>
-  </div>
-);
-
-// --- Main Component ---
-const HeroPage = () => {
-  const [activeSlide, setActiveSlide] = useState(0);
-  const router = useRouter();
-
-  const settings = {
-    dots: true,
-    infinite: true,
-    autoplay: true,
-    autoplaySpeed: 6000,
-    speed: 800,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    arrows: true,
-    prevArrow: <PrevArrow />,
-    nextArrow: <NextArrow />,
-    beforeChange: (_, next) => setActiveSlide(next),
-    dotsClass:
-      "slick-dots !absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2 m-0 p-0 list-none [&>li]:!w-auto [&>li]:!h-auto [&>li]:!m-0",
-    customPaging: (i) => (
-      <button
-        type="button"
-        className={`transition-all duration-300 rounded-full h-2 sm:h-2.5 block ${
-          i === activeSlide
-            ? "w-6 sm:w-8 bg-slate-900"
-            : "w-2 sm:w-2.5 bg-slate-400/60 hover:bg-slate-600"
-        }`}
-        aria-label={`Go to slide ${i + 1}`}
-      />
-    ),
-    responsive: [
-      {
-        breakpoint: 768,
-        settings: {
-          arrows: false,
-        },
-      },
-    ],
-  };
-
-  return (
-    <div className="w-full overflow-hidden relative bg-slate-50 mb-6 sm:mb-9 rounded-b-xl sm:rounded-none shadow-xs">
-      <Slider {...settings}>
-        {bannerData.map((item, index) => (
-          <BannerSlide
-            key={index}
-            item={item}
-            isPriority={index === 0}
-            onBtnClick={(link) => router.push(link)}
-          />
-        ))}
-      </Slider>
-    </div>
   );
-};
-
-export default HeroPage; 
+}

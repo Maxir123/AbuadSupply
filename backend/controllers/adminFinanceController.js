@@ -2,6 +2,7 @@ const expressAsyncHandler = require("express-async-handler");
 const Wallet = require("../models/walletModel");
 const WalletTransaction = require("../models/walletTransactionModel");
 const WithdrawalRequest = require("../models/withdrawalRequestModel");
+const { logAuditSafe } = require("../core/audit");
 const Order = require("../models/orderModel");
 const { initiateTransfer } = require("../utils/paystack"); // We'll create this next
 
@@ -128,7 +129,14 @@ const rejectWithdrawal = expressAsyncHandler(async (req, res) => {
     await transaction.save();
   }
 
-  // Funds were never deducted for a pending request, so no need to refund
+  await logAuditSafe({
+    action: "admin_withdrawal_rejected",
+    entity: "Withdrawal",
+    entityId: request._id,
+    performedBy: req.admin,
+    req,
+    description: `Rejected withdrawal ${request._id}. Reason: ${reason || "none"}`,
+  });
 
   res.status(200).json({ success: true, message: "Withdrawal rejected" });
 });
@@ -200,6 +208,15 @@ const forceReverseTransaction = expressAsyncHandler(async (req, res) => {
     description: `Force reversal of tx ${transaction._id}: ${reason}`,
     status: "completed",
     balanceAfter: wallet.availableBalance,
+  });
+
+  await logAuditSafe({
+    action: "admin_force_reverse_transaction",
+    entity: "WalletTransaction",
+    entityId: transaction._id,
+    performedBy: req.admin,
+    req,
+    description: `Force reversed tx ${transaction._id} (${transaction.netAmount} kobo): ${reason || "no reason"}`,
   });
 
   res.status(200).json({ success: true, message: "Transaction reversed successfully" });

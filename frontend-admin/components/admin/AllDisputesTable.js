@@ -17,11 +17,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { formatNaira, nairaToKobo } from '@/utils/format';
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-const formatNaira = (amount) =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2 }).format(Number(amount || 0));
 
 const statusColors = {
   open: 'bg-orange-100 text-orange-800',
@@ -66,7 +64,7 @@ const AllDisputesTable = () => {
       await axiosInstance.put(`/api/admin/disputes/${selectedDispute._id}/decide`, {
         decision: actionDecision,
         reasoning: actionReason,
-        refundAmount: refundAmount ? Number(refundAmount) : 0
+        refundAmount: refundAmount ? nairaToKobo(refundAmount) : 0
       });
       
       setAlert({ type: 'success', message: 'Dispute resolved successfully' });

@@ -4,14 +4,7 @@ import { RxCross1 } from "react-icons/rx";
 import { toast } from "react-toastify";
 import Link from "next/link";
 import Image from "next/image";
-
-const formatNaira = (amount) => {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-  }).format(amount || 0);
-};
+import { formatNaira } from "@/utils/format";
 
 const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) => {
   const [value, setValue] = useState(data.qty);
@@ -67,7 +60,7 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
       {/* Product row – compact */}
       <div className="flex gap-2">
         {/* Image – smaller */}
-        <Link href={`/deals/${data._id}`} className="flex-shrink-0">
+        <Link href={data.saleStart || data.saleEnd || data.isSale ? `/deals/${data._id}` : `/product/${data._id}`} className="flex-shrink-0">
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 bg-gray-50 rounded-lg overflow-hidden">
             <Image
               src={imageUrl}
@@ -81,7 +74,7 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
 
         {/* Details – tighter */}
         <div className="flex-1 min-w-0">
-          <Link href={`/deals/${data._id}`}>
+          <Link href={data.saleStart || data.saleEnd || data.isSale ? `/deals/${data._id}` : `/product/${data._id}`}>
             <h4 className="text-[10px] sm:text-xs font-medium text-gray-800 line-clamp-1 hover:text-blue-600 transition">
               {productName}
             </h4>
@@ -146,7 +139,7 @@ const SingleCartCard = ({ data, quantityChangeHandler, removeFromCartHandler }) 
 
         {/* Remove – smaller */}
         <button
-          onClick={() => removeFromCartHandler(data.variantSku || data._id)}
+          onClick={() => removeFromCartHandler(data.variantSku ? `${data._id}:${data.variantSku}` : data._id)}
           className="flex-shrink-0 text-gray-300 hover:text-red-500 transition"
           aria-label="Remove item"
         >
